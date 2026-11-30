@@ -1,0 +1,315 @@
+import 'dotenv/config';
+import express, { type Request, type Response } from 'express';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import nodemailer from 'nodemailer';
+import {
+  buildMembershipStatusEmailPayload,
+  validateMembershipEmailInput,
+  type MembershipEmailDecision,
+} from './src/utils/emailNotifications.ts';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+interface FirebaseConfigFile {
+  apiKey?: string;
+  projectId?: string;
+  firestoreDatabaseId?: string;
+}
+
+function loadFirebaseConfig(): FirebaseConfigFile {
+  try {
+    const raw = fs.readFileSync(
+      path.resolve(__dirname, 'firebase-applet-config.json'),
+      'utf8'
+    );
+    return JSON.parse(raw) as FirebaseConfigFile;
+  } catch {
+    return {};
+  }
+}
+
+const FIREBASE_CONFIG = loadFirebaseConfig();
+const FIREBASE_API_KEY = FIREBASE_CONFIG.apiKey ?? '';
+const FIREBASE_PROJECT_ID = FIREBASE_CONFIG.projectId ?? '';
+const FIRESTORE_DATABASE_ID = FIREBASE_CONFIG.firestoreDatabaseId || '(default)';
+const BOOTSTRAPPED_ADMIN_EMAIL = 'moha.abushrida@fit.sebhau.edu.ly';
+
+async function verifyFirebaseIdToken(idToken: string): Promise<{ uid: string; email?: string } | null> {
+  if (!idToken || !FIREBASE_API_KEY) {
+    return null;
+  }
+  try {
+    const res = await fetch(
+      `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(FIREBASE_API_KEY)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idToken }),
+      }
+    );
+    if (!res.ok) {
+      return null;
+    }
+    const data = (await res.json()) as {
+      users?: Array<{ localId?: string; email?: string }>;
+    };
+    const user = data.users?.[0];
+    if (!user?.localId) {
+      return null;
+    }
+    return { uid: user.localId, email: user.email };
+  } catch {
+    return null;
+  }
+}
+
+async function verifyMembershipApprovalAuthority(
+  caller: { uid: string; email?: string },
+  idToken: string
+): Promise<boolean> {
+  if (caller.email && caller.email.trim().toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL) {
+    return true;
+  }
+  if (!FIREBASE_PROJECT_ID || !idToken) {
+    return false;
+  }
+  try {
+    const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
+      FIREBASE_PROJECT_ID
+    )}/databases/${encodeURIComponent(FIRESTORE_DATABASE_ID)}/documents/roles/${encodeURIComponent(
+      caller.uid
+    )}`;
+    const res = await fetch(url, {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${idToken}`,
+      },
+    });
+    if (!res.ok) {
+      return false;
+    }
+    const docData = (await res.json()) as {
+      fields?: {
+        role?: { stringValue?: string };
+        grantedPermissions?: {
+          arrayValue?: { values?: Array<{ stringValue?: string }> };
+        };
+      };
+    };
+    const role = docData.fields?.role?.stringValue ?? '';
+    if (role === 'super_admin') {
+      return true;
+    }
+    const perms =
+      docData.fields?.grantedPermissions?.arrayValue?.values?.map((v) => v.stringValue ?? '') ?? [];
+    return perms.includes('membership_approvals');
+  } catch {
+    return false;
+  }
+}
+
+function sanitizeErrorMessage(err: unknown): string {
+  const raw = err instanceof Error ? err.message : String(err ?? 'Unknown error');
+  return raw.replace(/[\r\n]+/g, ' ').trim().slice(0, 280);
+}
+
+async function dispatchEmail(payload: {
+  to: string;
+  subject: string;
+  text: string;
+  html: string;
+}): Promise<{
+  delivered: boolean;
+  deliveryStatus: 'sent' | 'queued_no_smtp' | 'failed';
+  provider: string;
+  errorMessage?: string;
+}> {
+  const smtpHost = process.env.SMTP_HOST?.trim();
+  const smtpUser = process.env.SMTP_USER?.trim();
+  const smtpPass = process.env.SMTP_PASS?.trim();
+  const smtpPort = Number(process.env.SMTP_PORT || '587');
+  const smtpFrom = process.env.SMTP_FROM?.trim() || smtpUser || 'ITSU Portal <noreply@itsu.it.edu.ly>';
+
+  if (smtpHost && smtpUser && smtpPass) {
+    try {
+      const transporter = nodemailer.createTransport({
+        host: smtpHost,
+        port: Number.isFinite(smtpPort) ? smtpPort : 587,
+        secure: smtpPort === 465,
+        auth: {
+          user: smtpUser,
+          pass: smtpPass,
+        },
+      });
+      await transporter.sendMail({
+        from: smtpFrom,
+        to: payload.to,
+        subject: payload.subject,
+        text: payload.text,
+        html: payload.html,
+      });
+      return {
+        delivered: true,
+        deliveryStatus: 'sent',
+        provider: 'smtp',
+      };
+    } catch (error) {
+      return {
+        delivered: false,
+        deliveryStatus: 'failed',
+        provider: 'smtp',
+        errorMessage: sanitizeErrorMessage(error),
+      };
+    }
+  }
+
+  const resendApiKey = process.env.RESEND_API_KEY?.trim();
+  const resendFrom =
+    process.env.RESEND_FROM?.trim() ||
+    process.env.SMTP_FROM?.trim() ||
+    'ITSU Portal <onboarding@resend.dev>';
+
+  if (resendApiKey) {
+    try {
+      const res = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${resendApiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from: resendFrom,
+          to: [payload.to],
+          subject: payload.subject,
+          html: payload.html,
+          text: payload.text,
+        }),
+      });
+      if (!res.ok) {
+        const bodyText = await res.text().catch(() => '');
+        return {
+          delivered: false,
+          deliveryStatus: 'failed',
+          provider: 'resend',
+          errorMessage: sanitizeErrorMessage(`Resend ${res.status}: ${bodyText}`),
+        };
+      }
+      return {
+        delivered: true,
+        deliveryStatus: 'sent',
+        provider: 'resend',
+      };
+    } catch (error) {
+      return {
+        delivered: false,
+        deliveryStatus: 'failed',
+        provider: 'resend',
+        errorMessage: sanitizeErrorMessage(error),
+      };
+    }
+  }
+
+  return {
+    delivered: false,
+    deliveryStatus: 'queued_no_smtp',
+    provider: 'none',
+  };
+}
+
+async function startServer() {
+  const app = express();
+  app.disable('x-powered-by');
+  app.use(express.json({ limit: '64kb' }));
+
+  app.post(
+    '/api/notifications/membership-status-email',
+    async (req: Request, res: Response) => {
+      const authHeader = req.headers.authorization ?? '';
+      const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+      const verifiedCaller = await verifyFirebaseIdToken(token);
+      if (!verifiedCaller) {
+        res.status(401).json({
+          ok: false,
+          error: 'Unauthorized: valid Firebase ID token is required.',
+        });
+        return;
+      }
+
+      const isAuthorized = await verifyMembershipApprovalAuthority(verifiedCaller, token);
+      if (!isAuthorized) {
+        res.status(403).json({
+          ok: false,
+          error: 'Forbidden: membership approval permission is required.',
+        });
+        return;
+      }
+
+      const body = (req.body ?? {}) as {
+        recipientEmail?: string;
+        recipientName?: string;
+        studentId?: string;
+        status?: MembershipEmailDecision;
+        cardNumber?: string;
+        rejectionReason?: string;
+      };
+
+      const validationError = validateMembershipEmailInput(body);
+      if (validationError) {
+        res.status(400).json({ ok: false, error: validationError });
+        return;
+      }
+
+      const emailPayload = buildMembershipStatusEmailPayload({
+        recipientEmail: body.recipientEmail ?? '',
+        recipientName: body.recipientName ?? '',
+        studentId: body.studentId ?? '',
+        status: body.status as MembershipEmailDecision,
+        cardNumber: body.cardNumber,
+        rejectionReason: body.rejectionReason,
+      });
+
+      const result = await dispatchEmail(emailPayload);
+      res.json({
+        ok: true,
+        delivered: result.delivered,
+        deliveryStatus: result.deliveryStatus,
+        provider: result.provider,
+        subject: emailPayload.subject,
+        ...(result.errorMessage ? { errorMessage: result.errorMessage } : {}),
+      });
+    }
+  );
+
+  if (process.env.NODE_ENV !== 'production') {
+    const { createServer: createViteServer } = await import('vite');
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
+  } else {
+    const distDir = path.resolve(__dirname, 'dist');
+    app.use(
+      '/assets',
+      express.static(path.join(distDir, 'assets'), {
+        maxAge: '1y',
+        immutable: true,
+      })
+    );
+    app.use(express.static(distDir, { index: false }));
+    app.get(/^(?!\/api(?:\/|$)).*/, (_req: Request, res: Response) => {
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+      res.sendFile(path.join(distDir, 'index.html'));
+    });
+  }
+
+  const port = Number(process.env.PORT) || 3000;
+  app.listen(port, '0.0.0.0', () => {
+    console.log(`ITSU server listening on http://0.0.0.0:${port}`);
+  });
+}
+
+void startServer();

@@ -1,0 +1,727 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Registered student profile, membership application, and digital card record (PII protected).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "username": { "type": "string", "minLength": 3, "maxLength": 24, "pattern": "^[a-z0-9_\\-]+$" },
+        "studentId": { "type": "string", "minLength": 4, "maxLength": 24 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "department": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "semester": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "committeeInterest": { "type": "string", "maxLength": 80 },
+        "membershipStatus": { "type": "string", "enum": ["pending", "active", "rejected", "suspended"] },
+        "rejectionReason": { "type": "string", "maxLength": 400 },
+        "cardNumber": { "type": "string", "maxLength": 36, "pattern": "^[A-Z0-9\\-]+$" },
+        "cardRevision": { "type": "number" },
+        "photoDataUrl": { "type": "string", "maxLength": 400000 },
+        "cardDelivered": { "type": "boolean" },
+        "cardDeliveredAt": { "type": "string", "maxLength": 64 },
+        "readNotificationIds": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "fullName", "email", "studentId", "department", "semester", "membershipStatus", "cardNumber", "createdAt", "updatedAt"]
+    },
+    "RoleAssignment": {
+      "title": "RoleAssignment",
+      "description": "Authoritative RBAC role and President-granted granular permissions for a user.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["super_admin", "executive", "committee_head", "council_member", "student"] },
+        "displayName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "committeeId": { "type": "string", "maxLength": 64 },
+        "grantedPermissions": { "type": "array" },
+        "assignedBy": { "type": "string", "maxLength": 128 },
+        "handoffToUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "lastActiveAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "role", "updatedAt"]
+    },
+    "CardVerification": {
+      "title": "CardVerification",
+      "description": "Public non-PII verification record for issued ITSU digital membership cards.",
+      "type": "object",
+      "properties": {
+        "cardNumber": { "type": "string", "minLength": 6, "maxLength": 36, "pattern": "^[A-Z0-9\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "holderName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "department": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "roleTitle": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "status": { "type": "string", "enum": ["pending", "active", "rejected", "suspended", "revoked"] },
+        "issuedYear": { "type": "string", "minLength": 4, "maxLength": 16 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["cardNumber", "uid", "holderName", "department", "roleTitle", "status", "issuedYear", "updatedAt"]
+    },
+    "UsernameLookup": {
+      "title": "UsernameLookup",
+      "description": "Maps unique username to account login email and UID for username-based sign-in.",
+      "type": "object",
+      "properties": {
+        "username": { "type": "string", "minLength": 3, "maxLength": 24, "pattern": "^[a-z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["username", "email", "uid", "createdAt"]
+    },
+    "ProfileChangeRequest": {
+      "title": "ProfileChangeRequest",
+      "description": "Member-submitted request to change locked membership profile fields after acceptance.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "applicantUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "applicantName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "currentCardNumber": { "type": "string", "minLength": 6, "maxLength": 36 },
+        "proposedFullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "proposedStudentId": { "type": "string", "minLength": 4, "maxLength": 24 },
+        "proposedDepartment": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "proposedSemester": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "proposedPhone": { "type": "string", "maxLength": 30 },
+        "proposedCommitteeInterest": { "type": "string", "maxLength": 80 },
+        "reason": { "type": "string", "minLength": 5, "maxLength": 400 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "reviewerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "reviewNote": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "applicantUid", "applicantName", "currentCardNumber", "reason", "status", "createdAt", "updatedAt"]
+    },
+    "LostCardRequest": {
+      "title": "LostCardRequest",
+      "description": "Member-submitted lost or replacement card request with photo keep/replace choice.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "applicantUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "applicantName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "studentId": { "type": "string", "minLength": 4, "maxLength": 24 },
+        "department": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "oldCardNumber": { "type": "string", "minLength": 6, "maxLength": 36 },
+        "reason": { "type": "string", "minLength": 5, "maxLength": 400 },
+        "photoChoice": { "type": "string", "enum": ["keep_existing", "new_photo"] },
+        "newPhotoDataUrl": { "type": "string", "maxLength": 400000 },
+        "status": { "type": "string", "enum": ["pending", "issued", "delivered", "rejected"] },
+        "newCardNumber": { "type": "string", "minLength": 6, "maxLength": 36, "pattern": "^[A-Z0-9\\-]+$" },
+        "reviewerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "reviewNote": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "applicantUid", "applicantName", "studentId", "department", "oldCardNumber", "reason", "photoChoice", "status", "createdAt", "updatedAt"]
+    },
+    "Committee": {
+      "title": "Committee",
+      "description": "Flexible union committee or executive office supporting dynamic creation, editing, and deactivation.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "englishName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "description": { "type": "string", "minLength": 5, "maxLength": 500 },
+        "headName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "plannedGoal": { "type": "number" },
+        "order": { "type": "number" },
+        "isActive": { "type": "boolean" }
+      },
+      "required": ["id", "name", "englishName", "description", "headName", "plannedGoal", "order", "isActive"]
+    },
+    "TaskForce": {
+      "title": "TaskForce",
+      "description": "Temporary cross-committee project team (Task Force) dissolved upon project completion.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "coordinatorName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "committeeId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "committeeName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "membersSummary": { "type": "string", "minLength": 3, "maxLength": 300 },
+        "status": { "type": "string", "enum": ["active", "completed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "coordinatorName", "committeeId", "committeeName", "membersSummary", "status", "createdAt", "updatedAt"]
+    },
+    "MediaPhoto": {
+      "title": "MediaPhoto",
+      "description": "Curated project or event image uploaded directly by the Media Team for the public showcase.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "projectTag": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "caption": { "type": "string", "minLength": 5, "maxLength": 300 },
+        "imageDataUrl": { "type": "string", "minLength": 20, "maxLength": 400000 },
+        "isFeaturedPublic": { "type": "boolean" },
+        "uploadedByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "uploaderName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "projectTag", "caption", "imageDataUrl", "isFeaturedPublic", "uploadedByUid", "uploaderName", "createdAt"]
+    },
+    "SupportTicket": {
+      "title": "SupportTicket",
+      "description": "Confidential student affairs complaint or support inquiry (Male/Female Student Affairs Unit).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "channelType": { "type": "string", "enum": ["male_affairs", "female_affairs"] },
+        "subject": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "details": { "type": "string", "minLength": 10, "maxLength": 2000 },
+        "reporterName": { "type": "string", "maxLength": 100 },
+        "reporterContact": { "type": "string", "maxLength": 120 },
+        "trackerKey": { "type": "string", "maxLength": 200 },
+        "status": { "type": "string", "enum": ["open", "in_review", "resolved"] },
+        "resolutionNote": { "type": "string", "maxLength": 600 },
+        "submitterUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "channelType", "subject", "details", "status", "submitterUid", "createdAt", "updatedAt"]
+    },
+    "CouncilProfile": {
+      "title": "CouncilProfile",
+      "description": "Internal council member directory profile (non-PII).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "roleTitle": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "committeeId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "committeeName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "specialization": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "bio": { "type": "string", "minLength": 5, "maxLength": 500 },
+        "officeHours": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "tasksCompleted": { "type": "number" }
+      },
+      "required": ["id", "name", "roleTitle", "committeeId", "committeeName", "specialization", "bio", "officeHours", "tasksCompleted"]
+    },
+    "AcademicEvent": {
+      "title": "AcademicEvent",
+      "description": "Academic activity, workshop, seminar, or official union announcement.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "description": { "type": "string", "minLength": 10, "maxLength": 1500 },
+        "committeeId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "committeeName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "category": { "type": "string", "enum": ["ورشة تقنية", "ندوة أكاديمية", "مسابقة برمجية", "إعلان رسمي"] },
+        "dateLabel": { "type": "string", "minLength": 3, "maxLength": 60 },
+        "location": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "capacity": { "type": "number" },
+        "attendeesCount": { "type": "number" },
+        "ratingSum": { "type": "number" },
+        "ratingCount": { "type": "number" },
+        "termLabel": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "enum": ["upcoming", "ongoing", "completed"] },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "description", "committeeId", "committeeName", "category", "dateLabel", "location", "capacity", "attendeesCount", "status", "authorUid", "createdAt", "updatedAt"]
+    },
+    "EventRsvp": {
+      "title": "EventRsvp",
+      "description": "Student registration and optional post-event satisfaction rating.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "studentName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "rating": { "type": "number" },
+        "feedback": { "type": "string", "maxLength": 400 },
+        "attended": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "studentName", "createdAt", "updatedAt"]
+    },
+    "NotificationItem": {
+      "title": "NotificationItem",
+      "description": "Instant broadcast notification pushed to registered students, council, or specific initiative participants.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "body": { "type": "string", "minLength": 5, "maxLength": 600 },
+        "category": { "type": "string", "enum": ["تنبيه أكاديمي", "فعالية جديدة", "تعميم إداري", "تحديث مهمة"] },
+        "targetAudience": { "type": "string", "enum": ["all_students", "council_only", "initiative_participants"] },
+        "initiativeId": { "type": "string", "maxLength": 128 },
+        "initiativeTitle": { "type": "string", "maxLength": 140 },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "authorName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "isUrgent": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "body", "category", "targetAudience", "authorUid", "authorName", "isUrgent", "createdAt"]
+    },
+    "UnionSettings": {
+      "title": "UnionSettings",
+      "description": "Global union configuration including President toggle to open or close membership registration.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "membershipRegistrationOpen": { "type": "boolean" },
+        "membershipClosedReason": { "type": "string", "maxLength": 300 },
+        "departments": { "type": "array" },
+        "demoDataPurged": { "type": "boolean" },
+        "primaryPresidentUid": { "type": "string", "maxLength": 128 },
+        "topDelegateUid": { "type": "string", "maxLength": 128 },
+        "activeTermLabel": { "type": "string", "maxLength": 40 },
+        "availableTerms": { "type": "array" },
+        "updatedByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "membershipRegistrationOpen", "updatedByUid", "updatedAt"]
+    },
+    "Initiative": {
+      "title": "Initiative",
+      "description": "Training course, workshop, or student initiative with flexible per-initiative form fields and lifecycle status.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "category": { "type": "string", "enum": ["دورة تدريبية", "ورشة عمل", "مبادرة طلابية", "معسكر تقني"] },
+        "description": { "type": "string", "minLength": 10, "maxLength": 1200 },
+        "committeeId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "committeeName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "dateLabel": { "type": "string", "minLength": 3, "maxLength": 60 },
+        "location": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "capacity": { "type": "number" },
+        "acceptedCount": { "type": "number" },
+        "termLabel": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "enum": ["open", "registration_closed", "ended"] },
+        "formFields": { "type": "array" },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "category", "description", "committeeId", "committeeName", "dateLabel", "location", "capacity", "status", "formFields", "authorUid", "createdAt", "updatedAt"]
+    },
+    "InitiativeApplication": {
+      "title": "InitiativeApplication",
+      "description": "Simplified Academic-ID student registration for a specific initiative (4-part name, Academic ID, phone, optional email).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 3, "maxLength": 260, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "initiativeId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "initiativeTitle": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "applicantUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "applicantName": { "type": "string", "minLength": 8, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 7, "maxLength": 25 },
+        "applicantEmail": { "type": "string", "maxLength": 160 },
+        "studentId": { "type": "string", "minLength": 4, "maxLength": 24 },
+        "department": { "type": "string", "maxLength": 80 },
+        "responses": { "type": "object" },
+        "status": { "type": "string", "enum": ["pending", "active", "rejected", "ended"] },
+        "participantCardNumber": { "type": "string", "minLength": 6, "maxLength": 36, "pattern": "^[A-Z0-9\\-]+$" },
+        "attended": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "initiativeId", "initiativeTitle", "applicantUid", "applicantName", "phone", "studentId", "responses", "status", "participantCardNumber", "createdAt", "updatedAt"]
+    },
+    "InitiativePass": {
+      "title": "InitiativePass",
+      "description": "Non-PII Academic-ID participant pass lookup document for initiative status and QR pass display.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 3, "maxLength": 260, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "initiativeId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "initiativeTitle": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "studentId": { "type": "string", "minLength": 4, "maxLength": 24 },
+        "applicantName": { "type": "string", "minLength": 8, "maxLength": 120 },
+        "department": { "type": "string", "maxLength": 80 },
+        "status": { "type": "string", "enum": ["pending", "active", "rejected", "ended"] },
+        "participantCardNumber": { "type": "string", "minLength": 6, "maxLength": 36, "pattern": "^[A-Z0-9\\-]+$" },
+        "attended": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "initiativeId", "initiativeTitle", "studentId", "applicantName", "status", "participantCardNumber", "createdAt", "updatedAt"]
+    },
+    "SafetyValveGovernance": {
+      "title": "SafetyValveGovernance",
+      "description": "3-member safety-valve guardian configuration and 14-day presidential inactivity vote state.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "primaryPresidentUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "selectedGuardianUids": { "type": "array" },
+        "emergencySalt": { "type": "string", "maxLength": 128 },
+        "isRecoveryConfigured": { "type": "boolean" },
+        "activeVote": { "type": "object" },
+        "updatedByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "primaryPresidentUid", "selectedGuardianUids", "updatedByUid", "updatedAt"]
+    },
+    "EmergencyRecoveryKey": {
+      "title": "EmergencyRecoveryKey",
+      "description": "Salted SHA-256 hash for President emergency recovery passphrase (never readable by non-super_admin).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "salt": { "type": "string", "minLength": 8, "maxLength": 128 },
+        "hashHex": { "type": "string", "minLength": 64, "maxLength": 64 },
+        "updatedByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "salt", "hashHex", "updatedByUid", "updatedAt"]
+    },
+    "EmergencyRecoveryClaim": {
+      "title": "EmergencyRecoveryClaim",
+      "description": "Write-only emergency claim verified against salted SHA-256 hash in Firestore rules.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "secretAttempt": { "type": "string", "minLength": 6, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "secretAttempt", "createdAt"]
+    },
+    "ForumThread": {
+      "title": "ForumThread",
+      "description": "Student discussion forum thread.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 4, "maxLength": 160 },
+        "body": { "type": "string", "minLength": 10, "maxLength": 2000 },
+        "category": { "type": "string", "enum": ["استفسارات أكاديمية", "مقترحات للاتحاد", "مشاريع وتقنية", "مناقشة عامة"] },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "authorName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "authorRoleLabel": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "isPinned": { "type": "boolean" },
+        "upvotesCount": { "type": "number" },
+        "repliesCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "body", "category", "authorUid", "authorName", "authorRoleLabel", "isPinned", "upvotesCount", "repliesCount", "createdAt", "updatedAt"]
+    },
+    "ForumReply": {
+      "title": "ForumReply",
+      "description": "Reply to a forum thread.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "threadId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "body": { "type": "string", "minLength": 2, "maxLength": 1200 },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "authorName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "authorRoleLabel": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "isOfficialAnswer": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "threadId", "body", "authorUid", "authorName", "authorRoleLabel", "isOfficialAnswer", "createdAt"]
+    },
+    "ForumUpvote": {
+      "title": "ForumUpvote",
+      "description": "Per-user upvote marker on a forum thread.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "createdAt"]
+    },
+    "CouncilTask": {
+      "title": "CouncilTask",
+      "description": "Task assigned to a council member and tracked under the 3 ITSU statuses.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 800 },
+        "committeeId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "committeeName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "assigneeUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "assigneeName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "dueDate": { "type": "string", "minLength": 3, "maxLength": 40 },
+        "status": { "type": "string", "enum": ["pending", "in_progress", "completed"] },
+        "priority": { "type": "string", "enum": ["high", "medium", "low"] },
+        "deliverableUrl": { "type": "string", "maxLength": 400 },
+        "deliverableNote": { "type": "string", "maxLength": 500 },
+        "completedAt": { "type": "string", "maxLength": 64 },
+        "termLabel": { "type": "string", "maxLength": 40 },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "committeeId", "committeeName", "assigneeUid", "assigneeName", "dueDate", "status", "priority", "createdByUid", "createdAt", "updatedAt"]
+    },
+    "TaskComment": {
+      "title": "TaskComment",
+      "description": "Progress update or comment posted by assignees or coordinators under a council task.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "taskId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "authorName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "authorRoleLabel": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "body": { "type": "string", "minLength": 2, "maxLength": 800 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "taskId", "authorUid", "authorName", "authorRoleLabel", "body", "createdAt"]
+    },
+    "ArchiveDocument": {
+      "title": "ArchiveDocument",
+      "description": "Centralized cloud archive document accessible only to President and explicit official_docs grantees.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "refNumber": { "type": "string", "minLength": 3, "maxLength": 40 },
+        "title": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "docType": { "type": "string", "enum": ["مراسلة رسمية", "محضر اجتماع", "تقرير فعالية"] },
+        "dateLabel": { "type": "string", "minLength": 3, "maxLength": 60 },
+        "summary": { "type": "string", "minLength": 5, "maxLength": 800 },
+        "committeeName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "refNumber", "title", "docType", "dateLabel", "summary", "committeeName", "authorUid", "createdAt"]
+    },
+    "EmailNotification": {
+      "title": "EmailNotification",
+      "description": "Audit log and outbox delivery status for automated student membership approval/rejection emails.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "recipientUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "recipientEmail": { "type": "string", "format": "email", "maxLength": 160 },
+        "recipientName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "studentId": { "type": "string", "minLength": 2, "maxLength": 36 },
+        "membershipStatus": { "type": "string", "enum": ["active", "rejected"] },
+        "cardNumber": { "type": "string", "maxLength": 36 },
+        "rejectionReason": { "type": "string", "maxLength": 400 },
+        "subject": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "deliveryStatus": { "type": "string", "enum": ["pending", "sent", "queued_no_smtp", "failed"] },
+        "deliveryProvider": { "type": "string", "maxLength": 40 },
+        "errorMessage": { "type": "string", "maxLength": 300 },
+        "triggeredByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "recipientUid", "recipientEmail", "recipientName", "studentId", "membershipStatus", "subject", "deliveryStatus", "triggeredByUid", "createdAt", "updatedAt"]
+    },
+    "StudentIdLookup": {
+      "title": "StudentIdLookup",
+      "description": "Single-document normalized Academic ID uniqueness registry.",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string", "minLength": 4, "maxLength": 24, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentId", "uid", "createdAt"]
+    },
+    "MemberDirectoryEntry": {
+      "title": "MemberDirectoryEntry",
+      "description": "Non-PII assignable council and member roster for committee coordinators.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "department": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "committeeInterest": { "type": "string", "maxLength": 80 },
+        "role": { "type": "string", "enum": ["super_admin", "executive", "committee_head", "council_member", "student"] },
+        "membershipStatus": { "type": "string", "enum": ["pending", "active", "rejected", "suspended"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "fullName", "department", "role", "membershipStatus", "updatedAt"]
+    },
+    "SupportTracker": {
+      "title": "SupportTracker",
+      "description": "Non-PII support ticket status tracker keyed by ticketId__receiptCode for public visitors.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 3, "maxLength": 200, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ticketId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "channelType": { "type": "string", "enum": ["male_affairs", "female_affairs"] },
+        "status": { "type": "string", "enum": ["open", "in_review", "resolved"] },
+        "resolutionNote": { "type": "string", "maxLength": 600 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ticketId", "channelType", "status", "updatedAt"]
+    },
+    "AuditLogEntry": {
+      "title": "AuditLogEntry",
+      "description": "Append-only governance and administrative action audit log.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "action": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "targetLabel": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "details": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "action", "actorUid", "actorName", "targetLabel", "createdAt"]
+    },
+    "BudgetEntry": {
+      "title": "BudgetEntry",
+      "description": "Committee budget allocation or expense ledger item.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["allocation", "expense"] },
+        "committeeId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "committeeName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "title": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "amount": { "type": "number" },
+        "dateLabel": { "type": "string", "minLength": 3, "maxLength": 40 },
+        "refNumber": { "type": "string", "maxLength": 40 },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "type", "committeeId", "committeeName", "title", "amount", "dateLabel", "authorUid", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private student profile, membership application, and card details (PII isolated)."
+    },
+    "/roles/{userId}": {
+      "schema": { "$ref": "#/entities/RoleAssignment" },
+      "description": "Authoritative RBAC role and President-granted permissions document."
+    },
+    "/card_verifications/{cardNumber}": {
+      "schema": { "$ref": "#/entities/CardVerification" },
+      "description": "Public non-PII membership card lookup."
+    },
+    "/committees/{committeeId}": {
+      "schema": { "$ref": "#/entities/Committee" },
+      "description": "Dynamic union committees and targets."
+    },
+    "/task_forces/{forceId}": {
+      "schema": { "$ref": "#/entities/TaskForce" },
+      "description": "Temporary cross-committee project teams."
+    },
+    "/media_gallery/{photoId}": {
+      "schema": { "$ref": "#/entities/MediaPhoto" },
+      "description": "Media Team uploaded showcase photos."
+    },
+    "/support_tickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/SupportTicket" },
+      "description": "Confidential student affairs complaints and inquiries."
+    },
+    "/council_profiles/{profileId}": {
+      "schema": { "$ref": "#/entities/CouncilProfile" },
+      "description": "Internal council member directory profiles."
+    },
+    "/events/{eventId}": {
+      "schema": { "$ref": "#/entities/AcademicEvent" },
+      "description": "Academic events, workshops, and official union announcements."
+    },
+    "/events/{eventId}/rsvps/{userId}": {
+      "schema": { "$ref": "#/entities/EventRsvp" },
+      "description": "Per-student event RSVP and post-event satisfaction rating."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/NotificationItem" },
+      "description": "Real-time notifications broadcast to registered students or council."
+    },
+    "/forum_threads/{threadId}": {
+      "schema": { "$ref": "#/entities/ForumThread" },
+      "description": "Student discussion forum topics."
+    },
+    "/forum_threads/{threadId}/replies/{replyId}": {
+      "schema": { "$ref": "#/entities/ForumReply" },
+      "description": "Replies under a forum discussion thread."
+    },
+    "/forum_threads/{threadId}/upvotes/{userId}": {
+      "schema": { "$ref": "#/entities/ForumUpvote" },
+      "description": "Persisted per-user forum upvote markers."
+    },
+    "/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/CouncilTask" },
+      "description": "Council task tracking records."
+    },
+    "/tasks/{taskId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/TaskComment" },
+      "description": "Progress updates and comments on council tasks."
+    },
+    "/archive_docs/{docId}": {
+      "schema": { "$ref": "#/entities/ArchiveDocument" },
+      "description": "Official union correspondence and meeting minutes archive (President + authorized grantees only)."
+    },
+    "/union_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/UnionSettings" },
+      "description": "Global union settings controlled by President (e.g. open/close membership registration)."
+    },
+    "/union_governance/safety_valve": {
+      "schema": { "$ref": "#/entities/SafetyValveGovernance" },
+      "description": "3-member safety-valve guardian configuration and 14-day inactivity voting state."
+    },
+    "/union_governance/emergency_key": {
+      "schema": { "$ref": "#/entities/EmergencyRecoveryKey" },
+      "description": "Salted SHA-256 hash for President secret emergency recovery."
+    },
+    "/emergency_claims/{userId}": {
+      "schema": { "$ref": "#/entities/EmergencyRecoveryClaim" },
+      "description": "Write-only emergency recovery claims verified in rules."
+    },
+    "/initiatives/{initiativeId}": {
+      "schema": { "$ref": "#/entities/Initiative" },
+      "description": "Training courses, workshops, and student initiatives with flexible form schemas."
+    },
+    "/initiative_applications/{applicationId}": {
+      "schema": { "$ref": "#/entities/InitiativeApplication" },
+      "description": "Per-initiative participant applications keyed by initiativeId__normalizedStudentId (PII isolated)."
+    },
+    "/initiative_passes/{passId}": {
+      "schema": { "$ref": "#/entities/InitiativePass" },
+      "description": "Non-PII single-doc lookup for Academic-ID initiative passes."
+    },
+    "/username_lookup/{username}": {
+      "schema": { "$ref": "#/entities/UsernameLookup" },
+      "description": "Single-document username-to-email lookup for credential sign-in."
+    },
+    "/student_id_lookup/{studentId}": {
+      "schema": { "$ref": "#/entities/StudentIdLookup" },
+      "description": "Single-document normalized Academic ID uniqueness registry."
+    },
+    "/member_directory/{userId}": {
+      "schema": { "$ref": "#/entities/MemberDirectoryEntry" },
+      "description": "Non-PII assignable council and active member roster."
+    },
+    "/support_trackers/{trackerKey}": {
+      "schema": { "$ref": "#/entities/SupportTracker" },
+      "description": "Non-PII support ticket status tracker for public visitor receipt lookups."
+    },
+    "/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLogEntry" },
+      "description": "Append-only executive audit log for sensitive governance and administrative mutations."
+    },
+    "/budget_entries/{entryId}": {
+      "schema": { "$ref": "#/entities/BudgetEntry" },
+      "description": "Committee financial budget allocations and expense ledger."
+    },
+    "/profile_change_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/ProfileChangeRequest" },
+      "description": "Requests from approved members to modify locked profile data."
+    },
+    "/lost_card_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/LostCardRequest" },
+      "description": "Lost or replacement card requests with photo selection."
+    },
+    "/email_notifications/{emailNotifId}": {
+      "schema": { "$ref": "#/entities/EmailNotification" },
+      "description": "Automated email outbox and delivery status records for membership decisions (PII protected)."
+    }
+  }
+}

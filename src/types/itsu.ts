@@ -1,0 +1,518 @@
+export type UserRole =
+  | 'super_admin'
+  | 'executive'
+  | 'committee_head'
+  | 'council_member'
+  | 'student';
+
+export type PermissionKey =
+  | 'official_docs'
+  | 'templates'
+  | 'media_gallery'
+  | 'manage_committees'
+  | 'confidential_support'
+  | 'membership_approvals'
+  | 'print_official_cards';
+
+export type MembershipStatus = 'pending' | 'active' | 'rejected' | 'suspended';
+
+export type EmailNotificationDeliveryStatus =
+  | 'pending'
+  | 'sent'
+  | 'queued_no_smtp'
+  | 'failed';
+
+export interface EmailNotificationRecord {
+  id: string;
+  recipientUid: string;
+  recipientEmail: string;
+  recipientName: string;
+  studentId: string;
+  membershipStatus: 'active' | 'rejected';
+  cardNumber?: string;
+  rejectionReason?: string;
+  subject: string;
+  deliveryStatus: EmailNotificationDeliveryStatus;
+  deliveryProvider?: string;
+  errorMessage?: string;
+  triggeredByUid: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type DepartmentName = string;
+
+export type TaskStatus = 'pending' | 'in_progress' | 'completed';
+export type TaskPriority = 'high' | 'medium' | 'low';
+
+export type EventCategory =
+  | 'ورشة تقنية'
+  | 'ندوة أكاديمية'
+  | 'مسابقة برمجية'
+  | 'إعلان رسمي';
+
+export type ForumCategory =
+  | 'استفسارات أكاديمية'
+  | 'مقترحات للاتحاد'
+  | 'مشاريع وتقنية'
+  | 'مناقشة عامة';
+
+export type NotificationCategory =
+  | 'تنبيه أكاديمي'
+  | 'فعالية جديدة'
+  | 'تعميم إداري'
+  | 'تحديث مهمة';
+
+export type NavSection =
+  | 'overview'
+  | 'membership'
+  | 'initiatives'
+  | 'events'
+  | 'guide'
+  | 'forum'
+  | 'support'
+  | 'tasks'
+  | 'media_admin'
+  | 'official_templates'
+  | 'dashboard';
+
+export interface UnionSettings {
+  id: string;
+  membershipRegistrationOpen: boolean;
+  membershipClosedReason?: string;
+  departments?: string[];
+  demoDataPurged?: boolean;
+  primaryPresidentUid?: string;
+  topDelegateUid?: string;
+  activeTermLabel?: string;
+  availableTerms?: string[];
+  updatedByUid: string;
+  updatedAt: string;
+}
+
+export interface SafetyValveVote {
+  proposedPresidentUid: string;
+  proposedPresidentName: string;
+  openedByUid: string;
+  openedAt: string;
+  votes: Record<string, string>;
+}
+
+export interface SafetyValveGovernance {
+  id: 'safety_valve';
+  primaryPresidentUid: string;
+  selectedGuardianUids: string[];
+  emergencySalt?: string;
+  isRecoveryConfigured?: boolean;
+  activeVote?: SafetyValveVote | null;
+  updatedByUid: string;
+  updatedAt: string;
+}
+
+export interface EmergencyRecoveryKey {
+  id: 'emergency_key';
+  salt: string;
+  hashHex: string;
+  updatedByUid: string;
+  updatedAt: string;
+}
+
+export interface EmergencyRecoveryClaim {
+  uid: string;
+  secretAttempt: string;
+  createdAt: string;
+}
+
+export type InitiativeCategory =
+  | 'دورة تدريبية'
+  | 'ورشة عمل'
+  | 'مبادرة طلابية'
+  | 'معسكر تقني';
+
+export type InitiativeStatus = 'open' | 'registration_closed' | 'ended';
+
+export type InitiativeFieldType = 'text' | 'textarea' | 'select' | 'number';
+
+export interface InitiativeFormField {
+  id: string;
+  label: string;
+  type: InitiativeFieldType;
+  required: boolean;
+  placeholder?: string;
+  options?: string[];
+}
+
+export interface Initiative {
+  id: string;
+  title: string;
+  category: InitiativeCategory;
+  description: string;
+  committeeId: string;
+  committeeName: string;
+  dateLabel: string;
+  location: string;
+  capacity: number;
+  acceptedCount?: number;
+  termLabel?: string;
+  status: InitiativeStatus;
+  formFields: InitiativeFormField[];
+  authorUid: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type InitiativeApplicationStatus = 'pending' | 'active' | 'rejected' | 'ended';
+
+export interface InitiativeApplication {
+  id: string;
+  initiativeId: string;
+  initiativeTitle: string;
+  applicantUid: string;
+  applicantName: string;
+  phone: string;
+  applicantEmail?: string;
+  studentId: string;
+  department?: DepartmentName;
+  responses: Record<string, string>;
+  status: InitiativeApplicationStatus;
+  participantCardNumber: string;
+  attended?: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface InitiativePass {
+  id: string;
+  initiativeId: string;
+  initiativeTitle: string;
+  studentId: string;
+  applicantName: string;
+  department?: DepartmentName;
+  status: InitiativeApplicationStatus;
+  participantCardNumber: string;
+  attended?: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface UserProfile {
+  uid: string;
+  fullName: string;
+  email: string;
+  username?: string;
+  studentId: string;
+  phone?: string;
+  department: DepartmentName;
+  semester: string;
+  committeeInterest?: string;
+  membershipStatus: MembershipStatus;
+  rejectionReason?: string;
+  cardNumber: string;
+  cardRevision?: number;
+  photoDataUrl?: string;
+  cardDelivered?: boolean;
+  cardDeliveredAt?: string;
+  readNotificationIds?: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface UsernameLookup {
+  username: string;
+  email: string;
+  uid: string;
+  createdAt: string;
+}
+
+export interface StudentIdLookup {
+  studentId: string;
+  uid: string;
+  createdAt: string;
+}
+
+export interface MemberDirectoryEntry {
+  uid: string;
+  fullName: string;
+  department: string;
+  committeeInterest?: string;
+  role: UserRole;
+  membershipStatus: MembershipStatus;
+  updatedAt: string;
+}
+
+export type ProfileChangeRequestStatus = 'pending' | 'approved' | 'rejected';
+
+export interface ProfileChangeRequest {
+  id: string;
+  applicantUid: string;
+  applicantName: string;
+  currentCardNumber: string;
+  proposedFullName?: string;
+  proposedStudentId?: string;
+  proposedDepartment?: DepartmentName;
+  proposedSemester?: string;
+  proposedPhone?: string;
+  proposedCommitteeInterest?: string;
+  reason: string;
+  status: ProfileChangeRequestStatus;
+  reviewerUid?: string;
+  reviewNote?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type LostCardRequestStatus = 'pending' | 'issued' | 'delivered' | 'rejected';
+
+export type ReplacementPhotoChoice = 'keep_existing' | 'new_photo';
+
+export interface LostCardRequest {
+  id: string;
+  applicantUid: string;
+  applicantName: string;
+  studentId: string;
+  department: DepartmentName;
+  oldCardNumber: string;
+  reason: string;
+  photoChoice: ReplacementPhotoChoice;
+  newPhotoDataUrl?: string;
+  status: LostCardRequestStatus;
+  newCardNumber?: string;
+  reviewerUid?: string;
+  reviewNote?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface RoleAssignment {
+  uid: string;
+  role: UserRole;
+  displayName?: string;
+  committeeId?: string;
+  grantedPermissions?: PermissionKey[];
+  assignedBy?: string;
+  handoffToUid?: string;
+  lastActiveAt?: string;
+  updatedAt: string;
+}
+
+export interface CardVerification {
+  cardNumber: string;
+  uid: string;
+  holderName: string;
+  department: string;
+  roleTitle: string;
+  status: MembershipStatus | 'revoked';
+  issuedYear: string;
+  updatedAt: string;
+}
+
+export interface Committee {
+  id: string;
+  name: string;
+  englishName: string;
+  description: string;
+  headName: string;
+  plannedGoal: number;
+  order: number;
+  isActive: boolean;
+}
+
+export interface TaskForce {
+  id: string;
+  title: string;
+  coordinatorName: string;
+  committeeId: string;
+  committeeName: string;
+  membersSummary: string;
+  status: 'active' | 'completed';
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface MediaPhoto {
+  id: string;
+  title: string;
+  projectTag: string;
+  caption: string;
+  imageDataUrl: string;
+  isFeaturedPublic: boolean;
+  uploadedByUid: string;
+  uploaderName: string;
+  createdAt: string;
+}
+
+export interface SupportTicket {
+  id: string;
+  channelType: 'male_affairs' | 'female_affairs';
+  subject: string;
+  details: string;
+  reporterName?: string;
+  reporterContact?: string;
+  trackerKey?: string;
+  status: 'open' | 'in_review' | 'resolved';
+  resolutionNote?: string;
+  submitterUid: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SupportTracker {
+  id: string;
+  ticketId: string;
+  channelType: 'male_affairs' | 'female_affairs';
+  status: 'open' | 'in_review' | 'resolved';
+  resolutionNote?: string;
+  updatedAt: string;
+}
+
+export interface CouncilProfile {
+  id: string;
+  name: string;
+  roleTitle: string;
+  committeeId: string;
+  committeeName: string;
+  specialization: string;
+  bio: string;
+  officeHours: string;
+  tasksCompleted: number;
+}
+
+export interface AcademicEvent {
+  id: string;
+  title: string;
+  description: string;
+  committeeId: string;
+  committeeName: string;
+  category: EventCategory;
+  dateLabel: string;
+  location: string;
+  capacity: number;
+  attendeesCount: number;
+  ratingSum?: number;
+  ratingCount?: number;
+  termLabel?: string;
+  status: 'upcoming' | 'ongoing' | 'completed';
+  authorUid: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface EventRsvp {
+  uid: string;
+  studentName: string;
+  rating?: number;
+  feedback?: string;
+  attended?: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface NotificationItem {
+  id: string;
+  title: string;
+  body: string;
+  category: NotificationCategory;
+  targetAudience: 'all_students' | 'council_only' | 'initiative_participants';
+  initiativeId?: string;
+  initiativeTitle?: string;
+  authorUid: string;
+  authorName: string;
+  isUrgent: boolean;
+  createdAt: string;
+}
+
+export interface ForumThread {
+  id: string;
+  title: string;
+  body: string;
+  category: ForumCategory;
+  authorUid: string;
+  authorName: string;
+  authorRoleLabel: string;
+  isPinned: boolean;
+  upvotesCount: number;
+  repliesCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ForumReply {
+  id: string;
+  threadId: string;
+  body: string;
+  authorUid: string;
+  authorName: string;
+  authorRoleLabel: string;
+  isOfficialAnswer: boolean;
+  createdAt: string;
+}
+
+export interface ForumUpvote {
+  uid: string;
+  createdAt: string;
+}
+
+export interface CouncilTask {
+  id: string;
+  title: string;
+  description?: string;
+  committeeId: string;
+  committeeName: string;
+  assigneeUid: string;
+  assigneeName: string;
+  dueDate: string;
+  status: TaskStatus;
+  priority: TaskPriority;
+  deliverableUrl?: string;
+  deliverableNote?: string;
+  completedAt?: string;
+  termLabel?: string;
+  createdByUid: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TaskComment {
+  id: string;
+  taskId: string;
+  authorUid: string;
+  authorName: string;
+  authorRoleLabel: string;
+  body: string;
+  createdAt: string;
+}
+
+export interface ArchiveDocument {
+  id: string;
+  refNumber: string;
+  title: string;
+  docType: 'مراسلة رسمية' | 'محضر اجتماع' | 'تقرير فعالية';
+  dateLabel: string;
+  summary: string;
+  committeeName: string;
+  authorUid: string;
+  createdAt: string;
+}
+
+export interface AuditLogEntry {
+  id: string;
+  action: string;
+  actorUid: string;
+  actorName: string;
+  targetLabel: string;
+  details?: string;
+  createdAt: string;
+}
+
+export interface BudgetEntry {
+  id: string;
+  type: 'allocation' | 'expense';
+  committeeId: string;
+  committeeName: string;
+  title: string;
+  amount: number;
+  dateLabel: string;
+  refNumber?: string;
+  authorUid: string;
+  createdAt: string;
+}

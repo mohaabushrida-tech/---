@@ -1,0 +1,1185 @@
+import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
+import { doc, onSnapshot } from 'firebase/firestore';
+import { Bell, BookOpen, Camera, CheckSquare, Clock3, FileText, IdCard, LayoutDashboard, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AuthModal } from './components/AuthModal';
+import { ConfidentialSupportSection } from './components/ConfidentialSupportSection';
+import { ConfirmDialogProvider, useConfirm } from './components/ConfirmDialog';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { EventsSection } from './components/EventsSection';
+import { ForumSection } from './components/ForumSection';
+import { InitiativesSection } from './components/InitiativesSection';
+import { MediaGalleryAdminSection } from './components/MediaGalleryAdminSection';
+import { MembershipCardSection } from './components/MembershipCardSection';
+import { NotificationsDrawer } from './components/NotificationsDrawer';
+import { OfficialTemplatesSection } from './components/OfficialTemplatesSection';
+import { OverviewSection } from './components/OverviewSection';
+import { SmartDashboardSection } from './components/SmartDashboardSection';
+import { TasksSection } from './components/TasksSection';
+import { TopBar } from './components/TopBar';
+import { UnionGuideSection } from './components/UnionGuideSection';
+import {
+  SEED_COMMITTEES,
+  SEED_UNION_SETTINGS,
+} from './data/seedData';
+import { auth, db, googleProvider, handleFirestoreError, OperationType } from './lib/firebase';
+import {
+  ensureInitialSeedForAdmin,
+  ensureUserRoleDoc,
+  fetchAllEventRsvpsForMetrics,
+  fetchUserEventRsvpIds,
+  fetchUserUpvotedThreadIds,
+  lookupPassesByAcademicId,
+  markNotificationsRead,
+  subscribeAllInitiativeApplications,
+  subscribeAllRoles,
+  subscribeAuditLogs,
+  subscribeBudgetEntries,
+  subscribeCouncilNotifications,
+  subscribeCouncilTasks,
+  subscribeEmailNotifications,
+  subscribeExecutiveAdminData,
+  subscribeLostCardRequests,
+  subscribeMemberDirectory,
+  subscribeMemberWorkspaceData,
+  subscribeOfficialArchive,
+  subscribeProfileChangeRequests,
+  subscribePublicData,
+  subscribeSafetyValveGovernance,
+  subscribeScopedInitiativeNotifications,
+  subscribeUserInitiativeApplications,
+  subscribeUserSupportTickets,
+  touchUserActivity,
+} from './services/itsuService';
+import type {
+  AcademicEvent,
+  ArchiveDocument,
+  AuditLogEntry,
+  BudgetEntry,
+  Committee,
+  CouncilProfile,
+  CouncilTask,
+  EmailNotificationRecord,
+  EventRsvp,
+  ForumThread,
+  Initiative,
+  InitiativeApplication,
+  InitiativePass,
+  LostCardRequest,
+  MediaPhoto,
+  MemberDirectoryEntry,
+  NavSection,
+  NotificationItem,
+  PermissionKey,
+  ProfileChangeRequest,
+  RoleAssignment,
+  SafetyValveGovernance,
+  SupportTicket,
+  TaskForce,
+  UnionSettings,
+  UserProfile,
+  UserRole,
+} from './types/itsu';
+import { calculateMonthlyReport } from './utils/metrics';
+import {
+  canApproveMembership,
+  canAssignMemberCommittee,
+  canManageInitiatives,
+  canParticipateInSafetyValveVote,
+  canPrintOfficialCards,
+  filterVisibleNotifications,
+  getActiveParticipantInitiativeIds,
+  getRoleLabel,
+  getVisibleSections,
+  hasMinRole,
+  hasPermission,
+  isApprovedMemberAccess,
+  isBootstrappedAdminEmail,
+  normalizeStudentId,
+  resolveDepartments,
+} from './utils/rbac';
+import { resolveActivePresidentName } from './utils/unionPlan';
+
+const ACADEMIC_SESSION_KEY = 'itsu_academic_student_id';
+
+function ItsuPortalApp() {
+  const confirm = useConfirm();
+  const [activeSection, setActiveSection] = useState<NavSection>('overview');
+  const [authUser, setAuthUser] = useState<User | null>(null);
+  const [authLoading, setAuthLoading] = useState(false);
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
+
+  const [userRole, setUserRole] = useState<UserRole>('student');
+  const [userCommitteeId, setUserCommitteeId] = useState<string | undefined>(undefined);
+  const [grantedPermissions, setGrantedPermissions] = useState<PermissionKey[]>([]);
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+
+  const [academicSessionStudentId, setAcademicSessionStudentId] = useState<string | null>(() => {
+    try {
+      const saved = window.sessionStorage.getItem(ACADEMIC_SESSION_KEY);
+      return saved ? normalizeStudentId(saved) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [academicSessionPasses, setAcademicSessionPasses] = useState<InitiativePass[]>([]);
+
+  const [committees, setCommittees] = useState<Committee[]>(SEED_COMMITTEES);
+  const [taskForces, setTaskForces] = useState<TaskForce[]>([]);
+  const [mediaPhotos, setMediaPhotos] = useState<MediaPhoto[]>([]);
+  const [supportTickets, setSupportTickets] = useState<SupportTicket[]>([]);
+  const [councilProfiles, setCouncilProfiles] = useState<CouncilProfile[]>([]);
+  const [memberDirectory, setMemberDirectory] = useState<MemberDirectoryEntry[]>([]);
+  const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
+  const [budgetEntries, setBudgetEntries] = useState<BudgetEntry[]>([]);
+  const [events, setEvents] = useState<AcademicEvent[]>([]);
+  const [forumThreads, setForumThreads] = useState<ForumThread[]>([]);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [tasks, setTasks] = useState<CouncilTask[]>([]);
+  const [archiveDocs, setArchiveDocs] = useState<ArchiveDocument[]>([]);
+  const [allUsers, setAllUsers] = useState<UserProfile[]>([]);
+  const [allRoles, setAllRoles] = useState<RoleAssignment[]>([]);
+  const [safetyValveGovernance, setSafetyValveGovernance] = useState<SafetyValveGovernance | null>(null);
+
+  const [persistedRsvps, setPersistedRsvps] = useState<EventRsvp[]>([]);
+  const [userEventRsvpIds, setUserEventRsvpIds] = useState<string[]>([]);
+  const [userUpvotedThreadIds, setUserUpvotedThreadIds] = useState<string[]>([]);
+
+  const [unionSettings, setUnionSettings] = useState<UnionSettings>(SEED_UNION_SETTINGS);
+  const [initiatives, setInitiatives] = useState<Initiative[]>([]);
+  const [userInitiativeApplications, setUserInitiativeApplications] = useState<InitiativeApplication[]>([]);
+  const [allInitiativeApplications, setAllInitiativeApplications] = useState<InitiativeApplication[]>([]);
+  const [scopedInitiativeNotifications, setScopedInitiativeNotifications] = useState<NotificationItem[]>([]);
+  const [profileChangeRequests, setProfileChangeRequests] = useState<ProfileChangeRequest[]>([]);
+  const [lostCardRequests, setLostCardRequests] = useState<LostCardRequest[]>([]);
+  const [emailNotifications, setEmailNotifications] = useState<EmailNotificationRecord[]>([]);
+
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [liveToast, setLiveToast] = useState<NotificationItem | null>(null);
+  const previousNotifIdsRef = useRef<Set<string>>(new Set());
+  const lastActivityTouchKeyRef = useRef<string>('');
+
+  const isApprovedAccess = useMemo(
+    () =>
+      isApprovedMemberAccess({
+        isSignedIn: Boolean(authUser),
+        role: userRole,
+        membershipStatus: userProfile?.membershipStatus,
+      }),
+    [authUser, userRole, userProfile?.membershipStatus]
+  );
+
+  const safetyValveEvaluation = useMemo(
+    () =>
+      canParticipateInSafetyValveVote({
+        actorUid: authUser?.uid ?? null,
+        roles: allRoles,
+        users: allUsers,
+        governance: safetyValveGovernance,
+      }),
+    [authUser?.uid, allRoles, allUsers, safetyValveGovernance]
+  );
+
+  const visibleSections = useMemo(
+    () =>
+      getVisibleSections({
+        isSignedIn: Boolean(authUser),
+        role: userRole,
+        membershipStatus: userProfile?.membershipStatus,
+        grantedPermissions,
+        canEmergencyAppointPresident: safetyValveEvaluation.allowed,
+      }),
+    [authUser, userRole, userProfile?.membershipStatus, grantedPermissions, safetyValveEvaluation.allowed]
+  );
+
+  useEffect(() => {
+    if (!visibleSections.includes(activeSection)) {
+      setActiveSection('overview');
+    }
+  }, [visibleSections, activeSection]);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [activeSection]);
+
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, async (user) => {
+      setAuthUser(user);
+      if (!user) {
+        setUserRole('student');
+        setUserCommitteeId(undefined);
+        setGrantedPermissions([]);
+        setUserProfile(null);
+        setMemberDirectory([]);
+        setAuditLogs([]);
+        setBudgetEntries([]);
+        setAllUsers([]);
+        setAllRoles([]);
+        setSafetyValveGovernance(null);
+        setSupportTickets([]);
+        setUserInitiativeApplications([]);
+        setAllInitiativeApplications([]);
+        setProfileChangeRequests([]);
+        setLostCardRequests([]);
+        setEmailNotifications([]);
+        setUserEventRsvpIds([]);
+        setUserUpvotedThreadIds([]);
+        setPersistedRsvps([]);
+        lastActivityTouchKeyRef.current = '';
+        setActiveSection('overview');
+        return;
+      }
+
+      const roleDoc = await ensureUserRoleDoc(user.uid, user.email, user.displayName);
+      setUserRole(roleDoc.role);
+      setUserCommitteeId(roleDoc.committeeId ?? undefined);
+      setGrantedPermissions(roleDoc.grantedPermissions ?? []);
+
+      if (isBootstrappedAdminEmail(user.email)) {
+        await ensureInitialSeedForAdmin(user.uid, user.email);
+      }
+    });
+    return () => unsub();
+  }, []);
+
+  useEffect(() => {
+    if (!authUser) return;
+    const resolvedName = userProfile?.fullName ?? authUser.displayName ?? '';
+    const touchKey = `${authUser.uid}:${resolvedName}`;
+    if (lastActivityTouchKeyRef.current === touchKey) return;
+    lastActivityTouchKeyRef.current = touchKey;
+    void touchUserActivity(authUser.uid, resolvedName || null);
+  }, [authUser, userProfile?.fullName]);
+
+  useEffect(() => {
+    if (!authUser) return;
+    const unsubProfile = onSnapshot(
+      doc(db, 'users', authUser.uid),
+      (snap) => {
+        if (snap.exists()) {
+          setUserProfile(snap.data() as UserProfile);
+        }
+      },
+      (err) => handleFirestoreError(err, OperationType.GET, `users/${authUser.uid}`)
+    );
+
+    const unsubRole = onSnapshot(
+      doc(db, 'roles', authUser.uid),
+      (snap) => {
+        if (snap.exists()) {
+          const data = snap.data() as RoleAssignment;
+          setUserRole(data.role);
+          setUserCommitteeId(data.committeeId ?? undefined);
+          setGrantedPermissions(data.grantedPermissions ?? []);
+        }
+      },
+      (err) => handleFirestoreError(err, OperationType.GET, `roles/${authUser.uid}`)
+    );
+
+    return () => {
+      unsubProfile();
+      unsubRole();
+    };
+  }, [authUser]);
+
+  useEffect(() => {
+    const unsubs = subscribePublicData({
+      onCommittees: setCommittees,
+      onMediaGallery: setMediaPhotos,
+      onEvents: setEvents,
+      onUnionSettings: setUnionSettings,
+      onInitiatives: setInitiatives,
+      onCouncilProfiles: setCouncilProfiles,
+      onPublicNotifications: (items) => {
+        if (!(authUser && isApprovedAccess && hasMinRole(userRole, 'council_member'))) {
+          setNotifications(items);
+          if (authUser) {
+            const newest = items[0];
+            if (newest && !previousNotifIdsRef.current.has(newest.id)) {
+              previousNotifIdsRef.current.add(newest.id);
+              setLiveToast(newest);
+            }
+          }
+        }
+      },
+    });
+    return () => {
+      unsubs.forEach((u) => u());
+    };
+  }, [authUser, isApprovedAccess, userRole]);
+
+  useEffect(() => {
+    if (!authUser) return;
+    const unsub = subscribeUserInitiativeApplications(
+      authUser.uid,
+      setUserInitiativeApplications
+    );
+    return () => unsub();
+  }, [authUser]);
+
+  const refreshAcademicSessionPasses = useCallback(
+    async (studentIdOverride?: string | null) => {
+      const targetId = studentIdOverride ?? academicSessionStudentId;
+      if (!targetId || initiatives.length === 0) {
+        setAcademicSessionPasses([]);
+        return [];
+      }
+      const passes = await lookupPassesByAcademicId(targetId, initiatives);
+      setAcademicSessionPasses(passes);
+      return passes;
+    },
+    [academicSessionStudentId, initiatives]
+  );
+
+  useEffect(() => {
+    void refreshAcademicSessionPasses();
+  }, [refreshAcademicSessionPasses]);
+
+  const handleAcademicIdSignIn = useCallback(
+    async (studentId: string): Promise<InitiativePass[]> => {
+      const norm = normalizeStudentId(studentId);
+      setAcademicSessionStudentId(norm);
+      try {
+        window.sessionStorage.setItem(ACADEMIC_SESSION_KEY, norm);
+      } catch {
+        // Ignore storage errors
+      }
+      const passes = await lookupPassesByAcademicId(norm, initiatives);
+      setAcademicSessionPasses(passes);
+      setActiveSection('initiatives');
+      return passes;
+    },
+    [initiatives]
+  );
+
+  const handleAcademicIdSignOut = useCallback(() => {
+    setAcademicSessionStudentId(null);
+    setAcademicSessionPasses([]);
+    try {
+      window.sessionStorage.removeItem(ACADEMIC_SESSION_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
+  const activeParticipantInitiativeIds = useMemo(() => {
+    const authIds = getActiveParticipantInitiativeIds(userInitiativeApplications, initiatives);
+    const byId = new Map(initiatives.map((i) => [i.id, i]));
+    const passIds = academicSessionPasses
+      .filter((p) => {
+        const ini = byId.get(p.initiativeId);
+        return p.status === 'active' && ini && ini.status !== 'ended';
+      })
+      .map((p) => p.initiativeId);
+    return Array.from(new Set([...authIds, ...passIds]));
+  }, [userInitiativeApplications, academicSessionPasses, initiatives]);
+
+  useEffect(() => {
+    if (authUser && isApprovedAccess && hasMinRole(userRole, 'council_member')) {
+      const unsub = subscribeCouncilNotifications((items) => {
+        setNotifications(items);
+        const newest = items[0];
+        if (newest && !previousNotifIdsRef.current.has(newest.id)) {
+          previousNotifIdsRef.current.add(newest.id);
+          setLiveToast(newest);
+        }
+      });
+      return () => unsub();
+    }
+    if (activeParticipantInitiativeIds.length > 0) {
+      const unsub = subscribeScopedInitiativeNotifications(
+        activeParticipantInitiativeIds,
+        (items) => {
+          setScopedInitiativeNotifications(items);
+          const newest = items[0];
+          if (newest && !previousNotifIdsRef.current.has(newest.id)) {
+            previousNotifIdsRef.current.add(newest.id);
+            setLiveToast(newest);
+          }
+        }
+      );
+      return () => unsub();
+    }
+    setScopedInitiativeNotifications([]);
+    return undefined;
+  }, [authUser, isApprovedAccess, userRole, activeParticipantInitiativeIds]);
+
+  useEffect(() => {
+    if (!authUser || !isApprovedAccess || !canManageInitiatives(userRole)) {
+      return;
+    }
+    const unsub = subscribeAllInitiativeApplications(setAllInitiativeApplications);
+    return () => unsub();
+  }, [authUser, isApprovedAccess, userRole]);
+
+  useEffect(() => {
+    if (!authUser || !isApprovedAccess) return;
+    const unsubs = subscribeMemberWorkspaceData({
+      onForumThreads: setForumThreads,
+      onTaskForces: setTaskForces,
+    });
+    return () => {
+      unsubs.forEach((u) => u());
+    };
+  }, [authUser, isApprovedAccess]);
+
+  useEffect(() => {
+    if (!authUser || !isApprovedAccess || !hasMinRole(userRole, 'council_member')) {
+      setMemberDirectory([]);
+      return;
+    }
+    const unsub = subscribeMemberDirectory(setMemberDirectory);
+    return () => unsub();
+  }, [authUser, isApprovedAccess, userRole]);
+
+  useEffect(() => {
+    if (!authUser || !isApprovedAccess || !hasMinRole(userRole, 'executive')) {
+      setAuditLogs([]);
+      setBudgetEntries([]);
+      return;
+    }
+    const unsubLogs = subscribeAuditLogs(setAuditLogs);
+    const unsubBudget = subscribeBudgetEntries(setBudgetEntries);
+    return () => {
+      unsubLogs();
+      unsubBudget();
+    };
+  }, [authUser, isApprovedAccess, userRole]);
+
+  useEffect(() => {
+    if (!authUser) return;
+    const canManageSupport =
+      isApprovedAccess && hasPermission(userRole, grantedPermissions, 'confidential_support');
+    const unsub = subscribeUserSupportTickets({
+      uid: authUser.uid,
+      canManageSupport,
+      onSupportTickets: setSupportTickets,
+    });
+    return () => unsub();
+  }, [authUser, isApprovedAccess, userRole, grantedPermissions]);
+
+  useEffect(() => {
+    if (!authUser || !isApprovedAccess || !hasMinRole(userRole, 'council_member')) {
+      return;
+    }
+    const unsub = subscribeCouncilTasks(setTasks);
+    return () => unsub();
+  }, [authUser, isApprovedAccess, userRole]);
+
+  useEffect(() => {
+    if (!authUser || !isApprovedAccess || !hasPermission(userRole, grantedPermissions, 'official_docs')) {
+      return;
+    }
+    const unsub = subscribeOfficialArchive(setArchiveDocs);
+    return () => unsub();
+  }, [authUser, isApprovedAccess, userRole, grantedPermissions]);
+
+  useEffect(() => {
+    const canManageMembersOrCards =
+      hasMinRole(userRole, 'executive') ||
+      canApproveMembership(userRole, grantedPermissions) ||
+      canAssignMemberCommittee(userRole, grantedPermissions) ||
+      canPrintOfficialCards(userRole, grantedPermissions);
+    if (!authUser || !isApprovedAccess) {
+      return;
+    }
+    if (canManageMembersOrCards) {
+      const unsubs = subscribeExecutiveAdminData({
+        onAllUsers: setAllUsers,
+        onAllRoles: setAllRoles,
+      });
+      return () => {
+        unsubs.forEach((u) => u());
+      };
+    }
+    if (hasMinRole(userRole, 'committee_head') || grantedPermissions.length > 0) {
+      const unsub = subscribeAllRoles(setAllRoles);
+      return () => unsub();
+    }
+    return undefined;
+  }, [authUser, isApprovedAccess, userRole, grantedPermissions]);
+
+  useEffect(() => {
+    if (
+      !authUser ||
+      !isApprovedAccess ||
+      (!hasMinRole(userRole, 'council_member') && grantedPermissions.length === 0)
+    ) {
+      return;
+    }
+    const unsub = subscribeSafetyValveGovernance(setSafetyValveGovernance);
+    return () => unsub();
+  }, [authUser, isApprovedAccess, userRole, grantedPermissions]);
+
+  useEffect(() => {
+    if (!authUser || !isApprovedAccess) {
+      return;
+    }
+    const canReviewChanges = canApproveMembership(userRole, grantedPermissions);
+    const unsubChanges = subscribeProfileChangeRequests({
+      uid: authUser.uid,
+      canReview: canReviewChanges,
+      onRequests: setProfileChangeRequests,
+    });
+    const canManageCards = canPrintOfficialCards(userRole, grantedPermissions);
+    const unsubLostCards = subscribeLostCardRequests({
+      uid: authUser.uid,
+      canManage: canManageCards,
+      onRequests: setLostCardRequests,
+    });
+    return () => {
+      unsubChanges();
+      unsubLostCards();
+    };
+  }, [authUser, isApprovedAccess, userRole, grantedPermissions]);
+
+  useEffect(() => {
+    if (!authUser) {
+      setEmailNotifications([]);
+      return;
+    }
+    const canManageEmails =
+      isApprovedAccess && canApproveMembership(userRole, grantedPermissions);
+    const unsubEmails = subscribeEmailNotifications({
+      uid: authUser.uid,
+      canManage: canManageEmails,
+      onEmailNotifications: setEmailNotifications,
+    });
+    return () => unsubEmails();
+  }, [authUser, isApprovedAccess, userRole, grantedPermissions]);
+
+  const refreshEventRsvpState = useCallback(async () => {
+    if (!authUser || !isApprovedAccess || events.length === 0) {
+      setUserEventRsvpIds([]);
+      setPersistedRsvps([]);
+      return;
+    }
+    const eventIds = events.map((e) => e.id);
+    const ids = await fetchUserEventRsvpIds(authUser.uid, eventIds);
+    setUserEventRsvpIds(ids);
+
+    if (hasMinRole(userRole, 'committee_head')) {
+      const allRsvps = await fetchAllEventRsvpsForMetrics(eventIds);
+      setPersistedRsvps(allRsvps);
+    }
+  }, [authUser, isApprovedAccess, events, userRole]);
+
+  useEffect(() => {
+    void refreshEventRsvpState();
+  }, [refreshEventRsvpState]);
+
+  const refreshForumUpvotes = useCallback(async () => {
+    if (!authUser || !isApprovedAccess || forumThreads.length === 0) {
+      setUserUpvotedThreadIds([]);
+      return;
+    }
+    const ids = await fetchUserUpvotedThreadIds(
+      authUser.uid,
+      forumThreads.map((t) => t.id)
+    );
+    setUserUpvotedThreadIds(ids);
+  }, [authUser, isApprovedAccess, forumThreads]);
+
+  useEffect(() => {
+    void refreshForumUpvotes();
+  }, [refreshForumUpvotes]);
+
+  const openAuthModal = () => {
+    setAuthNotice(null);
+    setAuthModalOpen(true);
+  };
+
+  const handleGoogleSignIn = async () => {
+    setAuthNotice(null);
+    setAuthLoading(true);
+    try {
+      await signInWithPopup(auth, googleProvider);
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : 'تعذر إتمام تسجيل الدخول.';
+      setAuthNotice(`ملاحظة تسجيل الدخول: ${msg}`);
+      throw error;
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    const confirmed = await confirm({
+      title: 'تأكيد تسجيل الخروج',
+      message: 'هل أنت متأكد من رغبتك في تسجيل الخروج من بوابة اتحاد الطلبة؟',
+      confirmLabel: 'تسجيل الخروج',
+      tone: 'danger',
+    });
+    if (!confirmed) return;
+    await signOut(auth);
+  };
+
+  const visibleNotifications = useMemo(() => {
+    const mergedMap = new Map<string, NotificationItem>();
+    for (const item of [...notifications, ...scopedInitiativeNotifications]) {
+      mergedMap.set(item.id, item);
+    }
+    return filterVisibleNotifications({
+      notifications: Array.from(mergedMap.values()).sort((a, b) =>
+        b.createdAt.localeCompare(a.createdAt)
+      ),
+      isApprovedMember: isApprovedAccess,
+      isCouncilMember: hasMinRole(userRole, 'council_member'),
+      activeParticipantInitiativeIds,
+    });
+  }, [
+    notifications,
+    scopedInitiativeNotifications,
+    isApprovedAccess,
+    userRole,
+    activeParticipantInitiativeIds,
+  ]);
+
+  const hasInitiativeNotifications = activeParticipantInitiativeIds.length > 0;
+  const readIds = userProfile?.readNotificationIds ?? [];
+  const unreadCount = visibleNotifications.filter((n) => !readIds.includes(n.id)).length;
+
+  const handleMarkAllRead = async () => {
+    if (!authUser || !userProfile) return;
+    if (unreadCount === 0) return;
+    const confirmed = await confirm({
+      title: 'تأكيد تعليم التنبيهات كمقروءة',
+      message: 'هل تريد تعليم جميع التنبيهات الظاهرة كمقروءة؟',
+      confirmLabel: 'تحديد الكل كمقروء',
+    });
+    if (!confirmed) return;
+    await markNotificationsRead(
+      authUser.uid,
+      visibleNotifications.map((n) => n.id)
+    );
+  };
+
+  const departments = useMemo(() => resolveDepartments(unionSettings), [unionSettings]);
+
+  const activeMembersCount = useMemo(() => {
+    const counted = allUsers.filter((u) => u.membershipStatus === 'active').length;
+    if (counted > 0) return counted;
+    return userProfile?.membershipStatus === 'active' || userRole === 'super_admin' ? 1 : 0;
+  }, [allUsers, userProfile?.membershipStatus, userRole]);
+
+  const report = useMemo(
+    () =>
+      calculateMonthlyReport({
+        tasks,
+        events,
+        committees,
+        rsvps: persistedRsvps,
+        registeredStudentsCount: activeMembersCount,
+        termLabel: unionSettings.activeTermLabel,
+      }),
+    [tasks, events, committees, persistedRsvps, activeMembersCount, unionSettings.activeTermLabel]
+  );
+
+  const activeCommitteesCount = committees.filter((c) => c.isActive !== false).length;
+  const pendingMembershipsCount = allUsers.filter((u) => u.membershipStatus === 'pending').length;
+  const activePresidentName = useMemo(
+    () =>
+      resolveActivePresidentName({
+        allRoles,
+        allUsers,
+        fallbackName:
+          userRole === 'super_admin'
+            ? userProfile?.fullName ?? authUser?.displayName ?? undefined
+            : undefined,
+      }),
+    [allRoles, allUsers, userRole, userProfile?.fullName, authUser?.displayName]
+  );
+
+  const workspaceTabs: {
+    id: NavSection;
+    label: string;
+    Icon: typeof CheckSquare;
+    badge?: number;
+  }[] = [
+    ...(visibleSections.includes('initiatives')
+      ? [{ id: 'initiatives' as const, label: 'المبادرات والدورات', Icon: BookOpen }]
+      : []),
+    ...(visibleSections.includes('tasks')
+      ? [{ id: 'tasks' as const, label: 'نظام مهام المجلس', Icon: CheckSquare }]
+      : []),
+    ...(visibleSections.includes('media_admin')
+      ? [{ id: 'media_admin' as const, label: 'معرض فريق الإعلام', Icon: Camera }]
+      : []),
+    ...(visibleSections.includes('official_templates')
+      ? [{ id: 'official_templates' as const, label: 'الأوراق الرسمية والقوالب', Icon: FileText }]
+      : []),
+    ...(visibleSections.includes('dashboard')
+      ? [
+          {
+            id: 'dashboard' as const,
+            label: 'لوحة الإدارة واللجان',
+            Icon: LayoutDashboard,
+            badge: pendingMembershipsCount > 0 ? pendingMembershipsCount : undefined,
+          },
+        ]
+      : []),
+  ];
+
+  return (
+    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] flex flex-col overflow-x-clip">
+      <TopBar
+        activeSection={activeSection}
+        onNavigate={setActiveSection}
+        isSignedIn={Boolean(authUser)}
+        isApprovedMember={isApprovedAccess}
+        hasInitiativeNotifications={hasInitiativeNotifications}
+        visibleSections={visibleSections}
+        userEmail={authUser?.email ?? null}
+        userName={userProfile?.fullName ?? authUser?.displayName ?? null}
+        userRoleLabel={getRoleLabel(userRole)}
+        pendingMembershipsCount={pendingMembershipsCount}
+        academicSessionStudentId={academicSessionStudentId}
+        unreadNotificationsCount={unreadCount}
+        visibleNotificationsCount={visibleNotifications.length}
+        onOpenNotifications={() => setNotificationsOpen(true)}
+        onSignIn={openAuthModal}
+        onSignOut={handleSignOut}
+        authLoading={authLoading}
+      />
+
+      {/* Academic-ID Session Bar for Initiative Applicants / Guests */}
+      {!authUser && academicSessionStudentId && (
+        <div className="bg-white border-b border-[#E2E8F0]">
+          <div className="max-w-[1280px] mx-auto px-4 sm:px-8 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div className="flex items-center gap-2 text-[#0F172A]">
+              <IdCard className="w-4 h-4 text-[#047857] shrink-0" aria-hidden="true" />
+              <span>
+                دخول بالرقم الأكاديمي:{' '}
+                <strong className="font-mono-tabular">{academicSessionStudentId}</strong>
+                {academicSessionPasses.length > 0
+                  ? ` · ${academicSessionPasses.length} مبادرة مسجلة`
+                  : ' · لا توجد طلبات مسجلة لهذا الرقم حالياً'}
+              </span>
+            </div>
+            <div className="flex items-center gap-3 shrink-0">
+              {hasInitiativeNotifications && (
+                <button
+                  type="button"
+                  onClick={() => setNotificationsOpen(true)}
+                  className="inline-flex items-center gap-1.5 text-[#0369A1] font-semibold hover:underline"
+                >
+                  <Bell className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>إشعارات المبادرة ({visibleNotifications.length})</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setActiveSection('initiatives')}
+                className="px-3 py-1.5 rounded-lg bg-[#047857] text-white font-medium hover:bg-[#065F46] transition-colors"
+              >
+                نافذة المبادرات وبطاقاتي
+              </button>
+              <button
+                type="button"
+                onClick={handleAcademicIdSignOut}
+                className="text-[#475569] hover:text-[#B91C1C] font-medium"
+              >
+                خروج الرقم الأكاديمي
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Signed-in Pending / Unsubmitted / Scoped Initiative Participant Notice */}
+      {authUser && !isApprovedAccess && (
+        <div className="bg-white border-b border-[#E2E8F0]">
+          <div className="max-w-[1280px] mx-auto px-4 sm:px-8 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div className="flex items-center gap-2 text-[#0F172A]">
+              <Clock3 className="w-4 h-4 text-[#0284C7] shrink-0" aria-hidden="true" />
+              <span>
+                {hasInitiativeNotifications
+                  ? 'حساب مشارك في مبادرة نشطة — يقتصر دخولك على نافذة المبادرة وإشعاراتها فقط حتى انتهائها.'
+                  : userProfile?.membershipStatus === 'suspended'
+                    ? 'حالة العضوية موقوفة — يرجى مراجعة الأمانة العامة أو إرسال استفسار في الشكاوى.'
+                    : userProfile?.membershipStatus === 'pending'
+                      ? 'طلب عضويتك قيد المراجعة — لا تُصدر البطاقة الرقمية ولا تُفتح بقية النوافذ إلا بعد القبول من الإدارة.'
+                      : 'يمكنك التقديم في المبادرات والدورات المفتوحة أو استكمال استمارة عضوية الاتحاد للمراجعة.'}
+              </span>
+            </div>
+            <div className="flex items-center gap-3 shrink-0">
+              {hasInitiativeNotifications && (
+                <button
+                  type="button"
+                  onClick={() => setActiveSection('initiatives')}
+                  className="px-3.5 py-1.5 rounded-lg bg-[#047857] text-white font-medium hover:bg-[#065F46] transition-colors whitespace-nowrap"
+                >
+                  نافذة المبادرة وبطاقتي
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setActiveSection('membership')}
+                className="px-3.5 py-1.5 rounded-lg bg-[#0F172A] text-white font-medium hover:bg-[#1E293B] transition-colors whitespace-nowrap"
+              >
+                {userProfile ? 'متابعة حالة الطلب' : 'تقديم استمارة العضوية'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveSection('support')}
+                className="text-[#0369A1] font-medium hover:underline whitespace-nowrap"
+              >
+                الشكاوى والدعم
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Architectural Sub-Header Workspace Rail for Approved Members */}
+      {authUser && isApprovedAccess && (
+        <div className="hidden lg:block bg-white border-b border-[#E2E8F0]">
+          <div className="max-w-[1280px] mx-auto px-4 sm:px-8 h-12 flex items-center justify-between gap-6">
+            <div className="flex items-center gap-6 overflow-x-auto">
+              {workspaceTabs.length > 0 ? (
+                workspaceTabs.map(({ id, label, Icon, badge }) => {
+                  const isActive = activeSection === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => setActiveSection(id)}
+                      className={`relative h-12 inline-flex items-center gap-2 text-xs whitespace-nowrap transition-colors ${
+                        isActive
+                          ? 'text-[#0F172A] font-bold'
+                          : 'text-[#475569] font-medium hover:text-[#0F172A]'
+                      }`}
+                    >
+                      <Icon
+                        className={`w-3.5 h-3.5 ${isActive ? 'text-[#0284C7]' : ''}`}
+                        aria-hidden="true"
+                      />
+                      <span>{label}</span>
+                      {badge && (
+                        <span className="font-mono-tabular px-1.5 py-0.5 rounded bg-[#0284C7] text-white text-[10px]">
+                          {badge}
+                        </span>
+                      )}
+                      {isActive && (
+                        <span
+                          className="absolute bottom-0 right-0 left-0 h-[2px] bg-[#0F172A]"
+                          aria-hidden="true"
+                        />
+                      )}
+                    </button>
+                  );
+                })
+              ) : (
+                <span className="text-xs text-[#475569] whitespace-nowrap">
+                  عضو معتمد · كلية تقنية المعلومات
+                </span>
+              )}
+            </div>
+
+            <div className="flex items-center gap-4 text-xs text-[#475569] shrink-0">
+              <span className="whitespace-nowrap">
+                الصلاحية: <strong className="text-[#0F172A]">{getRoleLabel(userRole)}</strong>
+              </span>
+              <span className="h-4 w-px bg-[#E2E8F0]" aria-hidden="true" />
+              <button
+                type="button"
+                onClick={() => setNotificationsOpen(true)}
+                className="inline-flex items-center gap-1.5 text-[#0F172A] hover:text-[#0369A1] transition-colors whitespace-nowrap font-medium"
+                aria-label={`عرض التنبيهات الفورية (${unreadCount} غير مقروءة)`}
+              >
+                <Bell className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
+                <span>التنبيهات</span>
+                <span className="font-mono-tabular text-[#0369A1]">({visibleNotifications.length})</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Live Incoming Notification Toast */}
+      {(authUser && isApprovedAccess || hasInitiativeNotifications) && liveToast && (
+        <div role="status" className="max-w-[1280px] mx-auto w-full px-4 sm:px-8 pt-4">
+          <div className="bg-[#0F172A] text-white rounded-lg px-4 py-3 flex items-center justify-between gap-4 text-xs">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <Bell className="w-4 h-4 text-[#10B981] shrink-0" aria-hidden="true" />
+              <span className="font-semibold truncate">
+                تنبيه فوري جديد: {liveToast.title}
+              </span>
+            </div>
+            <div className="flex items-center gap-3 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setNotificationsOpen(true);
+                  setLiveToast(null);
+                }}
+                className="text-[#7DD3FC] hover:underline"
+              >
+                عرض التفاصيل
+              </button>
+              <button
+                type="button"
+                onClick={() => setLiveToast(null)}
+                aria-label="إغلاق التنبيه"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {authNotice && (
+        <div className="max-w-[1280px] mx-auto w-full px-4 sm:px-8 pt-4">
+          <div className="bg-white border border-[#E2E8F0] rounded-lg px-4 py-3 flex items-center justify-between gap-4 text-xs text-[#475569]">
+            <span>{authNotice}</span>
+            <button type="button" onClick={() => setAuthNotice(null)} aria-label="إغلاق">
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Main Content Canvas */}
+      <main className="flex-1 max-w-[1280px] mx-auto w-full px-4 sm:px-8 py-8 sm:py-10">
+        <div key={activeSection} className="itsu-section-enter">
+          {activeSection === 'overview' && (
+            <OverviewSection
+              isSignedIn={Boolean(authUser)}
+              isApprovedMember={isApprovedAccess}
+              activeCommitteesCount={activeCommitteesCount}
+              activeTermLabel={unionSettings.activeTermLabel}
+              mediaPhotos={mediaPhotos}
+              report={report}
+              onNavigate={setActiveSection}
+              onRequireAuth={openAuthModal}
+            />
+          )}
+
+          {activeSection === 'guide' && visibleSections.includes('guide') && (
+            <UnionGuideSection
+              committees={committees}
+              councilProfiles={councilProfiles}
+              departments={departments}
+              initiatives={initiatives}
+              onNavigate={setActiveSection}
+            />
+          )}
+
+          {activeSection === 'membership' && (
+            <MembershipCardSection
+              userUid={authUser?.uid ?? null}
+              userEmail={authUser?.email ?? null}
+              userName={authUser?.displayName ?? null}
+              userRole={userRole}
+              userProfile={userProfile}
+              committees={committees.filter((c) => c.isActive !== false)}
+              departments={departments}
+              membershipRegistrationOpen={unionSettings.membershipRegistrationOpen}
+              membershipClosedReason={unionSettings.membershipClosedReason}
+              profileChangeRequests={profileChangeRequests.filter(
+                (r) => r.applicantUid === authUser?.uid
+              )}
+              lostCardRequests={lostCardRequests.filter(
+                (r) => r.applicantUid === authUser?.uid
+              )}
+              emailNotifications={emailNotifications.filter(
+                (item) => item.recipientUid === authUser?.uid
+              )}
+              onRequireAuth={openAuthModal}
+            />
+          )}
+
+          {activeSection === 'initiatives' && visibleSections.includes('initiatives') && (
+            <InitiativesSection
+              initiatives={initiatives}
+              userApplications={userInitiativeApplications}
+              allApplications={allInitiativeApplications}
+              notifications={visibleNotifications}
+              committees={committees.filter((c) => c.isActive !== false)}
+              departments={departments}
+              userUid={authUser?.uid ?? null}
+              userEmail={authUser?.email ?? null}
+              userName={userProfile?.fullName ?? authUser?.displayName ?? null}
+              userRole={userRole}
+              userCommitteeId={userCommitteeId}
+              activeTermLabel={unionSettings.activeTermLabel}
+              userProfile={userProfile}
+              isApprovedMember={isApprovedAccess}
+              academicSessionStudentId={academicSessionStudentId}
+              academicSessionPasses={academicSessionPasses}
+              onAcademicIdSignIn={handleAcademicIdSignIn}
+              onAcademicIdSignOut={handleAcademicIdSignOut}
+              onRefreshAcademicPasses={refreshAcademicSessionPasses}
+              onRequireAuth={openAuthModal}
+            />
+          )}
+
+          {activeSection === 'events' && visibleSections.includes('events') && (
+            <EventsSection
+              events={events}
+              committees={committees.filter((c) => c.isActive !== false)}
+              userUid={authUser?.uid ?? null}
+              userName={userProfile?.fullName ?? authUser?.displayName ?? null}
+              userRole={userRole}
+              userCommitteeId={userCommitteeId}
+              activeTermLabel={unionSettings.activeTermLabel}
+              rsvpEventIds={userEventRsvpIds}
+              onRequireAuth={openAuthModal}
+              onRsvpChanged={() => {
+                void refreshEventRsvpState();
+              }}
+            />
+          )}
+
+          {activeSection === 'forum' && visibleSections.includes('forum') && (
+            <ForumSection
+              threads={forumThreads}
+              userUid={authUser?.uid ?? null}
+              userName={userProfile?.fullName ?? authUser?.displayName ?? null}
+              userRole={userRole}
+              upvotedThreadIds={userUpvotedThreadIds}
+              onUpvoteToggled={() => {
+                void refreshForumUpvotes();
+              }}
+              onRequireAuth={openAuthModal}
+            />
+          )}
+
+          {activeSection === 'support' && visibleSections.includes('support') && (
+            <ConfidentialSupportSection
+              tickets={supportTickets}
+              userUid={authUser?.uid ?? null}
+              userRole={userRole}
+              grantedPermissions={grantedPermissions}
+            />
+          )}
+
+          {activeSection === 'tasks' && visibleSections.includes('tasks') && (
+            <TasksSection
+              tasks={tasks}
+              committees={committees.filter((c) => c.isActive !== false)}
+              councilProfiles={councilProfiles}
+              memberDirectory={memberDirectory}
+              allUsers={allUsers}
+              allRoles={allRoles}
+              userUid={authUser?.uid ?? null}
+              userName={userProfile?.fullName ?? authUser?.displayName ?? null}
+              userRole={userRole}
+              userCommitteeId={userCommitteeId}
+              activeTermLabel={unionSettings.activeTermLabel}
+              onRequireAuth={openAuthModal}
+            />
+          )}
+
+          {activeSection === 'media_admin' && visibleSections.includes('media_admin') && (
+            <MediaGalleryAdminSection
+              mediaPhotos={mediaPhotos}
+              committees={committees.filter((c) => c.isActive !== false)}
+              userUid={authUser?.uid ?? null}
+              userName={userProfile?.fullName ?? authUser?.displayName ?? null}
+              userRole={userRole}
+              grantedPermissions={grantedPermissions}
+              onRequireAuth={openAuthModal}
+            />
+          )}
+
+          {activeSection === 'official_templates' &&
+            visibleSections.includes('official_templates') && (
+              <OfficialTemplatesSection
+                userUid={authUser?.uid ?? null}
+                userRole={userRole}
+                grantedPermissions={grantedPermissions}
+                committees={committees}
+                archiveDocs={archiveDocs}
+                unionSettings={unionSettings}
+                departments={departments}
+                taskForces={taskForces}
+                initiatives={initiatives}
+                safetyValveGovernance={safetyValveGovernance}
+                allUsers={allUsers}
+                allRoles={allRoles}
+                report={report}
+                presidentName={activePresidentName}
+                onRequireAuth={openAuthModal}
+              />
+            )}
+
+          {activeSection === 'dashboard' && visibleSections.includes('dashboard') && (
+            <SmartDashboardSection
+              report={report}
+              userUid={authUser?.uid ?? null}
+              userName={userProfile?.fullName ?? authUser?.displayName ?? null}
+              userRole={userRole}
+              grantedPermissions={grantedPermissions}
+              committees={committees}
+              departments={departments}
+              taskForces={taskForces}
+              councilProfiles={councilProfiles}
+              memberDirectory={memberDirectory}
+              auditLogs={auditLogs}
+              budgetEntries={budgetEntries}
+              openSupportCount={supportTickets.filter((t) => t.status !== 'resolved').length}
+              initiatives={initiatives}
+              unionSettings={unionSettings}
+              safetyValveGovernance={safetyValveGovernance}
+              allUsers={allUsers}
+              allRoles={allRoles}
+              profileChangeRequests={profileChangeRequests}
+              lostCardRequests={lostCardRequests}
+              emailNotifications={emailNotifications}
+              presidentName={activePresidentName}
+              onRequireAuth={openAuthModal}
+            />
+          )}
+        </div>
+      </main>
+
+      <AuthModal
+        isOpen={authModalOpen}
+        onClose={() => setAuthModalOpen(false)}
+        onGoogleSignIn={handleGoogleSignIn}
+        onNavigateToMembership={() => setActiveSection('membership')}
+        onAcademicIdSignIn={handleAcademicIdSignIn}
+        initiatives={initiatives}
+        userUid={authUser?.uid ?? null}
+        userName={userProfile?.fullName ?? authUser?.displayName ?? null}
+        authLoading={authLoading}
+      />
+
+      {(authUser && isApprovedAccess || hasInitiativeNotifications || visibleNotifications.length > 0) && (
+        <NotificationsDrawer
+          isOpen={notificationsOpen}
+          onClose={() => setNotificationsOpen(false)}
+          notifications={visibleNotifications}
+          readIds={readIds}
+          canMarkRead={Boolean(authUser && userProfile)}
+          onMarkAllRead={handleMarkAllRead}
+        />
+      )}
+
+      {/* Quiet Institutional Footer */}
+      <footer className="bg-white border-t border-[#E2E8F0] mt-14">
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#475569]">
+          <div>
+            اتحاد الطلبة — كلية تقنية المعلومات (ITSU) · جامعة سبها · مبنى الأنشطة الطلابية
+          </div>
+          <div className="font-mono-tabular">
+            itsu@it.edu.ly · itsu.it.edu.ly
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <ConfirmDialogProvider>
+        <ItsuPortalApp />
+      </ConfirmDialogProvider>
+    </ErrorBoundary>
+  );
+}

@@ -1,0 +1,721 @@
+import {
+  CheckCircle2,
+  MessageSquare,
+  Pin,
+  PinOff,
+  Plus,
+  Search,
+  ThumbsUp,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import {
+  createForumReply,
+  createForumThread,
+  deleteForumReply,
+  deleteForumThread,
+  subscribeThreadReplies,
+  toggleForumThreadPin,
+  toggleForumThreadUpvote,
+  toggleOfficialForumReply,
+} from '../services/itsuService';
+import type { ForumCategory, ForumReply, ForumThread, UserRole } from '../types/itsu';
+import {
+  canMarkOfficialAnswer,
+  getRoleLabel,
+  hasMinRole,
+  validateForumThreadInput,
+} from '../utils/rbac';
+import { useConfirm } from './ConfirmDialog';
+import { EmptyState } from './EmptyState';
+
+interface ForumSectionProps {
+  threads: ForumThread[];
+  userUid: string | null;
+  userName: string | null;
+  userRole: UserRole;
+  upvotedThreadIds: string[];
+  onUpvoteToggled: () => void;
+  onRequireAuth: () => void;
+}
+
+const FORUM_CATEGORIES: ('الكل' | ForumCategory)[] = [
+  'الكل',
+  'استفسارات أكاديمية',
+  'مقترحات للاتحاد',
+  'مشاريع وتقنية',
+  'مناقشة عامة',
+];
+
+export function ForumSection({
+  threads,
+  userUid,
+  userName,
+  userRole,
+  upvotedThreadIds,
+  onUpvoteToggled,
+  onRequireAuth,
+}: ForumSectionProps) {
+  const confirm = useConfirm();
+  const [selectedCategory, setSelectedCategory] = useState<'الكل' | ForumCategory>('الكل');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [activeThread, setActiveThread] = useState<ForumThread | null>(null);
+  const [replies, setReplies] = useState<ForumReply[]>([]);
+  const [replyText, setReplyText] = useState('');
+  const [markOfficial, setMarkOfficial] = useState(false);
+
+  const [showNewModal, setShowNewModal] = useState(false);
+  const [newTitle, setNewTitle] = useState('');
+  const [newBody, setNewBody] = useState('');
+  const [newCategory, setNewCategory] = useState<ForumCategory>('استفسارات أكاديمية');
+  const [formError, setFormError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const isExecutivePlus = hasMinRole(userRole, 'executive');
+  const canOfficialReply = canMarkOfficialAnswer(userRole);
+
+  useEffect(() => {
+    if (!activeThread) {
+      setReplies([]);
+      return;
+    }
+    setReplies([]);
+
+    const unsub = subscribeThreadReplies(activeThread.id, (liveReplies) => {
+      setReplies(liveReplies);
+    });
+    return () => unsub();
+  }, [activeThread?.id]);
+
+  // Keep activeThread counts synced when parent threads update
+  const syncedActiveThread = useMemo(() => {
+    if (!activeThread) return null;
+    return threads.find((t) => t.id === activeThread.id) ?? activeThread;
+  }, [activeThread, threads]);
+
+  const filteredThreads = useMemo(() => {
+    const filtered = threads.filter((t) => {
+      const matchesCategory = selectedCategory === 'الكل' || t.category === selectedCategory;
+      const q = searchQuery.trim().toLowerCase();
+      const matchesSearch =
+        !q || t.title.toLowerCase().includes(q) || t.body.toLowerCase().includes(q);
+      return matchesCategory && matchesSearch;
+    });
+    return filtered.slice().sort((a, b) => {
+      if (a.isPinned !== b.isPinned) return a.isPinned ? -1 : 1;
+      return b.createdAt.localeCompare(a.createdAt);
+    });
+  }, [threads, selectedCategory, searchQuery]);
+
+  const handleCreateThread = async (e: FormEvent) => {
+    e.preventDefault();
+    setFormError(null);
+    if (!userUid) {
+      onRequireAuth();
+      return;
+    }
+    const validationErr = validateForumThreadInput({ title: newTitle, body: newBody });
+    if (validationErr) {
+      setFormError(validationErr);
+      return;
+    }
+    const confirmed = await confirm({
+      title: 'تأكيد نشر موضوع نقاش',
+      message: `هل تريد نشر موضوع «${newTitle.trim()}» في منتدى النقاشات الطلابية؟`,
+      confirmLabel: 'نشر الموضوع',
+    });
+    if (!confirmed) return;
+
+    setSubmitting(true);
+    try {
+      await createForumThread({
+        title: newTitle.trim(),
+        body: newBody.trim(),
+        category: newCategory,
+        authorUid: userUid,
+        authorName: userName || 'طالب مسجل',
+        authorRoleLabel: getRoleLabel(userRole),
+      });
+      setShowNewModal(false);
+      setNewTitle('');
+      setNewBody('');
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'تعذر نشر الموضوع.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleUpvote = async (thread: ForumThread) => {
+    setActionError(null);
+    if (!userUid) {
+      onRequireAuth();
+      return;
+    }
+    const alreadyUpvoted = upvotedThreadIds.includes(thread.id);
+    const confirmed = await confirm({
+      title: alreadyUpvoted ? 'تأكيد إلغاء التأييد' : 'تأكيد تأييد الموضوع',
+      message: alreadyUpvoted
+        ? `هل تريد إلغاء تأييدك لموضوع «${thread.title}»؟`
+        : `هل تريد تسجيل تأييدك لموضوع «${thread.title}»؟`,
+      confirmLabel: alreadyUpvoted ? 'إلغاء التأييد' : 'تأييد الموضوع',
+    });
+    if (!confirmed) return;
+
+    try {
+      await toggleForumThreadUpvote({
+        threadId: thread.id,
+        uid: userUid,
+        currentUpvotes: thread.upvotesCount,
+        alreadyUpvoted,
+      });
+      onUpvoteToggled();
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'تعذر تحديث التأييد.');
+    }
+  };
+
+  const handleTogglePin = async (thread: ForumThread) => {
+    if (!isExecutivePlus) return;
+    setActionError(null);
+    const nextPinned = !thread.isPinned;
+    const confirmed = await confirm({
+      title: nextPinned ? 'تأكيد تثبيت الموضوع' : 'تأكيد إلغاء التثبيت',
+      message: nextPinned
+        ? `هل تريد تثبيت موضوع «${thread.title}» في أعلى المنتدى؟`
+        : `هل تريد إلغاء تثبيت موضوع «${thread.title}»؟`,
+      confirmLabel: nextPinned ? 'تثبيت الموضوع' : 'إلغاء التثبيت',
+    });
+    if (!confirmed) return;
+    try {
+      await toggleForumThreadPin(thread.id, nextPinned);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'تعذر تحديث حالة التثبيت.');
+    }
+  };
+
+  const handleDeleteThread = async (thread: ForumThread) => {
+    if (!userUid) return;
+    setActionError(null);
+    const confirmed = await confirm({
+      title: 'تأكيد حذف الموضوع',
+      message: `سيتم حذف موضوع «${thread.title}» نهائياً من المنتدى. هل تريد المتابعة؟`,
+      confirmLabel: 'حذف الموضوع',
+      tone: 'danger',
+    });
+    if (!confirmed) return;
+    try {
+      await deleteForumThread(thread.id);
+      if (activeThread?.id === thread.id) {
+        setActiveThread(null);
+      }
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'تعذر حذف الموضوع.');
+    }
+  };
+
+  const handleToggleOfficialReply = async (thread: ForumThread, rep: ForumReply) => {
+    if (!canOfficialReply) return;
+    setActionError(null);
+    const nextOfficial = !rep.isOfficialAnswer;
+    const confirmed = await confirm({
+      title: nextOfficial ? 'توثيق كرد رسمي' : 'إلغاء صفة الرد الرسمي',
+      message: nextOfficial
+        ? `هل تريد توثيق رد «${rep.authorName}» كرد رسمي معتمد من المجلس؟`
+        : `هل تريد إزالة صفة الرد الرسمي عن تعليق «${rep.authorName}»؟`,
+      confirmLabel: nextOfficial ? 'توثيق الرد' : 'إلغاء التوثيق',
+    });
+    if (!confirmed) return;
+    try {
+      await toggleOfficialForumReply({
+        threadId: thread.id,
+        replyId: rep.id,
+        isOfficialAnswer: nextOfficial,
+      });
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'تعذر تحديث توثيق الرد.');
+    }
+  };
+
+  const handleDeleteReply = async (thread: ForumThread, rep: ForumReply) => {
+    setActionError(null);
+    const confirmed = await confirm({
+      title: 'تأكيد حذف الرد',
+      message: `هل تريد حذف هذا الرد الذي كتبه «${rep.authorName}»؟`,
+      confirmLabel: 'حذف الرد',
+      tone: 'danger',
+    });
+    if (!confirmed) return;
+    try {
+      await deleteForumReply({
+        threadId: thread.id,
+        replyId: rep.id,
+        currentRepliesCount: thread.repliesCount,
+      });
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'تعذر حذف الرد.');
+    }
+  };
+
+  const handleCreateReply = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!syncedActiveThread) return;
+    setActionError(null);
+    if (!userUid) {
+      onRequireAuth();
+      return;
+    }
+    if (replyText.trim().length < 2) return;
+    const confirmed = await confirm({
+      title: 'تأكيد نشر الرد',
+      message: `هل تريد إرسال ردك على موضوع «${syncedActiveThread.title}»؟`,
+      confirmLabel: 'إرسال الرد',
+    });
+    if (!confirmed) return;
+
+    setSubmitting(true);
+    try {
+      await createForumReply({
+        threadId: syncedActiveThread.id,
+        currentRepliesCount: syncedActiveThread.repliesCount,
+        body: replyText.trim(),
+        authorUid: userUid,
+        authorName: userName || 'طالب مسجل',
+        authorRoleLabel: getRoleLabel(userRole),
+        isOfficialAnswer: canOfficialReply && markOfficial,
+      });
+      setReplyText('');
+      setMarkOfficial(false);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'تعذر إرسال الرد.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="space-y-8">
+      {actionError && (
+        <div
+          role="alert"
+          className="p-3.5 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-xs font-medium text-[#B91C1C] flex items-center justify-between"
+        >
+          <span>{actionError}</span>
+          <button type="button" onClick={() => setActionError(null)} aria-label="إغلاق التنبيه">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+      {/* Editorial Section Header */}
+      <div className="border-b border-[#E2E8F0] pb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div className="space-y-1.5">
+          <div className="text-xs font-semibold text-[#0369A1]">
+            الحوار الطلابي التفاعلي · ITSU
+          </div>
+          <h1 className="font-display text-3xl font-extrabold text-[#0F172A]">
+            منتدى النقاشات الطلابية
+          </h1>
+          <p className="text-sm text-[#475569] max-w-2xl">
+            مساحة نقاش مباشرة لطرح الاستفسارات الأكاديمية ومقترحات تطوير الكلية مع توثيق الردود الرسمية للمجلس وتثبيت الموضوعات الهامة.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            if (!userUid) onRequireAuth();
+            else setShowNewModal(true);
+          }}
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#047857] text-white text-sm font-semibold hover:bg-[#065F46] transition-colors whitespace-nowrap self-start sm:self-auto"
+        >
+          <Plus className="w-4 h-4" aria-hidden="true" />
+          <span>طرح موضوع نقاش</span>
+        </button>
+      </div>
+
+      {/* Search & Filter Controls */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-2">
+          {FORUM_CATEGORIES.map((cat) => (
+            <button
+              key={cat}
+              type="button"
+              onClick={() => setSelectedCategory(cat)}
+              className={`px-3.5 py-2 rounded-lg text-[13px] font-semibold border transition-colors whitespace-nowrap ${
+                selectedCategory === cat
+                  ? 'bg-[#F0F9FF] text-[#0369A1] border-[#0284C7]'
+                  : 'bg-white text-[#475569] border-[#E2E8F0] hover:text-[#0F172A]'
+              }`}
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
+
+        <div className="relative w-full lg:w-72">
+          <Search
+            className="w-4 h-4 text-[#475569] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+            aria-hidden="true"
+          />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="بحث في النقاشات..."
+            aria-label="بحث في منتدى النقاشات"
+            className="w-full rounded-lg border border-[#CBD5E1] pr-10 pl-3.5 py-2 text-sm bg-white focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+          />
+        </div>
+      </div>
+
+      {/* Threads Hairline Sheet */}
+      <section className="bg-white border border-[#E2E8F0] rounded-xl overflow-hidden">
+        {filteredThreads.length === 0 ? (
+          <EmptyState
+            icon={MessageSquare}
+            title="لا توجد موضوعات مطابقة في المنتدى حالياً"
+            description="يمكن لأعضاء الاتحاد بدء نقاش أكاديمي أو طرح مقترح تطويري ليتم التفاعل معه وتوثيق الرد الرسمي من المجلس."
+            actionLabel="إعادة ضبط البحث"
+            onAction={() => {
+              setSelectedCategory('الكل');
+              setSearchQuery('');
+            }}
+            compact
+          />
+        ) : (
+          <div className="divide-y divide-[#E2E8F0]">
+            {filteredThreads.map((thread) => {
+              const isUpvoted = upvotedThreadIds.includes(thread.id);
+              const canDeleteThread =
+                Boolean(userUid) && (isExecutivePlus || thread.authorUid === userUid);
+              return (
+                <article
+                  key={thread.id}
+                  className="p-6 hover:bg-[#F8FAFC]/70 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                >
+                  <div className="space-y-1.5 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-[#475569]">
+                      {thread.isPinned && (
+                        <>
+                          <span className="inline-flex items-center gap-1 font-semibold text-[#047857]">
+                            <Pin className="w-3 h-3" aria-hidden="true" />
+                            <span>مثبت</span>
+                          </span>
+                          <span aria-hidden="true">·</span>
+                        </>
+                      )}
+                      <span className="font-semibold text-[#0369A1]">{thread.category}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>
+                        {thread.authorName} ({thread.authorRoleLabel})
+                      </span>
+                    </div>
+
+                    <h2 className="font-display text-base sm:text-lg font-bold text-[#0F172A]">
+                      <button
+                        type="button"
+                        onClick={() => setActiveThread(thread)}
+                        className="text-right hover:text-[#0284C7] transition-colors"
+                      >
+                        {thread.title}
+                      </button>
+                    </h2>
+
+                    <p className="text-sm text-[#475569] line-clamp-2">{thread.body}</p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => void handleUpvote(thread)}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold font-mono-tabular transition-colors ${
+                        isUpvoted
+                          ? 'bg-[#F0F9FF] text-[#0369A1] border-[#0284C7]'
+                          : 'bg-[#F8FAFC] text-[#0F172A] border-[#E2E8F0] hover:bg-white'
+                      }`}
+                      aria-label={`تأييد موضوع ${thread.title}`}
+                    >
+                      <ThumbsUp className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>{thread.upvotesCount}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setActiveThread(thread)}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-[#E2E8F0] bg-white text-xs font-semibold text-[#0369A1] hover:bg-[#F8FAFC] whitespace-nowrap"
+                    >
+                      <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span className="font-mono-tabular">{thread.repliesCount} ردود</span>
+                    </button>
+
+                    {isExecutivePlus && (
+                      <button
+                        type="button"
+                        onClick={() => void handleTogglePin(thread)}
+                        className="p-1.5 rounded-lg border border-[#E2E8F0] bg-white text-[#0F172A] hover:bg-[#F8FAFC]"
+                        aria-label={thread.isPinned ? `إلغاء تثبيت ${thread.title}` : `تثبيت ${thread.title}`}
+                        title={thread.isPinned ? 'إلغاء التثبيت' : 'تثبيت الموضوع'}
+                      >
+                        {thread.isPinned ? (
+                          <PinOff className="w-3.5 h-3.5 text-[#B45309]" />
+                        ) : (
+                          <Pin className="w-3.5 h-3.5 text-[#047857]" />
+                        )}
+                      </button>
+                    )}
+
+                    {canDeleteThread && (
+                      <button
+                        type="button"
+                        onClick={() => void handleDeleteThread(thread)}
+                        className="p-1.5 rounded-lg border border-[#E2E8F0] bg-white text-[#B91C1C] hover:bg-[#FEF2F2]"
+                        aria-label={`حذف موضوع ${thread.title}`}
+                        title="حذف الموضوع"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {/* Thread Drawer Modal */}
+      {syncedActiveThread && (
+        <div
+          className="fixed inset-0 z-50 flex justify-end bg-[#0F172A]/45"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="thread-drawer-title"
+        >
+          <div className="w-full max-w-xl bg-white h-full border-r border-[#E2E8F0] flex flex-col">
+            <div className="px-6 py-4 border-b border-[#E2E8F0] flex items-start justify-between gap-4">
+              <div>
+                <div className="text-xs font-semibold text-[#0369A1] mb-1">
+                  {syncedActiveThread.category} · {syncedActiveThread.authorName}
+                </div>
+                <h3 id="thread-drawer-title" className="font-display text-lg font-bold text-[#0F172A]">
+                  {syncedActiveThread.title}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveThread(null)}
+                className="p-2 rounded-lg text-[#475569] hover:bg-[#F8FAFC]"
+                aria-label="إغلاق نافذة النقاش"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-6 space-y-6">
+              <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-4 text-sm text-[#0F172A] leading-relaxed">
+                {syncedActiveThread.body}
+              </div>
+
+              <div className="space-y-4">
+                <h4 className="font-display text-sm font-bold text-[#0F172A]">
+                  التعليقات والردود (<span className="font-mono-tabular">{replies.length}</span>)
+                </h4>
+
+                {replies.length === 0 ? (
+                  <p className="text-xs text-[#475569]">لا توجد ردود بعد. كن أول من يشارك برأيه.</p>
+                ) : (
+                  <div className="border border-[#E2E8F0] rounded-xl divide-y divide-[#E2E8F0] overflow-hidden">
+                    {replies.map((rep) => {
+                      const canDeleteRep =
+                        Boolean(userUid) && (isExecutivePlus || rep.authorUid === userUid);
+                      return (
+                        <div
+                          key={rep.id}
+                          className={`p-4 space-y-2 ${
+                            rep.isOfficialAnswer ? 'bg-[#ECFDF5]/60' : 'bg-white'
+                          }`}
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <span className="font-semibold text-[#0F172A]">
+                              {rep.authorName} ·{' '}
+                              <span className="font-normal text-[#475569]">{rep.authorRoleLabel}</span>
+                            </span>
+                            <div className="flex items-center gap-2">
+                              {rep.isOfficialAnswer && (
+                                <span className="text-[#047857] font-semibold">
+                                  رد رسمي من الاتحاد
+                                </span>
+                              )}
+                              {canOfficialReply && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    void handleToggleOfficialReply(syncedActiveThread, rep)
+                                  }
+                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-[#E2E8F0] bg-white text-[11px] font-medium text-[#0369A1] hover:bg-[#F8FAFC]"
+                                >
+                                  <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
+                                  <span>{rep.isOfficialAnswer ? 'إلغاء التوثيق' : 'توثيق رسمي'}</span>
+                                </button>
+                              )}
+                              {canDeleteRep && (
+                                <button
+                                  type="button"
+                                  onClick={() => void handleDeleteReply(syncedActiveThread, rep)}
+                                  className="p-1 rounded border border-[#E2E8F0] bg-white text-[#B91C1C] hover:bg-[#FEF2F2]"
+                                  aria-label={`حذف رد ${rep.authorName}`}
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                          <p className="text-sm text-[#0F172A] leading-relaxed">{rep.body}</p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <form
+              onSubmit={handleCreateReply}
+              className="p-4 border-t border-[#E2E8F0] bg-[#F8FAFC] space-y-3"
+            >
+              <textarea
+                rows={2}
+                value={replyText}
+                onChange={(e) => setReplyText(e.target.value)}
+                placeholder={userUid ? 'اكتب ردك هنا...' : 'يرجى تسجيل الدخول للمشاركة بالرد'}
+                aria-label="نص الرد"
+                className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3.5 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+              />
+              <div className="flex items-center justify-between gap-3">
+                {canOfficialReply ? (
+                  <label className="inline-flex items-center gap-2 text-xs text-[#0F172A] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={markOfficial}
+                      onChange={(e) => setMarkOfficial(e.target.checked)}
+                      className="rounded border-[#CBD5E1]"
+                    />
+                    <span>توثيق كرد رسمي من المجلس</span>
+                  </label>
+                ) : (
+                  <span className="text-xs text-[#475569]">يُنشر الرد باسمك الجامعي</span>
+                )}
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="px-5 py-2 rounded-lg bg-[#0F172A] text-white text-xs font-semibold hover:bg-[#1E293B]"
+                >
+                  إرسال الرد
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* New Thread Modal */}
+      {showNewModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/45"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="new-thread-title"
+        >
+          <form
+            onSubmit={handleCreateThread}
+            className="bg-white border border-[#E2E8F0] rounded-xl max-w-lg w-full p-6 space-y-4 shadow-xl"
+          >
+            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3.5">
+              <h3 id="new-thread-title" className="font-display text-lg font-bold text-[#0F172A]">
+                إضافة موضوع نقاش جديد
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowNewModal(false)}
+                className="p-1.5 rounded-lg text-[#475569] hover:bg-[#F8FAFC]"
+                aria-label="إغلاق"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {formError && (
+              <div role="alert" className="p-3 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-xs text-[#B91C1C]">
+                {formError}
+              </div>
+            )}
+
+            <div>
+              <label htmlFor="thr-title" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                عنوان الموضوع
+              </label>
+              <input
+                id="thr-title"
+                type="text"
+                value={newTitle}
+                onChange={(e) => setNewTitle(e.target.value)}
+                className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                placeholder="مثال: مقترح جدول ورش الفصل القادم"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="thr-cat" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                القسم
+              </label>
+              <select
+                id="thr-cat"
+                value={newCategory}
+                onChange={(e) => setNewCategory(e.target.value as ForumCategory)}
+                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm bg-white focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+              >
+                <option value="استفسارات أكاديمية">استفسارات أكاديمية</option>
+                <option value="مقترحات للاتحاد">مقترحات للاتحاد</option>
+                <option value="مشاريع وتقنية">مشاريع وتقنية</option>
+                <option value="مناقشة عامة">مناقشة عامة</option>
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="thr-body" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                تفاصيل الطرح
+              </label>
+              <textarea
+                id="thr-body"
+                rows={4}
+                value={newBody}
+                onChange={(e) => setNewBody(e.target.value)}
+                className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                placeholder="اشرح الاستفسار أو المقترح بوضوح..."
+              />
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2 border-t border-[#E2E8F0]">
+              <button
+                type="button"
+                onClick={() => setShowNewModal(false)}
+                className="px-4 py-2 rounded-lg border border-[#E2E8F0] text-xs font-semibold text-[#475569] hover:text-[#0F172A]"
+              >
+                إلغاء
+              </button>
+              <button
+                type="submit"
+                disabled={submitting}
+                className="px-5 py-2 rounded-lg bg-[#047857] text-white text-xs font-semibold hover:bg-[#065F46]"
+              >
+                نشر الموضوع
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}
