@@ -109,34 +109,58 @@
     position: static !important;
     inset: auto !important;
     box-shadow: none !important;
-    max-width: none !important;
-    max-height: none !important;
-    overflow: visible !important;
+    box-sizing: border-box !important;
   }
 
-  body.itsu-printing-isolated #itsu-print-host[data-print-format="cr80-card"] > * {
+  body.itsu-printing-isolated #itsu-print-host[data-print-format="cr80-card"] {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
     width: 85.6mm !important;
     height: 54mm !important;
-    min-height: 54mm !important;
     margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  body.itsu-printing-isolated #itsu-print-host[data-print-format="cr80-card"] .itsu-cr80-card-surface {
+    width: 85.6mm !important;
+    height: 54mm !important;
+    max-width: 85.6mm !important;
+    max-height: 54mm !important;
     border-radius: 0 !important;
     aspect-ratio: auto !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+  }
+
+  body.itsu-printing-isolated #itsu-print-host[data-print-format="cr80-sheet"] {
+    display: block !important;
+    width: 100% !important;
+    padding: 4mm !important;
+  }
+
+  body.itsu-printing-isolated #itsu-print-host[data-print-format="cr80-sheet"] .itsu-cr80-card-surface {
+    width: 85.6mm !important;
+    height: 54mm !important;
+    max-width: 85.6mm !important;
+    aspect-ratio: auto !important;
+    border: 1px dashed #64748B !important;
+    margin: 0 auto !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
   }
 
   body.itsu-printing-isolated #itsu-print-host[data-print-format="dl-envelope"] > * {
     width: 210mm !important;
-    height: 100mm !important;
+    min-height: 100mm !important;
     margin: 0 auto !important;
     border-radius: 0 !important;
-  }
-
-  body.itsu-printing-isolated #itsu-print-host[data-print-format="cr80-sheet"] {
-    display: grid !important;
   }
 
   body.itsu-printing-isolated #itsu-print-host[data-print-format="a4-portrait"] > *,
   body.itsu-printing-isolated #itsu-print-host[data-print-format="a4-landscape"] > * {
     width: 100% !important;
+    max-width: 100% !important;
     border: 0 !important;
     border-radius: 0 !important;
     padding: 0 !important;

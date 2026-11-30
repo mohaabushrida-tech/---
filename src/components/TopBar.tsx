@@ -19,6 +19,7 @@ import {
 import { useEffect, useState } from 'react';
 import type { NavSection } from '../types/itsu';
 import { ItsuMark } from './ItsuBrand';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface TopBarProps {
   activeSection: NavSection;
@@ -183,6 +184,9 @@ export function TopBar({
 
           {/* Zone 3: Single Primary Action + Slide-Over Menu Trigger */}
           <div className="flex items-center gap-2.5 shrink-0">
+            <div className="hidden sm:inline-flex">
+              <PWAInstallButton />
+            </div>
             {!isApprovedMember && canOpenNotificationsDrawer && (
               <button
                 type="button"
@@ -398,7 +402,8 @@ export function TopBar({
           </div>
 
           {/* Drawer Footer */}
-          <div className="p-4 border-t border-[#E2E8F0] bg-[#F8FAFC] shrink-0">
+          <div className="p-4 border-t border-[#E2E8F0] bg-[#F8FAFC] shrink-0 space-y-2.5">
+            <PWAInstallButton compact />
             <button
               type="button"
               disabled={authLoading}

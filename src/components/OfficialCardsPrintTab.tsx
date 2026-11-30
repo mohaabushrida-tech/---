@@ -48,56 +48,56 @@ function OfficialFullCardGraphic({
 }) {
   return (
     <div
-      className="relative overflow-hidden rounded-xl border border-[#CBD5E1] bg-white p-4 aspect-[85.6/54] w-full max-w-[380px] flex flex-col justify-between"
+      className="itsu-cr80-card-surface relative overflow-hidden rounded-xl border border-[#CBD5E1] bg-white p-3.5 aspect-[85.6/54] w-full max-w-[380px] flex flex-col justify-between"
       aria-label={`البطاقة الرسمية للعضو ${member.fullName}`}
     >
       <div
         className="pointer-events-none absolute top-0 left-0 w-24 h-24 itsu-dot-grid-dark opacity-70"
         aria-hidden="true"
       />
-      <div className="relative flex items-start justify-between gap-2 pb-2 border-b border-[#E2E8F0]">
-        <ItsuLogo variant="horizontal" theme="dark" />
-        <div className="text-left">
-          <div className="font-mono-tabular text-[11px] font-bold text-[#0369A1]">
+      <div className="relative flex items-start justify-between gap-2 pb-1.5 border-b border-[#E2E8F0]">
+        <ItsuLogo variant="horizontal" theme="dark" compact />
+        <div className="text-left shrink-0">
+          <div className="font-mono-tabular text-[10px] font-bold text-[#0369A1]">
             {member.cardNumber}
           </div>
-          <div className="text-[10px] font-semibold text-[#047857]">
-            بطاقة عضوية رسمية · 2026 / 2027
+          <div className="text-[9px] font-semibold text-[#047857] whitespace-nowrap">
+            عضوية رسمية · 2026 / 2027
           </div>
         </div>
       </div>
 
-      <div className="relative flex items-end justify-between gap-3 pt-2">
-        <div className="flex items-end gap-3 min-w-0">
+      <div className="relative flex items-end justify-between gap-2.5 pt-1.5">
+        <div className="flex items-end gap-2.5 min-w-0">
           {member.photoDataUrl ? (
             <img
               src={member.photoDataUrl}
               alt={`صورة ${member.fullName}`}
-              className="w-16 h-20 rounded-lg object-cover border border-[#CBD5E1] bg-[#F8FAFC] shrink-0"
+              className="w-14 h-[70px] rounded-md object-cover border border-[#CBD5E1] bg-[#F8FAFC] shrink-0"
             />
           ) : (
-            <div className="w-16 h-20 rounded-lg border border-dashed border-[#CBD5E1] bg-[#F8FAFC] flex items-center justify-center text-[9px] text-[#475569] text-center p-1 shrink-0">
+            <div className="w-14 h-[70px] rounded-md border border-dashed border-[#CBD5E1] bg-[#F8FAFC] flex items-center justify-center text-[8.5px] text-[#475569] text-center p-1 shrink-0">
               بدون صورة
             </div>
           )}
 
           <div className="min-w-0 space-y-0.5">
-            <div className="font-display text-base font-bold text-[#0F172A] truncate">
+            <div className="font-display text-sm font-bold text-[#0F172A] truncate">
               {member.fullName}
             </div>
-            <div className="text-[11px] font-semibold text-[#0369A1] truncate">
+            <div className="text-[10.5px] font-semibold text-[#0369A1] truncate">
               {roleTitle}
             </div>
-            <div className="text-[11px] text-[#475569] truncate">
+            <div className="text-[10px] text-[#475569] truncate">
               قسم {member.department}
             </div>
-            <div className="font-mono-tabular text-[10px] text-[#475569]">
+            <div className="font-mono-tabular text-[9.5px] text-[#475569]">
               القيد: {member.studentId}
             </div>
           </div>
         </div>
 
-        <QrCodeSvg value={`ITSU:${member.cardNumber}:${member.fullName}`} size={62} />
+        <QrCodeSvg value={`ITSU:${member.cardNumber}:${member.fullName}`} size={50} />
       </div>
     </div>
   );
@@ -618,15 +618,15 @@ export function OfficialCardsPrintTab({
                     className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#0F172A] text-white text-[11px] font-semibold hover:bg-[#1E293B]"
                   >
                     <Printer className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>CR80</span>
+                    <span>CR80 مباشر</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => void triggerSinglePrint(activeSingleMember.uid, 'cr80-sheet')}
                     className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[#CBD5E1] text-[11px] font-semibold text-[#0F172A] hover:bg-[#F8FAFC]"
                   >
-                    <Printer className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>A4</span>
+                    <Printer className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
+                    <span>A4 / PDF</span>
                   </button>
                 </div>
               )}

@@ -78,6 +78,53 @@ export function cleanupIsolatedPrintHost(): void {
   }
 }
 
+function remapClonedSvgIds(rootEl: HTMLElement): void {
+  const idElements = rootEl.querySelectorAll('[id]');
+  if (idElements.length === 0) return;
+
+  const nonce = `p${Date.now().toString(36)}`;
+  const idMap = new Map<string, string>();
+
+  idElements.forEach((el) => {
+    const oldId = el.getAttribute('id');
+    if (!oldId) return;
+    const newId = `${oldId}_${nonce}`;
+    idMap.set(oldId, newId);
+    el.setAttribute('id', newId);
+  });
+
+  if (idMap.size === 0) return;
+
+  const urlAttrs = ['fill', 'stroke', 'filter', 'clip-path', 'mask', 'style'];
+  const allEls = [rootEl, ...Array.from(rootEl.querySelectorAll('*'))];
+
+  allEls.forEach((el) => {
+    const href = el.getAttribute('href');
+    if (href && href.startsWith('#')) {
+      const mapped = idMap.get(href.slice(1));
+      if (mapped) el.setAttribute('href', `#${mapped}`);
+    }
+
+    const xlinkHref = el.getAttribute('xlink:href');
+    if (xlinkHref && xlinkHref.startsWith('#')) {
+      const mapped = idMap.get(xlinkHref.slice(1));
+      if (mapped) el.setAttribute('xlink:href', `#${mapped}`);
+    }
+
+    urlAttrs.forEach((attr) => {
+      const val = el.getAttribute(attr);
+      if (!val || !val.includes('url(#')) return;
+      const updated = val.replace(/url\(#([^)]+)\)/g, (full, refId: string) => {
+        const mapped = idMap.get(refId);
+        return mapped ? `url(#${mapped})` : full;
+      });
+      if (updated !== val) {
+        el.setAttribute(attr, updated);
+      }
+    });
+  });
+}
+
 export function triggerIsolatedPrint(
   sourceElement: HTMLElement | null,
   format: PrintFormatId
@@ -100,7 +147,11 @@ export function triggerIsolatedPrint(
   const clone = sourceElement.cloneNode(true) as HTMLElement;
   clone.classList.remove('hidden', 'print:hidden');
   clone.style.maxHeight = 'none';
-  clone.style.overflow = 'visible';
+  if (!clone.classList.contains('itsu-cr80-card-surface')) {
+    clone.style.overflow = 'visible';
+  }
+  clone.style.boxSizing = 'border-box';
+  remapClonedSvgIds(clone);
 
   host.appendChild(clone);
   document.body.appendChild(host);
@@ -122,6 +173,55 @@ export function triggerIsolatedPrint(
   });
 
   return true;
+}
+
+export function wrapSvgTextLines(
+  text: string,
+  maxCharsPerLine: number,
+  maxLines = 4
+): string[] {
+  const normalized = text.replace(/\s+/g, ' ').trim();
+  if (!normalized) return [];
+  const limit = Math.max(4, maxCharsPerLine);
+  const words = normalized.split(' ');
+  const lines: string[] = [];
+  let current = '';
+
+  for (const word of words) {
+    if (!current) {
+      if (word.length <= limit) {
+        current = word;
+      } else {
+        current = word.slice(0, limit);
+      }
+      continue;
+    }
+
+    if (current.length + 1 + word.length <= limit) {
+      current = `${current} ${word}`;
+    } else {
+      lines.push(current);
+      if (lines.length >= maxLines) {
+        const lastIndex = lines.length - 1;
+        if (!lines[lastIndex].endsWith('…')) {
+          lines[lastIndex] = `${lines[lastIndex].slice(0, Math.max(1, limit - 1))}…`;
+        }
+        return lines;
+      }
+      current = word.length <= limit ? word : word.slice(0, limit);
+    }
+  }
+
+  if (current) {
+    if (lines.length < maxLines) {
+      lines.push(current);
+    } else if (lines.length > 0 && !lines[lines.length - 1].endsWith('…')) {
+      const last = lines[lines.length - 1];
+      lines[lines.length - 1] = `${last.slice(0, Math.max(1, limit - 1))}…`;
+    }
+  }
+
+  return lines;
 }
 
 export function triggerDownloadBlob(filename: string, blob: Blob): void {
@@ -184,19 +284,16 @@ export async function downloadSvgElementAsPng(
         canvas.toBlob((b) => resolve(b), 'image/png')
       );
     } catch {
-      // Canvas tainted or blocked by browser security policy
       pngBlob = null;
     }
 
     if (!pngBlob) {
-      // Fallback to downloading as SVG if PNG rasterization is restricted by browser security
       return downloadSvgElementAsSvg(svgEl, filename);
     }
 
     triggerDownloadBlob(filename.endsWith('.png') ? filename : `${filename}.png`, pngBlob);
     return true;
   } catch {
-    // Ultimate fallback to SVG download
     return downloadSvgElementAsSvg(svgEl, filename);
   } finally {
     URL.revokeObjectURL(url);

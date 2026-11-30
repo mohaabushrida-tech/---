@@ -3,10 +3,11 @@ import {
   Check,
   Code2,
   Copy,
-  Cpu,
   Download,
   FileText,
+  Globe,
   Layers,
+  Palette,
   Plus,
   Printer,
   RotateCcw,
@@ -34,13 +35,10 @@ import {
   formatUnionPlanJson,
   formatUnionPlanMarkdown,
   formatUnionPlanPlainText,
-  UNION_FACULTY_PRESETS,
+  VISUAL_IDENTITY_COLOR_PRESETS,
   type UnionBlueprintOverrides,
-  type UnionBlueprintPresetId,
 } from '../utils/unionPlan';
-import { CommitteeMarker } from './CommitteeMarker';
 import { useConfirm } from './ConfirmDialog';
-import { ItsuLogo } from './ItsuBrand';
 
 export interface UnionPlanSectionProps {
   unionSettings: UnionSettings;
@@ -87,12 +85,11 @@ export function UnionPlanSection({
   const [feedback, setFeedback] = useState<string | null>(null);
   const [textFormat, setTextFormat] = useState<'plain' | 'markdown' | 'json'>('plain');
 
-  // Multi-union customizer state
-  const [presetId, setPresetId] = useState<UnionBlueprintPresetId>('live_itsu');
+  // Foundational vs Customized Blueprint State
   const [showCustomizer, setShowCustomizer] = useState(false);
   const [customUnionName, setCustomUnionName] = useState('');
   const [customUnionCode, setCustomUnionCode] = useState('');
-  const [customFaculty, setCustomFaculty] = useState('');
+  const [customInstitution, setCustomInstitution] = useState('');
   const [customUniversity, setCustomUniversity] = useState('');
   const [customEmail, setCustomEmail] = useState('');
   const [customDomain, setCustomDomain] = useState('');
@@ -109,62 +106,72 @@ export function UnionPlanSection({
     DEFAULT_PLATFORM_MODULES.map((m) => m.id)
   );
 
-  const applyPreset = (id: UnionBlueprintPresetId) => {
-    setPresetId(id);
-    if (id === 'live_itsu') {
-      setCustomUnionName('');
-      setCustomUnionCode('');
-      setCustomFaculty('');
-      setCustomUniversity('');
-      setCustomEmail('');
-      setCustomDomain('');
-      setCustomPresident('');
-      setCustomBudgetCycle('');
-      setCustomDepts([]);
-      setCustomCommittees([]);
-      setCustomSafetyDays(14);
-      setCustomGuardiansCount(3);
-      setCustomNotes('');
-      setEnabledModuleIds(DEFAULT_PLATFORM_MODULES.map((m) => m.id));
-      setFeedback('تم استعادة بيانات اتحاد تقنية المعلومات الحية (ITSU).');
-      return;
-    }
+  // 60 / 30 / 10 Visual Identity Color Picker State
+  const [neutralColorHex, setNeutralColorHex] = useState('#F8FAFC');
+  const [primaryColorHex, setPrimaryColorHex] = useState('#0F172A');
+  const [secondaryColorHex, setSecondaryColorHex] = useState('#0284C7');
 
-    const p = UNION_FACULTY_PRESETS[id];
-    setCustomUnionName(p.unionName);
-    setCustomUnionCode(p.unionCode);
-    setCustomFaculty(p.facultyName);
-    setCustomUniversity(p.universityName);
-    setCustomEmail(p.officialEmail);
-    setCustomDomain(p.officialDomain);
-    setCustomBudgetCycle(p.budgetCycleLabel);
-    setCustomDepts([...p.departments]);
-    setCustomCommittees(p.committees.map((c) => ({ ...c })));
-    setShowCustomizer(true);
-    setFeedback(`تم تحميل قالب «${p.unionName}» — يمكنك تعديل الأقسام واللجان والوحدات أدناه بحرية.`);
+  const resetToFoundational = () => {
+    setCustomUnionName('');
+    setCustomUnionCode('');
+    setCustomInstitution('');
+    setCustomUniversity('');
+    setCustomEmail('');
+    setCustomDomain('');
+    setCustomPresident('');
+    setCustomBudgetCycle('');
+    setCustomDepts([]);
+    setCustomCommittees([]);
+    setCustomSafetyDays(14);
+    setCustomGuardiansCount(3);
+    setCustomNotes('');
+    setNeutralColorHex('#F8FAFC');
+    setPrimaryColorHex('#0F172A');
+    setSecondaryColorHex('#0284C7');
+    setEnabledModuleIds(DEFAULT_PLATFORM_MODULES.map((m) => m.id));
+    setFeedback('تمت إعادة ضبط الوثيقة إلى الهيكلة الأساسية المجردة (60% / 30% / 10%).');
+  };
+
+  const applyColorPreset = (presetId: string) => {
+    const found = VISUAL_IDENTITY_COLOR_PRESETS.find((p) => p.id === presetId);
+    if (!found) return;
+    setNeutralColorHex(found.neutralHex);
+    setPrimaryColorHex(found.primaryHex);
+    setSecondaryColorHex(found.secondaryHex);
+    setFeedback(`تم تطبيق دمج الألوان: ${found.label} بنسب 60% / 30% / 10%.`);
   };
 
   const overrides: UnionBlueprintOverrides | undefined = useMemo(() => {
+    const hasColorsModified =
+      neutralColorHex.toUpperCase() !== '#F8FAFC' ||
+      primaryColorHex.toUpperCase() !== '#0F172A' ||
+      secondaryColorHex.toUpperCase() !== '#0284C7';
+
     const hasCustomMods =
-      presetId !== 'live_itsu' ||
       Boolean(customUnionName.trim()) ||
-      Boolean(customFaculty.trim()) ||
+      Boolean(customUnionCode.trim()) ||
+      Boolean(customInstitution.trim()) ||
       Boolean(customUniversity.trim()) ||
+      Boolean(customEmail.trim()) ||
+      Boolean(customDomain.trim()) ||
+      Boolean(customPresident.trim()) ||
+      Boolean(customBudgetCycle.trim()) ||
       customDepts.length > 0 ||
       customCommittees.length > 0 ||
       enabledModuleIds.length !== DEFAULT_PLATFORM_MODULES.length ||
       customSafetyDays !== 14 ||
       customGuardiansCount !== 3 ||
+      hasColorsModified ||
       Boolean(customNotes.trim());
 
     if (!hasCustomMods) return undefined;
 
     return {
-      presetId,
+      mode: 'custom',
       unionName: customUnionName || undefined,
       unionCode: customUnionCode || undefined,
-      facultyName: customFaculty || undefined,
-      universityName: customUniversity || undefined,
+      institutionLabel: customInstitution || undefined,
+      universityLabel: customUniversity || undefined,
       academicYear: customYear || undefined,
       officialEmail: customEmail || undefined,
       officialDomain: customDomain || undefined,
@@ -175,13 +182,15 @@ export function UnionPlanSection({
       guardiansTargetCount: customGuardiansCount,
       enabledModuleIds,
       budgetCycleLabel: customBudgetCycle || undefined,
+      neutralColorHex,
+      primaryColorHex,
+      secondaryColorHex,
       customNotes: customNotes || undefined,
     };
   }, [
-    presetId,
     customUnionName,
     customUnionCode,
-    customFaculty,
+    customInstitution,
     customUniversity,
     customYear,
     customEmail,
@@ -193,6 +202,9 @@ export function UnionPlanSection({
     customSafetyDays,
     customGuardiansCount,
     customBudgetCycle,
+    neutralColorHex,
+    primaryColorHex,
+    secondaryColorHex,
     customNotes,
   ]);
 
@@ -231,17 +243,17 @@ export function UnionPlanSection({
   const jsonText = useMemo(() => formatUnionPlanJson(planData), [planData]);
 
   const handleDownload = (ext: 'md' | 'txt' | 'json') => {
-    const code = planData.unionCode || 'UNION';
+    const code = planData.unionCode || 'UNION-STD';
     const dateStamp = planData.generatedDateLabel;
     if (ext === 'md') {
-      downloadTextFile(`${code}-Blueprint-${dateStamp}.md`, markdownText, 'text/markdown');
-      setFeedback('تم تنزيل ملف خطة المنصة المنسق بصيغة Markdown (.md) بنجاح.');
+      downloadTextFile(`${code}-Architecture-Plan-${dateStamp}.md`, markdownText, 'text/markdown');
+      setFeedback('تم تنزيل وثيقة الهيكلة الأساسية بصيغة Markdown (.md) بنجاح.');
     } else if (ext === 'json') {
-      downloadTextFile(`${code}-Config-${dateStamp}.json`, jsonText, 'application/json');
-      setFeedback('تم تنزيل ملف الإعدادات المهيكلة (.json) الجاهز لاستيراده في اتحاد آخر.');
+      downloadTextFile(`${code}-Blueprint-${dateStamp}.json`, jsonText, 'application/json');
+      setFeedback('تم تنزيل ملف الإعدادات المهيكلة (.json) القابل للتخصيص لأي اتحاد.');
     } else {
-      downloadTextFile(`${code}-Blueprint-${dateStamp}.txt`, plainText, 'text/plain');
-      setFeedback('تم تنزيل ملف خطة المنصة النصي (.txt) بنجاح.');
+      downloadTextFile(`${code}-Architecture-Plan-${dateStamp}.txt`, plainText, 'text/plain');
+      setFeedback('تم تنزيل الوثيقة النصية للهيكلة الأساسية (.txt) بنجاح.');
     }
   };
 
@@ -260,8 +272,8 @@ export function UnionPlanSection({
 
   const handlePrintPdf = async () => {
     const confirmed = await confirm({
-      title: 'تصدير خطة النظام الشاملة PDF (A4)',
-      message: `سيتم فتح نافذة الطباعة المعزولة لوثيقة «${planData.unionName}» متعددة الصفحات دون أي تداخل مع القوائم.`,
+      title: 'طباعة / حفظ وثيقة الهيكلة الأساسية PDF (A4)',
+      message: `سيتم إعداد وثيقة «${planData.unionName}» متعددة الصفحات للطباعة أو الحفظ بصيغة PDF بدون قص.`,
       confirmLabel: 'طباعة / حفظ PDF',
     });
     if (!confirmed) return;
@@ -294,9 +306,9 @@ export function UnionPlanSection({
       ...base,
       {
         id: `custom-${Date.now()}`,
-        name: `لجنة تخصصية ${nextOrder}`,
+        name: `لجنة تنظيمية ${nextOrder}`,
         englishName: `Committee ${nextOrder}`,
-        description: 'مهام تنفيذية ومبادرات طلابية خاصة بالكلية.',
+        description: 'مهام تنفيذية ومبادرات طلابية وفق احتياج الاتحاد.',
         headName: 'منسق اللجنة',
         plannedGoal: 4,
         order: nextOrder,
@@ -328,20 +340,24 @@ export function UnionPlanSection({
     );
   };
 
+  const slotNeutral = planData.visualIdentity.slots[0];
+  const slotPrimary = planData.visualIdentity.slots[1];
+  const slotSecondary = planData.visualIdentity.slots[2];
+
   return (
     <div className="space-y-6">
-      {/* Action Toolbar & Preset Switcher */}
+      {/* Action Toolbar & Color Mixing Controls */}
       <div className="print:hidden bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="text-xs font-semibold text-[#0369A1]">
-              مخطط التحول الرقمي المرن (White-Label Blueprint) · قابل للتكييف لأي كلية أو جامعة
+              المرجع المعماري العام (Core Architecture Blueprint) · مستقل عن أي كلية أو تخصص
             </div>
             <h2 className="font-display text-xl font-extrabold text-[#0F172A]">
-              الخطة الشاملة للنظام (قابلة للتخصيص للاتحادات الأخرى)
+              الخطة الشاملة: هيكلة الاتحاد، هيكلة الموقع، وهيكلة الهوية البصرية
             </h2>
             <p className="text-xs text-[#475569] max-w-3xl">
-              وثيقة مرجعية شاملة من 7 فصول تغطي الهوية، الوحدات البرمجية الـ 9، الأقسام واللجان، الحوكمة، المتطلبات التقنية، وخطة الإطلاق في 4 أسابيع — وتستطيع تخصيصها لأي اتحاد طلبة آخر فوراً وتصديرها بصيغة PDF أو Markdown أو JSON.
+              وثيقة هيكلة أساسية مجرّدة تشرح طبقات الاتحاد التنظيمية، المعمارية البرمجية للموقع، ونظام اختيار ودمج الألوان البصرية بنسب (60% محايد · 30% أساسي · 10% فرعي) بحيث تناسب تأسيس أي اتحاد طلابي.
             </p>
           </div>
 
@@ -356,7 +372,7 @@ export function UnionPlanSection({
               }`}
             >
               <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>{showCustomizer ? 'إخفاء أداة التخصيص' : 'تخصيص لاتحاد آخر'}</span>
+              <span>{showCustomizer ? 'إخفاء أداة التخصيص' : 'تخصيص الهوية والبيانات'}</span>
             </button>
 
             <button
@@ -400,63 +416,105 @@ export function UnionPlanSection({
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0F172A] text-white text-xs font-semibold hover:bg-[#1E293B] whitespace-nowrap"
             >
               <Printer className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>طباعة / PDF (A4)</span>
+              <span>طباعة / حفظ PDF (A4)</span>
             </button>
           </div>
         </div>
 
-        {/* Quick Multi-Union Presets Bar */}
-        <div className="pt-4 border-t border-[#E2E8F0] space-y-2">
-          <div className="text-xs font-bold text-[#0F172A]">
-            اختر نموذج الاتحاد المستفيد (أو بدّل بيانات الخطة فوراً):
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {(Object.keys(UNION_FACULTY_PRESETS) as UnionBlueprintPresetId[]).map((key) => {
-              const p = UNION_FACULTY_PRESETS[key];
-              const isActive = presetId === key;
-              return (
+        {/* Interactive Visual Identity Color Mixing Bar (60% / 30% / 10%) */}
+        <div className="pt-4 border-t border-[#E2E8F0] space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="text-xs font-bold text-[#0F172A]">
+              مختبر دمج الألوان للهوية البصرية (اختر اللون الأساسي والفرعي وشاهد التوزيع 60% / 30% / 10%):
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {VISUAL_IDENTITY_COLOR_PRESETS.map((pr) => (
                 <button
-                  key={key}
+                  key={pr.id}
                   type="button"
-                  onClick={() => applyPreset(key)}
-                  className={`px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
-                    isActive
-                      ? 'bg-[#F0F9FF] text-[#0369A1] border-[#0284C7]'
-                      : 'bg-white text-[#475569] border-[#E2E8F0] hover:text-[#0F172A]'
-                  }`}
+                  onClick={() => applyColorPreset(pr.id)}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[#CBD5E1] bg-[#F8FAFC] hover:bg-white text-[11px] font-semibold text-[#0F172A]"
                 >
-                  {p.unionCode === 'ITSU' && key === 'live_itsu'
-                    ? 'ITSU (البيانات الحية)'
-                    : `${p.unionCode} · ${p.facultyName}`}
+                  <span
+                    className="w-2.5 h-2.5 rounded-full border border-black/15"
+                    style={{ backgroundColor: pr.primaryHex }}
+                  />
+                  <span
+                    className="w-2.5 h-2.5 rounded-full border border-black/15"
+                    style={{ backgroundColor: pr.secondaryHex }}
+                  />
+                  <span>{pr.label}</span>
                 </button>
-              );
-            })}
+              ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+            <label className="flex items-center justify-between gap-3 p-3 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC]">
+              <div>
+                <div className="font-bold text-[#0F172A]">60% · اللون المحايد (الخلفية)</div>
+                <div className="font-mono-tabular text-[11px] text-[#475569]">{neutralColorHex}</div>
+              </div>
+              <input
+                type="color"
+                value={neutralColorHex}
+                onChange={(e) => setNeutralColorHex(e.target.value.toUpperCase())}
+                className="w-10 h-8 rounded border border-[#CBD5E1] cursor-pointer bg-white"
+                aria-label="اختيار اللون المحايد 60%"
+              />
+            </label>
+            <label className="flex items-center justify-between gap-3 p-3 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC]">
+              <div>
+                <div className="font-bold text-[#0F172A]">30% · اللون الأساسي (الهوية)</div>
+                <div className="font-mono-tabular text-[11px] text-[#475569]">{primaryColorHex}</div>
+              </div>
+              <input
+                type="color"
+                value={primaryColorHex}
+                onChange={(e) => setPrimaryColorHex(e.target.value.toUpperCase())}
+                className="w-10 h-8 rounded border border-[#CBD5E1] cursor-pointer bg-white"
+                aria-label="اختيار اللون الأساسي 30%"
+              />
+            </label>
+            <label className="flex items-center justify-between gap-3 p-3 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC]">
+              <div>
+                <div className="font-bold text-[#0F172A]">10% · اللون الفرعي (التمييز)</div>
+                <div className="font-mono-tabular text-[11px] text-[#475569]">{secondaryColorHex}</div>
+              </div>
+              <input
+                type="color"
+                value={secondaryColorHex}
+                onChange={(e) => setSecondaryColorHex(e.target.value.toUpperCase())}
+                className="w-10 h-8 rounded border border-[#CBD5E1] cursor-pointer bg-white"
+                aria-label="اختيار اللون الفرعي 10%"
+              />
+            </label>
           </div>
         </div>
 
-        {/* Interactive Multi-Union Customizer Drawer */}
+        {/* Interactive Structural Customizer Drawer */}
         {showCustomizer && (
           <div className="pt-5 border-t border-[#E2E8F0] space-y-6 bg-[#F8FAFC] rounded-xl p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Settings2 className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
                 <h3 className="font-display text-sm font-bold text-[#0F172A]">
-                  أداة تهيئة الخطة لاتحاد طلبة مستقل
+                  تخصيص مسميات الهيكلة الأساسية وتصديرها لأي اتحاد
                 </h3>
               </div>
               <button
                 type="button"
-                onClick={() => applyPreset('live_itsu')}
+                onClick={resetToFoundational}
                 className="inline-flex items-center gap-1 text-xs font-semibold text-[#B91C1C] hover:underline"
               >
                 <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>إعادة ضبط للوضع الحي</span>
+                <span>إعادة ضبط للهيكلة المجردة</span>
               </button>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
               <div>
-                <label className="block font-semibold text-[#0F172A] mb-1">اسم الاتحاد الجديد</label>
+                <label className="block font-semibold text-[#0F172A] mb-1">اسم الاتحاد</label>
                 <input
                   type="text"
                   value={customUnionName}
@@ -477,21 +535,21 @@ export function UnionPlanSection({
                 />
               </div>
               <div>
-                <label className="block font-semibold text-[#0F172A] mb-1">اسم الكلية</label>
+                <label className="block font-semibold text-[#0F172A] mb-1">الجهة / المؤسسة</label>
                 <input
                   type="text"
-                  value={customFaculty}
-                  placeholder="مثال: كلية الهندسة"
-                  onChange={(e) => setCustomFaculty(e.target.value)}
+                  value={customInstitution}
+                  placeholder="الكلية أو المؤسسة التعليمية"
+                  onChange={(e) => setCustomInstitution(e.target.value)}
                   className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5"
                 />
               </div>
               <div>
-                <label className="block font-semibold text-[#0F172A] mb-1">الجامعة</label>
+                <label className="block font-semibold text-[#0F172A] mb-1">الجامعة / الهيئة الأم</label>
                 <input
                   type="text"
                   value={customUniversity}
-                  placeholder={planData.universityName}
+                  placeholder="اسم الجامعة أو المؤسسة الأم"
                   onChange={(e) => setCustomUniversity(e.target.value)}
                   className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5"
                 />
@@ -508,7 +566,7 @@ export function UnionPlanSection({
                 />
               </div>
               <div>
-                <label className="block font-semibold text-[#0F172A] mb-1">النطاق المقترح</label>
+                <label className="block font-semibold text-[#0F172A] mb-1">النطاق الإلكتروني</label>
                 <input
                   type="text"
                   dir="ltr"
@@ -519,7 +577,7 @@ export function UnionPlanSection({
                 />
               </div>
               <div>
-                <label className="block font-semibold text-[#0F172A] mb-1">اسم الرئيس / المنسق</label>
+                <label className="block font-semibold text-[#0F172A] mb-1">اسم المسؤول الأول</label>
                 <input
                   type="text"
                   value={customPresident}
@@ -530,7 +588,7 @@ export function UnionPlanSection({
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block font-semibold text-[#0F172A] mb-1">أيام صمام الأمان</label>
+                  <label className="block font-semibold text-[#0F172A] mb-1">أيام الأمان</label>
                   <input
                     type="number"
                     min={3}
@@ -541,7 +599,7 @@ export function UnionPlanSection({
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-[#0F172A] mb-1">عدد الأمناء</label>
+                  <label className="block font-semibold text-[#0F172A] mb-1">الأمناء</label>
                   <input
                     type="number"
                     min={1}
@@ -554,18 +612,18 @@ export function UnionPlanSection({
               </div>
             </div>
 
-            {/* Departments & Committees Editors */}
+            {/* Divisions & Committees Editors */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 text-xs">
               <div className="bg-white border border-[#E2E8F0] rounded-lg p-4 space-y-3">
                 <div className="font-bold text-[#0F172A]">
-                  تخصيص الأقسام العلمية ({planData.departments.length})
+                  تخصيص الأقسام / التقسيمات الأكاديمية ({planData.departments.length})
                 </div>
                 <div className="flex gap-2">
                   <input
                     type="text"
                     value={newDeptInput}
                     onChange={(e) => setNewDeptInput(e.target.value)}
-                    placeholder="أضف قسماً أو تخصصاً..."
+                    placeholder="أضف اسماً لقسم أو وحدة..."
                     className="flex-1 rounded-lg border border-[#CBD5E1] px-2.5 py-1.5"
                   />
                   <button
@@ -587,7 +645,7 @@ export function UnionPlanSection({
                       <button
                         type="button"
                         onClick={() => handleRemoveDept(dept)}
-                        aria-label={`حذف قسم ${dept}`}
+                        aria-label={`حذف ${dept}`}
                         className="text-[#B91C1C] hover:opacity-75"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -600,7 +658,7 @@ export function UnionPlanSection({
               <div className="bg-white border border-[#E2E8F0] rounded-lg p-4 space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-[#0F172A]">
-                    تخصيص اللجان والأهداف ({planData.committees.items.length})
+                    تخصيص اللجان القياسية ({planData.committees.items.length})
                   </span>
                   <button
                     type="button"
@@ -664,7 +722,7 @@ export function UnionPlanSection({
             {/* Modules Toggle */}
             <div className="bg-white border border-[#E2E8F0] rounded-lg p-4 space-y-2.5 text-xs">
               <div className="font-bold text-[#0F172A]">
-                الوحدات البرمجية المطلوب تفعيلها في الاتحاد المستفيد ({enabledModuleIds.length} / {DEFAULT_PLATFORM_MODULES.length})
+                وحدات المنصة الرقمية المفعّلة ({enabledModuleIds.length} / {DEFAULT_PLATFORM_MODULES.length})
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                 {DEFAULT_PLATFORM_MODULES.map((mod) => {
@@ -703,11 +761,11 @@ export function UnionPlanSection({
                 />
               </div>
               <div>
-                <label className="block font-semibold text-[#0F172A] mb-1">ملاحظات أو شروط خاصة بالاتحاد</label>
+                <label className="block font-semibold text-[#0F172A] mb-1">ملاحظات تأسيسية</label>
                 <input
                   type="text"
                   value={customNotes}
-                  placeholder="مثال: يشمل لجان التدريب السريري / المعامل..."
+                  placeholder="مثال: ضوابط خاصة بالاتحاد الجديد..."
                   onChange={(e) => setCustomNotes(e.target.value)}
                   className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5"
                 />
@@ -726,127 +784,165 @@ export function UnionPlanSection({
         </div>
       )}
 
-      {/* Printable A4 Multi-Page Blueprint */}
+      {/* Printable A4 Multi-Page Foundational Blueprint */}
       <article
         ref={printSheetRef}
+        dir="rtl"
         className="itsu-printable-a4 bg-white border border-[#CBD5E1] rounded-xl p-6 sm:p-10 space-y-8 print:border-0 print:rounded-none"
       >
-        {/* Document Letterhead Header */}
-        <header className="itsu-print-block flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b-2 border-[#0284C7] pb-5">
-          {planData.isCustomizedBlueprint ? (
-            <div className="space-y-1">
-              <div className="font-mono-tabular text-xs font-bold text-[#0369A1] tracking-widest">
-                {planData.unionCode} · DIGITAL UNION BLUEPRINT
-              </div>
-              <h3 className="font-display text-xl font-extrabold text-[#0F172A]">
-                {planData.unionName}
-              </h3>
-              <div className="text-xs text-[#475569]">{planData.facultyName}</div>
+        {/* Dynamic Header Reflecting User's Chosen Primary/Secondary Colors */}
+        <header
+          className="itsu-print-block flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-5"
+          style={{ borderBottom: `3px solid ${slotSecondary.hex}` }}
+        >
+          <div className="space-y-1">
+            <div
+              className="font-mono-tabular text-xs font-bold tracking-widest"
+              style={{ color: slotSecondary.hex }}
+            >
+              {planData.unionCode} · FOUNDATIONAL UNION ARCHITECTURE
             </div>
-          ) : (
-            <ItsuLogo
-              variant="horizontal"
-              appearance="color"
-              committeeSubtitle="مخطط البنية التنظيمية والتقنية الشاملة"
-            />
-          )}
+            <h3
+              className="font-display text-xl font-extrabold"
+              style={{ color: slotPrimary.hex }}
+            >
+              {planData.unionName}
+            </h3>
+            <div className="text-xs text-[#475569]">
+              {planData.institutionLabel} · {planData.universityLabel}
+            </div>
+          </div>
 
           <div className="text-right sm:text-left text-xs text-[#475569] space-y-1">
-            <div className="font-mono-tabular font-bold text-[#0F172A]">
-              PLAN · {planData.unionCode} · {planData.academicYear}
+            <div className="font-mono-tabular font-bold" style={{ color: slotPrimary.hex }}>
+              {planData.unionCode} · {planData.academicYear}
             </div>
             <div>
-              تاريخ الاستخراج: <span className="font-mono-tabular">{planData.generatedDateLabel}</span>
+              تاريخ التوليد: <span className="font-mono-tabular">{planData.generatedDateLabel}</span>
             </div>
             <div>
               المسؤول الأول: <strong className="text-[#0F172A]">{planData.presidentName}</strong>
             </div>
-            <div className="font-mono-tabular text-[11px] text-[#0369A1]" dir="ltr">
+            <div className="font-mono-tabular text-[11px]" style={{ color: slotSecondary.hex }} dir="ltr">
               {planData.officialEmail} · {planData.officialDomain}
             </div>
           </div>
         </header>
 
-        {/* Executive Overview KPIs */}
+        {/* Executive Pillars Summary */}
         <section className="itsu-print-block grid grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="p-4 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] space-y-1">
-            <div className="text-[11px] font-semibold text-[#0369A1]">الوحدات المفعّلة</div>
-            <div className="font-mono-tabular text-2xl font-extrabold text-[#0F172A]">
-              {planData.modules.filter((m) => m.enabled).length} / {planData.modules.length}
+            <div className="text-[11px] font-semibold" style={{ color: slotSecondary.hex }}>
+              طبقات هيكل الاتحاد
             </div>
-            <div className="text-[11px] text-[#475569]">وحدة برمجية متكاملة</div>
+            <div className="font-mono-tabular text-2xl font-extrabold text-[#0F172A]">
+              {planData.unionStructureTiers.length}
+            </div>
+            <div className="text-[11px] text-[#475569]">مستويات تنظيمية مرنة</div>
           </div>
 
           <div className="p-4 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] space-y-1">
-            <div className="text-[11px] font-semibold text-[#0369A1]">اللجان والأقسام</div>
-            <div className="font-mono-tabular text-2xl font-extrabold text-[#0F172A]">
-              {planData.committees.activeCount} / {planData.departments.length}
+            <div className="text-[11px] font-semibold" style={{ color: slotSecondary.hex }}>
+              طبقات هيكلة الموقع
             </div>
-            <div className="text-[11px] text-[#475569]">لجنة مفعّلة · قسم معتمد</div>
+            <div className="font-mono-tabular text-2xl font-extrabold text-[#0F172A]">
+              {planData.websiteArchitectureLayers.length} / {planData.modules.filter((m) => m.enabled).length}
+            </div>
+            <div className="text-[11px] text-[#475569]">مستويات بوابة · وحدة برمجية</div>
           </div>
 
           <div className="p-4 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] space-y-1">
-            <div className="text-[11px] font-semibold text-[#047857]">الأعضاء المعتمدون</div>
+            <div className="text-[11px] font-semibold text-[#047857]">نسب الهوية البصرية</div>
             <div className="font-mono-tabular text-2xl font-extrabold text-[#0F172A]">
-              {planData.membershipStats.activeCount}
+              60 · 30 · 10
             </div>
-            <div className="text-[11px] text-[#475569]">
-              {planData.isCustomizedBlueprint ? 'بيانات البوابة المرجعية' : `نسبة الإنجاز: ${planData.performance.activityAndCompletionRate}%`}
-            </div>
+            <div className="text-[11px] text-[#475569]">محايد · أساسي · فرعي</div>
           </div>
 
           <div className="p-4 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] space-y-1">
-            <div className="text-[11px] font-semibold text-[#047857]">صمام الأمان</div>
+            <div className="text-[11px] font-semibold text-[#047857]">حوكمة صمام الأمان</div>
             <div className="font-mono-tabular text-2xl font-extrabold text-[#0F172A]">
               {planData.safetyValve.inactivityDaysThreshold} ي
             </div>
             <div className="text-[11px] text-[#475569]">
-              بـ {planData.safetyValve.guardiansTargetCount} أمناء + SHA-256
+              {planData.safetyValve.guardiansTargetCount} أمناء + SHA-256
             </div>
           </div>
         </section>
 
-        {/* Chapter 1: Settings, Cycle & Approved Departments */}
-        <section className="itsu-print-block space-y-3">
+        {/* Chapter 1: Foundational Union Structure */}
+        <section className="itsu-print-block space-y-4">
           <div className="flex items-center gap-2 border-b border-[#E2E8F0] pb-2">
-            <Building2 className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
+            <Building2 className="w-4 h-4" style={{ color: slotSecondary.hex }} aria-hidden="true" />
             <h3 className="font-display text-base font-bold text-[#0F172A]">
-              1. التكوين المؤسسي والأقسام العلمية المعتمدة
+              1. الوصف الشامل لهيكل الاتحاد الأساسي (بنية تنظيمية محايدة لأي كلية)
             </h3>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-            <div className="p-4 rounded-lg border border-[#E2E8F0] space-y-2">
-              <div className="font-bold text-[#0F172A]">ضوابط التشغيل والانتساب</div>
-              <div className="text-[#475569] leading-relaxed">
-                • <strong>الدورة المالية:</strong> {planData.budgetCycleLabel}
-              </div>
-              <div className="text-[#475569] leading-relaxed">
-                • <strong>باب العضوية العامة:</strong>{' '}
-                <span
-                  className={
-                    planData.membershipRegistrationOpen
-                      ? 'text-[#047857] font-semibold'
-                      : 'text-[#B91C1C] font-semibold'
-                  }
-                >
-                  {planData.membershipRegistrationOpen ? 'مفتوح للطلبة الجدد' : 'مغلق مؤقتاً'}
-                </span>
-              </div>
-              <div className="text-[#475569] leading-relaxed">
-                • <strong>بوابة المبادرات والدورات:</strong> استمارة سريعة بالرقم الأكاديمي والاسم الرباعي والهاتف + حقول ديناميكية دون حساب مسبق.
-              </div>
-              {planData.customNotes && (
-                <div className="text-[#0369A1] font-medium pt-1">
-                  • <strong>ملاحظة:</strong> {planData.customNotes}
+            {planData.unionStructureTiers.map((tier) => (
+              <div
+                key={tier.id}
+                className="p-4 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] space-y-2"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-display text-sm font-bold text-[#0F172A]">
+                    {tier.title}
+                  </span>
+                  <span
+                    className="font-mono-tabular text-[11px] font-semibold"
+                    style={{ color: slotSecondary.hex }}
+                  >
+                    {tier.englishLabel}
+                  </span>
                 </div>
-              )}
+                <p className="text-[#475569] font-medium leading-relaxed">{tier.roleSummary}</p>
+                <ul className="space-y-1 text-[#475569] leading-relaxed list-disc list-inside">
+                  {tier.responsibilities.map((resp) => (
+                    <li key={resp}>{resp}</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+
+          {/* Standard Neutral Committees & Dynamic Divisions */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 pt-2">
+            <div className="lg:col-span-8 overflow-x-auto border border-[#E2E8F0] rounded-lg">
+              <table className="w-full text-right text-xs border-collapse">
+                <thead>
+                  <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#475569] font-semibold">
+                    <th className="py-2.5 px-3">اللجنة القياسية المرنة</th>
+                    <th className="py-2.5 px-3">المعرّف</th>
+                    <th className="py-2.5 px-3">المنسق</th>
+                    <th className="py-2.5 px-3">الهدف</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E2E8F0]">
+                  {planData.committees.items.map((c) => (
+                    <tr key={c.id}>
+                      <td className="py-2 px-3">
+                        <div className="font-bold text-[#0F172A]">{c.name}</div>
+                        <div className="text-[11px] text-[#475569] mt-0.5">{c.description}</div>
+                      </td>
+                      <td className="py-2 px-3 font-mono-tabular" style={{ color: slotSecondary.hex }}>
+                        {c.englishName}
+                      </td>
+                      <td className="py-2 px-3 text-[#0F172A]">{c.headName}</td>
+                      <td className="py-2 px-3 font-mono-tabular text-[#0F172A]">{c.plannedGoal}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
 
-            <div className="p-4 rounded-lg border border-[#E2E8F0] space-y-2">
+            <div className="lg:col-span-4 p-4 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] space-y-2 text-xs">
               <div className="font-bold text-[#0F172A]">
-                الأقسام العلمية / التخصصات ({planData.departments.length})
+                قالب الأقسام / التخصصات ({planData.departments.length})
               </div>
+              <p className="text-[11px] text-[#475569]">
+                تُستبدل هذه الحقول بأقسام الجهة أو الكلية المستفيدة دون أي تقييد مسبق:
+              </p>
               <ol className="list-decimal list-inside space-y-1 text-[#475569]">
                 {planData.departments.map((dept) => (
                   <li key={dept}>{dept}</li>
@@ -856,106 +952,206 @@ export function UnionPlanSection({
           </div>
         </section>
 
-        {/* Chapter 2: Enabled Software Modules */}
-        <section className="itsu-print-block space-y-3">
+        {/* Chapter 2: Website & Platform Architecture */}
+        <section className="itsu-print-block space-y-4">
           <div className="flex items-center gap-2 border-b border-[#E2E8F0] pb-2">
-            <Layers className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
+            <Globe className="w-4 h-4" style={{ color: slotSecondary.hex }} aria-hidden="true" />
             <h3 className="font-display text-base font-bold text-[#0F172A]">
-              2. مصفوفة الوحدات البرمجية بالمنصة
+              2. الوصف الشامل لهيكلة الموقع والبوابة الرقمية (3 مستويات متكاملة)
             </h3>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-            {planData.modules.map((mod) => (
+
+          <div className="space-y-3">
+            {planData.websiteArchitectureLayers.map((layer) => (
               <div
-                key={mod.id}
-                className={`p-3.5 rounded-lg border space-y-1 ${
-                  mod.enabled
-                    ? 'border-[#CBD5E1] bg-white'
-                    : 'border-[#E2E8F0] bg-[#F8FAFC] opacity-60'
-                }`}
+                key={layer.id}
+                className="p-4 rounded-xl border border-[#E2E8F0] bg-white space-y-2 text-xs"
               >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-bold text-[#0F172A]">{mod.name}</span>
-                  <span
-                    className={`font-semibold shrink-0 ${
-                      mod.enabled ? 'text-[#047857]' : 'text-[#64748B]'
-                    }`}
-                  >
-                    {mod.enabled ? 'مفعّلة' : 'مؤجلة'}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-display text-sm font-bold text-[#0F172A]">
+                    {layer.title}
                   </span>
+                  <span className="font-semibold text-[#047857]">{layer.audience}</span>
                 </div>
-                <p className="text-[#475569] leading-relaxed">{mod.summary}</p>
+                <p className="text-[#475569] leading-relaxed">{layer.summary}</p>
+                <ul className="space-y-1 text-[#475569] leading-relaxed list-disc list-inside">
+                  {layer.pages.map((p) => (
+                    <li key={p}>{p}</li>
+                  ))}
+                </ul>
               </div>
             ))}
           </div>
-        </section>
 
-        {/* Chapter 3: Flexible Committees */}
-        <section className="itsu-print-block space-y-3">
-          <div className="flex items-center justify-between gap-2 border-b border-[#E2E8F0] pb-2">
-            <div className="flex items-center gap-2">
-              <Users className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
-              <h3 className="font-display text-base font-bold text-[#0F172A]">
-                3. هيكلية اللجان المرنة وفرق العمل
-              </h3>
+          <div className="pt-2 space-y-2">
+            <div className="flex items-center gap-2 text-xs font-bold text-[#0F172A]">
+              <Layers className="w-3.5 h-3.5" style={{ color: slotSecondary.hex }} aria-hidden="true" />
+              <span>مصفوفة الوحدات البرمجية الأساسية ({planData.modules.filter((m) => m.enabled).length} / {planData.modules.length})</span>
             </div>
-            <span className="font-mono-tabular text-xs text-[#475569]">
-              المفعّلة: {planData.committees.activeCount} · المجمّدة: {planData.committees.frozenCount}
-            </span>
-          </div>
-
-          <div className="overflow-x-auto border border-[#E2E8F0] rounded-lg">
-            <table className="w-full text-right text-xs border-collapse">
-              <thead>
-                <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#475569] font-semibold">
-                  <th className="py-2.5 px-3">اللجنة</th>
-                  <th className="py-2.5 px-3">المعرّف</th>
-                  <th className="py-2.5 px-3">المنسق</th>
-                  <th className="py-2.5 px-3">الهدف الشهري</th>
-                  <th className="py-2.5 px-3">الحالة</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#E2E8F0]">
-                {planData.committees.items.map((c) => (
-                  <tr key={c.id}>
-                    <td className="py-2.5 px-3 font-semibold text-[#0F172A]">
-                      <CommitteeMarker committeeId={c.id} committeeName={c.name} compact />
-                      <div className="text-xs font-normal text-[#475569] mt-0.5">{c.description}</div>
-                    </td>
-                    <td className="py-2.5 px-3 font-mono-tabular text-[#0369A1]">{c.englishName}</td>
-                    <td className="py-2.5 px-3 text-[#0F172A]">{c.headName}</td>
-                    <td className="py-2.5 px-3 font-mono-tabular text-[#0F172A]">{c.plannedGoal}</td>
-                    <td className="py-2.5 px-3 font-semibold">
-                      <span className={c.isActive !== false ? 'text-[#047857]' : 'text-[#B45309]'}>
-                        {c.isActive !== false ? 'مفعّلة' : 'مجمّدة'}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+              {planData.modules.map((mod) => (
+                <div
+                  key={mod.id}
+                  className={`p-3 rounded-lg border space-y-1 ${
+                    mod.enabled
+                      ? 'border-[#CBD5E1] bg-[#F8FAFC]'
+                      : 'border-[#E2E8F0] bg-white opacity-55'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-[#0F172A]">{mod.name}</span>
+                    <span className={`font-semibold shrink-0 ${mod.enabled ? 'text-[#047857]' : 'text-[#64748B]'}`}>
+                      {mod.enabled ? 'مفعّلة' : 'اختيارية'}
+                    </span>
+                  </div>
+                  <p className="text-[#475569] leading-relaxed">{mod.summary}</p>
+                </div>
+              ))}
+            </div>
           </div>
         </section>
 
-        {/* Chapter 4: RBAC & Safety Valve */}
-        <section className="itsu-print-block space-y-3">
+        {/* Chapter 3: Visual Identity Architecture & 60/30/10 Color Mixing System */}
+        <section className="itsu-print-block space-y-4">
           <div className="flex items-center gap-2 border-b border-[#E2E8F0] pb-2">
-            <Shield className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
+            <Palette className="w-4 h-4" style={{ color: slotSecondary.hex }} aria-hidden="true" />
             <h3 className="font-display text-base font-bold text-[#0F172A]">
-              4. مصفوفة الصلاحيات وحوكمة صمام الأمان ({planData.safetyValve.inactivityDaysThreshold} يوماً)
+              3. هيكلة الهوية البصرية ونظام اختيار ودمج الألوان (60% · 30% · 10%)
             </h3>
           </div>
 
-          <div className="p-4 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] text-xs text-[#475569] space-y-1.5">
-            <div>
-              • <strong>أمناء صمام الأمان المعتمدون ({planData.safetyValve.guardiansCount} / {planData.safetyValve.guardiansTargetCount}):</strong>{' '}
-              {planData.safetyValve.guardianNames.length > 0 && !planData.isCustomizedBlueprint
-                ? planData.safetyValve.guardianNames.join(' · ')
-                : `يُختار أعلى ${planData.safetyValve.guardiansTargetCount} حسابات صلاحيات تلقائياً عند توفرهم.`}
+          {/* Visual Proportion Bar */}
+          <div className="p-4 rounded-xl border border-[#CBD5E1] bg-white space-y-3">
+            <div className="text-xs font-bold text-[#0F172A]">
+              {planData.visualIdentity.mixingRuleLabel}
             </div>
-            <div>
-              • <strong>بروتوكول الاسترداد السري للرئاسة:</strong> مشفر بخوارزمية SHA-256 لاستعادة الصلاحيات فوراً دون تدخل خارجي.
+            <div className="h-9 w-full rounded-lg overflow-hidden border border-[#CBD5E1] flex text-[11px] font-bold">
+              <div
+                style={{ width: `${slotNeutral.ratio}%`, backgroundColor: slotNeutral.hex }}
+                className="flex items-center justify-center text-[#0F172A] border-l border-[#CBD5E1]"
+              >
+                {slotNeutral.ratio}% محايد ({slotNeutral.hex})
+              </div>
+              <div
+                style={{ width: `${slotPrimary.ratio}%`, backgroundColor: slotPrimary.hex }}
+                className="flex items-center justify-center text-white"
+              >
+                {slotPrimary.ratio}% أساسي ({slotPrimary.hex})
+              </div>
+              <div
+                style={{ width: `${slotSecondary.ratio}%`, backgroundColor: slotSecondary.hex }}
+                className="flex items-center justify-center text-white"
+              >
+                {slotSecondary.ratio}% فرعي
+              </div>
             </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs pt-1">
+              {planData.visualIdentity.slots.map((slot) => (
+                <div key={slot.role} className="p-3 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-[#0F172A]">
+                      {slot.ratio}% · {slot.label}
+                    </span>
+                    <span
+                      className="w-4 h-4 rounded border border-black/15 shrink-0"
+                      style={{ backgroundColor: slot.hex }}
+                    />
+                  </div>
+                  <div className="font-mono-tabular text-[11px] font-bold text-[#0F172A]">
+                    {slot.hex}
+                  </div>
+                  <p className="text-[11px] text-[#475569] leading-relaxed">{slot.usageGuidance}</p>
+                </div>
+              ))}
+            </div>
+
+            {/* Live Mixed Theme Mini Preview Card */}
+            <div
+              className="rounded-xl border border-[#CBD5E1] p-4 flex flex-col sm:flex-row items-center justify-between gap-4"
+              style={{ backgroundColor: slotNeutral.hex }}
+            >
+              <div className="space-y-1">
+                <div className="text-[11px] font-bold" style={{ color: slotSecondary.hex }}>
+                  معاينة تطبيق الدمج البصري المباشر على واجهة ومطبوعات {planData.unionCode}
+                </div>
+                <div className="font-display text-sm font-extrabold" style={{ color: slotPrimary.hex }}>
+                  {planData.unionName}
+                </div>
+                <div className="text-[11px] text-[#475569]">
+                  تتوزع الواجهة بهذا التناسب لضمان وضوح القراءة، قوة الهوية، وتركيز الأزرار التفاعلية.
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <span
+                  className="px-3.5 py-2 rounded-lg text-white text-xs font-semibold"
+                  style={{ backgroundColor: slotPrimary.hex }}
+                >
+                  ترويسة وعناصر أساسية (30%)
+                </span>
+                <span
+                  className="px-3.5 py-2 rounded-lg text-white text-xs font-semibold"
+                  style={{ backgroundColor: slotSecondary.hex }}
+                >
+                  زر تفاعلي (10%)
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+            <div className="p-4 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] space-y-2">
+              <div className="font-bold text-[#0F172A]">النسخ الست المعيارية للشعار والختم</div>
+              <ul className="space-y-1.5 text-[#475569] leading-relaxed">
+                {planData.visualIdentity.logoVariants.map((lv) => (
+                  <li key={lv.title}>
+                    <strong className="text-[#0F172A]">{lv.title}:</strong> {lv.usage}
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="p-4 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] space-y-3">
+              <div className="space-y-1.5">
+                <div className="font-bold text-[#0F172A]">هيكلة الخطوط القياسية (Typography)</div>
+                <ul className="space-y-1 text-[#475569] leading-relaxed">
+                  {planData.visualIdentity.typographySystem.map((tp) => (
+                    <li key={tp.role}>
+                      <strong className="text-[#0F172A]">{tp.role}:</strong> {tp.spec}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="pt-2 border-t border-[#E2E8F0] space-y-1.5">
+                <div className="font-bold text-[#0F172A]">مخرجات الطباعة والأزياء واللافتات</div>
+                <ul className="space-y-1 text-[#475569] leading-relaxed list-disc list-inside">
+                  {planData.visualIdentity.printAndOutputStandards.map((st) => (
+                    <li key={st}>{st}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Chapter 4: RBAC & Security Governance */}
+        <section className="itsu-print-block space-y-3">
+          <div className="flex items-center gap-2 border-b border-[#E2E8F0] pb-2">
+            <Shield className="w-4 h-4" style={{ color: slotSecondary.hex }} aria-hidden="true" />
+            <h3 className="font-display text-base font-bold text-[#0F172A]">
+              4. مصفوفة الصلاحيات (5 أدوار · 7 أذونات) وحوكمة صمام الأمان ({planData.safetyValve.inactivityDaysThreshold} يوماً)
+            </h3>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-5 gap-2.5 text-xs">
+            {planData.roleMatrix.map((r) => (
+              <div key={r.role} className="p-3 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] space-y-1">
+                <div className="font-mono-tabular text-[11px] font-bold" style={{ color: slotSecondary.hex }}>
+                  المستوى {r.level}
+                </div>
+                <div className="font-bold text-[#0F172A]">{r.label}</div>
+              </div>
+            ))}
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
@@ -970,55 +1166,21 @@ export function UnionPlanSection({
           </div>
         </section>
 
-        {/* Chapter 5: Technical & Security Specifications */}
+        {/* Chapter 5: 4-Stage Foundational Rollout Roadmap */}
         <section className="itsu-print-block space-y-3">
           <div className="flex items-center gap-2 border-b border-[#E2E8F0] pb-2">
-            <Cpu className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
+            <Users className="w-4 h-4 text-[#047857]" aria-hidden="true" />
             <h3 className="font-display text-base font-bold text-[#0F172A]">
-              5. المواصفات التقنية والأمنية ومعايير الطباعة
-            </h3>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-            <div className="p-4 rounded-lg border border-[#E2E8F0] space-y-1.5">
-              <div className="font-bold text-[#0F172A]">البنية التقنية</div>
-              <ul className="space-y-1 text-[#475569] leading-relaxed list-disc list-inside">
-                {planData.technicalRequirements.stack.map((s) => (
-                  <li key={s}>{s}</li>
-                ))}
-              </ul>
-            </div>
-            <div className="p-4 rounded-lg border border-[#E2E8F0] space-y-1.5">
-              <div className="font-bold text-[#0F172A]">الأمن والخصوصية</div>
-              <ul className="space-y-1 text-[#475569] leading-relaxed list-disc list-inside">
-                {planData.technicalRequirements.securityRules.map((s) => (
-                  <li key={s}>{s}</li>
-                ))}
-              </ul>
-            </div>
-            <div className="p-4 rounded-lg border border-[#E2E8F0] space-y-1.5">
-              <div className="font-bold text-[#0F172A]">معايير الإنتاج والطباعة</div>
-              <ul className="space-y-1 text-[#475569] leading-relaxed list-disc list-inside">
-                {planData.technicalRequirements.printingSpecs.map((s) => (
-                  <li key={s}>{s}</li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </section>
-
-        {/* Chapter 6: 4-Week Onboarding & Rollout Roadmap */}
-        <section className="itsu-print-block space-y-3">
-          <div className="flex items-center gap-2 border-b border-[#E2E8F0] pb-2">
-            <FileText className="w-4 h-4 text-[#047857]" aria-hidden="true" />
-            <h3 className="font-display text-base font-bold text-[#0F172A]">
-              6. خارطة طريق التنفيذ والتشغيل للاتحاد الجديد (4 أسابيع)
+              5. خارطة التأسيس والتشغيل القياسية (4 مراحل / 4 أسابيع)
             </h3>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
             {planData.rolloutPhases.map((phase) => (
               <div key={phase.week} className="p-4 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="font-mono-tabular font-bold text-[#0369A1]">{phase.week}</span>
+                  <span className="font-mono-tabular font-bold" style={{ color: slotSecondary.hex }}>
+                    {phase.week}
+                  </span>
                   <span className="font-bold text-[#0F172A]">{phase.title}</span>
                 </div>
                 <ul className="space-y-1 text-[#475569] leading-relaxed list-disc list-inside">
@@ -1035,8 +1197,9 @@ export function UnionPlanSection({
       {/* Live Text / Markdown / JSON Export Preview (Hidden in Print) */}
       <section className="print:hidden bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="text-xs font-bold text-[#0F172A]">
-            معاينة الملف الجاهز للمشاركة أو النقل لاتحاد آخر
+          <div className="flex items-center gap-2 text-xs font-bold text-[#0F172A]">
+            <FileText className="w-4 h-4 text-[#0369A1]" aria-hidden="true" />
+            <span>معاينة وثيقة الهيكلة الجاهزة للنسخ أو التنزيل</span>
           </div>
           <div className="inline-flex items-center gap-1.5 text-xs">
             <button
@@ -1078,7 +1241,7 @@ export function UnionPlanSection({
           readOnly
           rows={12}
           dir={textFormat === 'json' ? 'ltr' : 'rtl'}
-          aria-label="نص خطة الاتحاد الجاهز للمشاركة"
+          aria-label="نص خطة الهيكلة الأساسية الجاهز للمشاركة"
           value={
             textFormat === 'markdown'
               ? markdownText

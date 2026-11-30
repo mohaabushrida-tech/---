@@ -14,6 +14,7 @@ import { MembershipCardSection } from './components/MembershipCardSection';
 import { NotificationsDrawer } from './components/NotificationsDrawer';
 import { OfficialTemplatesSection } from './components/OfficialTemplatesSection';
 import { OverviewSection } from './components/OverviewSection';
+import { OfflineIndicator } from './components/PWAInstallButton';
 import { SmartDashboardSection } from './components/SmartDashboardSection';
 import { TasksSection } from './components/TasksSection';
 import { TopBar } from './components/TopBar';
@@ -1170,6 +1171,7 @@ function ItsuPortalApp() {
           </div>
         </div>
       </footer>
+      <OfflineIndicator />
     </div>
   );
 }
