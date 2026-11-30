@@ -1162,12 +1162,17 @@ function ItsuPortalApp() {
 
       {/* Quiet Institutional Footer */}
       <footer className="bg-white border-t border-[#E2E8F0] mt-14">
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#475569]">
-          <div>
-            اتحاد الطلبة — كلية تقنية المعلومات (ITSU) · جامعة سبها · مبنى الأنشطة الطلابية
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-8 py-6 flex flex-col gap-3 text-xs text-[#475569]">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-right">
+            <div>
+              اتحاد الطلبة — كلية تقنية المعلومات (ITSU) · جامعة سبها · مبنى الأنشطة الطلابية
+            </div>
+            <div className="font-mono-tabular">
+              itsu@it.edu.ly · itsu.it.edu.ly
+            </div>
           </div>
-          <div className="font-mono-tabular">
-            itsu@it.edu.ly · itsu.it.edu.ly
+          <div className="pt-3 border-t border-[#F1F5F9] text-center text-[11px] font-medium text-[#64748B]">
+            جميع الحقوق محفوظة © {new Date().getFullYear()} · محمد ابوشريده
           </div>
         </div>
       </footer>
