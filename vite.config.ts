@@ -5,11 +5,37 @@ import path from 'path';
 import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
 
-export default defineConfig(() => {
+export default defineConfig(({command}) => {
   return {
+    base: command === 'build' ? './' : '/',
     plugins: [
       react(),
       tailwindcss(),
+      {
+        name: 'disable-hmr-websocket-when-disabled',
+        apply: 'serve',
+        enforce: 'post',
+        transform(code: string, id: string) {
+          if (
+            process.env.DISABLE_HMR === 'true' &&
+            (id.includes('/vite/dist/client/client.mjs') || id.includes('@vite/client'))
+          ) {
+            let nextCode = code;
+            const connectTarget = 'transport.connect(createHMRHandler(handleMessage));';
+            if (nextCode.includes(connectTarget)) {
+              nextCode = nextCode.replace(connectTarget, 'void 0;');
+            }
+            const sendThrowTarget = 'else throw new SendBeforeConnectError("send was called before connect");';
+            if (nextCode.includes(sendThrowTarget)) {
+              nextCode = nextCode.replace(sendThrowTarget, 'else return;');
+            }
+            if (nextCode !== code) {
+              return { code: nextCode, map: null };
+            }
+          }
+          return null;
+        },
+      },
       VitePWA({
         registerType: 'autoUpdate',
         includeAssets: [
@@ -20,7 +46,7 @@ export default defineConfig(() => {
           'og-cover.svg',
         ],
         manifest: {
-          id: '/',
+          id: './',
           name: 'اتحاد طلبة كلية تقنية المعلومات | ITSU',
           short_name: 'ITSU',
           description:
@@ -30,23 +56,23 @@ export default defineConfig(() => {
           display: 'standalone',
           dir: 'rtl',
           lang: 'ar',
-          start_url: '/',
-          scope: '/',
+          start_url: './',
+          scope: './',
           icons: [
             {
-              src: '/pwa-192x192.png',
+              src: 'pwa-192x192.png',
               sizes: '192x192',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/pwa-512x512.png',
+              src: 'pwa-512x512.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/pwa-maskable-512x512.png',
+              src: 'pwa-maskable-512x512.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'maskable',
@@ -88,7 +114,7 @@ export default defineConfig(() => {
           ],
         },
         devOptions: {
-          enabled: true,
+          enabled: process.env.DISABLE_HMR !== 'true',
           type: 'module',
         },
       }),
