@@ -1,0 +1,272 @@
+import { Maximize2, Printer, RotateCcw, SlidersHorizontal } from 'lucide-react';
+import type { ReactNode } from 'react';
+import {
+  OFFICIAL_PAPER_FORMATS,
+  PRINT_FORMAT_SPECS,
+  resolvePrintSettings,
+  type CustomPrintDimensions,
+  type PrintFormatId,
+} from '../utils/printSystem';
+
+export interface PaperPresetState {
+  format: PrintFormatId;
+  custom: CustomPrintDimensions;
+}
+
+interface TemplatePrintToolbarProps {
+  value: PaperPresetState;
+  defaultFormat: PrintFormatId;
+  onChange: (next: PaperPresetState) => void;
+  onPrint?: () => void;
+  printButtonLabel?: string;
+  compact?: boolean;
+}
+
+export function TemplatePrintToolbar({
+  value,
+  defaultFormat,
+  onChange,
+  onPrint,
+  printButtonLabel,
+  compact = false,
+}: TemplatePrintToolbarProps) {
+  const resolved = resolvePrintSettings(value.format, value.custom);
+  const spec = PRINT_FORMAT_SPECS[value.format];
+
+  const handleFormatChange = (nextFormat: PrintFormatId) => {
+    const nextSpec = PRINT_FORMAT_SPECS[nextFormat];
+    onChange({
+      format: nextFormat,
+      custom: {
+        widthMm: nextFormat === 'custom-mm' ? resolved.widthMm : nextSpec.widthMm,
+        heightMm: nextFormat === 'custom-mm' ? resolved.heightMm : nextSpec.heightMm,
+        marginMm: nextSpec.defaultMarginMm,
+        scalePercent: value.custom.scalePercent ?? 100,
+      },
+    });
+  };
+
+  const handleReset = () => {
+    const defSpec = PRINT_FORMAT_SPECS[defaultFormat];
+    onChange({
+      format: defaultFormat,
+      custom: {
+        widthMm: defSpec.widthMm,
+        heightMm: defSpec.heightMm,
+        marginMm: defSpec.defaultMarginMm,
+        scalePercent: 100,
+      },
+    });
+  };
+
+  return (
+    <div className="bg-[#F8FAFC] border border-[#CBD5E1] rounded-xl p-3.5 space-y-3 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <SlidersHorizontal className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
+          <div>
+            <span className="font-bold text-[#0F172A] block">
+              إعدادات مقاس الورق وأبعاد القالب ({resolved.shortName})
+            </span>
+            <span className="text-[11px] text-[#475569]">
+              الورقة المختارة: <strong className="text-[#0369A1]">{resolved.paperName}</strong> ·{' '}
+              <span className="font-mono-tabular">{resolved.dimensionsLabel}</span> · هامش{' '}
+              <span className="font-mono-tabular">{resolved.marginMm} مم</span>
+            </span>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={handleReset}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] bg-white text-[11px] font-semibold text-[#475569] hover:text-[#0F172A]"
+            title="استعادة المقاس الافتراضي"
+          >
+            <RotateCcw className="w-3 h-3" aria-hidden="true" />
+            <span>افتراضي</span>
+          </button>
+          {onPrint && (
+            <button
+              type="button"
+              onClick={onPrint}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0F172A] text-white text-[11px] font-semibold hover:bg-[#1E293B]"
+            >
+              <Printer className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{printButtonLabel ?? `طباعة ${resolved.shortName}`}</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className={`grid grid-cols-2 ${compact ? 'sm:grid-cols-4' : 'sm:grid-cols-5'} gap-2`}>
+        <div className="col-span-2">
+          <label
+            htmlFor={`paper-select-${defaultFormat}`}
+            className="block text-[11px] font-semibold text-[#475569] mb-1"
+          >
+            اسم الورق والمقاس المعياري
+          </label>
+          <select
+            id={`paper-select-${defaultFormat}`}
+            value={value.format}
+            onChange={(e) => handleFormatChange(e.target.value as PrintFormatId)}
+            className="w-full rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#0F172A]"
+          >
+            {OFFICIAL_PAPER_FORMATS.map((fmt) => {
+              const s = PRINT_FORMAT_SPECS[fmt];
+              return (
+                <option key={fmt} value={fmt}>
+                  {s.label} ({s.dimensionsLabel})
+                </option>
+              );
+            })}
+          </select>
+        </div>
+
+        <div>
+          <label className="block text-[11px] font-semibold text-[#475569] mb-1">
+            العرض (مم)
+          </label>
+          <input
+            type="number"
+            min={50}
+            max={1200}
+            step={1}
+            value={Math.round(resolved.widthMm)}
+            aria-label="عرض الورقة بالمليمتر"
+            onChange={(e) =>
+              onChange({
+                format: 'custom-mm',
+                custom: {
+                  ...value.custom,
+                  widthMm: Number(e.target.value) || spec.widthMm,
+                  heightMm: resolved.heightMm,
+                  marginMm: resolved.marginMm,
+                  scalePercent: resolved.scalePercent,
+                },
+              })
+            }
+            className="w-full rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs font-mono-tabular text-center"
+          />
+        </div>
+
+        <div>
+          <label className="block text-[11px] font-semibold text-[#475569] mb-1">
+            الارتفاع (مم)
+          </label>
+          <input
+            type="number"
+            min={50}
+            max={1200}
+            step={1}
+            value={Math.round(resolved.heightMm)}
+            aria-label="ارتفاع الورقة بالمليمتر"
+            onChange={(e) =>
+              onChange({
+                format: 'custom-mm',
+                custom: {
+                  ...value.custom,
+                  widthMm: resolved.widthMm,
+                  heightMm: Number(e.target.value) || spec.heightMm,
+                  marginMm: resolved.marginMm,
+                  scalePercent: resolved.scalePercent,
+                },
+              })
+            }
+            className="w-full rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs font-mono-tabular text-center"
+          />
+        </div>
+
+        <div className={compact ? 'col-span-2 sm:col-span-4 grid grid-cols-2 gap-2' : 'col-span-2 sm:col-span-1 grid grid-cols-2 sm:grid-cols-1 gap-2'}>
+          <div>
+            <label className="block text-[11px] font-semibold text-[#475569] mb-1">
+              الهامش ({resolved.marginMm} مم) · المقياس ({resolved.scalePercent}%)
+            </label>
+            <div className="grid grid-cols-2 gap-1.5">
+              <input
+                type="number"
+                min={0}
+                max={45}
+                value={resolved.marginMm}
+                aria-label="هامش الصفحة بالمليمتر"
+                onChange={(e) =>
+                  onChange({
+                    ...value,
+                    custom: {
+                      ...value.custom,
+                      marginMm: Number(e.target.value),
+                    },
+                  })
+                }
+                className="w-full rounded-lg border border-[#CBD5E1] bg-white px-2 py-1.5 text-xs font-mono-tabular text-center"
+                title="الهامش بالمليمتر"
+              />
+              <input
+                type="number"
+                min={60}
+                max={130}
+                step={5}
+                value={resolved.scalePercent}
+                aria-label="نسبة مقياس المحتوى"
+                onChange={(e) =>
+                  onChange({
+                    ...value,
+                    custom: {
+                      ...value.custom,
+                      scalePercent: Number(e.target.value) || 100,
+                    },
+                  })
+                }
+                className="w-full rounded-lg border border-[#CBD5E1] bg-white px-2 py-1.5 text-xs font-mono-tabular text-center"
+                title="نسبة التكبير/التصغير (%)"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+interface DocumentDimensionFrameProps {
+  paperState: PaperPresetState;
+  children: ReactNode;
+}
+
+export function DocumentDimensionFrame({ paperState, children }: DocumentDimensionFrameProps) {
+  const resolved = resolvePrintSettings(paperState.format, paperState.custom);
+  // Compute clean proportional preview max-width so A5 looks compact, A4 balanced, A3/landscape wider
+  const maxPreviewWidthPx = Math.min(920, Math.max(460, Math.round((resolved.widthMm / 210) * 680)));
+  const previewPaddingPx = Math.round(14 + resolved.marginMm * 1.35);
+
+  return (
+    <div className="space-y-2">
+      <div className="print:hidden flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-[#0F172A] text-white text-[11px]">
+        <div className="flex items-center gap-1.5">
+          <Maximize2 className="w-3.5 h-3.5 text-[#38BDF8]" aria-hidden="true" />
+          <span className="font-semibold">{resolved.paperName}</span>
+        </div>
+        <div className="flex items-center gap-3 font-mono-tabular text-[#CBD5E1]">
+          <span>{resolved.dimensionsLabel}</span>
+          <span>هامش {resolved.marginMm} مم</span>
+          <span>تكبير {resolved.scalePercent}%</span>
+        </div>
+      </div>
+      <div
+        className="mx-auto transition-all duration-200"
+        style={{ maxWidth: `${maxPreviewWidthPx}px` }}
+      >
+        <div
+          className="transition-all duration-200"
+          style={{
+            fontSize: `${resolved.scalePercent}%`,
+            ['--itsu-preview-pad' as string]: `${previewPaddingPx}px`,
+          }}
+        >
+          {children}
+        </div>
+      </div>
+    </div>
+  );
+}

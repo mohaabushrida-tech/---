@@ -1,8 +1,10 @@
 import {
   Archive,
   Award,
+  CalendarCheck,
   ClipboardList,
   Clock3,
+  FileCheck2,
   FileSpreadsheet,
   FileText,
   Lock,
@@ -11,6 +13,7 @@ import {
   Printer,
   Shirt,
   Trash2,
+  UserCheck,
   Wallet,
   X,
 } from 'lucide-react';
@@ -34,7 +37,12 @@ import {
   type BudgetTemplateItem,
 } from '../utils/committeeIdentity';
 import type { MonthlyPerformanceReport } from '../utils/metrics';
-import { triggerIsolatedPrint, type PrintFormatId } from '../utils/printSystem';
+import {
+  PRINT_FORMAT_SPECS,
+  resolvePrintSettings,
+  triggerIsolatedPrint,
+  type PrintFormatId,
+} from '../utils/printSystem';
 import { hasPermission } from '../utils/rbac';
 import { ApparelShowcase } from './ApparelShowcase';
 import { CommitteeMarker } from './CommitteeMarker';
@@ -42,6 +50,11 @@ import { useConfirm } from './ConfirmDialog';
 import { DigitalAndSignageStudio } from './DigitalAndSignageStudio';
 import { EmptyState } from './EmptyState';
 import { ItsuLogo, QrCodeSvg } from './ItsuBrand';
+import {
+  DocumentDimensionFrame,
+  TemplatePrintToolbar,
+  type PaperPresetState,
+} from './TemplatePrintToolbar';
 import { UnionPlanSection } from './UnionPlanSection';
 
 interface OfficialTemplatesSectionProps {
@@ -66,12 +79,36 @@ type OfficialTab =
   | 'letterhead'
   | 'certificate'
   | 'minutes'
+  | 'decision'
+  | 'invitation'
+  | 'attendance'
   | 'budget_request'
   | 'digital_studio'
   | 'apparel'
   | 'quick_doc'
   | 'archive'
   | 'union_plan';
+
+function makeDefaultPaper(format: PrintFormatId): PaperPresetState {
+  const spec = PRINT_FORMAT_SPECS[format];
+  return {
+    format,
+    custom: {
+      widthMm: spec.widthMm,
+      heightMm: spec.heightMm,
+      marginMm: spec.defaultMarginMm,
+      scalePercent: 100,
+    },
+  };
+}
+
+interface AttendanceRow {
+  id: string;
+  name: string;
+  academicId: string;
+  unit: string;
+  status: string;
+}
 
 export function OfficialTemplatesSection({
   userUid,
@@ -104,8 +141,21 @@ export function OfficialTemplatesSection({
   const letterheadRef = useRef<HTMLDivElement>(null);
   const certificateRef = useRef<HTMLDivElement>(null);
   const minutesRef = useRef<HTMLDivElement>(null);
+  const decisionRef = useRef<HTMLDivElement>(null);
+  const invitationRef = useRef<HTMLDivElement>(null);
+  const attendanceRef = useRef<HTMLDivElement>(null);
   const budgetRef = useRef<HTMLDivElement>(null);
   const archivePreviewRef = useRef<HTMLDivElement>(null);
+
+  // Per-template flexible paper format & custom mm dimensions
+  const [lhPaper, setLhPaper] = useState<PaperPresetState>(() => makeDefaultPaper('a4-portrait'));
+  const [certPaper, setCertPaper] = useState<PaperPresetState>(() => makeDefaultPaper('a4-landscape'));
+  const [minPaper, setMinPaper] = useState<PaperPresetState>(() => makeDefaultPaper('a4-portrait'));
+  const [decPaper, setDecPaper] = useState<PaperPresetState>(() => makeDefaultPaper('a4-portrait'));
+  const [invPaper, setInvPaper] = useState<PaperPresetState>(() => makeDefaultPaper('a5-portrait'));
+  const [attPaper, setAttPaper] = useState<PaperPresetState>(() => makeDefaultPaper('a4-portrait'));
+  const [bgPaper, setBgPaper] = useState<PaperPresetState>(() => makeDefaultPaper('a4-portrait'));
+  const [archivePaper, setArchivePaper] = useState<PaperPresetState>(() => makeDefaultPaper('a4-portrait'));
 
   // 1. Letterhead A4 State
   const [lhRef, setLhRef] = useState('ITSU-IT-2026/022');
@@ -169,7 +219,47 @@ export function OfficialTemplatesSection({
     { id: 'bg-3', label: 'مستلزمات قرطاسية وبطاقات تعريف', quantity: 1, unitPrice: 55 },
   ]);
 
-  // 5. 3-Minute Quick Event Doc State
+  // 5. NEW: Administrative Decision / Assignment Order State
+  const [decRef, setDecRef] = useState('ITSU-DEC-2026/009');
+  const [decDate, setDecDate] = useState(() =>
+    new Date().toLocaleDateString('ar-LY', { year: 'numeric', month: 'long', day: 'numeric' })
+  );
+  const [decNumber, setDecNumber] = useState('قرار إداري رقم (09) لسنة 2026');
+  const [decTitle, setDecTitle] = useState('تشكيل وتكليف فريق التغطية والتوثيق الرقمي للاتحاد');
+  const [decPreamble, setDecPreamble] = useState(
+    'بعد الاطلاع على النظام الأساسي لاتحاد طلبة الكلية، وعلى مخرجات اجتماع المكتب التنفيذي الدوري، وبناءً على ما تقتضيه مصلحة العمل الطلابي، تقرر الآتي:'
+  );
+  const [decArticles, setDecArticles] = useState(
+    'المادة الأولى: يُكلّف فريق التغطية والتوثيق الرقمي بمتابعة وتوثيق كافة الفعاليات والندوات العلمية المعتمدة.\nالمادة الثانية: تلتزم اللجان المختصة بموافاة الفريق بجدول الأنشطة قبل موعدها بـ 72 ساعة على الأقل.\nالمادة الثالثة: يُعمل بهذا القرار من تاريخ صدوره ويُبلّغ للجهات ذات العلاقة للتنفيذ.'
+  );
+  const [decAssignee, setDecAssignee] = useState('اللجنة الإعلامية واللجنة التقنية');
+
+  // 6. NEW: Official Event Invitation / Circular State
+  const [invBadge, setInvBadge] = useState('دعوة رسمية معتمدة');
+  const [invTitle, setInvTitle] = useState('ملتقى مشاريع التخرج والابتكار الطلابي 2026');
+  const [invTarget, setInvTarget] = useState('السادة أعضاء هيئة التدريس وطلبة الكلية المحترمون');
+  const [invDateLine, setInvDateLine] = useState('الخميس الموافق 18 ديسمبر 2026 · الساعة 10:30 صباحاً');
+  const [invVenue, setInvVenue] = useState('المدرج الرئيسي — مبنى الكلية · جامعة سبها');
+  const [invDetails, setInvDetails] = useState(
+    'يتضمن الملتقى عرضاً لأبرز المشاريع التطبيقية، جلسة حوارية حول فرص التدريب الميداني، وتكريم الفرق البحثية المتميزة.'
+  );
+  const [invOrganizers, setInvOrganizers] = useState('اللجنة العلمية بالتعاون مع لجنة الأنشطة الطلابية');
+
+  // 7. NEW: Field Attendance & Participation Roster State
+  const [attRef, setAttRef] = useState('ITSU-ATT-2026/014');
+  const [attTitle, setAttTitle] = useState('كشف الحضور الرسمي — ورشة تطوير الويب والذكاء الاصطناعي');
+  const [attDate, setAttDate] = useState(() =>
+    new Date().toLocaleDateString('ar-LY', { year: 'numeric', month: 'long', day: 'numeric' })
+  );
+  const [attSupervisor, setAttSupervisor] = useState('منسق الورشة / أمين اللجنة التقنية');
+  const [attRows, setAttRows] = useState<AttendanceRow[]>([
+    { id: 'att-1', name: 'طارق مفتاح الغرياني', academicId: '20231048', unit: 'سنة ثالثة', status: 'حاضر' },
+    { id: 'att-2', name: 'سالمة علي الزوي', academicId: '20240219', unit: 'سنة ثانية', status: 'حاضر' },
+    { id: 'att-3', name: 'أحمد بشير السنوسي', academicId: '20220981', unit: 'سنة رابعة', status: 'حاضر' },
+    { id: 'att-4', name: 'هدى فرج المهدي', academicId: '20231170', unit: 'سنة ثالثة', status: 'حاضر' },
+  ]);
+
+  // 8. 3-Minute Quick Event Doc State
   const [qdRef, setQdRef] = useState(`ITSU-EVT-2026/00${archiveDocs.length + 1}`);
   const [qdRefEdited, setQdRefEdited] = useState(false);
   const [qdTitle, setQdTitle] = useState('');
@@ -312,28 +402,89 @@ export function OfficialTemplatesSection({
     }
   };
 
+  const handleSaveDecisionToArchive = async () => {
+    setFeedback(null);
+    setErrorMsg(null);
+    if (!userUid) {
+      onRequireAuth();
+      return;
+    }
+    if (decTitle.trim().length < 3 || decArticles.trim().length < 5) {
+      setErrorMsg('يرجى كتابة عنوان القرار ومواده التنفيذية قبل الحفظ في الأرشيف.');
+      return;
+    }
+    const confirmed = await confirm({
+      title: 'تأكيد أرشفة القرار الإداري',
+      message: `سيتم حفظ «${decNumber.trim()}» بالرقم الإشاري (${decRef.trim()}) في الأرشيف السحابي الرسمي.`,
+      confirmLabel: 'حفظ القرار في الأرشيف',
+    });
+    if (!confirmed) return;
+
+    setSubmitting(true);
+    try {
+      const summary = `${decNumber.trim()} · الجهة المكلفة: ${decAssignee.trim()} · ${decArticles
+        .trim()
+        .replace(/\n+/g, ' | ')}`;
+      await createArchiveDocument({
+        refNumber: decRef.trim(),
+        title: `قرار إداري: ${decTitle.trim()}`,
+        docType: 'مراسلة رسمية',
+        dateLabel: decDate.trim(),
+        summary: summary.slice(0, 790),
+        committeeName: decAssignee.trim() || 'المكتب التنفيذي والرئاسة',
+        authorUid: userUid,
+      });
+      setFeedback('تم حفظ القرار الإداري في الأرشيف السحابي بنجاح.');
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'تعذر حفظ القرار الإداري.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleAddAttendanceRow = () => {
+    if (attRows.length >= 24) return;
+    setAttRows((prev) => [
+      ...prev,
+      {
+        id: `att-${Date.now()}-${prev.length + 1}`,
+        name: 'اسم مشارك جديد',
+        academicId: '20250000',
+        unit: 'طالب / مشارك',
+        status: 'حاضر',
+      },
+    ]);
+  };
+
+  const updateAttendanceRow = (
+    id: string,
+    patch: Partial<Pick<AttendanceRow, 'name' | 'academicId' | 'unit' | 'status'>>
+  ) => {
+    setAttRows((prev) => prev.map((row) => (row.id === id ? { ...row, ...patch } : row)));
+  };
+
+  const removeAttendanceRow = (id: string) => {
+    if (attRows.length <= 1) return;
+    setAttRows((prev) => prev.filter((row) => row.id !== id));
+  };
+
   const handlePrintOfficialTemplate = async (
     label: string,
     element: HTMLElement | null,
-    format: PrintFormatId
+    paper: PaperPresetState
   ) => {
     if (!element) {
       setErrorMsg('تعذر تجهيز القالب للطباعة حالياً.');
       return;
     }
-    const formatTitle =
-      format === 'a4-landscape'
-        ? 'A4 أفقي'
-        : format === 'dl-envelope'
-          ? 'مظروف DL (22×11 سم)'
-          : 'A4 عمودي';
+    const resolved = resolvePrintSettings(paper.format, paper.custom);
     const confirmed = await confirm({
-      title: `تأكيد الطباعة (${formatTitle})`,
-      message: `هل تريد فتح نافذة الطباعة المعزولة لـ «${label}» بالمقاس الفعلي؟`,
-      confirmLabel: 'متابعة للطباعة',
+      title: `تأكيد الطباعة (${resolved.shortName})`,
+      message: `سيتم طباعة «${label}» على ${resolved.paperName} بمقاس ${resolved.dimensionsLabel} وهامش ${resolved.marginMm} مم ومقياس ${resolved.scalePercent}%.`,
+      confirmLabel: `طباعة ${resolved.shortName}`,
     });
     if (!confirmed) return;
-    triggerIsolatedPrint(element, format);
+    triggerIsolatedPrint(element, paper.format, paper.custom);
   };
 
   const handleAddBudgetRow = () => {
@@ -380,7 +531,7 @@ export function OfficialTemplatesSection({
         </div>
 
         {/* Unified Underline Sub-Tabs */}
-        <div className="border-b border-[#E2E8F0] -mb-6 flex items-center gap-5 overflow-x-auto">
+        <div className="border-b border-[#E2E8F0] -mb-6 flex flex-wrap items-center gap-x-5 gap-y-1">
           {canTemplates && (
             <>
               <button
@@ -422,7 +573,43 @@ export function OfficialTemplatesSection({
                 }`}
               >
                 <ClipboardList className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>محضر اجتماع رسمي A4</span>
+                <span>محضر اجتماع</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('decision')}
+                className={`inline-flex items-center gap-1.5 py-3 text-[13px] font-semibold border-b-2 whitespace-nowrap transition-colors ${
+                  activeTab === 'decision'
+                    ? 'border-[#0284C7] text-[#0F172A]'
+                    : 'border-transparent text-[#475569] hover:text-[#0F172A]'
+                }`}
+              >
+                <FileCheck2 className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>قرار إداري</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('invitation')}
+                className={`inline-flex items-center gap-1.5 py-3 text-[13px] font-semibold border-b-2 whitespace-nowrap transition-colors ${
+                  activeTab === 'invitation'
+                    ? 'border-[#0284C7] text-[#0F172A]'
+                    : 'border-transparent text-[#475569] hover:text-[#0F172A]'
+                }`}
+              >
+                <CalendarCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>دعوة وتعميم</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('attendance')}
+                className={`inline-flex items-center gap-1.5 py-3 text-[13px] font-semibold border-b-2 whitespace-nowrap transition-colors ${
+                  activeTab === 'attendance'
+                    ? 'border-[#0284C7] text-[#0F172A]'
+                    : 'border-transparent text-[#475569] hover:text-[#0F172A]'
+                }`}
+              >
+                <UserCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>كشف حضور</span>
               </button>
               <button
                 type="button"
@@ -434,7 +621,7 @@ export function OfficialTemplatesSection({
                 }`}
               >
                 <Wallet className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>طلب ميزانية نشاط A4</span>
+                <span>طلب ميزانية</span>
               </button>
               <button
                 type="button"
@@ -613,65 +800,67 @@ export function OfficialTemplatesSection({
                 className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
               />
             </div>
-            <button
-              type="button"
-              onClick={() =>
+            <TemplatePrintToolbar
+              value={lhPaper}
+              defaultFormat="a4-portrait"
+              compact
+              onChange={setLhPaper}
+              onPrint={() =>
                 void handlePrintOfficialTemplate(
                   `المراسلة الرسمية (${lhRef})`,
                   letterheadRef.current,
-                  'a4-portrait'
+                  lhPaper
                 )
               }
-              className="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#0F172A] text-white text-xs font-semibold hover:bg-[#1E293B] transition-colors"
-            >
-              <Printer className="w-4 h-4" aria-hidden="true" />
-              <span>طباعة المراسلة بصيغة A4</span>
-            </button>
+            />
           </div>
 
           <div className="lg:col-span-7">
-            <div
-              ref={letterheadRef}
-              className="bg-white border border-[#CBD5E1] rounded-xl p-8 sm:p-10 space-y-6"
-            >
-              <div className="flex items-start justify-between border-b-2 border-[#0284C7] pb-5">
-                <ItsuLogo variant="horizontal" theme="dark" committeeSubtitle={lhCommittee} />
-                <div className="flex items-center gap-3 text-left">
-                  <div className="text-xs text-[#475569] space-y-1">
-                    <div className="font-mono-tabular font-semibold text-[#0F172A]">{lhRef}</div>
-                    <div>{lhDate}</div>
-                  </div>
-                  <QrCodeSvg value={`ITSU-DOC:${lhRef}:${lhDate}`} size={46} />
-                </div>
-              </div>
-
-              <div className="space-y-4 text-sm text-[#0F172A]">
-                <div className="font-bold">{lhRecipient}</div>
-                <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg px-4 py-3 font-semibold">
-                  الموضوع: {lhSubject}
-                </div>
-                <p className="whitespace-pre-line leading-loose text-[#1E293B]">{lhBody}</p>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 items-end gap-4 pt-8 border-t border-[#E2E8F0]">
-                <div className="text-xs text-[#475569] space-y-1.5">
-                  <div className="font-bold text-[#0F172A]">توقيع رئيس اتحاد الطلبة</div>
-                  <div>{presidentName} · {lhCommittee}</div>
-                  <div className="h-10 border-b border-dashed border-[#CBD5E1] w-48" />
-                </div>
-                <div className="flex sm:justify-end">
-                  <div className="w-40 h-20 rounded-lg border border-dashed border-[#CBD5E1] bg-[#F8FAFC] flex flex-col items-center justify-center text-[11px] text-[#64748B] text-center px-2">
-                    <span className="font-semibold text-[#475569]">موضع الختم الرسمي</span>
-                    <span>يُختم يدوياً بعد الطباعة</span>
+            <DocumentDimensionFrame paperState={lhPaper}>
+              <div
+                ref={letterheadRef}
+                className="bg-white border border-[#CBD5E1] rounded-xl space-y-6"
+                style={{ padding: 'var(--itsu-preview-pad, 32px)' }}
+              >
+                <div className="flex items-start justify-between border-b-2 border-[#0284C7] pb-5">
+                  <ItsuLogo variant="horizontal" theme="dark" committeeSubtitle={lhCommittee} />
+                  <div className="flex items-center gap-3 text-left">
+                    <div className="text-xs text-[#475569] space-y-1">
+                      <div className="font-mono-tabular font-semibold text-[#0F172A]">{lhRef}</div>
+                      <div>{lhDate}</div>
+                    </div>
+                    <QrCodeSvg value={`ITSU-DOC:${lhRef}:${lhDate}`} size={46} />
                   </div>
                 </div>
-              </div>
 
-              <div className="pt-3 border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#64748B]">
-                <span>اتحاد طلبة كلية تقنية المعلومات · جامعة سبها · مبنى الأنشطة الطلابية</span>
-                <span className="font-mono-tabular" dir="ltr">itsu@it.edu.ly · {lhRef}</span>
+                <div className="space-y-4 text-sm text-[#0F172A]">
+                  <div className="font-bold">{lhRecipient}</div>
+                  <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg px-4 py-3 font-semibold">
+                    الموضوع: {lhSubject}
+                  </div>
+                  <p className="whitespace-pre-line leading-loose text-[#1E293B]">{lhBody}</p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 items-end gap-4 pt-8 border-t border-[#E2E8F0]">
+                  <div className="text-xs text-[#475569] space-y-1.5">
+                    <div className="font-bold text-[#0F172A]">توقيع رئيس اتحاد الطلبة</div>
+                    <div>{presidentName} · {lhCommittee}</div>
+                    <div className="h-10 border-b border-dashed border-[#CBD5E1] w-48" />
+                  </div>
+                  <div className="flex sm:justify-end">
+                    <div className="w-40 h-20 rounded-lg border border-dashed border-[#CBD5E1] bg-[#F8FAFC] flex flex-col items-center justify-center text-[11px] text-[#64748B] text-center px-2">
+                      <span className="font-semibold text-[#475569]">موضع الختم الرسمي</span>
+                      <span>يُختم يدوياً بعد الطباعة</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="pt-3 border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#64748B]">
+                  <span>اتحاد طلبة كلية تقنية المعلومات · جامعة سبها · مبنى الأنشطة الطلابية</span>
+                  <span className="font-mono-tabular" dir="ltr">itsu@it.edu.ly · {lhRef}</span>
+                </div>
               </div>
-            </div>
+            </DocumentDimensionFrame>
           </div>
         </div>
       )}
@@ -759,83 +948,85 @@ export function OfficialTemplatesSection({
                 className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
               />
             </div>
-            <button
-              type="button"
-              onClick={() =>
+            <TemplatePrintToolbar
+              value={certPaper}
+              defaultFormat="a4-landscape"
+              compact
+              onChange={setCertPaper}
+              onPrint={() =>
                 void handlePrintOfficialTemplate(
                   `شهادة التقدير (${certRecipient})`,
                   certificateRef.current,
-                  'a4-landscape'
+                  certPaper
                 )
               }
-              className="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#047857] text-white text-xs font-semibold hover:bg-[#065F46] transition-colors"
-            >
-              <Printer className="w-4 h-4" aria-hidden="true" />
-              <span>طباعة الشهادة (A4 أفقي)</span>
-            </button>
+            />
           </div>
 
           <div className="lg:col-span-8">
-            <div
-              ref={certificateRef}
-              className="relative overflow-hidden bg-white border-4 border-double border-[#0F172A] rounded-xl p-8 sm:p-10 text-center space-y-6"
-            >
+            <DocumentDimensionFrame paperState={certPaper}>
               <div
-                className="pointer-events-none absolute top-0 left-0 w-36 h-36 itsu-dot-grid-sky opacity-70"
-                aria-hidden="true"
-              />
-              <div
-                className="pointer-events-none absolute bottom-0 right-0 w-36 h-36 itsu-dot-grid-dark opacity-50"
-                aria-hidden="true"
-              />
+                ref={certificateRef}
+                className="relative overflow-hidden bg-white border-4 border-double border-[#0F172A] rounded-xl text-center space-y-6"
+                style={{ padding: 'var(--itsu-preview-pad, 32px)' }}
+              >
+                <div
+                  className="pointer-events-none absolute top-0 left-0 w-36 h-36 itsu-dot-grid-sky opacity-70"
+                  aria-hidden="true"
+                />
+                <div
+                  className="pointer-events-none absolute bottom-0 right-0 w-36 h-36 itsu-dot-grid-dark opacity-50"
+                  aria-hidden="true"
+                />
 
-              <div className="relative flex items-center justify-between border-b-2 border-[#0284C7]/40 pb-4">
-                <ItsuLogo variant="horizontal" theme="dark" />
-                <div className="flex items-center gap-3">
-                  <div className="text-left text-xs font-mono-tabular text-[#0369A1]">
-                    <div className="font-bold">CERT · ITSU · 2026</div>
-                    <div className="text-[11px] text-[#475569]">{certDate}</div>
-                  </div>
-                  <QrCodeSvg value={`ITSU-CERT:${certDate}:${certRecipient}`} size={48} />
-                </div>
-              </div>
-
-              <div className="relative space-y-2.5 py-3">
-                <div className="text-xs font-bold tracking-widest text-[#0369A1]">
-                  شهادة شكر وتقدير
-                </div>
-                <p className="text-sm text-[#475569]">
-                  يتقدم اتحاد طلبة كلية تقنية المعلومات بخالص الشكر والتقدير إلى:
-                </p>
-                <div className="font-display text-3xl font-extrabold text-[#0F172A] py-2">
-                  {certRecipient}
-                </div>
-                <p className="text-sm text-[#0F172A] max-w-xl mx-auto leading-relaxed">
-                  {certRole} ضمن فعاليات <strong>{certEvent}</strong>، متمنين له دوام التوفيق والتميز الأكاديمي.
-                </p>
-              </div>
-
-              <div className="relative grid grid-cols-3 items-end gap-4 pt-6 border-t border-[#E2E8F0] text-xs">
-                <div className="text-right space-y-1">
-                  <div className="font-bold text-[#0F172A]">رئيس اتحاد الطلبة</div>
-                  <div className="text-[#475569]">{certPresidentName}</div>
-                  <div className="h-8 border-b border-dashed border-[#CBD5E1] w-36" />
-                </div>
-
-                <div className="flex justify-center">
-                  <div className="w-32 h-16 rounded-lg border border-dashed border-[#CBD5E1] bg-[#F8FAFC] flex flex-col items-center justify-center text-[10px] text-[#64748B] px-2">
-                    <span className="font-semibold text-[#475569]">موضع الختم الرسمي</span>
-                    <span>يُختم يدوياً</span>
+                <div className="relative flex items-center justify-between border-b-2 border-[#0284C7]/40 pb-4">
+                  <ItsuLogo variant="horizontal" theme="dark" />
+                  <div className="flex items-center gap-3">
+                    <div className="text-left text-xs font-mono-tabular text-[#0369A1]">
+                      <div className="font-bold">CERT · ITSU · 2026</div>
+                      <div className="text-[11px] text-[#475569]">{certDate}</div>
+                    </div>
+                    <QrCodeSvg value={`ITSU-CERT:${certDate}:${certRecipient}`} size={48} />
                   </div>
                 </div>
 
-                <div className="text-left space-y-1">
-                  <div className="font-bold text-[#0F172A]">{certCommitteeHead}</div>
-                  <div className="text-[#475569]">{certDate}</div>
-                  <div className="h-8 border-b border-dashed border-[#CBD5E1] w-36 mr-auto" />
+                <div className="relative space-y-2.5 py-3">
+                  <div className="text-xs font-bold tracking-widest text-[#0369A1]">
+                    شهادة شكر وتقدير
+                  </div>
+                  <p className="text-sm text-[#475569]">
+                    يتقدم اتحاد طلبة كلية تقنية المعلومات بخالص الشكر والتقدير إلى:
+                  </p>
+                  <div className="font-display text-3xl font-extrabold text-[#0F172A] py-2">
+                    {certRecipient}
+                  </div>
+                  <p className="text-sm text-[#0F172A] max-w-xl mx-auto leading-relaxed">
+                    {certRole} ضمن فعاليات <strong>{certEvent}</strong>، متمنين له دوام التوفيق والتميز الأكاديمي.
+                  </p>
+                </div>
+
+                <div className="relative grid grid-cols-3 items-end gap-4 pt-6 border-t border-[#E2E8F0] text-xs">
+                  <div className="text-right space-y-1">
+                    <div className="font-bold text-[#0F172A]">رئيس اتحاد الطلبة</div>
+                    <div className="text-[#475569]">{certPresidentName}</div>
+                    <div className="h-8 border-b border-dashed border-[#CBD5E1] w-36" />
+                  </div>
+
+                  <div className="flex justify-center">
+                    <div className="w-32 h-16 rounded-lg border border-dashed border-[#CBD5E1] bg-[#F8FAFC] flex flex-col items-center justify-center text-[10px] text-[#64748B] px-2">
+                      <span className="font-semibold text-[#475569]">موضع الختم الرسمي</span>
+                      <span>يُختم يدوياً</span>
+                    </div>
+                  </div>
+
+                  <div className="text-left space-y-1">
+                    <div className="font-bold text-[#0F172A]">{certCommitteeHead}</div>
+                    <div className="text-[#475569]">{certDate}</div>
+                    <div className="h-8 border-b border-dashed border-[#CBD5E1] w-36 mr-auto" />
+                  </div>
                 </div>
               </div>
-            </div>
+            </DocumentDimensionFrame>
           </div>
         </div>
       )}
@@ -984,111 +1175,647 @@ export function OfficialTemplatesSection({
               />
             </div>
 
-            <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
+            <TemplatePrintToolbar
+              value={minPaper}
+              defaultFormat="a4-portrait"
+              compact
+              onChange={setMinPaper}
+              onPrint={() =>
+                void handlePrintOfficialTemplate(
+                  `محضر اجتماع (${minRef})`,
+                  minutesRef.current,
+                  minPaper
+                )
+              }
+            />
+
+            {canOfficialDocs && (
               <button
                 type="button"
-                onClick={() =>
-                  void handlePrintOfficialTemplate(
-                    `محضر اجتماع (${minRef})`,
-                    minutesRef.current,
-                    'a4-portrait'
-                  )
-                }
-                className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#0F172A] text-white text-xs font-semibold hover:bg-[#1E293B]"
+                disabled={submitting}
+                onClick={() => void handleSaveMinutesToArchive()}
+                className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#047857] text-white text-xs font-semibold hover:bg-[#065F46] disabled:opacity-50"
               >
-                <Printer className="w-4 h-4" aria-hidden="true" />
-                <span>طباعة المحضر A4</span>
+                <Archive className="w-4 h-4" aria-hidden="true" />
+                <span>{submitting ? 'جارٍ الحفظ...' : 'حفظ المحضر في الأرشيف'}</span>
               </button>
-              {canOfficialDocs && (
-                <button
-                  type="button"
-                  disabled={submitting}
-                  onClick={() => void handleSaveMinutesToArchive()}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#047857] text-white text-xs font-semibold hover:bg-[#065F46] disabled:opacity-50"
-                >
-                  <Archive className="w-4 h-4" aria-hidden="true" />
-                  <span>{submitting ? 'جارٍ الحفظ...' : 'حفظ في الأرشيف'}</span>
-                </button>
-              )}
-            </div>
+            )}
           </div>
 
           <div className="lg:col-span-7">
-            <div
-              ref={minutesRef}
-              className="bg-white border border-[#CBD5E1] rounded-xl p-8 sm:p-10 space-y-6"
-            >
-              <div className="flex items-start justify-between border-b-2 border-[#0284C7] pb-4">
-                <ItsuLogo
-                  variant="horizontal"
-                  theme="dark"
-                  committeeSubtitle="محضر اجتماع رسمي معتمد"
-                />
-                <div className="flex items-center gap-3 text-left">
-                  <div className="text-xs text-[#475569] space-y-0.5">
-                    <div className="font-mono-tabular font-bold text-[#0F172A]">{minRef}</div>
-                    <div>{minDate}</div>
-                  </div>
-                  <QrCodeSvg value={`ITSU-MIN:${minRef}:${minDate}`} size={46} />
-                </div>
-              </div>
-
-              <div className="space-y-4">
-                <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-4 space-y-2">
-                  <h3 className="font-display text-lg font-extrabold text-[#0F172A]">
-                    {minTitle}
-                  </h3>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-[#475569]">
-                    <div><strong>التوقيت:</strong> {minTime}</div>
-                    <div><strong>المكان:</strong> {minLocation}</div>
-                    <div><strong>رئيس الجلسة:</strong> {minChair}</div>
-                    <div><strong>مقرر الجلسة:</strong> {minSecretary}</div>
+            <DocumentDimensionFrame paperState={minPaper}>
+              <div
+                ref={minutesRef}
+                className="bg-white border border-[#CBD5E1] rounded-xl space-y-6"
+                style={{ padding: 'var(--itsu-preview-pad, 32px)' }}
+              >
+                <div className="flex items-start justify-between border-b-2 border-[#0284C7] pb-4">
+                  <ItsuLogo
+                    variant="horizontal"
+                    theme="dark"
+                    committeeSubtitle="محضر اجتماع رسمي معتمد"
+                  />
+                  <div className="flex items-center gap-3 text-left">
+                    <div className="text-xs text-[#475569] space-y-0.5">
+                      <div className="font-mono-tabular font-bold text-[#0F172A]">{minRef}</div>
+                      <div>{minDate}</div>
+                    </div>
+                    <QrCodeSvg value={`ITSU-MIN:${minRef}:${minDate}`} size={46} />
                   </div>
                 </div>
 
-                <div className="space-y-1.5 text-xs">
-                  <div className="font-bold text-[#0369A1]">أولاً: السادة الحضور</div>
-                  <p className="whitespace-pre-line leading-relaxed text-[#1E293B] bg-white border border-[#E2E8F0] rounded-lg p-3">
-                    {minAttendees}
-                  </p>
-                </div>
+                <div className="space-y-4">
+                  <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-4 space-y-2">
+                    <h3 className="font-display text-lg font-extrabold text-[#0F172A]">
+                      {minTitle}
+                    </h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-[#475569]">
+                      <div><strong>التوقيت:</strong> {minTime}</div>
+                      <div><strong>المكان:</strong> {minLocation}</div>
+                      <div><strong>رئيس الجلسة:</strong> {minChair}</div>
+                      <div><strong>مقرر الجلسة:</strong> {minSecretary}</div>
+                    </div>
+                  </div>
 
-                <div className="space-y-1.5 text-xs">
-                  <div className="font-bold text-[#0369A1]">ثانياً: جدول الأعمال والقرارات المعتمدة</div>
-                  <p className="whitespace-pre-line leading-loose text-[#0F172A] bg-white border border-[#E2E8F0] rounded-lg p-3.5">
-                    {minDecisions}
-                  </p>
-                </div>
-
-                {minNextActions.trim() && (
                   <div className="space-y-1.5 text-xs">
-                    <div className="font-bold text-[#047857]">ثالثاً: التوصيات وتكليفات المتابعة</div>
-                    <p className="whitespace-pre-line leading-relaxed text-[#1E293B] bg-[#ECFDF5]/40 border border-[#A7F3D0] rounded-lg p-3">
-                      {minNextActions}
+                    <div className="font-bold text-[#0369A1]">أولاً: السادة الحضور</div>
+                    <p className="whitespace-pre-line leading-relaxed text-[#1E293B] bg-white border border-[#E2E8F0] rounded-lg p-3">
+                      {minAttendees}
                     </p>
                   </div>
-                )}
-              </div>
 
-              <div className="grid grid-cols-3 items-end gap-4 pt-6 border-t border-[#E2E8F0] text-xs">
-                <div className="space-y-1">
-                  <div className="font-bold text-[#0F172A]">توقيع رئيس الجلسة</div>
-                  <div className="text-[#475569]">{minChair}</div>
-                  <div className="h-9 border-b border-dashed border-[#CBD5E1]" />
+                  <div className="space-y-1.5 text-xs">
+                    <div className="font-bold text-[#0369A1]">ثانياً: جدول الأعمال والقرارات المعتمدة</div>
+                    <p className="whitespace-pre-line leading-loose text-[#0F172A] bg-white border border-[#E2E8F0] rounded-lg p-3.5">
+                      {minDecisions}
+                    </p>
+                  </div>
+
+                  {minNextActions.trim() && (
+                    <div className="space-y-1.5 text-xs">
+                      <div className="font-bold text-[#047857]">ثالثاً: التوصيات وتكليفات المتابعة</div>
+                      <p className="whitespace-pre-line leading-relaxed text-[#1E293B] bg-[#ECFDF5]/40 border border-[#A7F3D0] rounded-lg p-3">
+                        {minNextActions}
+                      </p>
+                    </div>
+                  )}
                 </div>
-                <div className="flex justify-center">
-                  <div className="w-32 h-16 rounded-lg border border-dashed border-[#CBD5E1] bg-[#F8FAFC] flex flex-col items-center justify-center text-[10px] text-[#64748B] px-2 text-center">
-                    <span className="font-semibold text-[#475569]">موضع الختم الرسمي</span>
-                    <span>يُختم يدوياً</span>
+
+                <div className="grid grid-cols-3 items-end gap-4 pt-6 border-t border-[#E2E8F0] text-xs">
+                  <div className="space-y-1">
+                    <div className="font-bold text-[#0F172A]">توقيع رئيس الجلسة</div>
+                    <div className="text-[#475569]">{minChair}</div>
+                    <div className="h-9 border-b border-dashed border-[#CBD5E1]" />
+                  </div>
+                  <div className="flex justify-center">
+                    <div className="w-32 h-16 rounded-lg border border-dashed border-[#CBD5E1] bg-[#F8FAFC] flex flex-col items-center justify-center text-[10px] text-[#64748B] px-2 text-center">
+                      <span className="font-semibold text-[#475569]">موضع الختم الرسمي</span>
+                      <span>يُختم يدوياً</span>
+                    </div>
+                  </div>
+                  <div className="space-y-1 text-left">
+                    <div className="font-bold text-[#0F172A]">توقيع مقرر الجلسة</div>
+                    <div className="text-[#475569]">{minSecretary}</div>
+                    <div className="h-9 border-b border-dashed border-[#CBD5E1]" />
                   </div>
                 </div>
-                <div className="space-y-1 text-left">
-                  <div className="font-bold text-[#0F172A]">توقيع مقرر الجلسة</div>
-                  <div className="text-[#475569]">{minSecretary}</div>
-                  <div className="h-9 border-b border-dashed border-[#CBD5E1]" />
-                </div>
+              </div>
+            </DocumentDimensionFrame>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 3B (NEW): Administrative Decision / Official Assignment */}
+      {activeTab === 'decision' && (canTemplates || canOfficialDocs) && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div className="lg:col-span-5 bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-4">
+            <h2 className="font-display text-base font-bold text-[#0F172A] pb-3 border-b border-[#E2E8F0]">
+              إصدار قرار إداري أو تكليف رسمي
+            </h2>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="dec-ref" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                  الرقم الإشاري
+                </label>
+                <input
+                  id="dec-ref"
+                  type="text"
+                  value={decRef}
+                  onChange={(e) => setDecRef(e.target.value)}
+                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs font-mono-tabular"
+                />
+              </div>
+              <div>
+                <label htmlFor="dec-date" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                  تاريخ الصدور
+                </label>
+                <input
+                  id="dec-date"
+                  type="text"
+                  value={decDate}
+                  onChange={(e) => setDecDate(e.target.value)}
+                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+                />
               </div>
             </div>
+            <div>
+              <label htmlFor="dec-num" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                رقم وتصنيف القرار
+              </label>
+              <input
+                id="dec-num"
+                type="text"
+                value={decNumber}
+                onChange={(e) => setDecNumber(e.target.value)}
+                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs font-semibold"
+              />
+            </div>
+            <div>
+              <label htmlFor="dec-title" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                موضوع القرار / التكليف
+              </label>
+              <input
+                id="dec-title"
+                type="text"
+                value={decTitle}
+                onChange={(e) => setDecTitle(e.target.value)}
+                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm font-semibold"
+              />
+            </div>
+            <div>
+              <label htmlFor="dec-assignee" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                الجهة أو العضو المكلف بالتنفيذ
+              </label>
+              <input
+                id="dec-assignee"
+                type="text"
+                value={decAssignee}
+                onChange={(e) => setDecAssignee(e.target.value)}
+                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+              />
+            </div>
+            <div>
+              <label htmlFor="dec-pre" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                الديباجة والاستناد التنظيمي
+              </label>
+              <textarea
+                id="dec-pre"
+                rows={3}
+                value={decPreamble}
+                onChange={(e) => setDecPreamble(e.target.value)}
+                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+              />
+            </div>
+            <div>
+              <label htmlFor="dec-art" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                مواد القرار التنفيذية
+              </label>
+              <textarea
+                id="dec-art"
+                rows={4}
+                value={decArticles}
+                onChange={(e) => setDecArticles(e.target.value)}
+                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+              />
+            </div>
+
+            <TemplatePrintToolbar
+              value={decPaper}
+              defaultFormat="a4-portrait"
+              compact
+              onChange={setDecPaper}
+              onPrint={() =>
+                void handlePrintOfficialTemplate(
+                  `${decNumber} (${decRef})`,
+                  decisionRef.current,
+                  decPaper
+                )
+              }
+            />
+
+            {canOfficialDocs && (
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => void handleSaveDecisionToArchive()}
+                className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#047857] text-white text-xs font-semibold hover:bg-[#065F46] disabled:opacity-50"
+              >
+                <Archive className="w-4 h-4" aria-hidden="true" />
+                <span>{submitting ? 'جارٍ الحفظ...' : 'حفظ القرار في الأرشيف'}</span>
+              </button>
+            )}
+          </div>
+
+          <div className="lg:col-span-7">
+            <DocumentDimensionFrame paperState={decPaper}>
+              <div
+                ref={decisionRef}
+                className="bg-white border border-[#CBD5E1] rounded-xl space-y-6"
+                style={{ padding: 'var(--itsu-preview-pad, 32px)' }}
+              >
+                <div className="flex items-start justify-between border-b-2 border-[#0F172A] pb-4">
+                  <ItsuLogo variant="horizontal" theme="dark" committeeSubtitle="أمانة الرئاسة · القرارات الإدارية" />
+                  <div className="flex items-center gap-3 text-left">
+                    <div className="text-xs text-[#475569] space-y-0.5">
+                      <div className="font-mono-tabular font-bold text-[#0F172A]">{decRef}</div>
+                      <div>{decDate}</div>
+                    </div>
+                    <QrCodeSvg value={`ITSU-DEC:${decRef}:${decDate}`} size={46} />
+                  </div>
+                </div>
+
+                <div className="text-center space-y-2 py-2 border-b border-[#E2E8F0]">
+                  <span className="inline-block px-3 py-1 rounded bg-[#0F172A] text-white text-xs font-bold">
+                    {decNumber}
+                  </span>
+                  <h3 className="font-display text-lg font-extrabold text-[#0F172A]">
+                    بشأن: {decTitle}
+                  </h3>
+                  <div className="text-xs text-[#0369A1] font-semibold">
+                    الجهة المكلفة: {decAssignee}
+                  </div>
+                </div>
+
+                <p className="text-sm text-[#1E293B] leading-loose">{decPreamble}</p>
+
+                <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-4 space-y-2">
+                  <div className="text-xs font-bold text-[#047857]">نص المواد المعتمدة</div>
+                  <p className="whitespace-pre-line text-sm text-[#0F172A] leading-loose font-medium">
+                    {decArticles}
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-2 items-end gap-4 pt-6 border-t border-[#E2E8F0] text-xs">
+                  <div className="space-y-1">
+                    <div className="font-bold text-[#0F172A]">اعتماد وتوقيع رئيس اتحاد الطلبة</div>
+                    <div className="text-[#475569]">{presidentName}</div>
+                    <div className="h-10 border-b border-dashed border-[#CBD5E1] w-48" />
+                  </div>
+                  <div className="flex justify-end">
+                    <div className="w-36 h-16 rounded-lg border border-dashed border-[#CBD5E1] bg-[#F8FAFC] flex flex-col items-center justify-center text-[10px] text-[#64748B] text-center px-2">
+                      <span className="font-semibold text-[#475569]">موضع الختم الرسمي</span>
+                      <span>يُختم يدوياً لاعتماد النفاذ</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </DocumentDimensionFrame>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 3C (NEW): Event Invitation / Official Circular (Default A5 or A4) */}
+      {activeTab === 'invitation' && (canTemplates || canOfficialDocs) && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div className="lg:col-span-5 bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-4">
+            <h2 className="font-display text-base font-bold text-[#0F172A] pb-3 border-b border-[#E2E8F0]">
+              بطاقة دعوة وتعميم فعالية رسمية
+            </h2>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="inv-badge" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                  التصنيف العلوي
+                </label>
+                <input
+                  id="inv-badge"
+                  type="text"
+                  value={invBadge}
+                  onChange={(e) => setInvBadge(e.target.value)}
+                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs font-semibold"
+                />
+              </div>
+              <div>
+                <label htmlFor="inv-org" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                  الجهة المنظمة
+                </label>
+                <input
+                  id="inv-org"
+                  type="text"
+                  value={invOrganizers}
+                  onChange={(e) => setInvOrganizers(e.target.value)}
+                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+                />
+              </div>
+            </div>
+            <div>
+              <label htmlFor="inv-target" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                الفئة المدعوة
+              </label>
+              <input
+                id="inv-target"
+                type="text"
+                value={invTarget}
+                onChange={(e) => setInvTarget(e.target.value)}
+                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+              />
+            </div>
+            <div>
+              <label htmlFor="inv-title" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                عنوان الفعالية / الملتقى
+              </label>
+              <input
+                id="inv-title"
+                type="text"
+                value={invTitle}
+                onChange={(e) => setInvTitle(e.target.value)}
+                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm font-semibold"
+              />
+            </div>
+            <div>
+              <label htmlFor="inv-date" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                الموعد والتوقيت
+              </label>
+              <input
+                id="inv-date"
+                type="text"
+                value={invDateLine}
+                onChange={(e) => setInvDateLine(e.target.value)}
+                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+              />
+            </div>
+            <div>
+              <label htmlFor="inv-venue" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                المكان والقاعة
+              </label>
+              <input
+                id="inv-venue"
+                type="text"
+                value={invVenue}
+                onChange={(e) => setInvVenue(e.target.value)}
+                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+              />
+            </div>
+            <div>
+              <label htmlFor="inv-details" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                محاور الفعالية ومحتوى الدعوة
+              </label>
+              <textarea
+                id="inv-details"
+                rows={3}
+                value={invDetails}
+                onChange={(e) => setInvDetails(e.target.value)}
+                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+              />
+            </div>
+
+            <TemplatePrintToolbar
+              value={invPaper}
+              defaultFormat="a5-portrait"
+              compact
+              onChange={setInvPaper}
+              onPrint={() =>
+                void handlePrintOfficialTemplate(
+                  `بطاقة الدعوة (${invTitle})`,
+                  invitationRef.current,
+                  invPaper
+                )
+              }
+            />
+          </div>
+
+          <div className="lg:col-span-7">
+            <DocumentDimensionFrame paperState={invPaper}>
+              <div
+                ref={invitationRef}
+                className="relative overflow-hidden bg-white border-2 border-[#0F172A] rounded-xl space-y-5"
+                style={{ padding: 'var(--itsu-preview-pad, 28px)' }}
+              >
+                <div className="flex items-center justify-between border-b-2 border-[#0284C7] pb-4">
+                  <ItsuLogo variant="horizontal" theme="dark" committeeSubtitle={invOrganizers} />
+                  <span className="px-3 py-1 rounded bg-[#047857] text-white text-[11px] font-bold">
+                    {invBadge}
+                  </span>
+                </div>
+
+                <div className="space-y-2 py-2">
+                  <div className="text-xs font-semibold text-[#0369A1]">{invTarget}</div>
+                  <h3 className="font-display text-2xl font-extrabold text-[#0F172A] leading-snug">
+                    {invTitle}
+                  </h3>
+                  <p className="text-sm text-[#334155] leading-relaxed">{invDetails}</p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-4 text-xs">
+                  <div>
+                    <div className="font-bold text-[#0F172A] mb-0.5">التاريخ والتوقيت</div>
+                    <div className="text-[#475569]">{invDateLine}</div>
+                  </div>
+                  <div>
+                    <div className="font-bold text-[#0F172A] mb-0.5">القاعة والموقع</div>
+                    <div className="text-[#475569]">{invVenue}</div>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-4 pt-4 border-t border-[#E2E8F0]">
+                  <div className="text-xs text-[#475569] space-y-0.5">
+                    <div className="font-bold text-[#0F172A]">اتحاد طلبة كلية تقنية المعلومات</div>
+                    <div>جامعة سبها · {invOrganizers}</div>
+                  </div>
+                  <div className="flex items-center gap-2.5">
+                    <div className="text-[10px] text-[#64748B] text-left">
+                      <div className="font-semibold text-[#0F172A]">تأكيد الحضور</div>
+                      <div>امسح الرمز ضوئياً</div>
+                    </div>
+                    <QrCodeSvg value={`ITSU-INV:${invTitle}:${invDateLine}`} size={46} />
+                  </div>
+                </div>
+              </div>
+            </DocumentDimensionFrame>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 3D (NEW): Signable Official Attendance & Participation Sheet */}
+      {activeTab === 'attendance' && (canTemplates || canOfficialDocs) && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div className="lg:col-span-5 bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-4">
+            <h2 className="font-display text-base font-bold text-[#0F172A] pb-3 border-b border-[#E2E8F0]">
+              إعداد كشف الحضور وتوثيق المشاركين
+            </h2>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="att-ref" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                  الرقم الإشاري
+                </label>
+                <input
+                  id="att-ref"
+                  type="text"
+                  value={attRef}
+                  onChange={(e) => setAttRef(e.target.value)}
+                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs font-mono-tabular"
+                />
+              </div>
+              <div>
+                <label htmlFor="att-date" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                  التاريخ
+                </label>
+                <input
+                  id="att-date"
+                  type="text"
+                  value={attDate}
+                  onChange={(e) => setAttDate(e.target.value)}
+                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+                />
+              </div>
+            </div>
+            <div>
+              <label htmlFor="att-title" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                عنوان النشاط أو الجلسة
+              </label>
+              <input
+                id="att-title"
+                type="text"
+                value={attTitle}
+                onChange={(e) => setAttTitle(e.target.value)}
+                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm font-semibold"
+              />
+            </div>
+            <div>
+              <label htmlFor="att-sup" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                مشرف الكشف / مقرر اللجنة
+              </label>
+              <input
+                id="att-sup"
+                type="text"
+                value={attSupervisor}
+                onChange={(e) => setAttSupervisor(e.target.value)}
+                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+              />
+            </div>
+
+            <div className="space-y-2 pt-2 border-t border-[#E2E8F0]">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-[#0F172A]">
+                  قائمة الأسماء ({attRows.length})
+                </span>
+                <button
+                  type="button"
+                  onClick={handleAddAttendanceRow}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#0369A1] hover:underline"
+                >
+                  <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>إضافة اسم</span>
+                </button>
+              </div>
+              <div className="space-y-2 max-h-60 overflow-y-auto pr-0.5">
+                {attRows.map((row) => (
+                  <div
+                    key={row.id}
+                    className="p-2 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] grid grid-cols-12 gap-1.5 items-center text-xs"
+                  >
+                    <input
+                      type="text"
+                      value={row.name}
+                      aria-label="اسم المشارك"
+                      onChange={(e) => updateAttendanceRow(row.id, { name: e.target.value })}
+                      className="col-span-5 rounded border border-[#CBD5E1] bg-white px-2 py-1"
+                    />
+                    <input
+                      type="text"
+                      value={row.academicId}
+                      aria-label="الرقم الأكاديمي"
+                      onChange={(e) => updateAttendanceRow(row.id, { academicId: e.target.value })}
+                      className="col-span-3 rounded border border-[#CBD5E1] bg-white px-2 py-1 font-mono-tabular text-center"
+                    />
+                    <input
+                      type="text"
+                      value={row.unit}
+                      aria-label="الصفة أو المرحلة"
+                      onChange={(e) => updateAttendanceRow(row.id, { unit: e.target.value })}
+                      className="col-span-3 rounded border border-[#CBD5E1] bg-white px-2 py-1"
+                    />
+                    <button
+                      type="button"
+                      disabled={attRows.length <= 1}
+                      onClick={() => removeAttendanceRow(row.id)}
+                      aria-label={`حذف ${row.name}`}
+                      className="col-span-1 flex justify-center text-[#B91C1C] disabled:opacity-30"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <TemplatePrintToolbar
+              value={attPaper}
+              defaultFormat="a4-portrait"
+              compact
+              onChange={setAttPaper}
+              onPrint={() =>
+                void handlePrintOfficialTemplate(
+                  `كشف الحضور (${attRef})`,
+                  attendanceRef.current,
+                  attPaper
+                )
+              }
+            />
+          </div>
+
+          <div className="lg:col-span-7">
+            <DocumentDimensionFrame paperState={attPaper}>
+              <div
+                ref={attendanceRef}
+                className="bg-white border border-[#CBD5E1] rounded-xl space-y-5"
+                style={{ padding: 'var(--itsu-preview-pad, 28px)' }}
+              >
+                <div className="flex items-start justify-between border-b-2 border-[#0284C7] pb-4">
+                  <ItsuLogo variant="horizontal" theme="dark" committeeSubtitle="كشف الحضور الرسمي" />
+                  <div className="flex items-center gap-3 text-left text-xs text-[#475569]">
+                    <div>
+                      <div className="font-mono-tabular font-bold text-[#0F172A]">{attRef}</div>
+                      <div>{attDate}</div>
+                    </div>
+                    <QrCodeSvg value={`ITSU-ATT:${attRef}:${attDate}`} size={44} />
+                  </div>
+                </div>
+
+                <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="font-display text-base font-extrabold text-[#0F172A]">{attTitle}</h3>
+                  <span className="text-xs text-[#0369A1] font-semibold">الإشراف: {attSupervisor}</span>
+                </div>
+
+                <div className="overflow-x-auto border border-[#E2E8F0] rounded-lg">
+                  <table className="w-full text-right text-xs border-collapse">
+                    <thead className="bg-[#0F172A] text-white">
+                      <tr>
+                        <th className="py-2 px-2.5 font-semibold w-8">#</th>
+                        <th className="py-2 px-3 font-semibold">الاسم الكامل</th>
+                        <th className="py-2 px-3 font-semibold">الرقم الجامعي</th>
+                        <th className="py-2 px-3 font-semibold">الصفة / المرحلة</th>
+                        <th className="py-2 px-3 font-semibold">الحالة</th>
+                        <th className="py-2 px-3 font-semibold w-28">التوقيع</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#E2E8F0]">
+                      {attRows.map((row, idx) => (
+                        <tr key={row.id}>
+                          <td className="py-2.5 px-2.5 font-mono-tabular text-[#475569]">{idx + 1}</td>
+                          <td className="py-2.5 px-3 font-semibold text-[#0F172A]">{row.name}</td>
+                          <td className="py-2.5 px-3 font-mono-tabular text-[#475569]">{row.academicId}</td>
+                          <td className="py-2.5 px-3 text-[#475569]">{row.unit}</td>
+                          <td className="py-2.5 px-3 font-semibold text-[#047857]">{row.status}</td>
+                          <td className="py-2.5 px-3 border-r border-[#E2E8F0]" />
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                <div className="grid grid-cols-2 items-end gap-4 pt-4 border-t border-[#E2E8F0] text-xs">
+                  <div className="space-y-1">
+                    <div className="font-bold text-[#0F172A]">اعتماد {attSupervisor}</div>
+                    <div className="h-8 border-b border-dashed border-[#CBD5E1] w-44" />
+                  </div>
+                  <div className="flex justify-end">
+                    <div className="w-32 h-14 rounded-lg border border-dashed border-[#CBD5E1] bg-[#F8FAFC] flex flex-col items-center justify-center text-[10px] text-[#64748B] text-center">
+                      <span className="font-semibold text-[#475569]">موضع الختم الرسمي</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </DocumentDimensionFrame>
           </div>
         </div>
       )}
@@ -1243,27 +1970,28 @@ export function OfficialTemplatesSection({
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() =>
+            <TemplatePrintToolbar
+              value={bgPaper}
+              defaultFormat="a4-portrait"
+              compact
+              onChange={setBgPaper}
+              onPrint={() =>
                 void handlePrintOfficialTemplate(
                   `طلب اعتماد ميزانية (${bgRef})`,
                   budgetRef.current,
-                  'a4-portrait'
+                  bgPaper
                 )
               }
-              className="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#0F172A] text-white text-xs font-semibold hover:bg-[#1E293B]"
-            >
-              <Printer className="w-4 h-4" aria-hidden="true" />
-              <span>طباعة طلب الميزانية A4</span>
-            </button>
+            />
           </div>
 
           <div className="lg:col-span-7">
-            <div
-              ref={budgetRef}
-              className="bg-white border border-[#CBD5E1] rounded-xl p-8 sm:p-10 space-y-6"
-            >
+            <DocumentDimensionFrame paperState={bgPaper}>
+              <div
+                ref={budgetRef}
+                className="bg-white border border-[#CBD5E1] rounded-xl space-y-6"
+                style={{ padding: 'var(--itsu-preview-pad, 32px)' }}
+              >
               <div className="flex items-start justify-between border-b-2 border-[#0284C7] pb-4">
                 <ItsuLogo
                   variant="horizontal"
@@ -1354,7 +2082,8 @@ export function OfficialTemplatesSection({
                   </div>
                 </div>
               </div>
-            </div>
+              </div>
+            </DocumentDimensionFrame>
           </div>
         </div>
       )}
@@ -1613,29 +2342,30 @@ export function OfficialTemplatesSection({
               </div>
             </div>
 
-            <div className="print:hidden flex items-center justify-end gap-3 pt-4 border-t border-[#E2E8F0]">
-              <button
-                type="button"
-                onClick={() =>
+            <div className="print:hidden space-y-3 pt-4 border-t border-[#E2E8F0]">
+              <TemplatePrintToolbar
+                value={archivePaper}
+                defaultFormat="a4-portrait"
+                compact
+                onChange={setArchivePaper}
+                onPrint={() =>
                   void handlePrintOfficialTemplate(
                     `الوثيقة المؤرشفة (${previewDoc.refNumber})`,
                     archivePreviewRef.current,
-                    'a4-portrait'
+                    archivePaper
                   )
                 }
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0F172A] text-white text-xs font-semibold hover:bg-[#1E293B]"
-              >
-                <Printer className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>طباعة بصيغة A4</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setPreviewDoc(null)}
-                className="inline-flex items-center gap-1 px-4 py-2 rounded-lg border border-[#E2E8F0] text-xs font-semibold text-[#0F172A] hover:bg-[#F8FAFC]"
-              >
-                <X className="w-4 h-4" aria-hidden="true" />
-                <span>إغلاق</span>
-              </button>
+              />
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setPreviewDoc(null)}
+                  className="inline-flex items-center gap-1 px-4 py-2 rounded-lg border border-[#E2E8F0] text-xs font-semibold text-[#0F172A] hover:bg-[#F8FAFC]"
+                >
+                  <X className="w-4 h-4" aria-hidden="true" />
+                  <span>إغلاق</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>

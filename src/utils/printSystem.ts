@@ -1,65 +1,291 @@
 export type PrintFormatId =
   | 'a4-portrait'
   | 'a4-landscape'
+  | 'a5-portrait'
+  | 'a5-landscape'
+  | 'a3-portrait'
+  | 'a3-landscape'
+  | 'letter-portrait'
   | 'cr80-card'
   | 'cr80-sheet'
-  | 'dl-envelope';
+  | 'dl-envelope'
+  | 'custom-mm';
+
+export interface CustomPrintDimensions {
+  widthMm?: number;
+  heightMm?: number;
+  marginMm?: number;
+  scalePercent?: number;
+  orientation?: 'portrait' | 'landscape';
+}
 
 export interface PrintFormatSpec {
   id: PrintFormatId;
+  shortName: string;
   label: string;
+  widthMm: number;
+  heightMm: number;
+  defaultMarginMm: number;
   dimensionsLabel: string;
   pageCssSize: string;
   pageCssMargin: string;
   description: string;
+  category: 'paper' | 'card' | 'envelope';
 }
 
 export const PRINT_FORMAT_SPECS: Record<PrintFormatId, PrintFormatSpec> = {
   'a4-portrait': {
     id: 'a4-portrait',
+    shortName: 'A4 عمودي',
     label: 'ورقة رسمية A4 عمودي',
+    widthMm: 210,
+    heightMm: 297,
+    defaultMarginMm: 12,
     dimensionsLabel: '210 × 297 مم',
     pageCssSize: '210mm 297mm',
     pageCssMargin: '12mm',
-    description: 'للترويسات الرسمية، محاضر الاجتماعات، طلبات الميزانية، ووثيقة الخطة متعددة الصفحات.',
+    description: 'للترويسات الرسمية، محاضر الاجتماعات، القرارات الإدارية، طلبات الميزانية، وكشوف الحضور.',
+    category: 'paper',
   },
   'a4-landscape': {
     id: 'a4-landscape',
+    shortName: 'A4 أفقي',
     label: 'ورقة رسمية A4 أفقي',
+    widthMm: 297,
+    heightMm: 210,
+    defaultMarginMm: 10,
     dimensionsLabel: '297 × 210 مم',
     pageCssSize: '297mm 210mm',
     pageCssMargin: '10mm',
-    description: 'لشهادات الشكر والتقدير وملخص الأداء التنفيذي والمالي المرفوع لعمادة الكلية.',
+    description: 'لشهادات الشكر والتقدير، الجداول العريضة، وبروفات اللافتات الأفقية.',
+    category: 'paper',
+  },
+  'a5-portrait': {
+    id: 'a5-portrait',
+    shortName: 'A5 عمودي',
+    label: 'ورقة مذكرة / دعوة A5 عمودي',
+    widthMm: 148,
+    heightMm: 210,
+    defaultMarginMm: 10,
+    dimensionsLabel: '148 × 210 مم',
+    pageCssSize: '148mm 210mm',
+    pageCssMargin: '10mm',
+    description: 'للدعوات الرسمية، المذكرات المختصرة، وكتيبات البرامج والفعاليات.',
+    category: 'paper',
+  },
+  'a5-landscape': {
+    id: 'a5-landscape',
+    shortName: 'A5 أفقي',
+    label: 'بطاقة / دعوة A5 أفقي',
+    widthMm: 210,
+    heightMm: 148,
+    defaultMarginMm: 8,
+    dimensionsLabel: '210 × 148 مم',
+    pageCssSize: '210mm 148mm',
+    pageCssMargin: '8mm',
+    description: 'للبطاقات التذكارية والدعوات العرضية وبطاقات الطاولات.',
+    category: 'paper',
+  },
+  'a3-portrait': {
+    id: 'a3-portrait',
+    shortName: 'A3 عمودي',
+    label: 'بوستر / ملصق جداري A3 عمودي',
+    widthMm: 297,
+    heightMm: 420,
+    defaultMarginMm: 12,
+    dimensionsLabel: '297 × 420 مم',
+    pageCssSize: '297mm 420mm',
+    pageCssMargin: '12mm',
+    description: 'للملصقات الإعلانية الجدارية، مخططات الفعاليات، وبروفات Roll-up الكبيرة.',
+    category: 'paper',
+  },
+  'a3-landscape': {
+    id: 'a3-landscape',
+    shortName: 'A3 أفقي',
+    label: 'لوحة / مخطط A3 أفقي',
+    widthMm: 420,
+    heightMm: 297,
+    defaultMarginMm: 12,
+    dimensionsLabel: '420 × 297 مم',
+    pageCssSize: '420mm 297mm',
+    pageCssMargin: '12mm',
+    description: 'لبروفات خلفيات المسرح والبنرات العريضة والهياكل التنظيمية.',
+    category: 'paper',
+  },
+  'letter-portrait': {
+    id: 'letter-portrait',
+    shortName: 'Letter عمودي',
+    label: 'ورقة قياسية US Letter',
+    widthMm: 215.9,
+    heightMm: 279.4,
+    defaultMarginMm: 12,
+    dimensionsLabel: '215.9 × 279.4 مم',
+    pageCssSize: '215.9mm 279.4mm',
+    pageCssMargin: '12mm',
+    description: 'للمراسلات الدولية والنماذج المعتمدة على مقاس Letter.',
+    category: 'paper',
   },
   'cr80-card': {
     id: 'cr80-card',
+    shortName: 'CR80 فعلي',
     label: 'بطاقة PVC بحجمها الفعلي (CR80)',
+    widthMm: 85.6,
+    heightMm: 54,
+    defaultMarginMm: 0,
     dimensionsLabel: '85.6 × 54 مم',
     pageCssSize: '85.6mm 54mm',
     pageCssMargin: '0mm',
     description: 'مقاس طابعات البطاقات البلاستيكية المباشرة دون أي هوامش زائدة.',
+    category: 'card',
   },
   'cr80-sheet': {
     id: 'cr80-sheet',
+    shortName: 'شيت بطاقات A4',
     label: 'شيت بطاقات مجمع على A4',
+    widthMm: 210,
+    heightMm: 297,
+    defaultMarginMm: 10,
     dimensionsLabel: '210 × 297 مم (شبكة بطاقات)',
     pageCssSize: '210mm 297mm',
     pageCssMargin: '10mm',
-    description: 'طباعة بطاقة أو عدة بطاقات بمقاس 85×55 مم على ورقة A4 عادية جاهزة للقص.',
+    description: 'طباعة بطاقة أو عدة بطاقات بمقاس 85.6×54 مم على ورقة A4 عادية جاهزة للقص.',
+    category: 'card',
   },
   'dl-envelope': {
     id: 'dl-envelope',
+    shortName: 'ظرف DL',
     label: 'ظرف المراسلات الرسمي (DL)',
+    widthMm: 220,
+    heightMm: 110,
+    defaultMarginMm: 5,
     dimensionsLabel: '220 × 110 مم',
     pageCssSize: '220mm 110mm',
     pageCssMargin: '5mm',
     description: 'مقاس الظرف الرسمي للمراسلات الخارجية الموجهة لعمادة الكلية والجامعة.',
+    category: 'envelope',
+  },
+  'custom-mm': {
+    id: 'custom-mm',
+    shortName: 'مقاس مخصص',
+    label: 'ورقة بمقاس مخصص (مم)',
+    widthMm: 210,
+    heightMm: 297,
+    defaultMarginMm: 12,
+    dimensionsLabel: 'أبعاد حرة بالمليمتر',
+    pageCssSize: '210mm 297mm',
+    pageCssMargin: '12mm',
+    description: 'تحديد العرض والارتفاع والهامش يدوياً بالمليمتر ونسبة تكبير المحتوى.',
+    category: 'paper',
   },
 };
 
-export function buildDynamicPageStyleCss(format: PrintFormatId): string {
-  const spec = PRINT_FORMAT_SPECS[format];
-  return `@page { size: ${spec.pageCssSize}; margin: ${spec.pageCssMargin}; }`;
+export const OFFICIAL_PAPER_FORMATS: PrintFormatId[] = [
+  'a4-portrait',
+  'a4-landscape',
+  'a5-portrait',
+  'a5-landscape',
+  'a3-portrait',
+  'a3-landscape',
+  'letter-portrait',
+  'custom-mm',
+];
+
+function clampNumber(value: number, min: number, max: number): number {
+  if (!Number.isFinite(value)) return min;
+  return Math.min(max, Math.max(min, value));
+}
+
+export interface ResolvedPrintSettings {
+  format: PrintFormatId;
+  paperName: string;
+  shortName: string;
+  widthMm: number;
+  heightMm: number;
+  marginMm: number;
+  scalePercent: number;
+  orientation: 'portrait' | 'landscape';
+  dimensionsLabel: string;
+}
+
+export function resolvePrintSettings(
+  format: PrintFormatId,
+  custom?: CustomPrintDimensions
+): ResolvedPrintSettings {
+  const spec = PRINT_FORMAT_SPECS[format] ?? PRINT_FORMAT_SPECS['a4-portrait'];
+  const baseWidth =
+    format === 'custom-mm' && custom?.widthMm !== undefined
+      ? clampNumber(custom.widthMm, 50, 1200)
+      : custom?.widthMm !== undefined && custom.widthMm > 0
+        ? clampNumber(custom.widthMm, 50, 1200)
+        : spec.widthMm;
+
+  const baseHeight =
+    format === 'custom-mm' && custom?.heightMm !== undefined
+      ? clampNumber(custom.heightMm, 50, 1200)
+      : custom?.heightMm !== undefined && custom.heightMm > 0
+        ? clampNumber(custom.heightMm, 50, 1200)
+        : spec.heightMm;
+
+  const naturalOrientation: 'portrait' | 'landscape' =
+    baseWidth > baseHeight ? 'landscape' : 'portrait';
+  const orientation = custom?.orientation ?? naturalOrientation;
+
+  let widthMm = baseWidth;
+  let heightMm = baseHeight;
+  if (custom?.orientation && naturalOrientation !== custom.orientation) {
+    widthMm = baseHeight;
+    heightMm = baseWidth;
+  }
+
+  const marginMm =
+    custom?.marginMm !== undefined
+      ? clampNumber(custom.marginMm, 0, 45)
+      : spec.defaultMarginMm;
+
+  const scalePercent =
+    custom?.scalePercent !== undefined
+      ? clampNumber(custom.scalePercent, 60, 130)
+      : 100;
+
+  const widthText = Number.isInteger(widthMm) ? String(widthMm) : widthMm.toFixed(1);
+  const heightText = Number.isInteger(heightMm) ? String(heightMm) : heightMm.toFixed(1);
+  const dimensionsLabel = `${widthText} × ${heightText} مم`;
+
+  return {
+    format,
+    paperName:
+      format === 'custom-mm'
+        ? `مقاس مخصص (${dimensionsLabel})`
+        : spec.label,
+    shortName: format === 'custom-mm' ? `مخصص ${widthText}×${heightText}` : spec.shortName,
+    widthMm,
+    heightMm,
+    marginMm,
+    scalePercent,
+    orientation,
+    dimensionsLabel,
+  };
+}
+
+export function buildDynamicPageStyleCss(
+  format: PrintFormatId,
+  custom?: CustomPrintDimensions
+): string {
+  const hasCustomOverride =
+    Boolean(custom) &&
+    (custom?.widthMm !== undefined ||
+      custom?.heightMm !== undefined ||
+      custom?.marginMm !== undefined ||
+      custom?.orientation !== undefined ||
+      format === 'custom-mm');
+
+  if (!hasCustomOverride) {
+    const spec = PRINT_FORMAT_SPECS[format];
+    return `@page { size: ${spec.pageCssSize}; margin: ${spec.pageCssMargin}; }`;
+  }
+
+  const resolved = resolvePrintSettings(format, custom);
+  return `@page { size: ${resolved.widthMm}mm ${resolved.heightMm}mm; margin: ${resolved.marginMm}mm; }`;
 }
 
 const PRINT_HOST_ID = 'itsu-print-host';
@@ -127,7 +353,8 @@ function remapClonedSvgIds(rootEl: HTMLElement): void {
 
 export function triggerIsolatedPrint(
   sourceElement: HTMLElement | null,
-  format: PrintFormatId
+  format: PrintFormatId,
+  custom?: CustomPrintDimensions
 ): boolean {
   if (typeof document === 'undefined' || typeof window === 'undefined' || !sourceElement) {
     return false;
@@ -135,14 +362,17 @@ export function triggerIsolatedPrint(
 
   cleanupIsolatedPrintHost();
 
+  const resolved = resolvePrintSettings(format, custom);
+
   const styleEl = document.createElement('style');
   styleEl.id = PRINT_STYLE_ID;
-  styleEl.textContent = buildDynamicPageStyleCss(format);
+  styleEl.textContent = buildDynamicPageStyleCss(format, custom);
   document.head.appendChild(styleEl);
 
   const host = document.createElement('div');
   host.id = PRINT_HOST_ID;
   host.setAttribute('data-print-format', format);
+  host.setAttribute('data-paper-dimensions', resolved.dimensionsLabel);
 
   const clone = sourceElement.cloneNode(true) as HTMLElement;
   clone.classList.remove('hidden', 'print:hidden');
@@ -151,6 +381,9 @@ export function triggerIsolatedPrint(
     clone.style.overflow = 'visible';
   }
   clone.style.boxSizing = 'border-box';
+  if (resolved.scalePercent !== 100) {
+    clone.style.zoom = `${resolved.scalePercent}%`;
+  }
   remapClonedSvgIds(clone);
 
   host.appendChild(clone);

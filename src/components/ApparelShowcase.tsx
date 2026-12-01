@@ -1,7 +1,8 @@
-import { Layers, Printer, RotateCw, Shirt, Sparkles, Tag } from 'lucide-react';
+import { Layers, Printer, RotateCcw, RotateCw, Ruler, Shirt, Sparkles, Tag } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
-import { triggerIsolatedPrint } from '../utils/printSystem';
+import { PRINT_FORMAT_SPECS, triggerIsolatedPrint } from '../utils/printSystem';
 import { useConfirm } from './ConfirmDialog';
+import { TemplatePrintToolbar, type PaperPresetState } from './TemplatePrintToolbar';
 
 type ApparelScenario =
   | 'all'
@@ -14,6 +15,27 @@ type ApparelScenario =
 
 type LanyardRole = 'member' | 'guest' | 'participant';
 type CapColor = 'navy' | 'white' | 'sky';
+type OxfordColor = 'ice' | 'sky';
+
+interface GarmentSizeRow {
+  size: string;
+  label: string;
+  chestCm: number;
+  lengthCm: number;
+  sleeveCm: number;
+  shoulderCm: number;
+  crestCm: number;
+}
+
+const DEFAULT_SIZE_MATRIX: GarmentSizeRow[] = [
+  { size: 'XS', label: 'صغير جداً', chestCm: 47, lengthCm: 66, sleeveCm: 20, shoulderCm: 41, crestCm: 6.5 },
+  { size: 'S', label: 'صغير', chestCm: 50, lengthCm: 69, sleeveCm: 21, shoulderCm: 43, crestCm: 7.0 },
+  { size: 'M', label: 'متوسط', chestCm: 53, lengthCm: 72, sleeveCm: 22, shoulderCm: 45, crestCm: 7.0 },
+  { size: 'L', label: 'كبير', chestCm: 56, lengthCm: 74, sleeveCm: 23, shoulderCm: 47, crestCm: 7.5 },
+  { size: 'XL', label: 'كبير جداً', chestCm: 59, lengthCm: 76, sleeveCm: 24, shoulderCm: 49, crestCm: 7.5 },
+  { size: '2XL', label: '2XL', chestCm: 63, lengthCm: 78, sleeveCm: 25, shoulderCm: 51, crestCm: 8.0 },
+  { size: '3XL', label: '3XL', chestCm: 67, lengthCm: 80, sleeveCm: 26, shoulderCm: 53, crestCm: 8.0 },
+];
 
 function MiniHexMark({
   monoLight = false,
@@ -79,15 +101,15 @@ function RealisticFormalBlazerSvg({ view }: { view: 'front' | 'back' }) {
       <defs>
         <linearGradient id={navyId} x1="0%" y1="0%" x2="100%" y2="100%">
           <stop offset="0%" stopColor="#1E293B" />
-          <stop offset="55%" stopColor="#0F172A" />
-          <stop offset="100%" stopColor="#090F1D" />
+          <stop offset="50%" stopColor="#0F172A" />
+          <stop offset="100%" stopColor="#080E1B" />
         </linearGradient>
         <linearGradient id={shirtId} x1="0%" y1="0%" x2="0%" y2="100%">
           <stop offset="0%" stopColor="#FFFFFF" />
           <stop offset="100%" stopColor="#E2E8F0" />
         </linearGradient>
         <linearGradient id={lapelId} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#273549" />
+          <stop offset="0%" stopColor="#334155" />
           <stop offset="100%" stopColor="#0F172A" />
         </linearGradient>
         <filter id={shadowId} x="-10%" y="-10%" width="120%" height="120%">
@@ -99,53 +121,80 @@ function RealisticFormalBlazerSvg({ view }: { view: 'front' | 'back' }) {
 
       {view === 'front' ? (
         <g filter={`url(#${shadowId})`}>
+          {/* Tailored Sleeves with subtle inner crease */}
           <path d="M62 46 C42 52 34 72 28 118 L24 186 L48 189 L59 124 L67 74 Z" fill={`url(#${navyId})`} />
           <path d="M178 46 C198 52 206 72 212 118 L216 186 L192 189 L181 124 L173 74 Z" fill={`url(#${navyId})`} />
+          <path d="M40 116 Q49 121 56 124" stroke="#334155" strokeWidth="1" fill="none" opacity="0.7" />
+          <path d="M200 116 Q191 121 184 124" stroke="#334155" strokeWidth="1" fill="none" opacity="0.7" />
+
+          {/* Crisp Shirt Cuffs + Sleeve Buttons */}
           <path d="M24 186 L48 189 L47 195 L23 192 Z" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="0.7" />
           <path d="M216 186 L192 189 L193 195 L217 192 Z" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="0.7" />
+          <circle cx="30" cy="176" r="1.4" fill="#64748B" />
+          <circle cx="30" cy="181" r="1.4" fill="#64748B" />
+          <circle cx="210" cy="176" r="1.4" fill="#64748B" />
+          <circle cx="210" cy="181" r="1.4" fill="#64748B" />
 
+          {/* Structured Jacket Torso */}
           <path
             d="M62 46 L94 34 L146 34 L178 46 L184 114 L180 206 C180 211 174 214 166 214 L126 214 L120 198 L114 214 L74 214 C66 214 60 211 60 206 L56 114 Z"
             fill={`url(#${navyId})`}
           />
 
+          {/* Shirt V + Spread Collar */}
           <path d="M97 34 L120 122 L143 34 Z" fill={`url(#${shirtId})`} />
           <path d="M97 34 L112 52 L120 42 Z" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="0.8" />
           <path d="M143 34 L128 52 L120 42 Z" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="0.8" />
 
+          {/* Woven Silk Tie with Emerald Brand Accent */}
           <path d="M116 42 L124 42 L126 52 L114 52 Z" fill="#0B1324" />
           <path d="M115 52 L125 52 L127 104 L120 116 L113 104 Z" fill="#0F172A" />
           <path d="M114 82 L126 73 L126 79 L114 88 Z" fill="#10B981" />
+          <path d="M114 91 L126 83 L126 86 L114 94 Z" fill="#0284C7" opacity="0.8" />
 
-          <path d="M97 34 L82 48 L92 64 L85 68 L119 124 L106 54 Z" fill={`url(#${lapelId})`} stroke="#334155" strokeWidth="0.8" />
-          <path d="M143 34 L158 48 L148 64 L155 68 L121 124 L134 54 Z" fill={`url(#${lapelId})`} stroke="#334155" strokeWidth="0.8" />
+          {/* Notched Peak Lapels with AMF Stitching */}
+          <path d="M97 34 L82 48 L92 64 L85 68 L119 124 L106 54 Z" fill={`url(#${lapelId})`} stroke="#475569" strokeWidth="0.8" />
+          <path d="M143 34 L158 48 L148 64 L155 68 L121 124 L134 54 Z" fill={`url(#${lapelId})`} stroke="#475569" strokeWidth="0.8" />
+          <path d="M87 68 L116 116" stroke="#64748B" strokeWidth="0.6" strokeDasharray="2 2" />
+          <path d="M153 68 L124 116" stroke="#64748B" strokeWidth="0.6" strokeDasharray="2 2" />
 
-          <path d="M146 80 L166 77 L166 83 L146 86 Z" fill="#10B981" />
-          <path d="M142 84 L168 84 L168 89 L142 89 Z" fill="#1E293B" stroke="#334155" strokeWidth="0.7" />
+          {/* Welt Breast Pocket + Emerald Silk Pocket Square */}
+          <path d="M146 80 L166 76 L166 83 L146 86 Z" fill="#10B981" />
+          <path d="M150 77 L157 74 L163 78" fill="#34D399" />
+          <path d="M142 84 L168 84 L168 89 L142 89 Z" fill="#1E293B" stroke="#475569" strokeWidth="0.7" />
 
-          <path d="M71 154 L101 156 L101 163 L71 161 Z" fill="#0B1324" stroke="#334155" strokeWidth="0.8" />
-          <path d="M169 154 L139 156 L139 163 L169 161 Z" fill="#0B1324" stroke="#334155" strokeWidth="0.8" />
+          {/* Lower Flap Pockets */}
+          <path d="M71 154 L101 156 L101 164 L71 162 Z" fill="#0B1324" stroke="#475569" strokeWidth="0.8" />
+          <path d="M169 154 L139 156 L139 164 L169 162 Z" fill="#0B1324" stroke="#475569" strokeWidth="0.8" />
 
-          <circle cx="120" cy="136" r="3.2" fill="#334155" stroke="#64748B" strokeWidth="0.8" />
-          <circle cx="120" cy="162" r="3.2" fill="#334155" stroke="#64748B" strokeWidth="0.8" />
+          {/* Brushed Metallic Suit Buttons */}
+          <circle cx="120" cy="136" r="3.4" fill="#334155" stroke="#94A3B8" strokeWidth="0.8" />
+          <circle cx="120" cy="162" r="3.4" fill="#334155" stroke="#94A3B8" strokeWidth="0.8" />
 
-          <circle cx="88" cy="79" r="9.5" fill="#F8FAFC" stroke="#94A3B8" strokeWidth="1" />
+          {/* Enamel Hex Lapel Crest */}
+          <circle cx="88" cy="79" r="9.5" fill="#F8FAFC" stroke="#CBD5E1" strokeWidth="1" />
           <MiniHexMark x={79.5} y={70.5} scale={0.265} />
 
+          {/* Vertical Waist Darts */}
           <line x1="120" y1="124" x2="120" y2="198" stroke="#1E293B" strokeWidth="1" />
-          <path d="M84 96 Q86 135 80 198" stroke="#1E293B" strokeWidth="0.9" fill="none" />
-          <path d="M156 96 Q154 135 160 198" stroke="#1E293B" strokeWidth="0.9" fill="none" />
+          <path d="M84 96 Q86 135 80 198" stroke="#334155" strokeWidth="0.8" fill="none" />
+          <path d="M156 96 Q154 135 160 198" stroke="#334155" strokeWidth="0.8" fill="none" />
         </g>
       ) : (
         <g filter={`url(#${shadowId})`}>
           <path d="M62 46 C42 52 34 72 28 118 L24 186 L48 189 L59 124 L67 74 Z" fill={`url(#${navyId})`} />
           <path d="M178 46 C198 52 206 72 212 118 L216 186 L192 189 L181 124 L173 74 Z" fill={`url(#${navyId})`} />
           <path d="M62 46 L94 34 L146 34 L178 46 L184 114 L180 212 L123 212 L120 176 L117 212 L60 212 L56 114 Z" fill={`url(#${navyId})`} />
-          <path d="M94 34 Q120 42 146 34 L142 42 Q120 48 98 42 Z" fill="#1E293B" />
+          <path d="M94 34 Q120 42 146 34 L142 44 Q120 50 98 44 Z" fill="#1E293B" stroke="#334155" strokeWidth="0.7" />
+          {/* Princess Back Seams & Double Vent */}
           <line x1="120" y1="44" x2="120" y2="176" stroke="#334155" strokeWidth="0.9" strokeDasharray="3 2" />
-          <line x1="78" y1="168" x2="78" y2="212" stroke="#334155" strokeWidth="1" />
-          <line x1="162" y1="168" x2="162" y2="212" stroke="#334155" strokeWidth="1" />
-          <text x="120" y="78" textAnchor="middle" fill="#94A3B8" fontSize="8" fontFamily="JetBrains Mono, monospace" letterSpacing="2">
+          <path d="M84 54 Q90 112 78 212" stroke="#334155" strokeWidth="0.8" fill="none" />
+          <path d="M156 54 Q150 112 162 212" stroke="#334155" strokeWidth="0.8" fill="none" />
+          <line x1="78" y1="168" x2="78" y2="212" stroke="#475569" strokeWidth="1.2" />
+          <line x1="162" y1="168" x2="162" y2="212" stroke="#475569" strokeWidth="1.2" />
+          {/* Inner Collar Label Tag */}
+          <rect x="96" y="54" width="48" height="14" rx="2" fill="#0B1324" stroke="#334155" strokeWidth="0.7" />
+          <text x="120" y="63.5" textAnchor="middle" fill="#CBD5E1" fontSize="6.5" fontFamily="JetBrains Mono, monospace" letterSpacing="1.6">
             ITSU · OFFICIAL
           </text>
         </g>
@@ -184,22 +233,30 @@ function RealisticSashAndShirtSvg() {
         <path d="M46 46 C26 52 20 74 16 122 L14 186 L36 188 L46 116 L52 72 Z" fill={`url(#${crispId})`} stroke="#CBD5E1" strokeWidth="1" />
         <path d="M148 46 C168 52 174 74 178 122 L180 186 L158 188 L148 116 L142 72 Z" fill={`url(#${crispId})`} stroke="#CBD5E1" strokeWidth="1" />
         <path d="M46 46 L76 32 L118 32 L148 46 L146 206 C125 212 69 212 48 206 Z" fill={`url(#${crispId})`} stroke="#CBD5E1" strokeWidth="1" />
+        {/* Shoulder Yoke Seam */}
+        <path d="M52 54 Q97 62 142 54" stroke="#E2E8F0" strokeWidth="0.9" fill="none" />
+        {/* Spread Collar */}
         <path d="M76 32 L97 52 L118 32" fill="#FFFFFF" stroke="#94A3B8" strokeWidth="1" />
         <path d="M76 32 L68 48 L92 56 L97 48 Z" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="1" />
         <path d="M118 32 L126 48 L102 56 L97 48 Z" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="1" />
-        <line x1="97" y1="52" x2="97" y2="206" stroke="#CBD5E1" strokeWidth="1" />
-        <circle cx="97" cy="74" r="2" fill="#94A3B8" />
-        <circle cx="97" cy="100" r="2" fill="#94A3B8" />
-        <circle cx="97" cy="126" r="2" fill="#94A3B8" />
-        <circle cx="97" cy="152" r="2" fill="#94A3B8" />
+        {/* Center Placket & Mother-of-Pearl Buttons */}
+        <rect x="93" y="52" width="8" height="154" fill="#F8FAFC" stroke="#E2E8F0" strokeWidth="0.7" />
+        <circle cx="97" cy="74" r="2.2" fill="#94A3B8" />
+        <circle cx="97" cy="100" r="2.2" fill="#94A3B8" />
+        <circle cx="97" cy="126" r="2.2" fill="#94A3B8" />
+        <circle cx="97" cy="152" r="2.2" fill="#94A3B8" />
+        <circle cx="97" cy="178" r="2.2" fill="#94A3B8" />
+        {/* Monogrammed French Cuff */}
         <rect x="159" y="170" width="20" height="16" rx="2" fill="#F8FAFC" stroke="#CBD5E1" strokeWidth="0.8" />
         <text x="169" y="181" textAnchor="middle" fill="#0F172A" fontSize="6.5" fontWeight="700" fontFamily="JetBrains Mono, monospace">
           ITSU
         </text>
       </g>
 
+      {/* Ceremonial Delegation Sash */}
       <g filter={`url(#${shadowId})`} transform="translate(174, 38)">
         <path d="M8 0 L38 0 L38 148 L23 166 L8 148 Z" fill={`url(#${sashId})`} />
+        <path d="M10 3 L36 3 L36 146 L23 162 L10 146 Z" fill="none" stroke="#334155" strokeWidth="0.7" strokeDasharray="2 2" />
         <rect x="8" y="114" width="30" height="7" fill="#10B981" />
         <rect x="8" y="124" width="30" height="3" fill="#0284C7" />
         <MiniHexMark monoLight x={10} y={24} scale={0.4} />
@@ -227,7 +284,7 @@ function RealisticPoloSvg({ view }: { view: 'front' | 'back' }) {
         <linearGradient id={poloId} x1="0%" y1="0%" x2="100%" y2="100%">
           <stop offset="0%" stopColor="#1E293B" />
           <stop offset="60%" stopColor="#0F172A" />
-          <stop offset="100%" stopColor="#091020" />
+          <stop offset="100%" stopColor="#081020" />
         </linearGradient>
         <linearGradient id={collarId} x1="0%" y1="0%" x2="100%" y2="0%">
           <stop offset="0%" stopColor="#047857" />
@@ -248,18 +305,21 @@ function RealisticPoloSvg({ view }: { view: 'front' | 'back' }) {
         <path d="M214 84 L192 108 L188 104 L210 80 Z" fill="#10B981" />
 
         <path d="M62 46 L94 34 L146 34 L178 46 L172 208 C142 214 98 214 68 208 Z" fill={`url(#${poloId})`} />
+        <path d="M65 54 Q120 62 175 54" stroke="#334155" strokeWidth="0.7" fill="none" />
+        {/* Ribbed Knit Collar */}
         <path d="M94 34 Q120 48 146 34 L140 48 L120 56 L100 48 Z" fill={`url(#${collarId})`} />
 
         {view === 'front' ? (
           <>
-            <path d="M114 48 L126 48 L126 86 L114 86 Z" fill="#0B1324" stroke="#334155" strokeWidth="0.7" />
+            <path d="M114 48 L126 48 L126 88 L114 88 Z" fill="#0B1324" stroke="#334155" strokeWidth="0.8" />
             <circle cx="120" cy="60" r="2.2" fill="#10B981" />
-            <circle cx="120" cy="75" r="2.2" fill="#10B981" />
+            <circle cx="120" cy="76" r="2.2" fill="#10B981" />
             <MiniHexMark monoLight x={136} y={76} scale={0.34} />
             <text x="147" y="106" textAnchor="middle" fill="#94A3B8" fontSize="6.5" fontWeight="700" fontFamily="JetBrains Mono, monospace">
               ITSU
             </text>
-            <path d="M69 194 L171 194" stroke="#1E293B" strokeWidth="1" strokeDasharray="3 2" />
+            <path d="M69 194 L171 194" stroke="#334155" strokeWidth="0.9" strokeDasharray="3 2" />
+            <rect x="68" y="196" width="12" height="10" rx="1" fill="#0284C7" />
           </>
         ) : (
           <>
@@ -302,15 +362,18 @@ function RealisticOrganizerVestSvg({ view }: { view: 'front' | 'back' }) {
           d="M72 36 L94 34 L120 56 L146 34 L168 36 L166 72 C160 88 164 102 174 114 L174 196 L66 196 L66 114 C76 102 80 88 74 72 Z"
           fill={`url(#${slateId})`}
         />
+        {/* Reflective High-Visibility Trim Stripes */}
         <rect x="66" y="138" width="108" height="8" fill="#0284C7" />
         <rect x="66" y="148" width="108" height="5" fill="#10B981" />
 
         {view === 'front' ? (
           <>
-            <line x1="120" y1="56" x2="120" y2="196" stroke="#64748B" strokeWidth="2" strokeDasharray="3 2" />
-            <rect x="117" y="64" width="6" height="9" rx="1.5" fill="#CBD5E1" />
-            <rect x="75" y="160" width="34" height="24" rx="3" fill="#1E293B" stroke="#475569" strokeWidth="0.9" />
-            <rect x="131" y="160" width="34" height="24" rx="3" fill="#1E293B" stroke="#475569" strokeWidth="0.9" />
+            <line x1="120" y1="56" x2="120" y2="196" stroke="#64748B" strokeWidth="2.2" strokeDasharray="3 2" />
+            <rect x="117" y="64" width="6" height="10" rx="1.5" fill="#CBD5E1" />
+            <rect x="75" y="160" width="34" height="26" rx="3" fill="#1E293B" stroke="#475569" strokeWidth="0.9" />
+            <rect x="131" y="160" width="34" height="26" rx="3" fill="#1E293B" stroke="#475569" strokeWidth="0.9" />
+            <line x1="78" y1="166" x2="106" y2="166" stroke="#334155" strokeWidth="0.8" />
+            <line x1="134" y1="166" x2="162" y2="166" stroke="#334155" strokeWidth="0.8" />
             <MiniHexMark monoLight x={136} y={76} scale={0.34} />
             <rect x="76" y="84" width="28" height="16" rx="2" fill="#0B1324" stroke="#38BDF8" strokeWidth="0.8" />
             <text x="90" y="95" textAnchor="middle" fill="#FFFFFF" fontSize="6.5" fontWeight="700" fontFamily="Cairo, sans-serif">
@@ -353,41 +416,31 @@ function RealisticEmbroideredCapSvg({ color }: { color: CapColor }) {
       <ellipse cx="120" cy="196" rx="76" ry="10" fill="#0F172A" fillOpacity="0.09" />
 
       <g filter={`url(#${shadowId})`}>
-        {/* Top Button */}
         <ellipse cx="120" cy="60" rx="6" ry="3.5" fill={brimFill} />
-        {/* Structured Crown */}
         <path
           d="M46 132 C46 72 86 58 120 58 C154 58 194 72 194 132 Z"
           fill={crownFill}
           stroke={seamStroke}
           strokeWidth="1.2"
         />
-        {/* 6-Panel Stitching Seams */}
         <path d="M120 58 L120 132" stroke={seamStroke} strokeWidth="0.9" strokeDasharray="3 2" />
         <path d="M120 58 C92 78 82 104 82 132" stroke={seamStroke} strokeWidth="0.9" fill="none" />
         <path d="M120 58 C148 78 158 104 158 132" stroke={seamStroke} strokeWidth="0.9" fill="none" />
-        {/* Ventilation Eyelets */}
         <circle cx="94" cy="78" r="2.2" fill={seamStroke} />
         <circle cx="146" cy="78" r="2.2" fill={seamStroke} />
         <circle cx="66" cy="96" r="2.2" fill={seamStroke} />
         <circle cx="174" cy="96" r="2.2" fill={seamStroke} />
 
-        {/* Embroidered Crest on Center Front */}
         <MiniHexMark monoLight={isMonoLight} x={101} y={76} scale={0.58} />
 
-        {/* Curved Visor / Brim */}
-        <path
-          d="M44 132 Q120 156 196 132 Q192 162 120 166 Q48 162 44 132 Z"
-          fill={brimFill}
-        />
+        <path d="M44 132 Q120 156 196 132 Q192 162 120 166 Q48 162 44 132 Z" fill={brimFill} />
         <path
           d="M52 138 Q120 160 188 138"
           stroke={color === 'navy' ? '#38BDF8' : '#10B981'}
           strokeWidth="1.2"
           fill="none"
-          opacity="0.8"
+          opacity="0.85"
         />
-        {/* Side Woven Tag */}
         <rect x="168" y="114" width="22" height="11" rx="2" fill="#10B981" />
         <text x="179" y="122" textAnchor="middle" fill="#FFFFFF" fontSize="6" fontWeight="800" fontFamily="JetBrains Mono, monospace">
           ITSU
@@ -430,7 +483,7 @@ function RealisticLanyardSvg({ role }: { role: LanyardRole }) {
         >
           ITSU · SEBHA
         </text>
-        <rect x="113" y="102" width="14" height="9" rx="2" fill="#94A3B8" stroke="#64748B" strokeWidth="0.8" />
+        <rect x="113" y="102" width="14" height="9" rx="2" fill="#CBD5E1" stroke="#64748B" strokeWidth="0.8" />
         <circle cx="120" cy="116" r="5" fill="none" stroke="#64748B" strokeWidth="2.5" />
 
         <rect x="76" y="120" width="88" height="110" rx="8" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="1.5" />
@@ -582,7 +635,7 @@ function RealisticFieldCrewAndKitSvg() {
   );
 }
 
-/* 9. NEW: Technical Lab & Robotics Coat */
+/* 9. Technical Lab & Robotics Coat */
 function RealisticTechLabCoatSvg() {
   const uid = useId().replace(/:/g, '');
   const coatId = `labCoat-${uid}`;
@@ -607,23 +660,19 @@ function RealisticTechLabCoatSvg() {
         <path d="M178 46 C198 52 206 72 212 118 L216 186 L192 189 L181 124 L173 74 Z" fill={`url(#${coatId})`} stroke="#CBD5E1" strokeWidth="1" />
         <path d="M62 46 L94 34 L146 34 L178 46 L184 128 L182 214 L58 214 L56 128 Z" fill={`url(#${coatId})`} stroke="#CBD5E1" strokeWidth="1" />
 
-        {/* Collar Lapels */}
         <path d="M94 34 L120 94 L146 34" fill="#F1F5F9" stroke="#94A3B8" strokeWidth="0.9" />
         <path d="M94 34 L82 54 L94 64 L118 100 Z" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="0.9" />
         <path d="M146 34 L158 54 L146 64 L122 100 Z" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="0.9" />
 
-        {/* Buttons */}
         <line x1="120" y1="98" x2="120" y2="214" stroke="#CBD5E1" strokeWidth="1" />
         <circle cx="120" cy="116" r="2.6" fill="#0284C7" />
         <circle cx="120" cy="144" r="2.6" fill="#0284C7" />
         <circle cx="120" cy="172" r="2.6" fill="#0284C7" />
 
-        {/* Breast Pocket with Sky Trim + Tech Crest */}
         <rect x="138" y="84" width="28" height="28" rx="2.5" fill="#F8FAFC" stroke="#94A3B8" strokeWidth="0.9" />
         <rect x="138" y="84" width="28" height="4" fill="#0284C7" />
         <MiniHexMark x={141} y={90} scale={0.34} />
 
-        {/* Lower Utility Pockets */}
         <rect x="68" y="142" width="38" height="42" rx="3" fill="#F8FAFC" stroke="#CBD5E1" strokeWidth="1" />
         <rect x="134" y="142" width="38" height="42" rx="3" fill="#F8FAFC" stroke="#CBD5E1" strokeWidth="1" />
         <rect x="134" y="142" width="38" height="5" fill="#10B981" />
@@ -710,7 +759,7 @@ function RealisticMediaCrewVestSvg() {
   );
 }
 
-/* 12. NEW ACCESSORY: Enamel Lapel Pin + Metallic Hexagon Keychain */
+/* 12. Enamel Lapel Pin + Metallic Hexagon Keychain */
 function RealisticPinAndKeychainSvg() {
   const uid = useId().replace(/:/g, '');
   const metalId = `metalRim-${uid}`;
@@ -732,7 +781,6 @@ function RealisticPinAndKeychainSvg() {
       <ellipse cx="75" cy="196" rx="38" ry="6" fill="#0F172A" fillOpacity="0.08" />
       <ellipse cx="166" cy="204" rx="36" ry="6" fill="#0F172A" fillOpacity="0.08" />
 
-      {/* Left: Metallic Bevel Enamel Lapel Pin */}
       <g filter={`url(#${shadowId})`} transform="translate(30, 56)">
         <circle cx="44" cy="54" r="40" fill={`url(#${metalId})`} stroke="#475569" strokeWidth="1.5" />
         <circle cx="44" cy="54" r="34" fill="#FFFFFF" stroke="#0F172A" strokeWidth="1" />
@@ -742,7 +790,6 @@ function RealisticPinAndKeychainSvg() {
         </text>
       </g>
 
-      {/* Right: Keyring + Navy Leather Strap + Hex Tag */}
       <g filter={`url(#${shadowId})`} transform="translate(132, 22)">
         <circle cx="34" cy="24" r="16" fill="none" stroke="#94A3B8" strokeWidth="4" />
         <circle cx="34" cy="24" r="13" fill="none" stroke="#E2E8F0" strokeWidth="1.2" />
@@ -759,7 +806,7 @@ function RealisticPinAndKeychainSvg() {
   );
 }
 
-/* 13. NEW ACCESSORY: Tech Laptop Backpack 15.6" */
+/* 13. Tech Laptop Backpack 15.6" */
 function RealisticTechBackpackSvg() {
   const uid = useId().replace(/:/g, '');
   const bagId = `bagNavy-${uid}`;
@@ -780,21 +827,15 @@ function RealisticTechBackpackSvg() {
       <ellipse cx="120" cy="222" rx="64" ry="8" fill="#0F172A" fillOpacity="0.1" />
 
       <g filter={`url(#${shadowId})`}>
-        {/* Padded Top Handle */}
         <path d="M98 36 C98 16 142 16 142 36" fill="none" stroke="#0F172A" strokeWidth="7" strokeLinecap="round" />
-        {/* Side Bottle Mesh Pocket */}
         <path d="M48 124 L62 124 L62 194 C52 194 46 184 48 124 Z" fill="#334155" stroke="#475569" strokeWidth="1" />
         <path d="M192 124 L178 124 L178 194 C188 194 194 184 192 124 Z" fill="#334155" stroke="#475569" strokeWidth="1" />
 
-        {/* Main Shell */}
         <rect x="60" y="34" width="120" height="176" rx="28" fill={`url(#${bagId})`} stroke="#334155" strokeWidth="1.2" />
-        {/* Top Waterproof Zip Arc */}
         <path d="M68 78 Q120 62 172 78" fill="none" stroke="#0284C7" strokeWidth="3" />
-        {/* Front Utility Pocket */}
         <rect x="74" y="128" width="92" height="68" rx="14" fill="#1E293B" stroke="#475569" strokeWidth="1" />
         <line x1="84" y1="142" x2="156" y2="142" stroke="#10B981" strokeWidth="3" strokeLinecap="round" />
 
-        {/* Centered Crest */}
         <MiniHexMark monoLight x={98} y={78} scale={0.7} />
         <text x="120" y="168" textAnchor="middle" fill="#FFFFFF" fontSize="10" fontWeight="800" fontFamily="JetBrains Mono, monospace">
           ITSU · TECH PACK
@@ -807,7 +848,7 @@ function RealisticTechBackpackSvg() {
   );
 }
 
-/* 14. NEW ACCESSORY: Insulated Flask + Leather Card Sleeve + Laptop Stickers */
+/* 14. Insulated Flask + Leather Card Sleeve + Laptop Stickers */
 function RealisticFlaskAndStickersSvg() {
   const uid = useId().replace(/:/g, '');
   const flaskId = `flaskGrad-${uid}`;
@@ -828,7 +869,6 @@ function RealisticFlaskAndStickersSvg() {
 
       <ellipse cx="120" cy="220" rx="84" ry="7" fill="#0F172A" fillOpacity="0.08" />
 
-      {/* Left: Matte Navy Insulated Bottle */}
       <g filter={`url(#${shadowId})`} transform="translate(24, 24)">
         <rect x="20" y="4" width="24" height="14" rx="3" fill="#CBD5E1" stroke="#64748B" strokeWidth="1" />
         <rect x="16" y="18" width="32" height="10" rx="3" fill="#0284C7" />
@@ -840,7 +880,6 @@ function RealisticFlaskAndStickersSvg() {
         </text>
       </g>
 
-      {/* Top-Right: Slim Card Wallet Sleeve */}
       <g filter={`url(#${shadowId})`} transform="translate(116, 40)">
         <rect x="10" y="0" width="66" height="22" rx="4" fill="#FFFFFF" stroke="#0284C7" strokeWidth="1.2" />
         <text x="43" y="13" textAnchor="middle" fill="#0369A1" fontSize="7" fontWeight="800" fontFamily="JetBrains Mono, monospace">
@@ -851,7 +890,6 @@ function RealisticFlaskAndStickersSvg() {
         <MiniHexMark monoLight x={30} y={29} scale={0.42} />
       </g>
 
-      {/* Bottom-Right: Laptop Die-Cut Sticker Pack */}
       <g filter={`url(#${shadowId})`} transform="translate(112, 128)">
         <rect x="4" y="0" width="96" height="78" rx="8" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="1.2" />
         <MiniHexMark x={12} y={10} scale={0.52} />
@@ -868,6 +906,139 @@ function RealisticFlaskAndStickersSvg() {
   );
 }
 
+/* 15. NEW PIECE: Executive Oxford Rolled-Sleeve Button-Down Shirt */
+function RealisticExecutiveOxfordShirtSvg({ color }: { color: OxfordColor }) {
+  const uid = useId().replace(/:/g, '');
+  const fabricId = `oxfordGrad-${uid}`;
+  const shadowId = `oxfordShadow-${uid}`;
+  const isIce = color === 'ice';
+
+  return (
+    <svg viewBox="0 0 240 240" className="w-full h-52 select-none" role="img" aria-label="القميص التنفيذي بأكمام مطوية للمؤتمرات">
+      <defs>
+        <linearGradient id={fabricId} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor={isIce ? '#FFFFFF' : '#E0F2FE'} />
+          <stop offset="65%" stopColor={isIce ? '#F8FAFC' : '#BAE6FD'} />
+          <stop offset="100%" stopColor={isIce ? '#E2E8F0' : '#7DD3FC'} />
+        </linearGradient>
+        <filter id={shadowId} x="-10%" y="-10%" width="120%" height="120%">
+          <feDropShadow dx="0" dy="6" stdDeviation="5" floodColor="#0F172A" floodOpacity="0.14" />
+        </filter>
+      </defs>
+
+      <ellipse cx="120" cy="222" rx="64" ry="7" fill="#0F172A" fillOpacity="0.08" />
+
+      <g filter={`url(#${shadowId})`}>
+        {/* Rolled Mid-Arm Sleeves */}
+        <path d="M62 46 L26 88 L36 126 L56 122 L67 74 Z" fill={`url(#${fabricId})`} stroke="#94A3B8" strokeWidth="1" />
+        <path d="M178 46 L214 88 L204 126 L184 122 L173 74 Z" fill={`url(#${fabricId})`} stroke="#94A3B8" strokeWidth="1" />
+        {/* Rolled Sleeve Turn-up Cuffs + Emerald Hold Tab */}
+        <path d="M32 118 L57 115 L56 129 L35 131 Z" fill="#0F172A" />
+        <path d="M208 118 L183 115 L184 129 L205 131 Z" fill="#0F172A" />
+        <rect x="41" y="106" width="6" height="20" rx="2" fill="#10B981" />
+        <circle cx="44" cy="121" r="1.4" fill="#FFFFFF" />
+        <rect x="193" y="106" width="6" height="20" rx="2" fill="#10B981" />
+        <circle cx="196" cy="121" r="1.4" fill="#FFFFFF" />
+
+        {/* Structured Shirt Body */}
+        <path
+          d="M62 46 L94 34 L146 34 L178 46 L172 206 C142 214 98 214 68 206 Z"
+          fill={`url(#${fabricId})`}
+          stroke="#94A3B8"
+          strokeWidth="1"
+        />
+        {/* Inner Back Collar Band in Navy */}
+        <path d="M95 34 Q120 45 145 34 L140 42 Q120 50 100 42 Z" fill="#0F172A" />
+        {/* Button-Down Collar Wings */}
+        <path d="M94 34 L84 52 L114 58 L120 46 Z" fill="#FFFFFF" stroke="#94A3B8" strokeWidth="0.9" />
+        <path d="M146 34 L156 52 L126 58 L120 46 Z" fill="#FFFFFF" stroke="#94A3B8" strokeWidth="0.9" />
+        <circle cx="88" cy="50" r="1.5" fill="#64748B" />
+        <circle cx="152" cy="50" r="1.5" fill="#64748B" />
+
+        {/* Center Front Placket */}
+        <rect x="115.5" y="48" width="9" height="158" fill="#FFFFFF" fillOpacity="0.85" stroke="#CBD5E1" strokeWidth="0.7" />
+        <circle cx="120" cy="68" r="2" fill="#0F172A" />
+        <circle cx="120" cy="94" r="2" fill="#0F172A" />
+        <circle cx="120" cy="120" r="2" fill="#0F172A" />
+        <circle cx="120" cy="146" r="2" fill="#0F172A" />
+        <circle cx="120" cy="172" r="2" fill="#0F172A" />
+
+        {/* Embroidered Left Chest Pocket */}
+        <path d="M135 80 L163 80 L163 108 L149 114 L135 108 Z" fill="#FFFFFF" fillOpacity="0.65" stroke="#94A3B8" strokeWidth="0.9" />
+        <MiniHexMark x={138} y={84} scale={0.34} />
+        <text x="149" y="124" textAnchor="middle" fill="#0F172A" fontSize="6" fontWeight="800" fontFamily="JetBrains Mono, monospace">
+          ITSU · EXEC
+        </text>
+      </g>
+    </svg>
+  );
+}
+
+/* 16. NEW PIECE: Executive Stitched Leather A4 Folio + Brushed Metal Pen */
+function RealisticExecutiveLeatherFolioSvg() {
+  const uid = useId().replace(/:/g, '');
+  const leatherId = `folioLeather-${uid}`;
+  const metalId = `penMetal-${uid}`;
+  const shadowId = `folioShadow-${uid}`;
+
+  return (
+    <svg viewBox="0 0 240 240" className="w-full h-52 select-none" role="img" aria-label="حافظة المستندات الجلدية الرسمية والقلم المعدني">
+      <defs>
+        <linearGradient id={leatherId} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#1E293B" />
+          <stop offset="55%" stopColor="#0F172A" />
+          <stop offset="100%" stopColor="#09101E" />
+        </linearGradient>
+        <linearGradient id={metalId} x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stopColor="#94A3B8" />
+          <stop offset="50%" stopColor="#F8FAFC" />
+          <stop offset="100%" stopColor="#64748B" />
+        </linearGradient>
+        <filter id={shadowId} x="-10%" y="-10%" width="120%" height="120%">
+          <feDropShadow dx="0" dy="6" stdDeviation="5" floodColor="#0F172A" floodOpacity="0.16" />
+        </filter>
+      </defs>
+
+      <ellipse cx="120" cy="222" rx="76" ry="7" fill="#0F172A" fillOpacity="0.09" />
+
+      {/* Leather A4 Portfolio */}
+      <g filter={`url(#${shadowId})`} transform="translate(26, 26)">
+        <rect x="6" y="4" width="132" height="174" rx="10" fill={`url(#${leatherId})`} stroke="#334155" strokeWidth="1.4" />
+        {/* Perimeter Topstitching */}
+        <rect x="13" y="11" width="118" height="160" rx="7" fill="none" stroke="#475569" strokeWidth="0.9" strokeDasharray="3 2.5" />
+        {/* Vertical Zip Spine */}
+        <rect x="20" y="4" width="10" height="174" fill="#0B1324" />
+        <rect x="30" y="4" width="3" height="174" fill="#10B981" />
+        {/* Quick-Access Slip Edge */}
+        <path d="M84 4 L138 58 L138 4 Z" fill="#0284C7" opacity="0.22" />
+        {/* Metallic Embossed Plate + Seal */}
+        <rect x="48" y="34" width="68" height="72" rx="8" fill="#0B1324" stroke="#334155" strokeWidth="1" />
+        <MiniHexMark monoLight x={62} y={44} scale={0.62} />
+        <text x="82" y="96" textAnchor="middle" fill="#FFFFFF" fontSize="7.5" fontWeight="800" fontFamily="JetBrains Mono, monospace">
+          ITSU · A4 FOLIO
+        </text>
+        <text x="82" y="132" textAnchor="middle" fill="#CBD5E1" fontSize="7" fontWeight="700" fontFamily="Cairo, sans-serif">
+          ملف الاجتماعات والوثائق
+        </text>
+        <text x="82" y="146" textAnchor="middle" fill="#38BDF8" fontSize="6.5" fontFamily="JetBrains Mono, monospace">
+          25 × 33 CM
+        </text>
+      </g>
+
+      {/* Executive Brushed Metal & Navy Pen */}
+      <g filter={`url(#${shadowId})`} transform="translate(174, 42) rotate(6)">
+        <rect x="4" y="0" width="16" height="14" rx="3" fill={`url(#${metalId})`} />
+        <rect x="4" y="14" width="16" height="58" rx="2" fill="#0F172A" stroke="#334155" strokeWidth="0.8" />
+        <rect x="2" y="70" width="20" height="6" rx="1.5" fill={`url(#${metalId})`} />
+        <rect x="10" y="16" width="3" height="36" rx="1.5" fill="#10B981" />
+        <path d="M4 76 L20 76 L17 132 L7 132 Z" fill="#0F172A" stroke="#334155" strokeWidth="0.8" />
+        <path d="M7 132 L17 132 L12 148 Z" fill={`url(#${metalId})`} />
+        <circle cx="12" cy="148" r="1.4" fill="#0F172A" />
+      </g>
+    </svg>
+  );
+}
+
 export function ApparelShowcase() {
   const confirm = useConfirm();
   const catalogRef = useRef<HTMLDivElement>(null);
@@ -879,28 +1050,58 @@ export function ApparelShowcase() {
   const [hoodieView, setHoodieView] = useState<'front' | 'back'>('front');
   const [hoodieColor, setHoodieColor] = useState<'white' | 'navy'>('white');
   const [capColor, setCapColor] = useState<CapColor>('navy');
+  const [oxfordColor, setOxfordColor] = useState<OxfordColor>('ice');
   const [lanyardRole, setLanyardRole] = useState<LanyardRole>('member');
+  const [sizeMatrix, setSizeMatrix] = useState<GarmentSizeRow[]>(() =>
+    DEFAULT_SIZE_MATRIX.map((r) => ({ ...r }))
+  );
+  const [apparelPaper, setApparelPaper] = useState<PaperPresetState>({
+    format: 'a4-portrait',
+    custom: {
+      widthMm: PRINT_FORMAT_SPECS['a4-portrait'].widthMm,
+      heightMm: PRINT_FORMAT_SPECS['a4-portrait'].heightMm,
+      marginMm: PRINT_FORMAT_SPECS['a4-portrait'].defaultMarginMm,
+      scalePercent: 100,
+    },
+  });
 
   const scenarios: { id: ApparelScenario; label: string }[] = [
-    { id: 'all', label: 'الكل (14 قطعة)' },
+    { id: 'all', label: 'الكل (16 قطعة)' },
     { id: 'formal', label: 'اللقاءات الرسمية' },
     { id: 'campaigns', label: 'التنظيم والقبعات' },
     { id: 'hackathon', label: 'الهاكاثون والمختبرات' },
     { id: 'volunteering', label: 'التطوع والإرشاد' },
     { id: 'media', label: 'فريق الإعلام' },
-    { id: 'accessories', label: 'الإكسسوارات (جديد)' },
+    { id: 'accessories', label: 'الإكسسوارات والمقتنيات' },
   ];
 
   const showSection = (target: ApparelScenario) => scenario === 'all' || scenario === target;
 
+  const updateSizeCell = (
+    idx: number,
+    field: 'chestCm' | 'lengthCm' | 'sleeveCm' | 'shoulderCm' | 'crestCm',
+    rawVal: string
+  ) => {
+    const parsed = Number(rawVal);
+    if (!Number.isFinite(parsed)) return;
+    setSizeMatrix((prev) =>
+      prev.map((row, i) => (i === idx ? { ...row, [field]: Math.max(1, parsed) } : row))
+    );
+  };
+
+  const handleResetSizes = () => {
+    setSizeMatrix(DEFAULT_SIZE_MATRIX.map((r) => ({ ...r })));
+  };
+
   const handlePrintCatalog = async () => {
+    const specLabel = PRINT_FORMAT_SPECS[apparelPaper.format].shortName;
     const confirmed = await confirm({
-      title: 'طباعة / حفظ كتالوج الأزياء والإكسسوارات (PDF)',
-      message: 'سيتم فتح نافذة الطباعة المعزولة بمقاس A4 لحفظ أو طباعة جميع الأزياء والمواصفات المعروضة حالياً.',
+      title: `طباعة / حفظ كتالوج الأزياء وجدول المقاسات (${specLabel})`,
+      message: `سيتم فتح نافذة الطباعة المعزولة بمقاس ${apparelPaper.custom.widthMm ?? 210} × ${apparelPaper.custom.heightMm ?? 297} مم شاملة الأزياء الـ 16 وجدول المقاسات بالسنتيمتر.`,
       confirmLabel: 'طباعة / حفظ PDF',
     });
     if (!confirmed) return;
-    triggerIsolatedPrint(catalogRef.current, 'a4-portrait');
+    triggerIsolatedPrint(catalogRef.current, apparelPaper.format, apparelPaper.custom);
   };
 
   return (
@@ -916,7 +1117,7 @@ export function ApparelShowcase() {
               منظومة الأزياء الرسمية والميدانية والإكسسوارات المعتمدة
             </h2>
             <p className="text-xs text-[#475569] max-w-3xl">
-              تصميم موحّد بتفاصيل تفصيلية واقعية (أمام وخلف)، مواصفات الخياطة والتطريز (SVG Flat)، والترميز اللوني للأدوار مع حزمة الإكسسوارات الكاملة للاتحاد.
+              تصميم موحّد بتفاصيل خياطة وتطريز واقعية (أمام وخلف)، جدول مقاسات قابل للتعديل من XS إلى 3XL، مع مرونة كاملة في مقاس الورق للطباعة والتوريد.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -926,14 +1127,23 @@ export function ApparelShowcase() {
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0F172A] text-white text-xs font-semibold hover:bg-[#1E293B]"
             >
               <Printer className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>طباعة / حفظ PDF</span>
+              <span>طباعة الكتالوج والمقاسات</span>
             </button>
             <div className="inline-flex items-center gap-1.5 text-xs text-[#047857] bg-[#ECFDF5] border border-[#A7F3D0] px-3 py-2 rounded-lg font-semibold">
               <Shirt className="w-4 h-4" aria-hidden="true" />
-              <span>14 قطعة محدثة</span>
+              <span>16 قطعة محدثة</span>
             </div>
           </div>
         </div>
+
+        <TemplatePrintToolbar
+          value={apparelPaper}
+          defaultFormat="a4-portrait"
+          onChange={setApparelPaper}
+          onPrint={() => void handlePrintCatalog()}
+          printButtonLabel="طباعة PDF"
+          compact
+        />
 
         <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#E2E8F0]">
           {scenarios.map((item) => (
@@ -960,16 +1170,16 @@ export function ApparelShowcase() {
             <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2">
               <div>
                 <h3 className="font-display text-lg font-bold text-[#0F172A]">
-                  1. زي اللقاءات الرسمية والتمثيل المؤسسي
+                  1. زي اللقاءات الرسمية والتمثيل المؤسسي (3 قطع)
                 </h3>
                 <p className="text-xs text-[#475569]">
-                  لقاءات عمادة الكلية وإدارة جامعة سبها، المؤتمرات الرسمية، توقيع الاتفاقيات، وتمثيل الاتحاد.
+                  لقاءات عمادة الكلية وإدارة جامعة سبها، المؤتمرات الرسمية، توقيع الاتفاقيات، والاجتماعات التنفيذية.
                 </p>
               </div>
               <span className="text-xs font-semibold text-[#0369A1]">تمثيل رسمي</span>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
               <article className="bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-4 itsu-print-block">
                 <div className="flex items-center justify-between gap-2">
                   <h4 className="font-display text-base font-bold text-[#0F172A]">
@@ -992,7 +1202,7 @@ export function ApparelShowcase() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs text-[#475569]">
                   <div className="p-3 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0]">
                     <strong className="text-[#0F172A] block mb-0.5">السترة (Blazer)</strong>
-                    كحلي داكن عميق `#0F172A` بقصة رسمية وفتحتين خلفيتين.
+                    كحلي داكن `#0F172A` بخياطة ياقة دقيقة وفتحتين خلفيتين.
                   </div>
                   <div className="p-3 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0]">
                     <strong className="text-[#0F172A] block mb-0.5">دبوس الشعار (Lapel Pin)</strong>
@@ -1004,7 +1214,7 @@ export function ApparelShowcase() {
               <article className="bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-4 itsu-print-block">
                 <div className="flex items-center justify-between gap-2">
                   <h4 className="font-display text-base font-bold text-[#0F172A]">
-                    القميص الرسمي المطرز + وشاح التمثيل المؤسسي
+                    القميص الرسمي المطرز + وشاح التمثيل
                   </h4>
                   <span className="text-xs font-mono-tabular text-[#047857] font-semibold">
                     أبيض ثلجي #F8FAFC
@@ -1023,6 +1233,39 @@ export function ApparelShowcase() {
                   <div className="p-3 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0]">
                     <strong className="text-[#0F172A] block mb-0.5">وشاح التمثيل الرسمي</strong>
                     كحلي بخط زمردي وسماوي مع الشعار الأحادي الأبيض.
+                  </div>
+                </div>
+              </article>
+
+              {/* 15. NEW PIECE: Executive Oxford Rolled-Sleeve Shirt */}
+              <article className="bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-4 itsu-print-block">
+                <div className="flex items-center justify-between gap-2">
+                  <h4 className="font-display text-base font-bold text-[#0F172A]">
+                    القميص التنفيذي بأكمام مطوية (جديد)
+                  </h4>
+                  <div className="flex items-center gap-1 print:hidden">
+                    <button
+                      type="button"
+                      onClick={() => setOxfordColor((c) => (c === 'ice' ? 'sky' : 'ice'))}
+                      className="px-2 py-1 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold text-[#0F172A] hover:border-[#0284C7]"
+                    >
+                      {oxfordColor === 'ice' ? 'سماوي فاتح' : 'أبيض ثلجي'}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-4">
+                  <RealisticExecutiveOxfordShirtSvg color={oxfordColor} />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs text-[#475569]">
+                  <div className="p-3 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0]">
+                    <strong className="text-[#0F172A] block mb-0.5">قماش Oxford تنفيذي</strong>
+                    مثالي للاجتماعات الصيفية وورش العمل الرسمية برباط كم زمردي.
+                  </div>
+                  <div className="p-3 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0]">
+                    <strong className="text-[#0F172A] block mb-0.5">تطريز الجيب السداسي</strong>
+                    شعار 5.5 سم أعلى الجيب الأيسر مع وسم ITSU · EXEC.
                   </div>
                 </div>
               </article>
@@ -1223,7 +1466,7 @@ export function ApparelShowcase() {
               <article className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-4 itsu-print-block">
                 <div className="flex items-center justify-between gap-2">
                   <h4 className="font-display text-base font-bold text-[#0F172A]">
-                    معطف المختبرات التقنية (جديد)
+                    معطف المختبرات التقنية
                   </h4>
                   <span className="text-[11px] font-mono-tabular text-[#0369A1] font-semibold">
                     Lab Coat
@@ -1317,13 +1560,13 @@ export function ApparelShowcase() {
           </section>
         )}
 
-        {/* Scenario 6: NEW Accessories & Official Merch */}
+        {/* Scenario 6: Accessories & Official Merch (4 items including Executive Folio) */}
         {showSection('accessories') && (
           <section className="space-y-4">
             <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2">
               <div>
                 <h3 className="font-display text-lg font-bold text-[#0F172A]">
-                  5. الإكسسوارات والمقتنيات الرسمية للاتحاد (إضافات جديدة)
+                  5. الإكسسوارات والمقتنيات الرسمية للاتحاد (4 أطقم)
                 </h3>
                 <p className="text-xs text-[#475569]">
                   مكملات الزي الرسمي والمقتنيات المخصصة لأعضاء المكتب التنفيذي، الضيوف، والمتفوقين.
@@ -1335,13 +1578,13 @@ export function ApparelShowcase() {
               </span>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5">
               <article className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-4 itsu-print-block">
                 <div className="flex items-center justify-between gap-2">
-                  <h4 className="font-display text-base font-bold text-[#0F172A]">
+                  <h4 className="font-display text-sm font-bold text-[#0F172A]">
                     الدبوس المعدني والميدالية
                   </h4>
-                  <span className="text-[11px] font-mono-tabular text-[#0369A1]">Metal / Enamel</span>
+                  <span className="text-[11px] font-mono-tabular text-[#0369A1]">Metal</span>
                 </div>
                 <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-3">
                   <RealisticPinAndKeychainSvg />
@@ -1353,7 +1596,7 @@ export function ApparelShowcase() {
 
               <article className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-4 itsu-print-block">
                 <div className="flex items-center justify-between gap-2">
-                  <h4 className="font-display text-base font-bold text-[#0F172A]">
+                  <h4 className="font-display text-sm font-bold text-[#0F172A]">
                     حقيبة الظهر التقنية (15.6")
                   </h4>
                   <span className="text-[11px] font-mono-tabular text-[#047857]">Tech Pack</span>
@@ -1368,7 +1611,7 @@ export function ApparelShowcase() {
 
               <article className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-4 itsu-print-block">
                 <div className="flex items-center justify-between gap-2">
-                  <h4 className="font-display text-base font-bold text-[#0F172A]">
+                  <h4 className="font-display text-sm font-bold text-[#0F172A]">
                     زمزمية + محفظة بطاقات + ملصقات
                   </h4>
                   <span className="text-[11px] font-mono-tabular text-[#0369A1]">Merch Kit</span>
@@ -1380,9 +1623,134 @@ export function ApparelShowcase() {
                   زمزمية ستانلس كحلية 500 مل بحفر ليزري أبيض، حافظة بطاقات جلدية، وحزمة ملصقات فينيل للحواسيب.
                 </p>
               </article>
+
+              {/* 16. NEW PIECE: Executive Stitched Leather A4 Folio + Pen */}
+              <article className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-4 itsu-print-block">
+                <div className="flex items-center justify-between gap-2">
+                  <h4 className="font-display text-sm font-bold text-[#0F172A]">
+                    حافظة الوثائق الجلدية + قلم (جديد)
+                  </h4>
+                  <span className="text-[11px] font-mono-tabular text-[#047857]">Exec Folio</span>
+                </div>
+                <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-3">
+                  <RealisticExecutiveLeatherFolioSvg />
+                </div>
+                <p className="text-xs text-[#475569] leading-relaxed">
+                  حافظة مستندات مقاس A4 من الجلد الكحلي بخياطة متينة وختم معدني فضي مع قلم توقيع تنفيذي لمراسلات الاتحاد.
+                </p>
+              </article>
             </div>
           </section>
         )}
+
+        {/* Interactive Editable Size Matrix & Embroidery Placement Specs */}
+        <section className="bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-4 itsu-print-block">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] pb-3">
+            <div className="flex items-center gap-2">
+              <Ruler className="w-5 h-5 text-[#0284C7]" aria-hidden="true" />
+              <div>
+                <h3 className="font-display text-base font-bold text-[#0F172A]">
+                  جدول المقاسات المعيارية وأبعاد التطريز بالسنتيمتر (XS – 3XL)
+                </h3>
+                <p className="text-xs text-[#475569]">
+                  يمكنك تعديل أي مقاس بالسنتيمتر مباشرة قبل طباعة أمر التوريد للخياط أو المطبعة.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={handleResetSizes}
+              className="print:hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] text-xs font-semibold text-[#475569] hover:text-[#0F172A]"
+            >
+              <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>استعادة المقاسات الافتراضية</span>
+            </button>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs border-collapse min-w-[640px]">
+              <thead>
+                <tr className="bg-[#0F172A] text-white">
+                  <th className="p-2.5 text-right rounded-tr-lg">المقاس</th>
+                  <th className="p-2.5 text-right">التوصيف</th>
+                  <th className="p-2.5 text-center">عرض الصدر (سم)</th>
+                  <th className="p-2.5 text-center">الطول الكلي (سم)</th>
+                  <th className="p-2.5 text-center">طول الكم (سم)</th>
+                  <th className="p-2.5 text-center">عرض الكتف (سم)</th>
+                  <th className="p-2.5 text-center rounded-tl-lg">عرض الشعار الصدري (سم)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sizeMatrix.map((row, idx) => (
+                  <tr key={row.size} className="border-b border-[#E2E8F0] even:bg-[#F8FAFC]">
+                    <td className="p-2 font-mono-tabular font-bold text-[#0F172A]">{row.size}</td>
+                    <td className="p-2 text-[#475569]">{row.label}</td>
+                    <td className="p-2 text-center">
+                      <input
+                        type="number"
+                        step={0.5}
+                        min={30}
+                        max={120}
+                        value={row.chestCm}
+                        onChange={(e) => updateSizeCell(idx, 'chestCm', e.target.value)}
+                        aria-label={`عرض الصدر لمقاس ${row.size}`}
+                        className="w-16 text-center font-mono-tabular rounded border border-[#CBD5E1] bg-white py-1 px-1.5 text-[#0F172A]"
+                      />
+                    </td>
+                    <td className="p-2 text-center">
+                      <input
+                        type="number"
+                        step={0.5}
+                        min={40}
+                        max={130}
+                        value={row.lengthCm}
+                        onChange={(e) => updateSizeCell(idx, 'lengthCm', e.target.value)}
+                        aria-label={`الطول الكلي لمقاس ${row.size}`}
+                        className="w-16 text-center font-mono-tabular rounded border border-[#CBD5E1] bg-white py-1 px-1.5 text-[#0F172A]"
+                      />
+                    </td>
+                    <td className="p-2 text-center">
+                      <input
+                        type="number"
+                        step={0.5}
+                        min={12}
+                        max={90}
+                        value={row.sleeveCm}
+                        onChange={(e) => updateSizeCell(idx, 'sleeveCm', e.target.value)}
+                        aria-label={`طول الكم لمقاس ${row.size}`}
+                        className="w-16 text-center font-mono-tabular rounded border border-[#CBD5E1] bg-white py-1 px-1.5 text-[#0F172A]"
+                      />
+                    </td>
+                    <td className="p-2 text-center">
+                      <input
+                        type="number"
+                        step={0.5}
+                        min={30}
+                        max={80}
+                        value={row.shoulderCm}
+                        onChange={(e) => updateSizeCell(idx, 'shoulderCm', e.target.value)}
+                        aria-label={`عرض الكتف لمقاس ${row.size}`}
+                        className="w-16 text-center font-mono-tabular rounded border border-[#CBD5E1] bg-white py-1 px-1.5 text-[#0F172A]"
+                      />
+                    </td>
+                    <td className="p-2 text-center">
+                      <input
+                        type="number"
+                        step={0.5}
+                        min={3}
+                        max={20}
+                        value={row.crestCm}
+                        onChange={(e) => updateSizeCell(idx, 'crestCm', e.target.value)}
+                        aria-label={`عرض الشعار لمقاس ${row.size}`}
+                        className="w-16 text-center font-mono-tabular rounded border border-[#CBD5E1] bg-white py-1 px-1.5 font-semibold text-[#0369A1]"
+                      />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
 
         {/* Production Specs Strip */}
         <section className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-5 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs itsu-print-block">
@@ -1392,13 +1760,13 @@ export function ApparelShowcase() {
               <span>خامات الأزياء والتطريز</span>
             </div>
             <p className="text-[#475569]">
-              تطريز حاسوبي (Embroidery) بملف SVG Flat خالٍ من الظلال للبولو والقبعات، وحفر ليزري للمعدن والزمزمية.
+              تطريز حاسوبي (Embroidery) بملف SVG Flat خالٍ من الظلال للبولو والقبعات، وحفر ليزري للمعدن والزمزمية والحافظة الجلدية.
             </p>
           </div>
           <div className="space-y-1">
             <div className="font-bold text-[#0F172A]">أحجام الشعار المعتمدة على الملابس</div>
             <p className="text-[#475569]">
-              دبوس السترة: 2 سم · صدر البولو والمعطف: 7 سم · صدر الهودي: 12 سم · شريط التعليق: عرض 20 مم.
+              دبوس السترة: 2 سم · جيب القميص التنفيذي: 5.5 سم · صدر البولو والمعطف: 7 سم · صدر الهودي: 12 سم · شريط التعليق: عرض 20 مم.
             </p>
           </div>
           <div className="space-y-1">

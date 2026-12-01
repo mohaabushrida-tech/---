@@ -158,12 +158,19 @@
   }
 
   body.itsu-printing-isolated #itsu-print-host[data-print-format="a4-portrait"] > *,
-  body.itsu-printing-isolated #itsu-print-host[data-print-format="a4-landscape"] > * {
+  body.itsu-printing-isolated #itsu-print-host[data-print-format="a4-landscape"] > *,
+  body.itsu-printing-isolated #itsu-print-host[data-print-format="a5-portrait"] > *,
+  body.itsu-printing-isolated #itsu-print-host[data-print-format="a5-landscape"] > *,
+  body.itsu-printing-isolated #itsu-print-host[data-print-format="a3-portrait"] > *,
+  body.itsu-printing-isolated #itsu-print-host[data-print-format="a3-landscape"] > *,
+  body.itsu-printing-isolated #itsu-print-host[data-print-format="letter-portrait"] > *,
+  body.itsu-printing-isolated #itsu-print-host[data-print-format="custom-mm"] > * {
     width: 100% !important;
     max-width: 100% !important;
     border: 0 !important;
     border-radius: 0 !important;
     padding: 0 !important;
+    box-shadow: none !important;
   }
 
   /* Fallback when user triggers browser Ctrl+P directly without targeted button */
