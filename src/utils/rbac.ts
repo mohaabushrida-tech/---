@@ -116,8 +116,18 @@ export const PERMISSION_DEFINITIONS: {
   },
   {
     key: 'confidential_support',
-    label: 'وحدة شؤون الطلاب السرية',
-    description: 'مراجعة ومعالجة الشكاوى والاستفسارات السرية للطلاب والطالبات.',
+    label: 'وحدة شؤون الطلاب السرية (كامل القنوات)',
+    description: 'مراجعة ومعالجة الشكاوى والاستفسارات السرية لقسمي الطلاب والطالبات معاً.',
+  },
+  {
+    key: 'confidential_support_male',
+    label: 'شؤون الطلاب السرية — قسم الطلاب',
+    description: 'صلاحية معزولة لمراجعة والرد على رسائل قسم شؤون الطلاب فقط.',
+  },
+  {
+    key: 'confidential_support_female',
+    label: 'شؤون الطالبات السرية — قسم الطالبات',
+    description: 'صلاحية معزولة لمراجعة والرد على رسائل قسم شؤون الطالبات فقط.',
   },
   {
     key: 'membership_approvals',
@@ -177,7 +187,7 @@ export const ROLE_PERMISSIONS_MATRIX: RolePermissionSummary[] = [
       createAssignTasks: true,
       publishEvents: true,
       broadcastAlerts: true,
-      approveMemberships: true,
+      approveMemberships: false,
       manageRoles: false,
     },
   },
@@ -258,6 +268,31 @@ export function hasPermission(
   return Array.isArray(grantedPermissions) && grantedPermissions.includes(permission);
 }
 
+export function hasSupportChannelAccess(
+  role: UserRole,
+  grantedPermissions: PermissionKey[] | undefined,
+  channelType: 'male_affairs' | 'female_affairs'
+): boolean {
+  if (hasPermission(role, grantedPermissions, 'confidential_support')) {
+    return true;
+  }
+  if (channelType === 'male_affairs') {
+    return hasPermission(role, grantedPermissions, 'confidential_support_male');
+  }
+  return hasPermission(role, grantedPermissions, 'confidential_support_female');
+}
+
+export function hasAnySupportUnitAccess(
+  role: UserRole,
+  grantedPermissions: PermissionKey[] | undefined
+): boolean {
+  return (
+    hasPermission(role, grantedPermissions, 'confidential_support') ||
+    hasPermission(role, grantedPermissions, 'confidential_support_male') ||
+    hasPermission(role, grantedPermissions, 'confidential_support_female')
+  );
+}
+
 export function isApprovedMemberAccess(params: {
   isSignedIn: boolean;
   role: UserRole;
@@ -277,11 +312,12 @@ export function getVisibleSections(params: {
   canEmergencyAppointPresident?: boolean;
 }): NavSection[] {
   if (!isApprovedMemberAccess(params)) {
-    return ['overview', 'events', 'initiatives', 'guide', 'membership', 'support'];
+    return ['overview', 'news', 'events', 'initiatives', 'guide', 'forum', 'membership', 'support'];
   }
 
   const sections: NavSection[] = [
     'overview',
+    'news',
     'membership',
     'initiatives',
     'events',
@@ -1250,6 +1286,35 @@ export function validateDeliverableInput(input: {
   return null;
 }
 
+export function validateNewsPostInput(input: {
+  title: string;
+  summary: string;
+  body: string;
+  committeeId: string;
+}): string | null {
+  if (input.title.trim().length < 4 || input.title.trim().length > 160) {
+    return 'عنوان الخبر أو البيان يجب أن يكون بين 4 و160 حرفاً.';
+  }
+  if (input.summary.trim().length < 10 || input.summary.trim().length > 320) {
+    return 'ملخص الخبر يجب أن يكون بين 10 و320 حرفاً.';
+  }
+  if (input.body.trim().length < 15 || input.body.trim().length > 3500) {
+    return 'نص البيان أو الخبر يجب أن يكون بين 15 و3500 حرف.';
+  }
+  if (!input.committeeId.trim()) {
+    return 'يرجى تحديد اللجنة أو الجهة المصدرة للبيان.';
+  }
+  return null;
+}
+
+export function validateSupportMessageInput(body: string): string | null {
+  const cleaned = body.trim();
+  if (cleaned.length < 3 || cleaned.length > 1200) {
+    return 'نص الرسالة يجب أن يكون بين 3 و1200 حرف.';
+  }
+  return null;
+}
+
 export const DEFAULT_TERM_LABELS = ['خريف 2026', 'ربيع 2026', 'صيف 2026'];
 
 export function resolveAvailableTerms(
@@ -1272,26 +1337,72 @@ export function resolveAvailableTerms(
   return unique;
 }
 
+export const VOLUNTEER_PROGRESSION_STEPS: {
+  step: string;
+  title: string;
+  description: string;
+}[] = [
+  {
+    step: '01',
+    title: 'طالب مستكشف ومستفيد من الخدمات',
+    description:
+      'يستعرض الفعاليات والأخبار والبيانات الرسمية، ويحضر الورش والندوات، ويستخدم صندوق الشكاوى السري بخصوصية تامة.',
+  },
+  {
+    step: '02',
+    title: 'مشارك نشط في المبادرات التطوعية والتدريبية',
+    description:
+      'يسجل برقم قيده الأكاديمي دون الحاجة لعضوية مسبقة، ويحصل على بطاقة مشارك QR ويراكم خبرة عملية داخل لجان الأنشطة.',
+  },
+  {
+    step: '03',
+    title: 'عضو منتسب ومعتمد في لجنة متخصصة',
+    description:
+      'يتقدم بطلب الانتساب عبر البوابة مع تحديد اللجنة الأقرب لمهاراته، وبعد الاعتماد يستلم البطاقة الرسمية ويشارك في المنتدى الداخلي.',
+  },
+  {
+    step: '04',
+    title: 'عضو فاعل ومنسق مهام إدارية',
+    description:
+      'بناءً على الالتزام التطوعي وكفاءة تنفيذ التكليفات في اللجان، يُكلّف إدارياً بمهام تنسيقية أو قيادة فرق العمل المؤقتة لخدمة طلبة الكلية.',
+  },
+];
+
 export const UNION_BYLAWS_ITEMS: { title: string; details: string }[] = [
   {
-    title: 'شروط الأهلية والانتساب للاتحاد',
+    title: '1. شروط الأهلية والانتساب للاتحاد',
     details:
       'أن يكون المتقدم طالباً مقيداً بكلية تقنية المعلومات بنظام الدراسة الاعتيادي، وأن يقدم بياناته الصحيحة ورقم قيده الجامعي دون تكرار.',
   },
   {
-    title: 'معايير مراجعة الطلبات والشفافية',
+    title: '2. معايير مراجعة الطلبات والشفافية',
     details:
       'تُراجع طلبات العضوية من قبل لجنة العضويات والأمانة العامة وفق احتياج اللجان التطوعية، مع توثيق سبب القرار كتابياً وإتاحة إعادة التقديم بعد تصحيح البيانات.',
   },
   {
-    title: 'حقوق وواجبات العضو المعتمد',
+    title: '3. مسار التطوع والتكليف داخل اللجان',
+    details:
+      'ينضم العضو إلى إحدى اللجان المتخصصة بناءً على رغبته وتقييم منسق اللجنة لجاهزيته التطوعية، ويتم التدرج نحو تنسيق الفرق عبر الأداء والالتزام الإداري الموثق.',
+  },
+  {
+    title: '4. حقوق وواجبات العضو المعتمد',
     details:
       'يحصل العضو المعتمد على البطاقة الرقمية الرسمية وحق المشاركة في المنتدى والمبادرات والتكليف ضمن اللجان مقابل الالتزام بالساعات التطوعية والميثاق الأخلاقي.',
   },
   {
-    title: 'المشاركة غير المشروطة في المبادرات',
+    title: '5. المشاركة غير المشروطة في المبادرات',
     details:
       'يمكن لجميع طلبة الكلية التقديم على الدورات والمبادرات المفتوحة بالرقم الأكاديمي والاسم الرباعي حتى في فترات إغلاق الانتساب العام للاتحاد.',
+  },
+  {
+    title: '6. النقل بين اللجان وطلبات تعديل البيانات وبدل الفاقد',
+    details:
+      'تُقفل البيانات الأساسية بعد اعتماد العضوية لضمان سلامة البطاقة الرسمية، ويُتاح للعضو تقديم طلب تعديل موثق أو طلب بدل فاقد مع إلغاء البطاقة السابقة تلقائياً.',
+  },
+  {
+    title: '7. سرية الشكاوى وحماية الخصوصية',
+    details:
+      'تُعالج الشكاوى والمقترحات عبر قنوات معزولة لشؤون الطلاب وشؤون الطالبات برقم متابعة ورمز تحقق سري، ولا تُنشر أي بيانات شخصية للعامة بأي حال.',
   },
 ];
 

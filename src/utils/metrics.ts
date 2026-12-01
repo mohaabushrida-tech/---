@@ -1,3 +1,4 @@
+import QRCode from 'qrcode';
 import type {
   AcademicEvent,
   Committee,
@@ -13,6 +14,7 @@ export interface CommitteePerformanceRow {
   completedTasks: number;
   inProgressTasks: number;
   pendingTasks: number;
+  overdueTasks: number;
   eventsCount: number;
   plannedGoal: number;
   completionRate: number;
@@ -22,7 +24,9 @@ export interface MonthlyPerformanceReport {
   activityAndCompletionRate: number;
   completedTasksCount: number;
   totalTasksCount: number;
+  overdueTasksCount: number;
   executedEventsCount: number;
+  ongoingEventsCount: number;
   totalBeneficiaries: number;
   attendanceReachRate: number;
   averageSatisfactionScore: number;
@@ -34,12 +38,46 @@ export interface MonthlyPerformanceReport {
 export function getTaskStatusLabel(status: TaskStatus): string {
   switch (status) {
     case 'pending':
-      return 'قيد الإعداد / متأخرة';
+      return 'قيد الإعداد';
     case 'in_progress':
       return 'قيد التنفيذ';
     case 'completed':
       return 'مكتملة';
   }
+}
+
+export function parseDueDateEndMs(dueDate: string): number | null {
+  const cleaned = dueDate.trim();
+  if (!cleaned) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(cleaned)) {
+    const parsed = Date.parse(`${cleaned}T23:59:59.999Z`);
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+  const direct = Date.parse(cleaned);
+  return Number.isFinite(direct) ? direct : null;
+}
+
+export function normalizeDateInputValue(dueDate: string): string {
+  const cleaned = dueDate.trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(cleaned)) {
+    return cleaned;
+  }
+  const ms = Date.parse(cleaned);
+  if (Number.isFinite(ms)) {
+    return new Date(ms).toISOString().slice(0, 10);
+  }
+  return '';
+}
+
+export function isTaskOverdue(
+  dueDate: string,
+  status: TaskStatus,
+  nowMs: number = Date.now()
+): boolean {
+  if (status === 'completed') return false;
+  const dueEndMs = parseDueDateEndMs(dueDate);
+  if (dueEndMs === null) return false;
+  return nowMs > dueEndMs;
 }
 
 export function calculateMonthlyReport(params: {
@@ -49,25 +87,26 @@ export function calculateMonthlyReport(params: {
   rsvps: EventRsvp[];
   registeredStudentsCount: number;
   termLabel?: string;
+  nowMs?: number;
 }): MonthlyPerformanceReport {
-  const { committees, rsvps, registeredStudentsCount, termLabel } = params;
+  const { committees, rsvps, registeredStudentsCount, termLabel, nowMs = Date.now() } = params;
   const activeFilter =
     termLabel && termLabel.trim() !== '' && termLabel.trim() !== 'الكل'
       ? termLabel.trim()
       : null;
 
   const tasks = activeFilter
-    ? params.tasks.filter((t) => !t.termLabel || t.termLabel === activeFilter)
+    ? params.tasks.filter((t) => t.termLabel === activeFilter)
     : params.tasks;
   const events = activeFilter
-    ? params.events.filter((e) => !e.termLabel || e.termLabel === activeFilter)
+    ? params.events.filter((e) => e.termLabel === activeFilter)
     : params.events;
 
   const completedTasksCount = tasks.filter((t) => t.status === 'completed').length;
   const totalTasksCount = tasks.length;
-  const executedEventsCount = events.filter(
-    (e) => e.status === 'completed' || e.status === 'ongoing'
-  ).length;
+  const overdueTasksCount = tasks.filter((t) => isTaskOverdue(t.dueDate, t.status, nowMs)).length;
+  const executedEventsCount = events.filter((e) => e.status === 'completed').length;
+  const ongoingEventsCount = events.filter((e) => e.status === 'ongoing').length;
 
   const activeCommittees = committees.filter((c) => c.isActive !== false);
   const totalPlannedGoals = activeCommittees.reduce((acc, c) => acc + Math.max(1, c.plannedGoal), 0);
@@ -111,12 +150,11 @@ export function calculateMonthlyReport(params: {
     .map((committee) => {
       const cTasks = tasks.filter((t) => t.committeeId === committee.id);
       const cEvents = events.filter((e) => e.committeeId === committee.id);
-      const cExecutedEvents = cEvents.filter(
-        (e) => e.status === 'completed' || e.status === 'ongoing'
-      );
+      const cExecutedEvents = cEvents.filter((e) => e.status === 'completed');
       const completed = cTasks.filter((t) => t.status === 'completed').length;
       const inProgress = cTasks.filter((t) => t.status === 'in_progress').length;
       const pending = cTasks.filter((t) => t.status === 'pending').length;
+      const overdue = cTasks.filter((t) => isTaskOverdue(t.dueDate, t.status, nowMs)).length;
       const total = cTasks.length;
       const achieved = completed + cExecutedEvents.length;
       const target = Math.max(1, committee.plannedGoal);
@@ -129,6 +167,7 @@ export function calculateMonthlyReport(params: {
         completedTasks: completed,
         inProgressTasks: inProgress,
         pendingTasks: pending,
+        overdueTasks: overdue,
         eventsCount: cEvents.length,
         plannedGoal: committee.plannedGoal,
         completionRate,
@@ -139,7 +178,9 @@ export function calculateMonthlyReport(params: {
     activityAndCompletionRate,
     completedTasksCount,
     totalTasksCount,
+    overdueTasksCount,
     executedEventsCount,
+    ongoingEventsCount,
     totalBeneficiaries,
     attendanceReachRate,
     averageSatisfactionScore,
@@ -215,48 +256,20 @@ export function generateInitiativeCardNumber(
   return `ITSU-INI-${year}-${iniTag}${sidSuffix}`;
 }
 
-export function generateQrMatrix(payload: string, size = 21): boolean[][] {
-  const matrix: boolean[][] = Array.from({ length: size }, () =>
-    Array.from({ length: size }, () => false)
-  );
-
-  const drawFinder = (r0: number, c0: number) => {
-    for (let r = 0; r < 7; r++) {
-      for (let c = 0; c < 7; c++) {
-        const isBorder = r === 0 || r === 6 || c === 0 || c === 6;
-        const isCenter = r >= 2 && r <= 4 && c >= 2 && c <= 4;
-        matrix[r0 + r][c0 + c] = isBorder || isCenter;
-      }
-    }
-  };
-
-  drawFinder(0, 0);
-  drawFinder(0, size - 7);
-  drawFinder(size - 7, 0);
-
-  let hash = 2166136261;
-  for (let i = 0; i < payload.length; i++) {
-    hash ^= payload.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
+export function generateQrMatrix(payload: string, _fallbackSize = 21): boolean[][] {
+  const safePayload = payload.trim() || 'ITSU';
+  try {
+    const qr = QRCode.create(safePayload, { errorCorrectionLevel: 'M' });
+    const size = qr.modules.size;
+    const data = qr.modules.data;
+    const matrix: boolean[][] = Array.from({ length: size }, (_, r) =>
+      Array.from({ length: size }, (_, c) => Boolean(data[r * size + c]))
+    );
+    return matrix;
+  } catch {
+    const size = _fallbackSize;
+    return Array.from({ length: size }, (_, r) =>
+      Array.from({ length: size }, (_, c) => (r === 0 || c === 0) && (r + c) % 2 === 0)
+    );
   }
-
-  for (let r = 0; r < size; r++) {
-    for (let c = 0; c < size; c++) {
-      const inTopLeft = r < 8 && c < 8;
-      const inTopRight = r < 8 && c >= size - 8;
-      const inBottomLeft = r >= size - 8 && c < 8;
-      if (inTopLeft || inTopRight || inBottomLeft) {
-        continue;
-      }
-      if (r === 6 || c === 6) {
-        matrix[r][c] = (r + c) % 2 === 0;
-        continue;
-      }
-      hash ^= (r * 31 + c * 17) & 0xff;
-      hash = Math.imul(hash, 16777619);
-      matrix[r][c] = ((hash >>> 0) % 100) < 46;
-    }
-  }
-
-  return matrix;
 }

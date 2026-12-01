@@ -29,12 +29,14 @@ import {
 } from '../utils/rbac';
 import { useConfirm } from './ConfirmDialog';
 import { EmptyState } from './EmptyState';
+import { useToast } from './ToastProvider';
 
 interface ForumSectionProps {
   threads: ForumThread[];
   userUid: string | null;
   userName: string | null;
   userRole: UserRole;
+  isApprovedMember?: boolean;
   upvotedThreadIds: string[];
   onUpvoteToggled: () => void;
   onRequireAuth: () => void;
@@ -53,11 +55,13 @@ export function ForumSection({
   userUid,
   userName,
   userRole,
+  isApprovedMember = true,
   upvotedThreadIds,
   onUpvoteToggled,
   onRequireAuth,
 }: ForumSectionProps) {
   const confirm = useConfirm();
+  const toast = useToast();
   const [selectedCategory, setSelectedCategory] = useState<'الكل' | ForumCategory>('الكل');
   const [searchQuery, setSearchQuery] = useState('');
   const [activeThread, setActiveThread] = useState<ForumThread | null>(null);
@@ -116,17 +120,15 @@ export function ForumSection({
       onRequireAuth();
       return;
     }
+    if (!isApprovedMember) {
+      setFormError('طرح المواضيع متاح للأعضاء المعتمدين بعد قبول طلب العضوية.');
+      return;
+    }
     const validationErr = validateForumThreadInput({ title: newTitle, body: newBody });
     if (validationErr) {
       setFormError(validationErr);
       return;
     }
-    const confirmed = await confirm({
-      title: 'تأكيد نشر موضوع نقاش',
-      message: `هل تريد نشر موضوع «${newTitle.trim()}» في منتدى النقاشات الطلابية؟`,
-      confirmLabel: 'نشر الموضوع',
-    });
-    if (!confirmed) return;
 
     setSubmitting(true);
     try {
@@ -141,6 +143,7 @@ export function ForumSection({
       setShowNewModal(false);
       setNewTitle('');
       setNewBody('');
+      toast.success('تم نشر موضوع النقاش بنجاح.');
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'تعذر نشر الموضوع.');
     } finally {
@@ -154,15 +157,11 @@ export function ForumSection({
       onRequireAuth();
       return;
     }
+    if (!isApprovedMember) {
+      toast.info('التفاعل والتأييد متاح للأعضاء المعتمدين بعد قبول طلب العضوية.');
+      return;
+    }
     const alreadyUpvoted = upvotedThreadIds.includes(thread.id);
-    const confirmed = await confirm({
-      title: alreadyUpvoted ? 'تأكيد إلغاء التأييد' : 'تأكيد تأييد الموضوع',
-      message: alreadyUpvoted
-        ? `هل تريد إلغاء تأييدك لموضوع «${thread.title}»؟`
-        : `هل تريد تسجيل تأييدك لموضوع «${thread.title}»؟`,
-      confirmLabel: alreadyUpvoted ? 'إلغاء التأييد' : 'تأييد الموضوع',
-    });
-    if (!confirmed) return;
 
     try {
       await toggleForumThreadUpvote({
@@ -172,8 +171,11 @@ export function ForumSection({
         alreadyUpvoted,
       });
       onUpvoteToggled();
+      toast.success(alreadyUpvoted ? 'تم إلغاء التأييد.' : 'تم تسجيل تأييدك للموضوع.');
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'تعذر تحديث التأييد.');
+      const msg = err instanceof Error ? err.message : 'تعذر تحديث التأييد.';
+      setActionError(msg);
+      toast.error(msg);
     }
   };
 
@@ -181,18 +183,13 @@ export function ForumSection({
     if (!isExecutivePlus) return;
     setActionError(null);
     const nextPinned = !thread.isPinned;
-    const confirmed = await confirm({
-      title: nextPinned ? 'تأكيد تثبيت الموضوع' : 'تأكيد إلغاء التثبيت',
-      message: nextPinned
-        ? `هل تريد تثبيت موضوع «${thread.title}» في أعلى المنتدى؟`
-        : `هل تريد إلغاء تثبيت موضوع «${thread.title}»؟`,
-      confirmLabel: nextPinned ? 'تثبيت الموضوع' : 'إلغاء التثبيت',
-    });
-    if (!confirmed) return;
     try {
       await toggleForumThreadPin(thread.id, nextPinned);
+      toast.success(nextPinned ? 'تم تثبيت الموضوع في أعلى المنتدى.' : 'تم إلغاء تثبيت الموضوع.');
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'تعذر تحديث حالة التثبيت.');
+      const msg = err instanceof Error ? err.message : 'تعذر تحديث حالة التثبيت.';
+      setActionError(msg);
+      toast.error(msg);
     }
   };
 
@@ -220,22 +217,17 @@ export function ForumSection({
     if (!canOfficialReply) return;
     setActionError(null);
     const nextOfficial = !rep.isOfficialAnswer;
-    const confirmed = await confirm({
-      title: nextOfficial ? 'توثيق كرد رسمي' : 'إلغاء صفة الرد الرسمي',
-      message: nextOfficial
-        ? `هل تريد توثيق رد «${rep.authorName}» كرد رسمي معتمد من المجلس؟`
-        : `هل تريد إزالة صفة الرد الرسمي عن تعليق «${rep.authorName}»؟`,
-      confirmLabel: nextOfficial ? 'توثيق الرد' : 'إلغاء التوثيق',
-    });
-    if (!confirmed) return;
     try {
       await toggleOfficialForumReply({
         threadId: thread.id,
         replyId: rep.id,
         isOfficialAnswer: nextOfficial,
       });
+      toast.success(nextOfficial ? 'تم توثيق الرد كرد رسمي من المجلس.' : 'تم إلغاء صفة الرد الرسمي.');
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'تعذر تحديث توثيق الرد.');
+      const msg = err instanceof Error ? err.message : 'تعذر تحديث توثيق الرد.';
+      setActionError(msg);
+      toast.error(msg);
     }
   };
 
@@ -267,13 +259,11 @@ export function ForumSection({
       onRequireAuth();
       return;
     }
+    if (!isApprovedMember) {
+      toast.info('إرسال الردود متاح للأعضاء المعتمدين بعد قبول طلب العضوية.');
+      return;
+    }
     if (replyText.trim().length < 2) return;
-    const confirmed = await confirm({
-      title: 'تأكيد نشر الرد',
-      message: `هل تريد إرسال ردك على موضوع «${syncedActiveThread.title}»؟`,
-      confirmLabel: 'إرسال الرد',
-    });
-    if (!confirmed) return;
 
     setSubmitting(true);
     try {
@@ -288,8 +278,11 @@ export function ForumSection({
       });
       setReplyText('');
       setMarkOfficial(false);
+      toast.success('تم إرسال ردك بنجاح.');
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'تعذر إرسال الرد.');
+      const msg = err instanceof Error ? err.message : 'تعذر إرسال الرد.';
+      setActionError(msg);
+      toast.error(msg);
     } finally {
       setSubmitting(false);
     }
@@ -326,7 +319,11 @@ export function ForumSection({
           type="button"
           onClick={() => {
             if (!userUid) onRequireAuth();
-            else setShowNewModal(true);
+            else if (!isApprovedMember) {
+              toast.info('طرح مواضيع النقاش متاح للأعضاء المعتمدين بعد قبول العضوية.');
+            } else {
+              setShowNewModal(true);
+            }
           }}
           className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#047857] text-white text-sm font-semibold hover:bg-[#065F46] transition-colors whitespace-nowrap self-start sm:self-auto"
         >
@@ -334,6 +331,25 @@ export function ForumSection({
           <span>طرح موضوع نقاش</span>
         </button>
       </div>
+
+      {(!userUid || !isApprovedMember) && (
+        <div className="px-4 py-3 rounded-xl bg-[#F0F9FF] border border-[#BAE6FD] flex flex-wrap items-center justify-between gap-3 text-xs text-[#0369A1]">
+          <span>
+            {userUid
+              ? 'وضع القراءة المفتوحة: يمكنك تصفح النقاشات والردود الرسمية الآن، وتُفعّل صلاحية النشر والتعليق فور اعتماد عضويتك.'
+              : 'وضع القراءة المفتوحة: تصفّح نقاشات الطلبة والردود الرسمية للاتحاد، وسجّل الدخول بحساب عضو معتمد للمشاركة وطرح المواضيع.'}
+          </span>
+          {!userUid && (
+            <button
+              type="button"
+              onClick={onRequireAuth}
+              className="px-3 py-1.5 rounded-lg bg-[#0284C7] text-white font-semibold hover:bg-[#0369A1]"
+            >
+              تسجيل الدخول للمشاركة
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Search & Filter Controls */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -588,10 +604,17 @@ export function ForumSection({
               <textarea
                 rows={2}
                 value={replyText}
+                disabled={!userUid || !isApprovedMember}
                 onChange={(e) => setReplyText(e.target.value)}
-                placeholder={userUid ? 'اكتب ردك هنا...' : 'يرجى تسجيل الدخول للمشاركة بالرد'}
+                placeholder={
+                  !userUid
+                    ? 'يرجى تسجيل الدخول بحساب عضو معتمد للمشاركة بالرد'
+                    : !isApprovedMember
+                      ? 'إرسال الردود متاح للأعضاء المعتمدين فور قبول طلب العضوية'
+                      : 'اكتب ردك هنا...'
+                }
                 aria-label="نص الرد"
-                className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3.5 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3.5 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20 disabled:bg-[#F1F5F9] disabled:text-[#64748B]"
               />
               <div className="flex items-center justify-between gap-3">
                 {canOfficialReply ? (
@@ -609,10 +632,10 @@ export function ForumSection({
                 )}
                 <button
                   type="submit"
-                  disabled={submitting}
-                  className="px-5 py-2 rounded-lg bg-[#0F172A] text-white text-xs font-semibold hover:bg-[#1E293B]"
+                  disabled={submitting || (Boolean(userUid) && !isApprovedMember)}
+                  className="px-5 py-2 rounded-lg bg-[#0F172A] text-white text-xs font-semibold hover:bg-[#1E293B] disabled:opacity-50"
                 >
-                  إرسال الرد
+                  {!userUid ? 'تسجيل الدخول للرد' : 'إرسال الرد'}
                 </button>
               </div>
             </form>

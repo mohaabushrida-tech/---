@@ -8,6 +8,9 @@ interface ItsuLogoProps {
   theme?: 'dark' | 'light';
   appearance?: ItsuMarkAppearance;
   committeeSubtitle?: string;
+  brandName?: string;
+  institutionSubtitle?: string;
+  brandCode?: string;
   compact?: boolean;
   className?: string;
   svgId?: string;
@@ -114,6 +117,9 @@ export function ItsuLogo({
   theme = 'dark',
   appearance,
   committeeSubtitle,
+  brandName = 'اتحاد الطلبة',
+  institutionSubtitle = 'كلية تقنية المعلومات',
+  brandCode = 'ITSU',
   compact = false,
   className = '',
   svgId,
@@ -121,6 +127,7 @@ export function ItsuLogo({
   const isLightText = theme === 'light' || appearance === 'mono-light';
   const isMonoDark = appearance === 'mono-dark';
 
+  const resolvedSubtitle = committeeSubtitle || institutionSubtitle;
   const titleColor = isLightText ? 'text-white' : 'text-[#0F172A]';
   const subColor = isLightText
     ? 'text-slate-200'
@@ -143,13 +150,13 @@ export function ItsuLogo({
         <ItsuMark theme={theme} appearance={appearance} size={compact ? 42 : 54} svgId={svgId} />
         <div>
           <div className={`font-display ${compact ? 'text-sm' : 'text-lg'} font-extrabold leading-tight ${titleColor}`}>
-            اتحاد الطلبة
+            {brandName}
           </div>
           <div className={`${compact ? 'text-[10px]' : 'text-xs'} font-medium ${subColor}`}>
-            {committeeSubtitle || 'كلية تقنية المعلومات'}
+            {resolvedSubtitle}
           </div>
           <div className={`font-mono-tabular ${compact ? 'text-[10px]' : 'text-xs'} tracking-[0.22em] font-bold mt-0.5 ${codeColor}`}>
-            ITSU
+            {brandCode}
           </div>
         </div>
       </div>
@@ -165,21 +172,21 @@ export function ItsuLogo({
             compact ? 'text-[13px]' : 'text-base'
           } font-extrabold whitespace-nowrap ${titleColor}`}
         >
-          اتحاد الطلبة
+          {brandName}
         </div>
         <div
           className={`${
             compact ? 'text-[9.5px]' : 'text-[11px]'
           } font-medium whitespace-nowrap ${subColor}`}
         >
-          {committeeSubtitle || 'كلية تقنية المعلومات'}
+          {resolvedSubtitle}
         </div>
         <div
           className={`font-mono-tabular ${
             compact ? 'text-[9.5px]' : 'text-[11px]'
           } tracking-[0.2em] font-bold ${codeColor}`}
         >
-          ITSU
+          {brandCode}
         </div>
       </div>
     </div>
@@ -306,13 +313,13 @@ export function QrCodeSvg({
   className?: string;
 }) {
   const matrix = useMemo(() => generateQrMatrix(value, 21), [value]);
-  const cell = 21;
+  const sizeModules = matrix.length || 21;
 
   return (
     <svg
       width={size}
       height={size}
-      viewBox={`0 0 ${cell} ${cell}`}
+      viewBox={`0 0 ${sizeModules} ${sizeModules}`}
       className={`bg-white p-1.5 rounded-lg border border-[#E2E8F0] shrink-0 ${className}`}
       role="img"
       aria-label={`رمز التحقق الرقمي للبطاقة ${value}`}

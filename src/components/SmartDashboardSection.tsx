@@ -228,9 +228,14 @@ export function SmartDashboardSection({
   const [statusFeedback, setStatusFeedback] = useState<string | null>(null);
   const [rbacError, setRbacError] = useState<string | null>(null);
   const [rbacSearch, setRbacSearch] = useState('');
+  const [visibleRbacLimit, setVisibleRbacLimit] = useState(20);
   const [deletingUid, setDeletingUid] = useState<string | null>(null);
   const [newTermInput, setNewTermInput] = useState('');
   const [termSaving, setTermSaving] = useState(false);
+
+  useEffect(() => {
+    setVisibleRbacLimit(20);
+  }, [rbacSearch]);
 
   const canManageCommittees =
     userRole === 'super_admin' ||
@@ -694,7 +699,16 @@ export function SmartDashboardSection({
       confirmLabel: nextStatus === 'completed' ? 'إغلاق الفريق' : 'إعادة التفعيل',
     });
     if (!confirmed) return;
-    await updateTaskForceStatus(tf, nextStatus);
+    try {
+      await updateTaskForceStatus(tf, nextStatus);
+      setStatusFeedback(
+        nextStatus === 'completed'
+          ? `تم إغلاق فريق «${tf.title}» وتوثيقه كمكتمل.`
+          : `تمت إعادة تفعيل فريق «${tf.title}».`
+      );
+    } catch (err) {
+      setStatusFeedback(err instanceof Error ? err.message : 'تعذر تحديث حالة الفريق المؤقت.');
+    }
   };
 
   const handleDeleteTaskForceAction = async (tf: TaskForce) => {
@@ -705,8 +719,12 @@ export function SmartDashboardSection({
       tone: 'danger',
     });
     if (!confirmed) return;
-    await deleteTaskForce(tf.id);
-    setStatusFeedback(`تم حذف فريق «${tf.title}» بنجاح.`);
+    try {
+      await deleteTaskForce(tf.id);
+      setStatusFeedback(`تم حذف فريق «${tf.title}» بنجاح.`);
+    } catch (err) {
+      setStatusFeedback(err instanceof Error ? err.message : 'تعذر حذف الفريق المؤقت.');
+    }
   };
 
   const handleAddDepartment = async (e: FormEvent) => {
@@ -891,11 +909,15 @@ export function SmartDashboardSection({
       tone: 'danger',
     });
     if (!confirmed) return;
-    await deleteCouncilProfile(profile.id);
-    if (editingProfile?.id === profile.id) {
-      setEditingProfile(null);
+    try {
+      await deleteCouncilProfile(profile.id);
+      if (editingProfile?.id === profile.id) {
+        setEditingProfile(null);
+      }
+      setStatusFeedback(`تم حذف «${profile.name}» من دليل أعضاء المجلس.`);
+    } catch (err) {
+      setStatusFeedback(err instanceof Error ? err.message : 'تعذر حذف عضو المجلس من الدليل.');
     }
-    setStatusFeedback(`تم حذف «${profile.name}» من دليل أعضاء المجلس.`);
   };
 
   const handleSaveGuardiansAction = async () => {
@@ -2735,20 +2757,22 @@ export function SmartDashboardSection({
                 <p className="text-xs text-[#475569]">
                   سيظهر الأعضاء هنا بمجرد تسجيلهم وتقديمهم لطلبات العضوية.
                 </p>
-              ) : (
+              ) : (() => {
+                const filteredRbacUsers = allUsers.filter((u) => {
+                  const q = rbacSearch.trim().toLowerCase();
+                  if (!q) return true;
+                  return (
+                    u.fullName.toLowerCase().includes(q) ||
+                    u.email.toLowerCase().includes(q) ||
+                    u.studentId.toLowerCase().includes(q) ||
+                    (u.username ?? '').toLowerCase().includes(q)
+                  );
+                });
+                const displayedRbacUsers = filteredRbacUsers.slice(0, visibleRbacLimit);
+
+                return (
                 <div className="bg-white border border-[#E2E8F0] rounded-xl divide-y divide-[#E2E8F0]">
-                  {allUsers
-                    .filter((u) => {
-                      const q = rbacSearch.trim().toLowerCase();
-                      if (!q) return true;
-                      return (
-                        u.fullName.toLowerCase().includes(q) ||
-                        u.email.toLowerCase().includes(q) ||
-                        u.studentId.toLowerCase().includes(q) ||
-                        (u.username ?? '').toLowerCase().includes(q)
-                      );
-                    })
-                    .map((u) => {
+                  {displayedRbacUsers.map((u) => {
                     const roleDoc = allRoles.find((r) => r.uid === u.uid);
                     const currentRole: UserRole = roleDoc?.role ?? 'student';
                     const currentPerms: PermissionKey[] = roleDoc?.grantedPermissions ?? [];
@@ -2851,6 +2875,32 @@ export function SmartDashboardSection({
                               </select>
                             )}
 
+                            {currentRole === 'executive' && (
+                              <button
+                                type="button"
+                                disabled={!presidentSelfLock.allowed}
+                                onClick={() =>
+                                  void handleRoleAndPermsUpdate(
+                                    u,
+                                    'executive',
+                                    [
+                                      'membership_approvals',
+                                      'manage_committees',
+                                      'confidential_support',
+                                      'print_official_cards',
+                                      'official_docs',
+                                      'templates',
+                                    ],
+                                    roleDoc?.committeeId
+                                  )
+                                }
+                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#BAE6FD] bg-[#F0F9FF] text-[#0369A1] text-xs font-semibold hover:bg-[#E0F2FE] disabled:opacity-40 whitespace-nowrap"
+                              >
+                                <Shield className="w-3.5 h-3.5" aria-hidden="true" />
+                                <span>تفعيل صلاحيات النائب القياسية</span>
+                              </button>
+                            )}
+
                             {userRole === 'super_admin' && (
                               <button
                                 type="button"
@@ -2910,8 +2960,23 @@ export function SmartDashboardSection({
                       </div>
                     );
                   })}
+                  {filteredRbacUsers.length > visibleRbacLimit && (
+                    <div className="p-4 bg-[#F8FAFC] flex items-center justify-between gap-3 text-xs">
+                      <span className="text-[#475569]">
+                        عرض {displayedRbacUsers.length} من أصل {filteredRbacUsers.length} حساب
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setVisibleRbacLimit((prev) => prev + 20)}
+                        className="px-3.5 py-1.5 rounded-lg border border-[#CBD5E1] bg-white font-semibold text-[#0F172A] hover:bg-[#F8FAFC]"
+                      >
+                        عرض المزيد (+20)
+                      </button>
+                    </div>
+                  )}
                 </div>
-              )}
+                );
+              })()}
             </div>
           )}
         </div>
@@ -2930,6 +2995,8 @@ export function SmartDashboardSection({
           allRoles={allRoles}
           report={report}
           presidentName={presidentName}
+          canPersistBrand={hasMinRole(userRole, 'executive')}
+          userUid={userUid}
         />
       )}
     </div>

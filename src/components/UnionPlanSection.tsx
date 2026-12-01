@@ -17,7 +17,8 @@ import {
   Trash2,
   Users,
 } from 'lucide-react';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { updateUnionBrandIdentity } from '../services/itsuService';
 import type {
   Committee,
   Initiative,
@@ -39,6 +40,7 @@ import {
   type UnionBlueprintOverrides,
 } from '../utils/unionPlan';
 import { useConfirm } from './ConfirmDialog';
+import { useToast } from './ToastProvider';
 
 export interface UnionPlanSectionProps {
   unionSettings: UnionSettings;
@@ -51,6 +53,8 @@ export interface UnionPlanSectionProps {
   safetyValveGovernance: SafetyValveGovernance | null;
   report?: MonthlyPerformanceReport | null;
   presidentName?: string | null;
+  canPersistBrand?: boolean;
+  userUid?: string | null;
 }
 
 function downloadTextFile(filename: string, content: string, mimeType: string) {
@@ -77,12 +81,16 @@ export function UnionPlanSection({
   safetyValveGovernance,
   report,
   presidentName,
+  canPersistBrand = false,
+  userUid = null,
 }: UnionPlanSectionProps) {
   const confirm = useConfirm();
+  const toast = useToast();
   const printSheetRef = useRef<HTMLElement>(null);
 
   const [copiedMode, setCopiedMode] = useState<'txt' | 'md' | 'json' | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [savingBrand, setSavingBrand] = useState(false);
   const [textFormat, setTextFormat] = useState<'plain' | 'markdown' | 'json'>('plain');
 
   // Foundational vs Customized Blueprint State
@@ -110,6 +118,59 @@ export function UnionPlanSection({
   const [neutralColorHex, setNeutralColorHex] = useState('#F8FAFC');
   const [primaryColorHex, setPrimaryColorHex] = useState('#0F172A');
   const [secondaryColorHex, setSecondaryColorHex] = useState('#0284C7');
+
+  useEffect(() => {
+    const brand = unionSettings.brandIdentity;
+    if (!brand) return;
+    if (brand.unionName) setCustomUnionName(brand.unionName);
+    if (brand.unionCode) setCustomUnionCode(brand.unionCode);
+    if (brand.institutionLabel) setCustomInstitution(brand.institutionLabel);
+    if (brand.universityLabel) setCustomUniversity(brand.universityLabel);
+    if (brand.academicYear) setCustomYear(brand.academicYear);
+    if (brand.officialEmail) setCustomEmail(brand.officialEmail);
+    if (brand.officialDomain) setCustomDomain(brand.officialDomain);
+    if (brand.neutralColorHex) setNeutralColorHex(brand.neutralColorHex);
+    if (brand.primaryColorHex) setPrimaryColorHex(brand.primaryColorHex);
+    if (brand.secondaryColorHex) setSecondaryColorHex(brand.secondaryColorHex);
+  }, [unionSettings.brandIdentity]);
+
+  const handlePersistBrandIdentity = async () => {
+    if (!canPersistBrand || !userUid) return;
+    const confirmed = await confirm({
+      title: 'اعتماد وحفظ الهوية البصرية والمؤسسية',
+      message:
+        'سيتم حفظ اسم الاتحاد وألوان الهوية البصرية (60/30/10) في قاعدة البيانات وتطبيقها فوراً على كافة أجزاء المنصة.',
+      confirmLabel: 'اعتماد وحفظ بالمنصة',
+    });
+    if (!confirmed) return;
+
+    setSavingBrand(true);
+    try {
+      await updateUnionBrandIdentity({
+        updatedByUid: userUid,
+        brandIdentity: {
+          unionName: (customUnionName || planData.unionName).trim(),
+          unionCode: (customUnionCode || planData.unionCode || 'ITSU').trim().toUpperCase(),
+          institutionLabel: (customInstitution || planData.institutionLabel).trim(),
+          universityLabel: (customUniversity || planData.universityLabel).trim(),
+          academicYear: (customYear || planData.academicYear).trim(),
+          officialEmail: (customEmail || planData.officialEmail).trim(),
+          officialDomain: (customDomain || planData.officialDomain).trim(),
+          neutralColorHex,
+          primaryColorHex,
+          secondaryColorHex,
+        },
+      });
+      setFeedback('تم اعتماد وحفظ الهوية البصرية والمؤسسية على مستوى المنصة بنجاح.');
+      toast.success('تم اعتماد وحفظ الهوية البصرية والمؤسسية وتحديث المنصة فوراً.');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'تعذر حفظ الهوية البصرية في قاعدة البيانات.';
+      setFeedback(msg);
+      toast.error(msg);
+    } finally {
+      setSavingBrand(false);
+    }
+  };
 
   const resetToFoundational = () => {
     setCustomUnionName('');
@@ -409,6 +470,18 @@ export function UnionPlanSection({
               )}
               <span>{copiedMode ? 'تم النسخ' : 'نسخ'}</span>
             </button>
+
+            {canPersistBrand && userUid && (
+              <button
+                type="button"
+                disabled={savingBrand}
+                onClick={() => void handlePersistBrandIdentity()}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#047857] text-white text-xs font-semibold hover:bg-[#065F46] disabled:opacity-50 whitespace-nowrap"
+              >
+                <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{savingBrand ? 'جارٍ الحفظ...' : 'اعتماد وحفظ الهوية بالمنصة'}</span>
+              </button>
+            )}
 
             <button
               type="button"

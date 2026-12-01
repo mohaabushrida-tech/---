@@ -66,6 +66,11 @@ export function MembershipApprovalsTab({
   const [syncingDirectory, setSyncingDirectory] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | MembershipStatus>('all');
+  const [visibleLimit, setVisibleLimit] = useState(20);
+
+  useEffect(() => {
+    setVisibleLimit(20);
+  }, [searchQuery, statusFilter]);
 
   useEffect(() => {
     setClosedReasonInput(unionSettings.membershipClosedReason ?? '');
@@ -134,12 +139,18 @@ export function MembershipApprovalsTab({
     setBusyId(user.uid);
     try {
       const roleRecord = allRoles.find((r) => r.uid === user.uid);
+      const selectedCommittee =
+        committeeDrafts[user.uid] !== undefined
+          ? committeeDrafts[user.uid]
+          : user.committeeInterest;
       const { emailResult } = await updateMembershipApproval({
         targetUid: user.uid,
         studentId: user.studentId,
         cardNumber: user.cardNumber,
         holderName: user.fullName,
         department: user.department,
+        committeeInterest: selectedCommittee,
+        targetRole: roleRecord?.role ?? 'student',
         roleTitle: getRoleLabel(roleRecord?.role ?? 'student'),
         status,
         rejectionReason: status === 'rejected' ? rejectionReasons[user.uid] : undefined,
@@ -326,14 +337,6 @@ export function MembershipApprovalsTab({
   }, [emailNotifications]);
 
   const renderCommitteeCell = (u: UserProfile) => {
-    if (u.membershipStatus !== 'active') {
-      return (
-        <span className="text-[11px] text-[#475569]">
-          تُحدد بعد قبول العضوية
-        </span>
-      );
-    }
-
     const currentValue = committeeDrafts[u.uid] ?? u.committeeInterest ?? '';
     const committeeOptions = Array.from(
       new Set([
@@ -341,6 +344,44 @@ export function MembershipApprovalsTab({
         ...(u.committeeInterest ? [u.committeeInterest] : []),
       ])
     );
+
+    if (u.membershipStatus === 'pending') {
+      if (!canApprove && !canAssignCommittee) {
+        return (
+          <span className="text-[11px] text-[#475569]">
+            {u.committeeInterest || 'يُحدد مع القبول'}
+          </span>
+        );
+      }
+      return (
+        <div className="space-y-1 min-w-[180px]">
+          <select
+            aria-label={`اختيار اللجنة المقترحة للعضو ${u.fullName}`}
+            value={currentValue}
+            onChange={(e) =>
+              setCommitteeDrafts((prev) => ({ ...prev, [u.uid]: e.target.value }))
+            }
+            className="w-full rounded-lg border border-[#CBD5E1] px-2 py-1.5 text-xs bg-white"
+          >
+            <option value="">غير مكلّف بلجنة</option>
+            {committeeOptions.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </select>
+          <div className="text-[10px] text-[#0369A1]">يُعتمد تلقائياً عند الضغط على «قبول العضوية»</div>
+        </div>
+      );
+    }
+
+    if (u.membershipStatus !== 'active') {
+      return (
+        <span className="text-[11px] text-[#475569]">
+          {u.committeeInterest || 'غير متاح لهذه الحالة'}
+        </span>
+      );
+    }
 
     if (!canAssignCommittee) {
       return (
@@ -576,13 +617,13 @@ export function MembershipApprovalsTab({
                       <th className="py-3.5 px-4">القيد والقسم</th>
                       <th className="py-3.5 px-4">رمز البطاقة</th>
                       <th className="py-3.5 px-4">الحالة</th>
-                      <th className="py-3.5 px-4">اللجنة المكلفة (بعد القبول)</th>
+                      <th className="py-3.5 px-4">اللجنة المكلفة</th>
                       <th className="py-3.5 px-4">سبب الرفض (عند الرفض)</th>
                       <th className="py-3.5 px-4">الإجراء</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#E2E8F0]">
-                    {filteredUsers.map((u) => {
+                    {filteredUsers.slice(0, visibleLimit).map((u) => {
                       const targetRole: UserRole =
                         allRoles.find((r) => r.uid === u.uid)?.role ?? 'student';
                       const deleteCheck = canDeleteUserAccount({
@@ -718,6 +759,20 @@ export function MembershipApprovalsTab({
                     })}
                   </tbody>
                 </table>
+                {filteredUsers.length > visibleLimit && (
+                  <div className="px-4 py-3 border-t border-[#E2E8F0] bg-[#F8FAFC] flex items-center justify-between text-xs">
+                    <span className="text-[#475569] font-mono-tabular">
+                      عرض {Math.min(visibleLimit, filteredUsers.length)} من أصل {filteredUsers.length} طلب
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setVisibleLimit((prev) => prev + 20)}
+                      className="px-4 py-1.5 rounded-lg bg-white border border-[#CBD5E1] font-semibold text-[#0F172A] hover:border-[#0284C7]"
+                    >
+                      عرض المزيد
+                    </button>
+                  </div>
+                )}
               </div>
             )}
           </section>

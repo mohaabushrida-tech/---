@@ -5,7 +5,6 @@ import {
   ClipboardList,
   Clock3,
   FileCheck2,
-  FileSpreadsheet,
   FileText,
   Lock,
   Palette,
@@ -55,7 +54,6 @@ import {
   TemplatePrintToolbar,
   type PaperPresetState,
 } from './TemplatePrintToolbar';
-import { UnionPlanSection } from './UnionPlanSection';
 
 interface OfficialTemplatesSectionProps {
   userUid: string | null;
@@ -86,8 +84,7 @@ type OfficialTab =
   | 'digital_studio'
   | 'apparel'
   | 'quick_doc'
-  | 'archive'
-  | 'union_plan';
+  | 'archive';
 
 function makeDefaultPaper(format: PrintFormatId): PaperPresetState {
   const spec = PRINT_FORMAT_SPECS[format];
@@ -130,6 +127,16 @@ export function OfficialTemplatesSection({
   const confirm = useConfirm();
   const canOfficialDocs = hasPermission(userRole, grantedPermissions, 'official_docs');
   const canTemplates = hasPermission(userRole, grantedPermissions, 'templates');
+
+  const brandIdentity = unionSettings.brandIdentity;
+  const resolvedUnionName =
+    brandIdentity?.unionName?.trim() || 'اتحاد طلبة كلية تقنية المعلومات';
+  const resolvedUnionCode = brandIdentity?.unionCode?.trim() || 'ITSU';
+  const resolvedInstitution =
+    brandIdentity?.institutionLabel?.trim() || 'كلية تقنية المعلومات';
+  const resolvedUniversity =
+    brandIdentity?.universityLabel?.trim() || 'جامعة سبها';
+  const resolvedEmail = brandIdentity?.officialEmail?.trim() || 'itsu@it.edu.ly';
 
   const [activeTab, setActiveTab] = useState<OfficialTab>(
     canTemplates ? 'letterhead' : 'archive'
@@ -520,7 +527,7 @@ export function OfficialTemplatesSection({
       <div className="border-b border-[#E2E8F0] pb-6 space-y-5">
         <div className="space-y-1.5">
           <div className="text-xs font-semibold text-[#0369A1]">
-            صلاحية خاصة معتمدة من رئاسة الاتحاد · جامعة سبها · منظومة القوالب والهوية الموحدة
+            صلاحية خاصة معتمدة من رئاسة الاتحاد · {resolvedUniversity} · منظومة القوالب والهوية الموحدة
           </div>
           <h1 className="font-display text-3xl font-extrabold text-[#0F172A]">
             الأوراق الرسمية واستوديو القوالب والهوية البصرية
@@ -678,21 +685,6 @@ export function OfficialTemplatesSection({
               </button>
             </>
           )}
-
-          {(canOfficialDocs || canTemplates) && (
-            <button
-              type="button"
-              onClick={() => setActiveTab('union_plan')}
-              className={`inline-flex items-center gap-1.5 py-3 text-[13px] font-semibold border-b-2 whitespace-nowrap transition-colors ${
-                activeTab === 'union_plan'
-                  ? 'border-[#0284C7] text-[#0F172A]'
-                  : 'border-transparent text-[#475569] hover:text-[#0F172A]'
-              }`}
-            >
-              <FileSpreadsheet className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>خطة الاتحاد</span>
-            </button>
-          )}
         </div>
       </div>
 
@@ -823,7 +815,14 @@ export function OfficialTemplatesSection({
                 style={{ padding: 'var(--itsu-preview-pad, 32px)' }}
               >
                 <div className="flex items-start justify-between border-b-2 border-[#0284C7] pb-5">
-                  <ItsuLogo variant="horizontal" theme="dark" committeeSubtitle={lhCommittee} />
+                  <ItsuLogo
+                    variant="horizontal"
+                    theme="dark"
+                    brandName={resolvedUnionName}
+                    institutionSubtitle={resolvedInstitution}
+                    brandCode={resolvedUnionCode}
+                    committeeSubtitle={lhCommittee}
+                  />
                   <div className="flex items-center gap-3 text-left">
                     <div className="text-xs text-[#475569] space-y-1">
                       <div className="font-mono-tabular font-semibold text-[#0F172A]">{lhRef}</div>
@@ -856,8 +855,8 @@ export function OfficialTemplatesSection({
                 </div>
 
                 <div className="pt-3 border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#64748B]">
-                  <span>اتحاد طلبة كلية تقنية المعلومات · جامعة سبها · مبنى الأنشطة الطلابية</span>
-                  <span className="font-mono-tabular" dir="ltr">itsu@it.edu.ly · {lhRef}</span>
+                  <span>{resolvedUnionName} · {resolvedUniversity} · مبنى الأنشطة الطلابية</span>
+                  <span className="font-mono-tabular" dir="ltr">{resolvedEmail} · {lhRef}</span>
                 </div>
               </div>
             </DocumentDimensionFrame>
@@ -1581,7 +1580,14 @@ export function OfficialTemplatesSection({
                 style={{ padding: 'var(--itsu-preview-pad, 28px)' }}
               >
                 <div className="flex items-center justify-between border-b-2 border-[#0284C7] pb-4">
-                  <ItsuLogo variant="horizontal" theme="dark" committeeSubtitle={invOrganizers} />
+                  <ItsuLogo
+                    variant="horizontal"
+                    theme="dark"
+                    brandName={resolvedUnionName}
+                    institutionSubtitle={resolvedInstitution}
+                    brandCode={resolvedUnionCode}
+                    committeeSubtitle={invOrganizers}
+                  />
                   <span className="px-3 py-1 rounded bg-[#047857] text-white text-[11px] font-bold">
                     {invBadge}
                   </span>
@@ -1608,8 +1614,8 @@ export function OfficialTemplatesSection({
 
                 <div className="flex items-center justify-between gap-4 pt-4 border-t border-[#E2E8F0]">
                   <div className="text-xs text-[#475569] space-y-0.5">
-                    <div className="font-bold text-[#0F172A]">اتحاد طلبة كلية تقنية المعلومات</div>
-                    <div>جامعة سبها · {invOrganizers}</div>
+                    <div className="font-bold text-[#0F172A]">{resolvedUnionName}</div>
+                    <div>{resolvedUniversity} · {invOrganizers}</div>
                   </div>
                   <div className="flex items-center gap-2.5">
                     <div className="text-[10px] text-[#64748B] text-left">
@@ -2276,23 +2282,6 @@ export function OfficialTemplatesSection({
         </div>
       )}
 
-      {/* TAB 7: Union Plan Export & Printable Guide */}
-      {activeTab === 'union_plan' && (canOfficialDocs || canTemplates) && (
-        <UnionPlanSection
-          unionSettings={unionSettings}
-          departments={departments}
-          committees={committees}
-          taskForces={taskForces}
-          initiatives={initiatives}
-          safetyValveGovernance={safetyValveGovernance}
-          allUsers={allUsers}
-          allRoles={allRoles}
-          report={report}
-          presidentName={presidentName}
-        />
-      )}
-
-      {/* Preview Modal (No Embedded Seal / Blank Manual Box) */}
       {previewDoc && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/50"
@@ -2303,7 +2292,14 @@ export function OfficialTemplatesSection({
           <div className="bg-white border border-[#E2E8F0] rounded-xl max-w-2xl w-full p-6 sm:p-8 space-y-5 shadow-xl max-h-[92vh] overflow-y-auto">
             <div ref={archivePreviewRef} className="space-y-6 bg-white p-2">
               <div className="flex items-start justify-between border-b-2 border-[#0284C7] pb-5">
-                <ItsuLogo variant="horizontal" theme="dark" committeeSubtitle={previewDoc.committeeName} />
+                <ItsuLogo
+                  variant="horizontal"
+                  theme="dark"
+                  brandName={resolvedUnionName}
+                  institutionSubtitle={resolvedInstitution}
+                  brandCode={resolvedUnionCode}
+                  committeeSubtitle={previewDoc.committeeName}
+                />
                 <div className="flex items-center gap-3 text-left">
                   <div className="text-xs text-[#475569] space-y-1">
                     <div className="font-mono-tabular font-semibold text-[#0F172A]">
@@ -2331,7 +2327,7 @@ export function OfficialTemplatesSection({
               <div className="grid grid-cols-2 items-end gap-4 pt-6 border-t border-[#E2E8F0]">
                 <div className="text-xs text-[#475569]">
                   <div className="font-bold text-[#0F172A]">أمانة اتحاد الطلبة</div>
-                  <div>كلية تقنية المعلومات (ITSU) · جامعة سبها</div>
+                  <div>{resolvedInstitution} ({resolvedUnionCode}) · {resolvedUniversity}</div>
                 </div>
                 <div className="flex justify-end">
                   <div className="w-36 h-16 rounded-lg border border-dashed border-[#CBD5E1] bg-[#F8FAFC] flex flex-col items-center justify-center text-[10px] text-[#64748B] px-2 text-center">

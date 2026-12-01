@@ -29,8 +29,8 @@ test('QR matrix generator produces valid square matrix with finder corners', () 
   assert.equal(matrix[20][0], true);
 });
 
-test('task status labels match PDF specification', () => {
-  assert.equal(getTaskStatusLabel('pending'), 'قيد الإعداد / متأخرة');
+test('task status labels distinguish pending from real overdue calculation', () => {
+  assert.equal(getTaskStatusLabel('pending'), 'قيد الإعداد');
   assert.equal(getTaskStatusLabel('in_progress'), 'قيد التنفيذ');
   assert.equal(getTaskStatusLabel('completed'), 'مكتملة');
 });
@@ -184,6 +184,7 @@ test('buildCommitteeChartData formats short Arabic labels and preserves task bre
       completedTasks: 2,
       inProgressTasks: 2,
       pendingTasks: 1,
+      overdueTasks: 0,
       eventsCount: 1,
       plannedGoal: 4,
       completionRate: 75,
@@ -195,6 +196,7 @@ test('buildCommitteeChartData formats short Arabic labels and preserves task bre
       completedTasks: 0,
       inProgressTasks: 0,
       pendingTasks: 0,
+      overdueTasks: 0,
       eventsCount: 0,
       plannedGoal: 6,
       completionRate: 0,

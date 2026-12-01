@@ -7,7 +7,7 @@ import {
   Wallet,
   X,
 } from 'lucide-react';
-import { useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
   Bar,
   BarChart,
@@ -467,6 +467,11 @@ export function BudgetLedgerPanel({
 
 export function AuditLogsPanel({ auditLogs }: { auditLogs: AuditLogEntry[] }) {
   const [searchQuery, setSearchQuery] = useState('');
+  const [visibleLimit, setVisibleLimit] = useState(20);
+
+  useEffect(() => {
+    setVisibleLimit(20);
+  }, [searchQuery]);
 
   const filteredLogs = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -479,6 +484,8 @@ export function AuditLogsPanel({ auditLogs }: { auditLogs: AuditLogEntry[] }) {
         (log.details ?? '').toLowerCase().includes(q)
     );
   }, [auditLogs, searchQuery]);
+
+  const displayedLogs = filteredLogs.slice(0, visibleLimit);
 
   return (
     <div className="space-y-6">
@@ -528,7 +535,7 @@ export function AuditLogsPanel({ auditLogs }: { auditLogs: AuditLogEntry[] }) {
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E2E8F0]">
-              {filteredLogs.map((log) => (
+              {displayedLogs.map((log) => (
                 <tr key={log.id} className="hover:bg-[#F8FAFC]">
                   <td className="py-3.5 px-4 font-mono-tabular text-[#475569] whitespace-nowrap">
                     {log.createdAt.slice(0, 16).replace('T', ' ')}
@@ -543,6 +550,20 @@ export function AuditLogsPanel({ auditLogs }: { auditLogs: AuditLogEntry[] }) {
               ))}
             </tbody>
           </table>
+          {filteredLogs.length > visibleLimit && (
+            <div className="p-4 bg-[#F8FAFC] border-t border-[#E2E8F0] flex items-center justify-between gap-3 text-xs">
+              <span className="text-[#475569]">
+                عرض {displayedLogs.length} من أصل {filteredLogs.length} سجل
+              </span>
+              <button
+                type="button"
+                onClick={() => setVisibleLimit((prev) => prev + 20)}
+                className="px-3.5 py-1.5 rounded-lg border border-[#CBD5E1] bg-white font-semibold text-[#0F172A] hover:bg-[#F8FAFC]"
+              >
+                عرض المزيد (+20)
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -582,6 +603,11 @@ export function PrintableExecutiveReportButton({
 
   const activeTerm = unionSettings.activeTermLabel || 'خريف 2026';
   const pendingMembers = allUsers.filter((u) => u.membershipStatus === 'pending').length;
+  const brand = unionSettings.brandIdentity;
+  const resolvedUnionName = brand?.unionName?.trim() || 'اتحاد طلبة كلية تقنية المعلومات';
+  const resolvedUnionCode = brand?.unionCode?.trim() || 'ITSU';
+  const resolvedInstitution = brand?.institutionLabel?.trim() || 'كلية تقنية المعلومات';
+  const resolvedUniversity = brand?.universityLabel?.trim() || 'جامعة سبها';
 
   return (
     <>
@@ -634,9 +660,16 @@ export function PrintableExecutiveReportButton({
               <div ref={deanReportRef} className="bg-white border border-[#CBD5E1] rounded-xl p-6 space-y-6">
                 {/* Official Letterhead */}
                 <div className="flex items-start justify-between gap-4 border-b border-[#E2E8F0] pb-4">
-                  <ItsuLogo variant="horizontal" theme="dark" committeeSubtitle="جامعة سبها · تقرير العمادة التنفيذي" />
+                  <ItsuLogo
+                    variant="horizontal"
+                    theme="dark"
+                    brandName={resolvedUnionName}
+                    institutionSubtitle={resolvedInstitution}
+                    brandCode={resolvedUnionCode}
+                    committeeSubtitle={`${resolvedUniversity} · تقرير العمادة التنفيذي`}
+                  />
                   <div className="text-left text-xs space-y-1 text-[#475569]">
-                    <div className="font-bold text-[#0F172A]">مكتب رئاسة اتحاد الطلبة · جامعة سبها</div>
+                    <div className="font-bold text-[#0F172A]">مكتب رئاسة {resolvedUnionName} · {resolvedUniversity}</div>
                     <div>الفصل الدراسي: {activeTerm}</div>
                     <div className="font-mono-tabular">
                       تاريخ الإصدار: {new Date().toISOString().slice(0, 10)}
@@ -646,7 +679,7 @@ export function PrintableExecutiveReportButton({
 
                 <div className="space-y-1">
                   <h3 className="font-display text-xl font-extrabold text-[#0F172A]">
-                    ملخص الأداء التنفيذي والمالي المرفوع لعمادة كلية تقنية المعلومات — جامعة سبها
+                    ملخص الأداء التنفيذي والمالي المرفوع لعمادة {resolvedInstitution} — {resolvedUniversity}
                   </h3>
                   <p className="text-xs text-[#475569]">
                     معتمد من: <strong className="text-[#0F172A]">{presidentName || 'رئيس الاتحاد'}</strong>

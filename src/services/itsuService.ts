@@ -33,6 +33,7 @@ import type {
   AcademicEvent,
   ArchiveDocument,
   AuditLogEntry,
+  BrandIdentityConfig,
   BudgetEntry,
   CardVerification,
   Committee,
@@ -54,12 +55,14 @@ import type {
   MediaPhoto,
   MemberDirectoryEntry,
   MembershipStatus,
+  NewsPost,
   NotificationItem,
   PermissionKey,
   ProfileChangeRequest,
   ReplacementPhotoChoice,
   RoleAssignment,
   SafetyValveGovernance,
+  SupportMessage,
   SupportTicket,
   SupportTracker,
   TaskComment,
@@ -115,6 +118,8 @@ export function subscribePublicData(callbacks: {
   onUnionSettings?: (settings: UnionSettings) => void;
   onInitiatives?: (items: Initiative[]) => void;
   onCouncilProfiles?: (items: CouncilProfile[]) => void;
+  onNewsPosts?: (items: NewsPost[]) => void;
+  onForumThreads?: (items: ForumThread[]) => void;
 }): Unsubscribe[] {
   const unsubs: Unsubscribe[] = [];
 
@@ -260,6 +265,52 @@ export function subscribePublicData(callbacks: {
     );
   }
 
+  if (callbacks.onNewsPosts) {
+    const onNewsPosts = callbacks.onNewsPosts;
+    unsubs.push(
+      onSnapshot(
+        query(collection(db, 'news_posts'), orderBy('createdAt', 'desc')),
+        (snap) => {
+          onNewsPosts(
+            snap.docs.map((d) => {
+              const raw = d.data();
+              return {
+                ...(raw as NewsPost),
+                createdAt: toIsoString(raw.createdAt),
+                updatedAt: toIsoString(raw.updatedAt),
+              };
+            })
+          );
+        },
+        (err) => handleFirestoreError(err, OperationType.LIST, 'news_posts')
+      )
+    );
+  }
+
+  if (callbacks.onForumThreads) {
+    const onForumThreads = callbacks.onForumThreads;
+    unsubs.push(
+      onSnapshot(
+        query(collection(db, 'forum_threads'), orderBy('createdAt', 'desc')),
+        (snap) => {
+          onForumThreads(
+            snap.docs
+              .filter((d) => !LEGACY_ID_SETS.forum_threads.has(d.id))
+              .map((d) => {
+                const raw = d.data();
+                return {
+                  ...(raw as ForumThread),
+                  createdAt: toIsoString(raw.createdAt),
+                  updatedAt: toIsoString(raw.updatedAt),
+                };
+              })
+          );
+        },
+        (err) => handleFirestoreError(err, OperationType.LIST, 'forum_threads')
+      )
+    );
+  }
+
   return unsubs;
 }
 
@@ -362,7 +413,7 @@ export function subscribeCouncilNotifications(
 
 export function subscribeMemberWorkspaceData(params: {
   onCouncilProfiles?: (items: CouncilProfile[]) => void;
-  onForumThreads: (items: ForumThread[]) => void;
+  onForumThreads?: (items: ForumThread[]) => void;
   onTaskForces: (items: TaskForce[]) => void;
 }): Unsubscribe[] {
   const unsubs: Unsubscribe[] = [];
@@ -384,26 +435,29 @@ export function subscribeMemberWorkspaceData(params: {
     );
   }
 
-  unsubs.push(
-    onSnapshot(
-      query(collection(db, 'forum_threads'), orderBy('createdAt', 'desc')),
-      (snap) => {
-        params.onForumThreads(
-          snap.docs
-            .filter((d) => !LEGACY_ID_SETS.forum_threads.has(d.id))
-            .map((d) => {
-              const raw = d.data();
-              return {
-                ...(raw as ForumThread),
-                createdAt: toIsoString(raw.createdAt),
-                updatedAt: toIsoString(raw.updatedAt),
-              };
-            })
-        );
-      },
-      (err) => handleFirestoreError(err, OperationType.LIST, 'forum_threads')
-    )
-  );
+  if (params.onForumThreads) {
+    const onForumThreads = params.onForumThreads;
+    unsubs.push(
+      onSnapshot(
+        query(collection(db, 'forum_threads'), orderBy('createdAt', 'desc')),
+        (snap) => {
+          onForumThreads(
+            snap.docs
+              .filter((d) => !LEGACY_ID_SETS.forum_threads.has(d.id))
+              .map((d) => {
+                const raw = d.data();
+                return {
+                  ...(raw as ForumThread),
+                  createdAt: toIsoString(raw.createdAt),
+                  updatedAt: toIsoString(raw.updatedAt),
+                };
+              })
+          );
+        },
+        (err) => handleFirestoreError(err, OperationType.LIST, 'forum_threads')
+      )
+    );
+  }
 
   unsubs.push(
     onSnapshot(
@@ -432,21 +486,22 @@ export function subscribeMemberWorkspaceData(params: {
 export function subscribeUserSupportTickets(params: {
   uid: string;
   canManageSupport: boolean;
+  supportScope?: 'all' | 'male_affairs' | 'female_affairs' | 'none';
   onSupportTickets: (items: SupportTicket[]) => void;
 }): Unsubscribe {
-  const ticketsQuery = params.canManageSupport
-    ? query(collection(db, 'support_tickets'), orderBy('createdAt', 'desc'))
-    : query(
-        collection(db, 'support_tickets'),
-        where('submitterUid', '==', params.uid),
-        orderBy('createdAt', 'desc')
-      );
+  const scope = params.supportScope ?? (params.canManageSupport ? 'all' : 'none');
+  const ticketsQuery =
+    scope === 'all'
+      ? query(collection(db, 'support_tickets'), orderBy('createdAt', 'desc'))
+      : scope === 'male_affairs' || scope === 'female_affairs'
+        ? query(collection(db, 'support_tickets'), where('channelType', '==', scope))
+        : query(collection(db, 'support_tickets'), where('submitterUid', '==', params.uid));
 
   return onSnapshot(
     ticketsQuery,
     (snap) => {
-      params.onSupportTickets(
-        snap.docs.map((d) => {
+      const items = snap.docs
+        .map((d) => {
           const raw = d.data();
           return {
             ...(raw as SupportTicket),
@@ -454,7 +509,8 @@ export function subscribeUserSupportTickets(params: {
             updatedAt: toIsoString(raw.updatedAt),
           };
         })
-      );
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      params.onSupportTickets(items);
     },
     (err) => handleFirestoreError(err, OperationType.LIST, 'support_tickets')
   );
@@ -1398,10 +1454,17 @@ export async function updateMembershipApproval(params: {
         ? generateMembershipCardNumber(params.studentId)
         : params.cardNumber || 'PENDING-0000';
 
+    const finalCommitteeInterest = params.committeeInterest?.trim();
     await updateDoc(doc(db, 'users', params.targetUid), {
       membershipStatus: params.status,
       ...(params.status === 'active'
-        ? { cardNumber: finalCardNumber, rejectionReason: '' }
+        ? {
+            cardNumber: finalCardNumber,
+            rejectionReason: '',
+            ...(finalCommitteeInterest !== undefined
+              ? { committeeInterest: finalCommitteeInterest.slice(0, 80) }
+              : {}),
+          }
         : params.status === 'rejected'
           ? { rejectionReason: (params.rejectionReason ?? '').trim() }
           : {}),
@@ -1434,7 +1497,7 @@ export async function updateMembershipApproval(params: {
       uid: params.targetUid,
       fullName: params.holderName,
       department: params.department,
-      committeeInterest: params.committeeInterest,
+      committeeInterest: finalCommitteeInterest ?? params.committeeInterest,
       role: params.targetRole ?? 'student',
       membershipStatus: params.status,
     });
@@ -1445,7 +1508,7 @@ export async function updateMembershipApproval(params: {
       targetLabel: `${params.holderName} (${params.studentId})`,
       details:
         params.status === 'active'
-          ? `البطاقة: ${finalCardNumber}`
+          ? `البطاقة: ${finalCardNumber}${finalCommitteeInterest ? ` | اللجنة: ${finalCommitteeInterest}` : ''}`
           : params.rejectionReason?.trim() || undefined,
     });
   } catch (error) {
@@ -2133,10 +2196,171 @@ export async function lookupSupportTracker(
     const raw = snap.data();
     return {
       ...(raw as SupportTracker),
+      messages: Array.isArray(raw.messages) ? (raw.messages as SupportMessage[]) : [],
       updatedAt: toIsoString(raw.updatedAt),
     };
   } catch (error) {
     handleFirestoreError(error, OperationType.GET, `support_trackers/${trackerKey}`);
+  }
+}
+
+export function subscribeSupportTicketMessages(
+  ticketId: string,
+  onMessages: (items: SupportMessage[]) => void
+): Unsubscribe {
+  const path = `support_tickets/${ticketId}/messages`;
+  return onSnapshot(
+    query(collection(db, path), orderBy('createdAt', 'asc')),
+    (snap) => {
+      onMessages(
+        snap.docs.map((d) => {
+          const raw = d.data();
+          return {
+            ...(raw as SupportMessage),
+            createdAt: toIsoString(raw.createdAt),
+          };
+        })
+      );
+    },
+    (err) => handleFirestoreError(err, OperationType.LIST, path)
+  );
+}
+
+export async function sendSupportMessage(params: {
+  ticketId: string;
+  trackerKey?: string;
+  senderType: 'reporter' | 'officer';
+  senderName: string;
+  senderUid?: string;
+  body: string;
+}): Promise<SupportMessage> {
+  const id = `smsg_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+  const cleanName = params.senderName.trim().slice(0, 100) || (params.senderType === 'officer' ? 'وحدة شؤون الطلاب' : 'صاحب البلاغ');
+  const cleanBody = params.body.trim().slice(0, 1200);
+  const nowIso = new Date().toISOString();
+
+  try {
+    await setDoc(doc(db, `support_tickets/${params.ticketId}/messages`, id), {
+      id,
+      ticketId: params.ticketId,
+      senderType: params.senderType,
+      senderName: cleanName,
+      ...(params.senderUid ? { senderUid: params.senderUid } : {}),
+      ...(params.trackerKey ? { trackerKey: params.trackerKey } : {}),
+      body: cleanBody,
+      createdAt: serverTimestamp(),
+    });
+
+    let resolvedTrackerKey = params.trackerKey;
+    if (!resolvedTrackerKey && params.senderType === 'officer') {
+      const ticketSnap = await getDoc(doc(db, 'support_tickets', params.ticketId));
+      if (ticketSnap.exists()) {
+        resolvedTrackerKey = (ticketSnap.data() as Partial<SupportTicket>).trackerKey;
+      }
+    }
+
+    if (resolvedTrackerKey) {
+      const trackerRef = doc(db, 'support_trackers', resolvedTrackerKey);
+      const trackerSnap = await getDoc(trackerRef);
+      if (trackerSnap.exists()) {
+        const trackerData = trackerSnap.data() as SupportTracker;
+        const existingMsgs = Array.isArray(trackerData.messages) ? trackerData.messages : [];
+        if (existingMsgs.length < 40) {
+          const trackerMessage: SupportMessage = {
+            id,
+            ticketId: params.ticketId,
+            senderType: params.senderType,
+            senderName: cleanName,
+            body: cleanBody,
+            createdAt: nowIso,
+          };
+          await updateDoc(trackerRef, {
+            messages: [...existingMsgs, trackerMessage],
+            updatedAt: serverTimestamp(),
+          });
+        }
+      }
+    }
+
+    return {
+      id,
+      ticketId: params.ticketId,
+      senderType: params.senderType,
+      senderName: cleanName,
+      ...(params.senderUid ? { senderUid: params.senderUid } : {}),
+      body: cleanBody,
+      createdAt: nowIso,
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, `support_tickets/${params.ticketId}/messages/${id}`);
+  }
+}
+
+export async function createNewsPost(params: {
+  title: string;
+  summary: string;
+  body: string;
+  category: NewsPost['category'];
+  committeeId: string;
+  committeeName: string;
+  isPinned: boolean;
+  authorUid: string;
+  authorName: string;
+  authorRoleLabel: string;
+}): Promise<void> {
+  const id = `news_${Date.now()}`;
+  try {
+    await setDoc(doc(db, 'news_posts', id), {
+      id,
+      title: params.title.trim(),
+      summary: params.summary.trim(),
+      body: params.body.trim(),
+      category: params.category,
+      committeeId: params.committeeId.trim() || 'presidency',
+      committeeName: params.committeeName.trim(),
+      isPinned: params.isPinned,
+      authorUid: params.authorUid,
+      authorName: params.authorName.trim(),
+      authorRoleLabel: params.authorRoleLabel.trim(),
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, `news_posts/${id}`);
+  }
+}
+
+export async function updateNewsPost(params: {
+  id: string;
+  title: string;
+  summary: string;
+  body: string;
+  category: NewsPost['category'];
+  committeeId: string;
+  committeeName: string;
+  isPinned: boolean;
+}): Promise<void> {
+  try {
+    await updateDoc(doc(db, 'news_posts', params.id), {
+      title: params.title.trim(),
+      summary: params.summary.trim(),
+      body: params.body.trim(),
+      category: params.category,
+      committeeId: params.committeeId.trim() || 'presidency',
+      committeeName: params.committeeName.trim(),
+      isPinned: params.isPinned,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `news_posts/${params.id}`);
+  }
+}
+
+export async function deleteNewsPost(postId: string): Promise<void> {
+  try {
+    await deleteDoc(doc(db, 'news_posts', postId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `news_posts/${postId}`);
   }
 }
 
@@ -3808,5 +4032,56 @@ export async function deleteUserAccount(params: {
       throw error;
     }
     handleFirestoreError(error, OperationType.DELETE, `users/${params.targetUid}`);
+  }
+}
+
+export async function updateUnionBrandIdentity(params: {
+  brandIdentity: BrandIdentityConfig;
+  updatedByUid: string;
+}): Promise<void> {
+  const ref = doc(db, 'union_settings', 'general');
+  const cleanBrand: BrandIdentityConfig = {
+    unionName: params.brandIdentity.unionName.trim(),
+    unionCode: params.brandIdentity.unionCode.trim().toUpperCase(),
+    institutionLabel: params.brandIdentity.institutionLabel.trim(),
+    universityLabel: params.brandIdentity.universityLabel.trim(),
+    ...(params.brandIdentity.academicYear?.trim()
+      ? { academicYear: params.brandIdentity.academicYear.trim() }
+      : {}),
+    officialEmail: params.brandIdentity.officialEmail.trim(),
+    officialDomain: params.brandIdentity.officialDomain.trim(),
+    neutralColorHex: params.brandIdentity.neutralColorHex.trim().toUpperCase(),
+    primaryColorHex: params.brandIdentity.primaryColorHex.trim().toUpperCase(),
+    secondaryColorHex: params.brandIdentity.secondaryColorHex.trim().toUpperCase(),
+  };
+
+  try {
+    const snap = await getDoc(ref);
+    if (snap.exists()) {
+      await updateDoc(ref, {
+        brandIdentity: cleanBrand,
+        updatedByUid: params.updatedByUid,
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await setDoc(ref, {
+        id: 'general',
+        membershipRegistrationOpen: SEED_UNION_SETTINGS.membershipRegistrationOpen,
+        membershipClosedReason: SEED_UNION_SETTINGS.membershipClosedReason ?? '',
+        departments: DEFAULT_DEPARTMENTS,
+        demoDataPurged: true,
+        brandIdentity: cleanBrand,
+        updatedByUid: params.updatedByUid,
+        updatedAt: serverTimestamp(),
+      });
+    }
+    await recordAuditLog({
+      action: 'اعتماد وتحديث الهوية البصرية والمؤسسية للاتحاد',
+      actorUid: params.updatedByUid,
+      targetLabel: `${cleanBrand.unionName} (${cleanBrand.unionCode})`,
+      details: `${cleanBrand.neutralColorHex} / ${cleanBrand.primaryColorHex} / ${cleanBrand.secondaryColorHex}`,
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, 'union_settings/general');
   }
 }

@@ -4,31 +4,47 @@ import {
   CheckCircle2,
   Clock,
   IdCard,
+  Printer,
   QrCode,
   Search,
   ShieldAlert,
   Users,
 } from 'lucide-react';
-import { useMemo, useState, type FormEvent } from 'react';
+import { useMemo, useRef, useState, type FormEvent } from 'react';
 import {
   verifyInitiativePassDirect,
   verifyMembershipCard,
 } from '../services/itsuService';
 import type {
+  BrandIdentityConfig,
   CardVerification,
   Committee,
   CouncilProfile,
+  CouncilTask,
   Initiative,
   InitiativePass,
+  MemberDirectoryEntry,
   NavSection,
+  RoleAssignment,
 } from '../types/itsu';
-import { normalizeStudentId, UNION_BYLAWS_ITEMS } from '../utils/rbac';
+import { triggerIsolatedPrint } from '../utils/printSystem';
+import {
+  getRoleLabel,
+  normalizeStudentId,
+  UNION_BYLAWS_ITEMS,
+  VOLUNTEER_PROGRESSION_STEPS,
+} from '../utils/rbac';
 import { CommitteeMarker } from './CommitteeMarker';
 import { EmptyState } from './EmptyState';
+import { ItsuLogo } from './ItsuBrand';
 
 interface UnionGuideSectionProps {
   committees: Committee[];
   councilProfiles: CouncilProfile[];
+  tasks?: CouncilTask[];
+  allRoles?: RoleAssignment[];
+  memberDirectory?: MemberDirectoryEntry[];
+  brandIdentity?: BrandIdentityConfig;
   departments: string[];
   initiatives: Initiative[];
   onNavigate: (section: NavSection) => void;
@@ -39,10 +55,15 @@ type GuideTab = 'directory' | 'bylaws' | 'verifier';
 export function UnionGuideSection({
   committees,
   councilProfiles,
+  tasks = [],
+  allRoles = [],
+  memberDirectory = [],
+  brandIdentity,
   departments,
   initiatives,
   onNavigate,
 }: UnionGuideSectionProps) {
+  const bylawsPrintRef = useRef<HTMLDivElement>(null);
   const [activeTab, setActiveTab] = useState<GuideTab>('directory');
   const [searchQuery, setSearchQuery] = useState('');
   const [committeeFilter, setCommitteeFilter] = useState<string>('all');
@@ -65,9 +86,105 @@ export function UnionGuideSection({
     [committees]
   );
 
+  const unifiedProfiles = useMemo(() => {
+    const completedByUid = new Map<string, number>();
+    const completedByName = new Map<string, number>();
+    for (const t of tasks) {
+      if (t.status !== 'completed') continue;
+      if (t.assigneeUid) {
+        completedByUid.set(t.assigneeUid, (completedByUid.get(t.assigneeUid) ?? 0) + 1);
+      }
+      const normalizedName = t.assigneeName.trim().toLowerCase();
+      if (normalizedName) {
+        completedByName.set(normalizedName, (completedByName.get(normalizedName) ?? 0) + 1);
+      }
+    }
+
+    const resolveCompletedCount = (uid?: string, name?: string, fallback = 0) => {
+      const byUid = uid ? completedByUid.get(uid) ?? 0 : 0;
+      const byName = name ? completedByName.get(name.trim().toLowerCase()) ?? 0 : 0;
+      return Math.max(fallback, byUid, byName);
+    };
+
+    const result: CouncilProfile[] = [];
+    const seenKeys = new Set<string>();
+
+    const registerKey = (uid?: string, name?: string) => {
+      if (uid) seenKeys.add(`uid:${uid}`);
+      if (name?.trim()) seenKeys.add(`name:${name.trim().toLowerCase()}`);
+    };
+    const isSeen = (uid?: string, name?: string) =>
+      (uid ? seenKeys.has(`uid:${uid}`) : false) ||
+      (name?.trim() ? seenKeys.has(`name:${name.trim().toLowerCase()}`) : false);
+
+    // 1. Explicit council_profiles enriched with live completed task count
+    for (const p of councilProfiles) {
+      const matchedRole = allRoles.find(
+        (r) => r.displayName?.trim().toLowerCase() === p.name.trim().toLowerCase()
+      );
+      registerKey(matchedRole?.uid, p.name);
+      result.push({
+        ...p,
+        tasksCompleted: resolveCompletedCount(matchedRole?.uid, p.name, p.tasksCompleted),
+      });
+    }
+
+    // 2. Active member directory entries with leadership roles or committee assignments
+    const roleMap = new Map(allRoles.map((r) => [r.uid, r]));
+    for (const m of memberDirectory) {
+      if (m.membershipStatus !== 'active') continue;
+      const effectiveRole = roleMap.get(m.uid)?.role ?? m.role;
+      const isCouncilOrAssigned =
+        effectiveRole !== 'student' || Boolean(m.committeeInterest?.trim());
+      if (!isCouncilOrAssigned || isSeen(m.uid, m.fullName)) continue;
+
+      const matchedComm =
+        activeCommittees.find(
+          (c) => c.id === m.committeeInterest || c.name === m.committeeInterest
+        ) ?? activeCommittees[0];
+      registerKey(m.uid, m.fullName);
+      result.push({
+        id: `dir-${m.uid}`,
+        name: m.fullName,
+        roleTitle: getRoleLabel(effectiveRole),
+        committeeId: matchedComm?.id ?? 'executive',
+        committeeName: matchedComm?.name ?? m.committeeInterest ?? 'المكتب التنفيذي',
+        specialization: m.department || 'تقنية المعلومات',
+        officeHours: 'حسب جدول المكتب والمراسلات',
+        bio:
+          effectiveRole === 'super_admin'
+            ? 'رئيس اتحاد الطلبة والمشرف العام على اللجان والمبادرات.'
+            : effectiveRole === 'executive'
+              ? 'عضو المكتب التنفيذي ومتابعة خطط اللجان المعتمدة.'
+              : 'عضو فعال ومنسق مهام ضمن لجان الاتحاد الطلابي.',
+        tasksCompleted: resolveCompletedCount(m.uid, m.fullName, 0),
+      });
+    }
+
+    // 3. Committee heads declared in active committees
+    for (const c of activeCommittees) {
+      const head = c.headName?.trim();
+      if (!head || head === 'بانتظار التكليف' || isSeen(undefined, head)) continue;
+      registerKey(undefined, head);
+      result.push({
+        id: `head-${c.id}`,
+        name: head,
+        roleTitle: 'منسق لجنة',
+        committeeId: c.id,
+        committeeName: c.name,
+        specialization: c.englishName || 'عضو مجلس',
+        officeHours: 'بالتنسيق المباشر مع مقر اللجنة',
+        bio: c.description,
+        tasksCompleted: resolveCompletedCount(undefined, head, 0),
+      });
+    }
+
+    return result;
+  }, [councilProfiles, memberDirectory, allRoles, activeCommittees, tasks]);
+
   const filteredProfiles = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return councilProfiles.filter((p) => {
+    return unifiedProfiles.filter((p) => {
       const matchComm = committeeFilter === 'all' || p.committeeId === committeeFilter;
       const matchQuery =
         !q ||
@@ -77,7 +194,7 @@ export function UnionGuideSection({
         p.specialization.toLowerCase().includes(q);
       return matchComm && matchQuery;
     });
-  }, [councilProfiles, searchQuery, committeeFilter]);
+  }, [unifiedProfiles, searchQuery, committeeFilter]);
 
   const handleVerifyCard = async (e: FormEvent) => {
     e.preventDefault();
@@ -172,7 +289,7 @@ export function UnionGuideSection({
           }`}
         >
           <Users className="w-4 h-4" aria-hidden="true" />
-          <span>دليل المجلس والساعات المكتبية ({councilProfiles.length})</span>
+          <span>دليل المجلس والساعات المكتبية ({unifiedProfiles.length})</span>
         </button>
         <button
           type="button"
@@ -238,12 +355,12 @@ export function UnionGuideSection({
             <EmptyState
               icon={Users}
               title={
-                councilProfiles.length === 0
+                unifiedProfiles.length === 0
                   ? 'دليل أعضاء المجلس بانتظار التحديث من الرئاسة'
                   : 'لا توجد نتائج مطابقة لعبارة البحث الحالية'
               }
               description={
-                councilProfiles.length === 0
+                unifiedProfiles.length === 0
                   ? 'فور اعتماد وتوزيع مهام المجلس من رئيس الاتحاد ستظهر هنا بطاقات الأعضاء وتخصصاتهم وساعاتهم المكتبية لسهولة التواصل.'
                   : 'جرّب تغيير كلمات البحث أو اختيار «جميع اللجان والمكاتب».'
               }
@@ -301,32 +418,105 @@ export function UnionGuideSection({
         </div>
       )}
 
-      {/* TAB 2: Bylaws, Eligibility & Active Committees */}
+      {/* TAB 2: Bylaws, Volunteer Progression & Active Committees */}
       {activeTab === 'bylaws' && (
         <div className="space-y-8">
-          <section className="space-y-4">
-            <h2 className="font-display text-xl font-bold text-[#0F172A]">
-              اللائحة التنظيمية وضوابط الانتساب والمشاركة
-            </h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              {UNION_BYLAWS_ITEMS.map((item, idx) => (
-                <article
-                  key={item.title}
-                  className="bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-2"
-                >
-                  <div className="font-mono-tabular text-xs font-bold text-[#0369A1]">
-                    البند 0{idx + 1}
-                  </div>
-                  <h3 className="font-display text-base font-bold text-[#0F172A]">
-                    {item.title}
-                  </h3>
-                  <p className="text-xs sm:text-sm text-[#475569] leading-relaxed">
-                    {item.details}
-                  </p>
-                </article>
-              ))}
+          <div className="flex flex-wrap items-center justify-between gap-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-5 py-4 print:hidden">
+            <div className="text-xs text-[#475569]">
+              دليل شامل لضوابط الانتساب والعمل التطوعي ضمن لجان الاتحاد المعتمدة (بدون ترشيح أو آليات انتخابية).
             </div>
-          </section>
+            <button
+              type="button"
+              onClick={() => {
+                if (bylawsPrintRef.current) {
+                  triggerIsolatedPrint(bylawsPrintRef.current, 'a4-portrait');
+                }
+              }}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0F172A] text-white text-xs font-semibold hover:bg-[#1E293B] transition-colors shrink-0"
+            >
+              <Printer className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>طباعة اللائحة ومسار التطوع (A4)</span>
+            </button>
+          </div>
+
+          <div ref={bylawsPrintRef} className="space-y-8 bg-white rounded-xl sm:p-2">
+            {/* Print-Only Header */}
+            <div className="hidden print:flex items-center justify-between border-b border-[#CBD5E1] pb-4 mb-4">
+              <ItsuLogo
+                variant="horizontal"
+                theme="dark"
+                brandName={brandIdentity?.unionName || 'اتحاد الطلبة'}
+                institutionSubtitle={brandIdentity?.institutionLabel || 'كلية تقنية المعلومات'}
+                brandCode={brandIdentity?.unionCode || 'ITSU'}
+              />
+              <div className="text-left text-xs text-[#475569]">
+                <div className="font-bold text-[#0F172A]">اللائحة التنظيمية ومسار الانتساب التطوعي</div>
+                <div className="font-mono-tabular">{new Date().toISOString().slice(0, 10)}</div>
+              </div>
+            </div>
+
+            {/* 4-Step Volunteer Progression Roadmap */}
+            <section className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div className="text-xs font-semibold text-[#047857]">خارطة الانتساب والتطوع</div>
+                  <h2 className="font-display text-xl font-bold text-[#0F172A]">
+                    مسار الانضمام والتدرج التطوعي داخل اللجان
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('membership')}
+                  className="print:hidden inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#047857] text-white text-xs font-semibold hover:bg-[#065F46]"
+                >
+                  <IdCard className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>قدّم طلب الانتساب الآن</span>
+                </button>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                {VOLUNTEER_PROGRESSION_STEPS.map((item) => (
+                  <article
+                    key={item.step}
+                    className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-5 space-y-2"
+                  >
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-mono-tabular font-bold text-[#0369A1]">
+                        المرحلة {item.step}
+                      </span>
+                      <span className="font-semibold text-[#047857]">تدرج تطوعي</span>
+                    </div>
+                    <h3 className="font-display text-base font-bold text-[#0F172A]">
+                      {item.title}
+                    </h3>
+                    <p className="text-xs text-[#475569] leading-relaxed">{item.description}</p>
+                  </article>
+                ))}
+              </div>
+            </section>
+
+            <section className="space-y-4">
+              <h2 className="font-display text-xl font-bold text-[#0F172A]">
+                اللائحة التنظيمية وضوابط الانتساب والمشاركة
+              </h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                {UNION_BYLAWS_ITEMS.map((item, idx) => (
+                  <article
+                    key={item.title}
+                    className="bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-2"
+                  >
+                    <div className="font-mono-tabular text-xs font-bold text-[#0369A1]">
+                      البند 0{idx + 1}
+                    </div>
+                    <h3 className="font-display text-base font-bold text-[#0F172A]">
+                      {item.title}
+                    </h3>
+                    <p className="text-xs sm:text-sm text-[#475569] leading-relaxed">
+                      {item.details}
+                    </p>
+                  </article>
+                ))}
+              </div>
+            </section>
 
           <section className="space-y-4">
             <div className="flex items-center justify-between gap-2">
@@ -378,6 +568,7 @@ export function UnionGuideSection({
               ))}
             </div>
           </section>
+          </div>
         </div>
       )}
 

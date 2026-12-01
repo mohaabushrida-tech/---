@@ -455,8 +455,10 @@ export interface BuildUnionPlanParams {
 const EMPTY_PERFORMANCE_REPORT: MonthlyPerformanceReport = {
   activityAndCompletionRate: 0,
   completedTasksCount: 0,
+  overdueTasksCount: 0,
   totalTasksCount: 0,
   executedEventsCount: 0,
+  ongoingEventsCount: 0,
   totalBeneficiaries: 0,
   attendanceReachRate: 0,
   averageSatisfactionScore: 0,
@@ -586,32 +588,38 @@ export function buildUnionPlanData(params: BuildUnionPlanParams): UnionPlanSumma
   const nowIso = params.nowIso ?? new Date().toISOString();
   const generatedDateLabel = nowIso.slice(0, 10);
   const ov = params.overrides;
-  const mode: UnionBlueprintMode = ov?.mode ?? 'foundational';
+  const savedBrand = params.unionSettings.brandIdentity;
+  const mode: UnionBlueprintMode = ov?.mode ?? (savedBrand ? 'custom' : 'foundational');
 
   const isCustomizedBlueprint = Boolean(
-    ov &&
-      (mode === 'custom' ||
-        ov.unionName ||
-        ov.unionCode ||
-        ov.institutionLabel ||
-        ov.universityLabel ||
-        ov.departments ||
-        ov.committees ||
-        ov.primaryColorHex ||
-        ov.secondaryColorHex ||
-        ov.neutralColorHex)
+    savedBrand ||
+      (ov &&
+        (mode === 'custom' ||
+          ov.unionName ||
+          ov.unionCode ||
+          ov.institutionLabel ||
+          ov.universityLabel ||
+          ov.departments ||
+          ov.committees ||
+          ov.primaryColorHex ||
+          ov.secondaryColorHex ||
+          ov.neutralColorHex))
   );
 
   // Foundational structural defaults: completely college-agnostic and free of IT-specific or department-specific references.
   const departments =
     ov?.departments && ov.departments.length > 0
       ? ov.departments
-      : FOUNDATIONAL_STANDARD_DEPARTMENTS;
+      : mode === 'custom' && params.unionSettings.departments && params.unionSettings.departments.length > 0
+        ? params.unionSettings.departments
+        : FOUNDATIONAL_STANDARD_DEPARTMENTS;
 
   const baseCommittees =
     ov?.committees && ov.committees.length > 0
       ? ov.committees
-      : FOUNDATIONAL_STANDARD_COMMITTEES;
+      : mode === 'custom' && params.committees.length > 0
+        ? params.committees
+        : FOUNDATIONAL_STANDARD_COMMITTEES;
 
   const sortedCommittees = baseCommittees.slice().sort((a, b) => a.order - b.order);
   const activeCommitteesCount = sortedCommittees.filter((c) => c.isActive !== false).length;
@@ -661,15 +669,34 @@ export function buildUnionPlanData(params: BuildUnionPlanParams): UnionPlanSumma
   });
 
   const unionName =
-    ov?.unionName?.trim() || 'نموذج الهيكلة الأساسية الشاملة لاتحاد الطلبة';
-  const unionCode = (ov?.unionCode?.trim() || 'UNION-STD').toUpperCase();
+    ov?.unionName?.trim() ||
+    (mode === 'custom' ? savedBrand?.unionName?.trim() : '') ||
+    'نموذج الهيكلة الأساسية الشاملة لاتحاد الطلبة';
+  const unionCode = (
+    ov?.unionCode?.trim() ||
+    (mode === 'custom' ? savedBrand?.unionCode?.trim() : '') ||
+    'UNION-STD'
+  ).toUpperCase();
   const institutionLabel =
-    ov?.institutionLabel?.trim() || 'الكلية / المؤسسة التعليمية (يُحددها الاتحاد المستفيد)';
+    ov?.institutionLabel?.trim() ||
+    (mode === 'custom' ? savedBrand?.institutionLabel?.trim() : '') ||
+    'الكلية / المؤسسة التعليمية (يُحددها الاتحاد المستفيد)';
   const universityLabel =
-    ov?.universityLabel?.trim() || 'الجامعة / الهيئة الأم (يُحددها الاتحاد المستفيد)';
-  const academicYear = ov?.academicYear?.trim() || 'العام الجامعي القياسي (2026 / 2027)';
-  const officialEmail = ov?.officialEmail?.trim() || 'union@institution.edu';
-  const officialDomain = ov?.officialDomain?.trim() || 'union.institution.edu';
+    ov?.universityLabel?.trim() ||
+    (mode === 'custom' ? savedBrand?.universityLabel?.trim() : '') ||
+    'الجامعة / الهيئة الأم (يُحددها الاتحاد المستفيد)';
+  const academicYear =
+    ov?.academicYear?.trim() ||
+    (mode === 'custom' ? savedBrand?.academicYear?.trim() : '') ||
+    'العام الجامعي القياسي (2026 / 2027)';
+  const officialEmail =
+    ov?.officialEmail?.trim() ||
+    (mode === 'custom' ? savedBrand?.officialEmail?.trim() : '') ||
+    'union@institution.edu';
+  const officialDomain =
+    ov?.officialDomain?.trim() ||
+    (mode === 'custom' ? savedBrand?.officialDomain?.trim() : '') ||
+    'union.institution.edu';
   const presidentName =
     ov?.presidentName?.trim() || (mode === 'custom' ? livePresidentName : 'رئيس الاتحاد (يُحدد عند التأسيس)');
   const budgetCycleLabel = ov?.budgetCycleLabel?.trim() || 'دورة مالية فصلية / سنوية موثقة';
@@ -683,9 +710,9 @@ export function buildUnionPlanData(params: BuildUnionPlanParams): UnionPlanSumma
       : 3;
 
   const visualIdentity = buildVisualIdentityBlueprint({
-    neutralColorHex: ov?.neutralColorHex,
-    primaryColorHex: ov?.primaryColorHex,
-    secondaryColorHex: ov?.secondaryColorHex,
+    neutralColorHex: ov?.neutralColorHex || (mode === 'custom' ? savedBrand?.neutralColorHex : undefined),
+    primaryColorHex: ov?.primaryColorHex || (mode === 'custom' ? savedBrand?.primaryColorHex : undefined),
+    secondaryColorHex: ov?.secondaryColorHex || (mode === 'custom' ? savedBrand?.secondaryColorHex : undefined),
     neutralRatio: ov?.neutralRatio,
     primaryRatio: ov?.primaryRatio,
     secondaryRatio: ov?.secondaryRatio,

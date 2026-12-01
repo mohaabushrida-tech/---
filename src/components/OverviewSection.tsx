@@ -1,17 +1,20 @@
 import {
   Activity,
+  ArrowLeft,
   Award,
   Camera,
   IdCard,
   LogIn,
   Maximize2,
   MessageSquareWarning,
+  Newspaper,
+  Pin,
   Users,
   X,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import heroCampusImg from '../assets/images/hero_itsu_campus_1795699900789.jpg';
-import type { MediaPhoto, NavSection } from '../types/itsu';
+import type { BrandIdentityConfig, MediaPhoto, NavSection, NewsPost } from '../types/itsu';
 import type { MonthlyPerformanceReport } from '../utils/metrics';
 import { CommitteeMarker } from './CommitteeMarker';
 import { EmptyState } from './EmptyState';
@@ -22,6 +25,8 @@ interface OverviewSectionProps {
   activeCommitteesCount: number;
   activeTermLabel?: string;
   mediaPhotos: MediaPhoto[];
+  newsPosts?: NewsPost[];
+  brandIdentity?: BrandIdentityConfig;
   report: MonthlyPerformanceReport;
   onNavigate: (section: NavSection) => void;
   onRequireAuth: () => void;
@@ -35,6 +40,8 @@ export function OverviewSection({
   activeCommitteesCount,
   activeTermLabel,
   mediaPhotos,
+  newsPosts = [],
+  brandIdentity,
   report,
   onNavigate,
   onRequireAuth,
@@ -43,6 +50,22 @@ export function OverviewSection({
   const [heroImgFailed, setHeroImgFailed] = useState(false);
 
   const resolvedTerm = activeTermLabel?.trim() || '2026 / 2027';
+  const unionDisplayTitle =
+    brandIdentity?.unionName?.trim() || 'اتحاد طلبة كلية تقنية المعلومات';
+  const institutionLabel =
+    brandIdentity?.institutionLabel?.trim() || 'كلية تقنية المعلومات';
+  const brandCode = brandIdentity?.unionCode?.trim() || 'ITSU';
+
+  const latestNews = useMemo(() => {
+    return newsPosts
+      .slice()
+      .sort((a, b) => {
+        if (a.isPinned !== b.isPinned) return a.isPinned ? -1 : 1;
+        return b.createdAt.localeCompare(a.createdAt);
+      })
+      .slice(0, 3);
+  }, [newsPosts]);
+
   const featuredPhotos = mediaPhotos.filter((p) => p.isFeaturedPublic);
   const leadPhoto = featuredPhotos[0] ?? null;
   const secondaryPhotos = featuredPhotos.slice(1);
@@ -60,11 +83,11 @@ export function OverviewSection({
         <div className="relative lg:col-span-7 flex flex-col justify-between gap-8">
           <div className="space-y-5">
             <div className="text-[13px] font-semibold text-[#0369A1]">
-              كلية تقنية المعلومات · الفصل الدراسي {resolvedTerm}
+              {institutionLabel} · الفصل الدراسي {resolvedTerm}
             </div>
 
             <h1 className="font-display text-3xl sm:text-5xl font-extrabold text-[#0F172A] leading-[1.18] text-balance">
-              اتحاد طلبة كلية تقنية المعلومات
+              {unionDisplayTitle}
             </h1>
 
             <p className="text-sm sm:text-base lg:text-[17px] text-[#475569] leading-relaxed max-w-2xl">
@@ -106,7 +129,8 @@ export function OverviewSection({
           <div className="pt-5 border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-4 text-[13px] text-[#475569]">
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
               <span>
-                الهوية المعتمدة: <strong className="font-mono-tabular text-[#0F172A]">ITSU · 2026</strong>
+                الهوية المعتمدة:{' '}
+                <strong className="font-mono-tabular text-[#0F172A]">{brandCode} · 2026</strong>
               </span>
               <span aria-hidden="true" className="text-[#CBD5E1]">|</span>
               <span>
@@ -159,7 +183,7 @@ export function OverviewSection({
             />
             <div className="absolute bottom-0 right-0 left-0 p-5 sm:p-6 text-white space-y-1">
               <div className="text-xs font-semibold text-[#7DD3FC]">
-                بوابة كلية تقنية المعلومات · ITSU
+                بوابة {institutionLabel} · {brandCode}
               </div>
               <div className="font-display text-base sm:text-lg font-bold leading-snug">
                 الحرم الجامعي · مشاريع وأنشطة الطلبة
@@ -224,6 +248,78 @@ export function OverviewSection({
             احضر الندوات والمسابقات وقيّم جودة التنفيذ لرفع مؤشر رضا الطلبة بالكلية.
           </p>
         </button>
+      </section>
+
+      {/* Latest Official News & Statements Strip */}
+      <section aria-label="آخر الأخبار والبيانات الرسمية" className="space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-3 border-b border-[#E2E8F0]">
+          <div>
+            <div className="text-[13px] font-semibold text-[#0369A1] mb-1">
+              المركز الإعلامي والقرارات الطلابية
+            </div>
+            <h2 className="font-display text-2xl font-bold text-[#0F172A]">
+              آخر الأخبار والبيانات الرسمية
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={() => onNavigate('news')}
+            className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#0369A1] hover:underline self-start sm:self-auto"
+          >
+            <span>تصفح كافة الأخبار والبيانات ({newsPosts.length})</span>
+            <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+          </button>
+        </div>
+
+        {latestNews.length === 0 ? (
+          <EmptyState
+            icon={Newspaper}
+            title="بوابة الأخبار والبيانات الرسمية"
+            description="ستظهر هنا القرارات الرسمية للاتحاد وإعلانات المسابقات والنتائج فور اعتمادها ونشرها من رئاسة الاتحاد ومنسقي اللجان."
+            actionLabel="زيارة قسم الأخبار"
+            onAction={() => onNavigate('news')}
+            secondaryActionLabel="استعراض الفعاليات"
+            onSecondaryAction={() => onNavigate('events')}
+            compact
+          />
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {latestNews.map((post) => (
+              <article
+                key={post.id}
+                className="bg-white border border-[#E2E8F0] hover:border-[#CBD5E1] transition-colors rounded-xl p-5 flex flex-col justify-between gap-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)]"
+              >
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2 text-xs text-[#475569]">
+                    <span className="font-semibold text-[#0369A1] inline-flex items-center gap-1">
+                      {post.isPinned && (
+                        <Pin className="w-3 h-3 text-[#047857]" aria-hidden="true" />
+                      )}
+                      <span>{post.category}</span>
+                    </span>
+                    <span className="font-mono-tabular">{post.createdAt.slice(0, 10)}</span>
+                  </div>
+                  <h3 className="font-display text-base font-bold text-[#0F172A] leading-snug line-clamp-2">
+                    {post.title}
+                  </h3>
+                  <p className="text-[13px] text-[#475569] leading-relaxed line-clamp-3">
+                    {post.summary}
+                  </p>
+                </div>
+                <div className="pt-3 border-t border-[#E2E8F0] flex items-center justify-between text-xs text-[#475569]">
+                  <span className="truncate">{post.committeeName || post.authorName}</span>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('news')}
+                    className="font-semibold text-[#0369A1] hover:underline shrink-0"
+                  >
+                    اقرأ التفاصيل
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
       </section>
 
       {/* Architectural Full-Width KPI Ledger */}

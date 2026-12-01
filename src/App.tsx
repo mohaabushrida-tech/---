@@ -11,12 +11,14 @@ import { ForumSection } from './components/ForumSection';
 import { InitiativesSection } from './components/InitiativesSection';
 import { MediaGalleryAdminSection } from './components/MediaGalleryAdminSection';
 import { MembershipCardSection } from './components/MembershipCardSection';
+import { NewsSection } from './components/NewsSection';
 import { NotificationsDrawer } from './components/NotificationsDrawer';
 import { OfficialTemplatesSection } from './components/OfficialTemplatesSection';
 import { OverviewSection } from './components/OverviewSection';
 import { OfflineIndicator } from './components/PWAInstallButton';
 import { SmartDashboardSection } from './components/SmartDashboardSection';
 import { TasksSection } from './components/TasksSection';
+import { ToastProvider } from './components/ToastProvider';
 import { TopBar } from './components/TopBar';
 import { UnionGuideSection } from './components/UnionGuideSection';
 import {
@@ -70,6 +72,7 @@ import type {
   MediaPhoto,
   MemberDirectoryEntry,
   NavSection,
+  NewsPost,
   NotificationItem,
   PermissionKey,
   ProfileChangeRequest,
@@ -92,6 +95,7 @@ import {
   getActiveParticipantInitiativeIds,
   getRoleLabel,
   getVisibleSections,
+  hasAnySupportUnitAccess,
   hasMinRole,
   hasPermission,
   isApprovedMemberAccess,
@@ -134,6 +138,7 @@ function ItsuPortalApp() {
   const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
   const [budgetEntries, setBudgetEntries] = useState<BudgetEntry[]>([]);
   const [events, setEvents] = useState<AcademicEvent[]>([]);
+  const [newsPosts, setNewsPosts] = useState<NewsPost[]>([]);
   const [forumThreads, setForumThreads] = useState<ForumThread[]>([]);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [tasks, setTasks] = useState<CouncilTask[]>([]);
@@ -203,6 +208,24 @@ function ItsuPortalApp() {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, [activeSection]);
+
+  useEffect(() => {
+    const brand = unionSettings.brandIdentity;
+    const root = document.documentElement.style;
+    if (!brand) {
+      root.removeProperty('--itsu-bg');
+      root.removeProperty('--itsu-primary');
+      root.removeProperty('--itsu-interactive');
+      root.removeProperty('--itsu-interactive-text');
+      return;
+    }
+    if (brand.neutralColorHex) root.setProperty('--itsu-bg', brand.neutralColorHex);
+    if (brand.primaryColorHex) root.setProperty('--itsu-primary', brand.primaryColorHex);
+    if (brand.secondaryColorHex) {
+      root.setProperty('--itsu-interactive', brand.secondaryColorHex);
+      root.setProperty('--itsu-interactive-text', brand.secondaryColorHex);
+    }
+  }, [unionSettings.brandIdentity]);
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (user) => {
@@ -292,6 +315,8 @@ function ItsuPortalApp() {
       onUnionSettings: setUnionSettings,
       onInitiatives: setInitiatives,
       onCouncilProfiles: setCouncilProfiles,
+      onNewsPosts: setNewsPosts,
+      onForumThreads: setForumThreads,
       onPublicNotifications: (items) => {
         if (!(authUser && isApprovedAccess && hasMinRole(userRole, 'council_member'))) {
           setNotifications(items);
@@ -417,7 +442,6 @@ function ItsuPortalApp() {
   useEffect(() => {
     if (!authUser || !isApprovedAccess) return;
     const unsubs = subscribeMemberWorkspaceData({
-      onForumThreads: setForumThreads,
       onTaskForces: setTaskForces,
     });
     return () => {
@@ -450,11 +474,25 @@ function ItsuPortalApp() {
 
   useEffect(() => {
     if (!authUser) return;
-    const canManageSupport =
+    const hasFull =
       isApprovedAccess && hasPermission(userRole, grantedPermissions, 'confidential_support');
+    const hasMale =
+      isApprovedAccess && hasPermission(userRole, grantedPermissions, 'confidential_support_male');
+    const hasFemale =
+      isApprovedAccess && hasPermission(userRole, grantedPermissions, 'confidential_support_female');
+    const supportScope: 'all' | 'male_affairs' | 'female_affairs' | 'none' =
+      hasFull || (hasMale && hasFemale)
+        ? 'all'
+        : hasMale
+          ? 'male_affairs'
+          : hasFemale
+            ? 'female_affairs'
+            : 'none';
+
     const unsub = subscribeUserSupportTickets({
       uid: authUser.uid,
-      canManageSupport,
+      canManageSupport: supportScope !== 'none' && hasAnySupportUnitAccess(userRole, grantedPermissions),
+      supportScope,
       onSupportTickets: setSupportTickets,
     });
     return () => unsub();
@@ -551,7 +589,7 @@ function ItsuPortalApp() {
   }, [authUser, isApprovedAccess, userRole, grantedPermissions]);
 
   const refreshEventRsvpState = useCallback(async () => {
-    if (!authUser || !isApprovedAccess || events.length === 0) {
+    if (!authUser || events.length === 0) {
       setUserEventRsvpIds([]);
       setPersistedRsvps([]);
       return;
@@ -560,7 +598,7 @@ function ItsuPortalApp() {
     const ids = await fetchUserEventRsvpIds(authUser.uid, eventIds);
     setUserEventRsvpIds(ids);
 
-    if (hasMinRole(userRole, 'committee_head')) {
+    if (isApprovedAccess && hasMinRole(userRole, 'committee_head')) {
       const allRsvps = await fetchAllEventRsvpsForMetrics(eventIds);
       setPersistedRsvps(allRsvps);
     }
@@ -644,12 +682,6 @@ function ItsuPortalApp() {
   const handleMarkAllRead = async () => {
     if (!authUser || !userProfile) return;
     if (unreadCount === 0) return;
-    const confirmed = await confirm({
-      title: 'تأكيد تعليم التنبيهات كمقروءة',
-      message: 'هل تريد تعليم جميع التنبيهات الظاهرة كمقروءة؟',
-      confirmLabel: 'تحديد الكل كمقروء',
-    });
-    if (!confirmed) return;
     await markNotificationsRead(
       authUser.uid,
       visibleNotifications.map((n) => n.id)
@@ -722,6 +754,8 @@ function ItsuPortalApp() {
       : []),
   ];
 
+  const brandIdentity = unionSettings.brandIdentity;
+
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] flex flex-col overflow-x-clip">
       <TopBar
@@ -742,6 +776,9 @@ function ItsuPortalApp() {
         onSignIn={openAuthModal}
         onSignOut={handleSignOut}
         authLoading={authLoading}
+        brandName={brandIdentity?.unionName}
+        institutionSubtitle={brandIdentity?.institutionLabel}
+        brandCode={brandIdentity?.unionCode}
       />
 
       {/* Academic-ID Session Bar for Initiative Applicants / Guests */}
@@ -952,8 +989,22 @@ function ItsuPortalApp() {
               activeCommitteesCount={activeCommitteesCount}
               activeTermLabel={unionSettings.activeTermLabel}
               mediaPhotos={mediaPhotos}
+              newsPosts={newsPosts}
+              brandIdentity={brandIdentity}
               report={report}
               onNavigate={setActiveSection}
+              onRequireAuth={openAuthModal}
+            />
+          )}
+
+          {activeSection === 'news' && visibleSections.includes('news') && (
+            <NewsSection
+              posts={newsPosts}
+              committees={committees.filter((c) => c.isActive !== false)}
+              userUid={authUser?.uid ?? null}
+              userName={userProfile?.fullName ?? authUser?.displayName ?? null}
+              userRole={userRole}
+              userCommitteeId={userCommitteeId}
               onRequireAuth={openAuthModal}
             />
           )}
@@ -962,6 +1013,10 @@ function ItsuPortalApp() {
             <UnionGuideSection
               committees={committees}
               councilProfiles={councilProfiles}
+              tasks={tasks}
+              allRoles={allRoles}
+              memberDirectory={memberDirectory}
+              brandIdentity={brandIdentity}
               departments={departments}
               initiatives={initiatives}
               onNavigate={setActiveSection}
@@ -1040,6 +1095,7 @@ function ItsuPortalApp() {
               userUid={authUser?.uid ?? null}
               userName={userProfile?.fullName ?? authUser?.displayName ?? null}
               userRole={userRole}
+              isApprovedMember={isApprovedAccess}
               upvotedThreadIds={userUpvotedThreadIds}
               onUpvoteToggled={() => {
                 void refreshForumUpvotes();
@@ -1052,6 +1108,7 @@ function ItsuPortalApp() {
             <ConfidentialSupportSection
               tickets={supportTickets}
               userUid={authUser?.uid ?? null}
+              userName={userProfile?.fullName ?? authUser?.displayName ?? null}
               userRole={userRole}
               grantedPermissions={grantedPermissions}
             />
@@ -1065,12 +1122,18 @@ function ItsuPortalApp() {
               memberDirectory={memberDirectory}
               allUsers={allUsers}
               allRoles={allRoles}
+              events={events}
+              initiatives={initiatives}
+              allInitiativeApplications={allInitiativeApplications}
+              supportTickets={supportTickets}
+              grantedPermissions={grantedPermissions}
               userUid={authUser?.uid ?? null}
               userName={userProfile?.fullName ?? authUser?.displayName ?? null}
               userRole={userRole}
               userCommitteeId={userCommitteeId}
               activeTermLabel={unionSettings.activeTermLabel}
               onRequireAuth={openAuthModal}
+              onNavigate={setActiveSection}
             />
           )}
 
@@ -1165,10 +1228,14 @@ function ItsuPortalApp() {
         <div className="max-w-[1280px] mx-auto px-4 sm:px-8 py-6 flex flex-col gap-3 text-xs text-[#475569]">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-right">
             <div>
-              اتحاد الطلبة — كلية تقنية المعلومات (ITSU) · جامعة سبها · مبنى الأنشطة الطلابية
+              {brandIdentity?.unionName || 'اتحاد الطلبة'} —{' '}
+              {brandIdentity?.institutionLabel || 'كلية تقنية المعلومات'} (
+              {brandIdentity?.unionCode || 'ITSU'}) ·{' '}
+              {brandIdentity?.universityLabel || 'جامعة سبها'} · مبنى الأنشطة الطلابية
             </div>
             <div className="font-mono-tabular">
-              itsu@it.edu.ly · itsu.it.edu.ly
+              {brandIdentity?.officialEmail || 'itsu@it.edu.ly'} ·{' '}
+              {brandIdentity?.officialDomain || 'itsu.it.edu.ly'}
             </div>
           </div>
           <div className="pt-3 border-t border-[#F1F5F9] text-center text-[11px] font-medium text-[#64748B]">
@@ -1185,7 +1252,9 @@ export default function App() {
   return (
     <ErrorBoundary>
       <ConfirmDialogProvider>
-        <ItsuPortalApp />
+        <ToastProvider>
+          <ItsuPortalApp />
+        </ToastProvider>
       </ConfirmDialogProvider>
     </ErrorBoundary>
   );

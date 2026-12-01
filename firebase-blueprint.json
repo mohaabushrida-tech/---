@@ -267,7 +267,7 @@
     },
     "UnionSettings": {
       "title": "UnionSettings",
-      "description": "Global union configuration including President toggle to open or close membership registration.",
+      "description": "Global union configuration including President toggle to open or close membership registration and brand identity configuration.",
       "type": "object",
       "properties": {
         "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
@@ -279,6 +279,7 @@
         "topDelegateUid": { "type": "string", "maxLength": 128 },
         "activeTermLabel": { "type": "string", "maxLength": 40 },
         "availableTerms": { "type": "array" },
+        "brandIdentity": { "type": "object" },
         "updatedByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
@@ -552,9 +553,47 @@
         "channelType": { "type": "string", "enum": ["male_affairs", "female_affairs"] },
         "status": { "type": "string", "enum": ["open", "in_review", "resolved"] },
         "resolutionNote": { "type": "string", "maxLength": 600 },
+        "messages": { "type": "array" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "ticketId", "channelType", "status", "updatedAt"]
+    },
+    "SupportMessage": {
+      "title": "SupportMessage",
+      "description": "Confidential two-way follow-up message between ticket submitter and authorized support unit officer.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ticketId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderType": { "type": "string", "enum": ["reporter", "officer"] },
+        "senderName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "senderUid": { "type": "string", "maxLength": 128 },
+        "trackerKey": { "type": "string", "maxLength": 200 },
+        "body": { "type": "string", "minLength": 3, "maxLength": 1200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ticketId", "senderType", "senderName", "body", "createdAt"]
+    },
+    "NewsPost": {
+      "title": "NewsPost",
+      "description": "Official union statement, student news article, academic announcement, or achievement report.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 4, "maxLength": 160 },
+        "summary": { "type": "string", "minLength": 10, "maxLength": 320 },
+        "body": { "type": "string", "minLength": 15, "maxLength": 3500 },
+        "category": { "type": "string", "enum": ["بيان رسمي", "خبر طلابي", "إعلان أكاديمي", "تقرير إنجاز"] },
+        "committeeId": { "type": "string", "maxLength": 64 },
+        "committeeName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "isPinned": { "type": "boolean" },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "authorName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "authorRoleLabel": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "summary", "body", "category", "committeeName", "isPinned", "authorUid", "authorName", "authorRoleLabel", "createdAt", "updatedAt"]
     },
     "AuditLogEntry": {
       "title": "AuditLogEntry",
@@ -618,6 +657,14 @@
     "/support_tickets/{ticketId}": {
       "schema": { "$ref": "#/entities/SupportTicket" },
       "description": "Confidential student affairs complaints and inquiries."
+    },
+    "/support_tickets/{ticketId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/SupportMessage" },
+      "description": "Two-way confidential follow-up messages under a support ticket."
+    },
+    "/news_posts/{postId}": {
+      "schema": { "$ref": "#/entities/NewsPost" },
+      "description": "Publicly readable official union news and statements."
     },
     "/council_profiles/{profileId}": {
       "schema": { "$ref": "#/entities/CouncilProfile" },

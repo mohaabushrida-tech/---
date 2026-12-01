@@ -22,18 +22,24 @@ import {
   updateTaskDeliverable,
 } from '../services/itsuService';
 import type {
+  AcademicEvent,
   Committee,
   CouncilProfile,
   CouncilTask,
+  Initiative,
+  InitiativeApplication,
   MemberDirectoryEntry,
+  NavSection,
+  PermissionKey,
   RoleAssignment,
+  SupportTicket,
   TaskComment,
   TaskPriority,
   TaskStatus,
   UserProfile,
   UserRole,
 } from '../types/itsu';
-import { getTaskStatusLabel } from '../utils/metrics';
+import { getTaskStatusLabel, isTaskOverdue, normalizeDateInputValue } from '../utils/metrics';
 import {
   canAccessTasks,
   canCreateTask,
@@ -46,6 +52,8 @@ import {
 } from '../utils/rbac';
 import { CommitteeMarker } from './CommitteeMarker';
 import { useConfirm } from './ConfirmDialog';
+import { CoordinatorDeskPanel } from './CoordinatorDeskPanel';
+import { useToast } from './ToastProvider';
 
 interface TasksSectionProps {
   tasks: CouncilTask[];
@@ -54,12 +62,18 @@ interface TasksSectionProps {
   memberDirectory?: MemberDirectoryEntry[];
   allUsers: UserProfile[];
   allRoles: RoleAssignment[];
+  events?: AcademicEvent[];
+  initiatives?: Initiative[];
+  allInitiativeApplications?: InitiativeApplication[];
+  supportTickets?: SupportTicket[];
+  grantedPermissions?: PermissionKey[];
   userUid: string | null;
   userName?: string | null;
   userRole: UserRole;
   userCommitteeId?: string;
   activeTermLabel?: string;
   onRequireAuth: () => void;
+  onNavigate?: (section: NavSection) => void;
 }
 
 interface AssignableMember {
@@ -71,8 +85,8 @@ interface AssignableMember {
 const STATUS_COLUMNS: { status: TaskStatus; title: string; subtitle: string }[] = [
   {
     status: 'pending',
-    title: 'قيد الإعداد / متأخرة',
-    subtitle: 'المهام في مرحلة التخطيط أو المتجاوزة للموعد',
+    title: 'قيد الإعداد',
+    subtitle: 'المهام في مرحلة التخطيط الأولي قبل بدء التنفيذ',
   },
   {
     status: 'in_progress',
@@ -98,14 +112,21 @@ export function TasksSection({
   memberDirectory = [],
   allUsers,
   allRoles,
+  events = [],
+  initiatives = [],
+  allInitiativeApplications = [],
+  supportTickets = [],
+  grantedPermissions = [],
   userUid,
   userName,
   userRole,
   userCommitteeId,
   activeTermLabel,
   onRequireAuth,
+  onNavigate,
 }: TasksSectionProps) {
   const confirm = useConfirm();
+  const toast = useToast();
   const [viewMode, setViewMode] = useState<'board' | 'table'>('board');
   const [committeeFilter, setCommitteeFilter] = useState<string>('all');
   const [priorityFilter, setPriorityFilter] = useState<'all' | TaskPriority>('all');
@@ -267,7 +288,7 @@ export function TasksSection({
     setDescription(task.description ?? '');
     setCommitteeId(task.committeeId);
     setAssigneeId(task.assigneeUid);
-    setDueDate(task.dueDate);
+    setDueDate(normalizeDateInputValue(task.dueDate));
     setPriority(task.priority);
     setTaskStatus(task.status);
     setFormError(null);
@@ -461,17 +482,13 @@ export function TasksSection({
     ) {
       return;
     }
-    const confirmed = await confirm({
-      title: 'تأكيد تغيير حالة المهمة',
-      message: `هل تريد تحديث حالة مهمة «${task.title}» إلى «${getTaskStatusLabel(nextStatus)}»؟`,
-      confirmLabel: 'تحديث الحالة',
-    });
-    if (!confirmed) return;
-
     try {
       await updateCouncilTaskStatus(task.id, nextStatus);
+      toast.success(`تم تحديث حالة «${task.title}» إلى «${getTaskStatusLabel(nextStatus)}».`);
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'تعذر تحديث حالة المهمة.');
+      const msg = err instanceof Error ? err.message : 'تعذر تحديث حالة المهمة.';
+      setActionError(msg);
+      toast.error(msg);
     }
   };
 
@@ -544,6 +561,22 @@ export function TasksSection({
         </div>
       </div>
 
+      {hasCouncilAccess && (
+        <CoordinatorDeskPanel
+          userUid={userUid}
+          userRole={userRole}
+          userCommitteeId={userCommitteeId}
+          grantedPermissions={grantedPermissions}
+          tasks={tasks}
+          events={events}
+          initiatives={initiatives}
+          initiativeApplications={allInitiativeApplications}
+          supportTickets={supportTickets}
+          onFilterPendingTasks={() => setStatusFilter('pending')}
+          onNavigate={onNavigate}
+        />
+      )}
+
       {!hasCouncilAccess && (
         <div className="p-4 rounded-xl bg-white border border-[#E2E8F0] flex items-center justify-between gap-4 text-[13px] text-[#475569]">
           <div className="flex items-center gap-2.5">
@@ -614,7 +647,7 @@ export function TasksSection({
             className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs font-medium text-[#0F172A]"
           >
             <option value="all">جميع الحالات</option>
-            <option value="pending">قيد الإعداد / متأخرة</option>
+            <option value="pending">قيد الإعداد</option>
             <option value="in_progress">قيد التنفيذ</option>
             <option value="completed">مكتملة</option>
           </select>
@@ -654,6 +687,7 @@ export function TasksSection({
                           assigneeUid: task.assigneeUid,
                           currentStatus: task.status,
                         });
+                      const overdue = isTaskOverdue(task.dueDate, task.status);
                       return (
                         <article key={task.id} className="py-4 first:pt-0 last:pb-0 space-y-2.5">
                           <div className="flex items-center justify-between gap-2 text-xs text-[#475569]">
@@ -662,7 +696,14 @@ export function TasksSection({
                               committeeName={task.committeeName}
                               compact
                             />
-                            <span className="font-mono-tabular shrink-0">{task.dueDate}</span>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              {overdue && (
+                                <span className="font-semibold text-[#B91C1C]">متأخرة</span>
+                              )}
+                              <span className={`font-mono-tabular ${overdue ? 'text-[#B91C1C] font-semibold' : ''}`}>
+                                {task.dueDate}
+                              </span>
+                            </div>
                           </div>
                           <div className="flex items-start justify-between gap-2">
                             <button
@@ -720,7 +761,7 @@ export function TasksSection({
                                   }
                                   className="rounded-lg border border-[#CBD5E1] px-2 py-1 text-[11px] bg-[#F8FAFC]"
                                 >
-                                  <option value="pending">قيد الإعداد / متأخرة</option>
+                                  <option value="pending">قيد الإعداد</option>
                                   <option value="in_progress">قيد التنفيذ</option>
                                   <option value="completed">مكتملة</option>
                                 </select>
@@ -803,7 +844,14 @@ export function TasksSection({
                       {PRIORITY_LABELS[task.priority]}
                     </td>
                     <td className="py-3.5 px-4 font-mono-tabular text-xs text-[#475569]">
-                      {task.dueDate}
+                      <div className="flex items-center gap-1.5">
+                        <span className={isTaskOverdue(task.dueDate, task.status) ? 'text-[#B91C1C] font-semibold' : ''}>
+                          {task.dueDate}
+                        </span>
+                        {isTaskOverdue(task.dueDate, task.status) && (
+                          <span className="text-[11px] font-bold text-[#B91C1C]">(متأخرة)</span>
+                        )}
+                      </div>
                     </td>
                     <td className="py-3.5 px-4 text-xs font-semibold">
                       {editable ? (
@@ -815,7 +863,7 @@ export function TasksSection({
                           }
                           className="rounded-lg border border-[#CBD5E1] px-2 py-1 text-xs bg-white"
                         >
-                          <option value="pending">قيد الإعداد / متأخرة</option>
+                          <option value="pending">قيد الإعداد</option>
                           <option value="in_progress">قيد التنفيذ</option>
                           <option value="completed">مكتملة</option>
                         </select>
@@ -972,11 +1020,11 @@ export function TasksSection({
                 </label>
                 <input
                   id="tsk-due"
-                  type="text"
+                  type="date"
+                  dir="ltr"
                   value={dueDate}
                   onChange={(e) => setDueDate(e.target.value)}
-                  placeholder="10 ديسمبر 2026"
-                  className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                  className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2 text-sm font-mono-tabular focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
                 />
               </div>
 
@@ -1007,7 +1055,7 @@ export function TasksSection({
                     onChange={(e) => setTaskStatus(e.target.value as TaskStatus)}
                     className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm bg-white"
                   >
-                    <option value="pending">قيد الإعداد / متأخرة</option>
+                    <option value="pending">قيد الإعداد</option>
                     <option value="in_progress">قيد التنفيذ</option>
                     <option value="completed">مكتملة</option>
                   </select>

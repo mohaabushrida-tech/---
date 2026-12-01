@@ -11,6 +11,8 @@ export type PermissionKey =
   | 'media_gallery'
   | 'manage_committees'
   | 'confidential_support'
+  | 'confidential_support_male'
+  | 'confidential_support_female'
   | 'membership_approvals'
   | 'print_official_cards';
 
@@ -63,8 +65,31 @@ export type NotificationCategory =
   | 'تعميم إداري'
   | 'تحديث مهمة';
 
+export type NewsCategory =
+  | 'بيان رسمي'
+  | 'خبر طلابي'
+  | 'إعلان أكاديمي'
+  | 'تقرير إنجاز';
+
+export interface NewsPost {
+  id: string;
+  title: string;
+  summary: string;
+  body: string;
+  category: NewsCategory;
+  committeeId?: string;
+  committeeName: string;
+  isPinned: boolean;
+  authorUid: string;
+  authorName: string;
+  authorRoleLabel: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export type NavSection =
   | 'overview'
+  | 'news'
   | 'membership'
   | 'initiatives'
   | 'events'
@@ -76,6 +101,19 @@ export type NavSection =
   | 'official_templates'
   | 'dashboard';
 
+export interface BrandIdentityConfig {
+  unionName: string;
+  unionCode: string;
+  institutionLabel: string;
+  universityLabel: string;
+  academicYear?: string;
+  officialEmail: string;
+  officialDomain: string;
+  neutralColorHex: string;
+  primaryColorHex: string;
+  secondaryColorHex: string;
+}
+
 export interface UnionSettings {
   id: string;
   membershipRegistrationOpen: boolean;
@@ -86,6 +124,7 @@ export interface UnionSettings {
   topDelegateUid?: string;
   activeTermLabel?: string;
   availableTerms?: string[];
+  brandIdentity?: BrandIdentityConfig;
   updatedByUid: string;
   updatedAt: string;
 }
@@ -356,12 +395,24 @@ export interface SupportTicket {
   updatedAt: string;
 }
 
+export interface SupportMessage {
+  id: string;
+  ticketId: string;
+  senderType: 'reporter' | 'officer';
+  senderName: string;
+  senderUid?: string;
+  trackerKey?: string;
+  body: string;
+  createdAt: string;
+}
+
 export interface SupportTracker {
   id: string;
   ticketId: string;
   channelType: 'male_affairs' | 'female_affairs';
   status: 'open' | 'in_review' | 'resolved';
   resolutionNote?: string;
+  messages?: SupportMessage[];
   updatedAt: string;
 }
 

@@ -52,15 +52,16 @@ test('bootstrapped admin email detection is case-insensitive', () => {
   assert.equal(isBootstrappedAdminEmail('student@fit.sebhau.edu.ly'), false);
 });
 
-test('visitor and unapproved applicant visibility opens public events, guide, support & initiatives while hiding internal union windows', () => {
+test('visitor and unapproved applicant visibility opens public news, events, guide, forum, support & initiatives while hiding internal union windows', () => {
   const visitorSections = getVisibleSections({
     isSignedIn: false,
     role: 'student',
   });
-  assert.deepEqual(visitorSections, ['overview', 'events', 'initiatives', 'guide', 'membership', 'support']);
+  assert.deepEqual(visitorSections, ['overview', 'news', 'events', 'initiatives', 'guide', 'forum', 'membership', 'support']);
+  assert.equal(visitorSections.includes('news'), true);
   assert.equal(visitorSections.includes('events'), true);
   assert.equal(visitorSections.includes('guide'), true);
-  assert.equal(visitorSections.includes('forum'), false);
+  assert.equal(visitorSections.includes('forum'), true);
   assert.equal(visitorSections.includes('official_templates'), false);
   assert.equal(visitorSections.includes('tasks'), false);
   assert.equal(visitorSections.includes('dashboard'), false);
@@ -70,20 +71,21 @@ test('visitor and unapproved applicant visibility opens public events, guide, su
     role: 'student',
     membershipStatus: 'pending',
   });
-  assert.deepEqual(pendingStudentSections, ['overview', 'events', 'initiatives', 'guide', 'membership', 'support']);
+  assert.deepEqual(pendingStudentSections, ['overview', 'news', 'events', 'initiatives', 'guide', 'forum', 'membership', 'support']);
 
   const unsubmittedSignedInSections = getVisibleSections({
     isSignedIn: true,
     role: 'council_member',
     membershipStatus: null,
   });
-  assert.deepEqual(unsubmittedSignedInSections, ['overview', 'events', 'initiatives', 'guide', 'membership', 'support']);
+  assert.deepEqual(unsubmittedSignedInSections, ['overview', 'news', 'events', 'initiatives', 'guide', 'forum', 'membership', 'support']);
 
   const superAdminSections = getVisibleSections({
     isSignedIn: true,
     role: 'super_admin',
     membershipStatus: null,
   });
+  assert.equal(superAdminSections.includes('news'), true);
   assert.equal(superAdminSections.includes('events'), true);
   assert.equal(superAdminSections.includes('guide'), true);
   assert.equal(superAdminSections.includes('dashboard'), true);

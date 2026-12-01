@@ -13,6 +13,7 @@ import {
   LogOut,
   Menu,
   MessageSquare,
+  Newspaper,
   ShieldAlert,
   X,
 } from 'lucide-react';
@@ -39,13 +40,18 @@ interface TopBarProps {
   onSignIn: () => void;
   onSignOut: () => void;
   authLoading: boolean;
+  brandName?: string;
+  institutionSubtitle?: string;
+  brandCode?: string;
 }
 
 const PUBLIC_NAV_ITEMS: { id: NavSection; label: string; Icon: typeof Home }[] = [
-  { id: 'overview', label: 'التقارير والمشاريع', Icon: Home },
+  { id: 'overview', label: 'الرئيسية', Icon: Home },
+  { id: 'news', label: 'الأخبار', Icon: Newspaper },
   { id: 'events', label: 'الفعاليات', Icon: Calendar },
-  { id: 'initiatives', label: 'المبادرات والدورات', Icon: BookOpen },
+  { id: 'initiatives', label: 'المبادرات', Icon: BookOpen },
   { id: 'guide', label: 'دليل الاتحاد', Icon: Compass },
+  { id: 'forum', label: 'المنتدى', Icon: MessageSquare },
   { id: 'membership', label: 'طلب العضوية', Icon: IdCard },
 ];
 
@@ -55,10 +61,11 @@ const APPROVED_MEMBER_TOP_NAV_ITEMS: {
   Icon: typeof Home;
 }[] = [
   { id: 'overview', label: 'الرئيسية', Icon: Home },
+  { id: 'news', label: 'الأخبار', Icon: Newspaper },
   { id: 'events', label: 'الفعاليات', Icon: Calendar },
   { id: 'guide', label: 'دليل الاتحاد', Icon: Compass },
   { id: 'forum', label: 'المنتدى', Icon: MessageSquare },
-  { id: 'membership', label: 'بطاقتي الرقمية', Icon: IdCard },
+  { id: 'membership', label: 'بطاقتي', Icon: IdCard },
 ];
 
 const SUPPORT_MOBILE_ITEM: { id: NavSection; label: string; Icon: typeof Home } = {
@@ -97,6 +104,9 @@ export function TopBar({
   onSignIn,
   onSignOut,
   authLoading,
+  brandName = 'اتحاد الطلبة',
+  institutionSubtitle = 'كلية تقنية المعلومات',
+  brandCode = 'ITSU',
 }: TopBarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -151,12 +161,12 @@ export function TopBar({
           >
             <ItsuMark theme="dark" size={30} />
             <span className="font-display text-lg font-extrabold tracking-tight whitespace-nowrap">
-              اتحاد الطلبة
+              {brandName}
             </span>
           </button>
 
           {/* Zone 2: Clean Typographic Navigation */}
-          <nav className="hidden lg:flex items-center gap-7" aria-label="التنقل الرئيسي">
+          <nav className="hidden lg:flex items-center gap-4 xl:gap-6" aria-label="التنقل الرئيسي">
             {navItems.map((item) => {
               const isActive = activeSection === item.id;
               return (
@@ -267,9 +277,11 @@ export function TopBar({
               <ItsuMark theme="dark" size={30} />
               <div>
                 <div className="font-display text-sm font-extrabold text-[#0F172A]">
-                  اتحاد الطلبة
+                  {brandName}
                 </div>
-                <div className="text-[11px] text-[#475569]">كلية تقنية المعلومات · ITSU</div>
+                <div className="text-[11px] text-[#475569]">
+                  {institutionSubtitle} · {brandCode}
+                </div>
               </div>
             </div>
             <button

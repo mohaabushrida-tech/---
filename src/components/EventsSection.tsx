@@ -21,6 +21,7 @@ import { canPublishEvent, getEffectiveScopedCommitteeId, hasMinRole } from '../u
 import { CommitteeMarker } from './CommitteeMarker';
 import { useConfirm } from './ConfirmDialog';
 import { EmptyState } from './EmptyState';
+import { useToast } from './ToastProvider';
 
 interface EventsSectionProps {
   events: AcademicEvent[];
@@ -56,6 +57,7 @@ export function EventsSection({
   onRsvpChanged,
 }: EventsSectionProps) {
   const confirm = useConfirm();
+  const toast = useToast();
   const [selectedCategory, setSelectedCategory] = useState<'الكل' | EventCategory>('الكل');
   const [searchQuery, setSearchQuery] = useState('');
   const [committeeFilter, setCommitteeFilter] = useState('all');
@@ -177,15 +179,11 @@ export function EventsSection({
       !cancelledIds.includes(evt.id);
     if (isAlreadyJoined) return;
     if (evt.attendeesCount >= evt.capacity) {
-      setErrorMessage(`عذراً، اكتملت المقاعد المتاحة لفعالية «${evt.title}».`);
+      const fullMsg = `عذراً، اكتملت المقاعد المتاحة لفعالية «${evt.title}».`;
+      setErrorMessage(fullMsg);
+      toast.error(fullMsg);
       return;
     }
-    const confirmed = await confirm({
-      title: 'تأكيد تسجيل الحضور',
-      message: `هل تريد تأكيد تسجيل حضورك في فعالية «${evt.title}»؟`,
-      confirmLabel: 'تأكيد التسجيل',
-    });
-    if (!confirmed) return;
 
     setSubmitting(true);
     try {
@@ -198,9 +196,13 @@ export function EventsSection({
       setCancelledIds((prev) => prev.filter((id) => id !== evt.id));
       setOptimisticJoinedIds((prev) => Array.from(new Set([...prev, evt.id])));
       onRsvpChanged();
-      setStatusMessage(`تم تأكيد تسجيلك في «${evt.title}».`);
+      const okMsg = `تم تأكيد تسجيلك في «${evt.title}».`;
+      setStatusMessage(okMsg);
+      toast.success(okMsg);
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : 'تعذر تسجيل حضورك في الفعالية.');
+      const errMsg = err instanceof Error ? err.message : 'تعذر تسجيل حضورك في الفعالية.';
+      setErrorMessage(errMsg);
+      toast.error(errMsg);
     } finally {
       setSubmitting(false);
     }
@@ -268,12 +270,6 @@ export function EventsSection({
       onRequireAuth();
       return;
     }
-    const confirmed = await confirm({
-      title: 'تأكيد إرسال التقييم',
-      message: `هل تريد إرسال تقييمك (${ratingValue} / 5) لفعالية «${ratingTarget.title}»؟`,
-      confirmLabel: 'إرسال التقييم',
-    });
-    if (!confirmed) return;
 
     setSubmitting(true);
     try {
@@ -287,12 +283,16 @@ export function EventsSection({
       });
       setOptimisticJoinedIds((prev) => Array.from(new Set([...prev, ratingTarget.id])));
       onRsvpChanged();
-      setStatusMessage(`شكراً لك، تم تسجيل تقييمك لفعالية «${ratingTarget.title}».`);
+      const msg = `شكراً لك، تم تسجيل تقييمك لفعالية «${ratingTarget.title}».`;
+      setStatusMessage(msg);
+      toast.success(msg);
       setRatingTarget(null);
       setRatingValue(5);
       setFeedbackText('');
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : 'تعذر إرسال التقييم.');
+      const errMsg = err instanceof Error ? err.message : 'تعذر إرسال التقييم.';
+      setErrorMessage(errMsg);
+      toast.error(errMsg);
     } finally {
       setSubmitting(false);
     }
@@ -385,17 +385,15 @@ export function EventsSection({
       ongoing: 'جارية الآن',
       completed: 'مكتملة',
     };
-    const confirmed = await confirm({
-      title: 'تأكيد تغيير حالة الفعالية',
-      message: `هل تريد تغيير حالة فعالية «${evt.title}» إلى «${labelMap[nextStatus]}»؟`,
-      confirmLabel: 'تحديث الحالة',
-    });
-    if (!confirmed) return;
     try {
       await updateAcademicEventStatus(evt.id, nextStatus);
-      setStatusMessage(`تم تحديث حالة «${evt.title}» إلى «${labelMap[nextStatus]}».`);
+      const msg = `تم تحديث حالة «${evt.title}» إلى «${labelMap[nextStatus]}».`;
+      setStatusMessage(msg);
+      toast.success(msg);
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : 'تعذر تحديث حالة الفعالية.');
+      const errMsg = err instanceof Error ? err.message : 'تعذر تحديث حالة الفعالية.';
+      setErrorMessage(errMsg);
+      toast.error(errMsg);
     }
   };
 
