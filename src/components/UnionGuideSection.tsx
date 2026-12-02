@@ -8,6 +8,8 @@ import {
   QrCode,
   Search,
   ShieldAlert,
+  Shirt,
+  Signpost,
   Users,
 } from 'lucide-react';
 import { useMemo, useRef, useState, type FormEvent } from 'react';
@@ -34,9 +36,11 @@ import {
   UNION_BYLAWS_ITEMS,
   VOLUNTEER_PROGRESSION_STEPS,
 } from '../utils/rbac';
+import { ApparelShowcase } from './ApparelShowcase';
 import { CommitteeMarker } from './CommitteeMarker';
 import { EmptyState } from './EmptyState';
 import { ItsuLogo } from './ItsuBrand';
+import { SignageStudioSection } from './SignageStudioSection';
 
 interface UnionGuideSectionProps {
   committees: Committee[];
@@ -50,7 +54,8 @@ interface UnionGuideSectionProps {
   onNavigate: (section: NavSection) => void;
 }
 
-type GuideTab = 'directory' | 'bylaws' | 'verifier';
+type GuideTab = 'directory' | 'bylaws' | 'visual_identity' | 'verifier';
+type ShowcaseKind = 'apparel' | 'signage';
 
 export function UnionGuideSection({
   committees,
@@ -65,6 +70,7 @@ export function UnionGuideSection({
 }: UnionGuideSectionProps) {
   const bylawsPrintRef = useRef<HTMLDivElement>(null);
   const [activeTab, setActiveTab] = useState<GuideTab>('directory');
+  const [showcaseKind, setShowcaseKind] = useState<ShowcaseKind>('apparel');
   const [searchQuery, setSearchQuery] = useState('');
   const [committeeFilter, setCommitteeFilter] = useState<string>('all');
 
@@ -278,7 +284,7 @@ export function UnionGuideSection({
       </div>
 
       {/* Underline Sub-Navigation */}
-      <div className="border-b border-[#E2E8F0] flex items-center gap-6 overflow-x-auto">
+      <div className="border-b border-[#E2E8F0] flex flex-wrap items-center gap-x-6 gap-y-1">
         <button
           type="button"
           onClick={() => setActiveTab('directory')}
@@ -314,6 +320,18 @@ export function UnionGuideSection({
         >
           <QrCode className="w-4 h-4" aria-hidden="true" />
           <span>التحقق من البطاقات (QR / الرمز)</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('visual_identity')}
+          className={`inline-flex items-center gap-2 py-3 text-[13px] font-semibold whitespace-nowrap border-b-2 transition-colors ${
+            activeTab === 'visual_identity'
+              ? 'border-[#0284C7] text-[#0F172A]'
+              : 'border-transparent text-[#475569] hover:text-[#0F172A]'
+          }`}
+        >
+          <Shirt className="w-4 h-4" aria-hidden="true" />
+          <span>معرض الأزياء واللافتات</span>
         </button>
       </div>
 
@@ -787,6 +805,54 @@ export function UnionGuideSection({
               </div>
             )}
           </section>
+        </div>
+      )}
+
+      {/* TAB 4: Public Read-Only Realistic Apparel & Campus Signage Showcase */}
+      {activeTab === 'visual_identity' && (
+        <div className="space-y-6">
+          <div className="bg-white border border-[#E2E8F0] rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="text-xs font-semibold text-[#0369A1]">
+                دليل التعرف الميداني للطلبة والمنظمين
+              </div>
+              <h2 className="font-display text-lg font-bold text-[#0F172A]">
+                الأزياء الرسمية للفرق الطلابية ولافتات القاعات والفعاليات
+              </h2>
+            </div>
+            <div className="inline-flex items-center p-1 rounded-lg bg-[#F1F5F9] border border-[#E2E8F0] shrink-0">
+              <button
+                type="button"
+                onClick={() => setShowcaseKind('apparel')}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap transition-colors ${
+                  showcaseKind === 'apparel'
+                    ? 'bg-white text-[#0F172A] shadow-sm'
+                    : 'text-[#475569] hover:text-[#0F172A]'
+                }`}
+              >
+                <Shirt className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
+                <span>الأزياء والمستلزمات (16)</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowcaseKind('signage')}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap transition-colors ${
+                  showcaseKind === 'signage'
+                    ? 'bg-white text-[#0F172A] shadow-sm'
+                    : 'text-[#475569] hover:text-[#0F172A]'
+                }`}
+              >
+                <Signpost className="w-3.5 h-3.5 text-[#047857]" aria-hidden="true" />
+                <span>اللافتات الميدانية (7)</span>
+              </button>
+            </div>
+          </div>
+
+          {showcaseKind === 'apparel' ? (
+            <ApparelShowcase readOnlyCatalog />
+          ) : (
+            <SignageStudioSection readOnlyShowcase />
+          )}
         </div>
       )}
     </div>
