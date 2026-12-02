@@ -16,7 +16,6 @@ import {
   downloadSvgElementAsPng,
   downloadSvgElementAsSvg,
   triggerIsolatedPrint,
-  wrapSvgTextLines,
   type PrintFormatId,
 } from '../utils/printSystem';
 import { useConfirm } from './ConfirmDialog';
@@ -28,6 +27,7 @@ import {
   QrCodeSvg,
 } from './ItsuBrand';
 import { SignageStudioSection } from './SignageStudioSection';
+import { SocialAndSlidesStudio } from './SocialAndSlidesStudio';
 
 interface DigitalAndSignageStudioProps {
   presidentName?: string;
@@ -109,42 +109,6 @@ function EmbeddedLogoMarkSvg({
   );
 }
 
-function SvgQrBadge({ x, y, size = 54 }: { x: number; y: number; size?: number }) {
-  const s = size / 21;
-  const cells = [
-    [0, 0, 7, 7],
-    [14, 0, 7, 7],
-    [0, 14, 7, 7],
-    [9, 2, 3, 3],
-    [8, 7, 4, 4],
-    [13, 9, 3, 3],
-    [9, 13, 5, 5],
-    [16, 15, 4, 4],
-  ];
-  return (
-    <g transform={`translate(${x}, ${y})`}>
-      <rect x={-4} y={-4} width={size + 8} height={size + 8} rx="5" fill="#FFFFFF" />
-      <rect x={0} y={0} width={size} height={size} fill="#FFFFFF" />
-      {cells.map(([cx, cy, cw, ch], idx) => (
-        <rect
-          key={idx}
-          x={cx * s}
-          y={cy * s}
-          width={cw * s}
-          height={ch * s}
-          fill={idx === 4 ? '#0284C7' : idx === 6 ? '#047857' : '#0F172A'}
-        />
-      ))}
-      <rect x={1.4 * s} y={1.4 * s} width={4.2 * s} height={4.2 * s} fill="#FFFFFF" />
-      <rect x={2.4 * s} y={2.4 * s} width={2.2 * s} height={2.2 * s} fill="#0F172A" />
-      <rect x={15.4 * s} y={1.4 * s} width={4.2 * s} height={4.2 * s} fill="#FFFFFF" />
-      <rect x={16.4 * s} y={2.4 * s} width={2.2 * s} height={2.2 * s} fill="#0F172A" />
-      <rect x={1.4 * s} y={15.4 * s} width={4.2 * s} height={4.2 * s} fill="#FFFFFF" />
-      <rect x={2.4 * s} y={16.4 * s} width={2.2 * s} height={2.2 * s} fill="#0F172A" />
-    </g>
-  );
-}
-
 export function DigitalAndSignageStudio({
   presidentName = 'محمد أبوشريدة',
   onFeedback,
@@ -167,29 +131,12 @@ export function DigitalAndSignageStudio({
   const [idHolderName, setIdHolderName] = useState('طارق الغرياني');
   const [idHolderRole, setIdHolderRole] = useState('رئيس اللجنة التقنية والتطوير الرقمي');
   const [idYear, setIdYear] = useState('2026 / 2027');
+  const [idQrData, setIdQrData] = useState('');
   const [envRecipient, setEnvRecipient] = useState('السيد / عميد كلية تقنية المعلومات — جامعة سبها');
   const [envDeptLabel, setEnvDeptLabel] = useState('كلية تقنية المعلومات · جامعة سبها');
 
   const idCardRef = useRef<HTMLDivElement>(null);
   const dlEnvelopeRef = useRef<HTMLDivElement>(null);
-
-  // Social Post (1080x1350) + Story (1080x1920) + Slide (1920x1080)
-  const [postBadgeDate, setPostBadgeDate] = useState('24 نوفمبر 2026');
-  const [postTitle, setPostTitle] = useState('إعلان رسمي لطلبة كلية تقنية المعلومات');
-  const [postDesc, setPostDesc] = useState(
-    'انطلاق ورش التحول الرقمي والأمن السيبراني بالتعاون مع اللجان المختصة بجامعة سبها.'
-  );
-  const [storyTitle, setStoryTitle] = useState('ورشة أمن الشبكات');
-  const [storyMeta, setStoryMeta] = useState('اليوم · 11:00 ص · معمل 3');
-  const [slideTitle, setSlideTitle] = useState('عنوان الورشة التدريبية');
-  const [slideCommittee, setSlideCommittee] = useState('تقديم اللجنة العلمية والتقنية');
-
-  const postSvgRef = useRef<SVGSVGElement>(null);
-  const storySvgRef = useRef<SVGSVGElement>(null);
-  const slideSvgRef = useRef<SVGSVGElement>(null);
-  const postPrintRef = useRef<HTMLDivElement>(null);
-  const storyPrintRef = useRef<HTMLDivElement>(null);
-  const slidePrintRef = useRef<HTMLDivElement>(null);
 
   // Email Signature State
   const [sigName, setSigName] = useState(presidentName);
@@ -295,15 +242,10 @@ export function DigitalAndSignageStudio({
     }
   };
 
-  // Pre-wrapped SVG text lines (no <foreignObject>, 100% safe for canvas PNG rasterization)
-  const postTitleLines = wrapSvgTextLines(postTitle, 20, 3);
-  const postDescLines = wrapSvgTextLines(postDesc, 34, 4);
-  const storyTitleLines = wrapSvgTextLines(storyTitle, 14, 3);
-
   const tabs: { id: StudioSubView; label: string; icon: typeof Palette }[] = [
     { id: 'brand_ref', label: 'الشعار المرجعي والختم (PDF/SVG)', icon: Palette },
     { id: 'cards_envelope', label: 'بطاقة التعريف والظرف (CR80 / DL)', icon: Printer },
-    { id: 'social_slides', label: 'منشورات التواصل والعروض (PNG/PDF)', icon: MonitorPlay },
+    { id: 'social_slides', label: 'منشورات التواصل والعروض (21 قالب)', icon: MonitorPlay },
     { id: 'signage', label: 'اللافتات الميدانية والبنرات (7 قوالب)', icon: Signpost },
     { id: 'email_sig', label: 'توقيع البريد الموحد', icon: Mail },
   ];
@@ -906,6 +848,29 @@ export function DigitalAndSignageStudio({
                   className="w-full rounded-lg border border-[#CBD5E1] px-3 py-1.5"
                 />
               </div>
+              <div className="col-span-2 space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label htmlFor="id-qr-data" className="font-semibold text-[#0F172A]">
+                    محتوى رمز QR في موضع البطاقة
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setIdQrData(`ITSU-STAFF:${idBadgeCode}:${idHolderName}`)}
+                    className="text-[11px] font-semibold text-[#0369A1] hover:underline"
+                  >
+                    صناعة QR من بيانات البطاقة
+                  </button>
+                </div>
+                <input
+                  id="id-qr-data"
+                  type="text"
+                  dir="ltr"
+                  value={idQrData}
+                  onChange={(e) => setIdQrData(e.target.value)}
+                  placeholder="أدخل بيانات/رابط التوثيق ليُصنع رمز QR داخل البطاقة"
+                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-1.5 font-mono-tabular text-left"
+                />
+              </div>
             </div>
 
             {/* Live Unclipped CR80 Card Preview */}
@@ -945,7 +910,7 @@ export function DigitalAndSignageStudio({
                         جامعة سبها · {idYear}
                       </div>
                     </div>
-                    <QrCodeSvg value={`ITSU-STAFF:${idBadgeCode}:${idHolderName}`} size={44} />
+                    <QrCodeSvg value={idQrData} size={44} />
                   </div>
                 </div>
               </div>
@@ -1058,348 +1023,12 @@ export function DigitalAndSignageStudio({
         </div>
       )}
 
-      {/* 3. Digital Outputs (Social Post, Story, 16:9 Slide — Zero foreignObject, crisp PNG/SVG/PDF) */}
+      {/* 3. Redesigned Social Media & Multi-Slide Presentation Studio */}
       {subView === 'social_slides' && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-          {/* 1080x1350 Post */}
-          <article className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="font-display text-sm font-bold text-[#0F172A]">
-                منشور الإعلان الرقمي (4:5)
-              </h3>
-              <span className="font-mono-tabular text-[11px] text-[#0369A1]">1080 × 1350</span>
-            </div>
-
-            <div className="space-y-2 text-xs">
-              <input
-                type="text"
-                value={postBadgeDate}
-                aria-label="تاريخ المنشور"
-                onChange={(e) => setPostBadgeDate(e.target.value)}
-                className="w-full rounded-lg border border-[#CBD5E1] px-2.5 py-1.5"
-              />
-              <input
-                type="text"
-                value={postTitle}
-                aria-label="عنوان المنشور"
-                onChange={(e) => setPostTitle(e.target.value)}
-                className="w-full rounded-lg border border-[#CBD5E1] px-2.5 py-1.5 font-semibold"
-              />
-              <textarea
-                rows={2}
-                value={postDesc}
-                aria-label="وصف المنشور"
-                onChange={(e) => setPostDesc(e.target.value)}
-                className="w-full rounded-lg border border-[#CBD5E1] px-2.5 py-1.5"
-              />
-            </div>
-
-            <div ref={postPrintRef}>
-              <svg
-                ref={postSvgRef}
-                viewBox="0 0 360 450"
-                className="w-full rounded-lg border border-[#E2E8F0] bg-white"
-                role="img"
-                aria-label="معاينة منشور الإعلان الرقمي"
-              >
-                <defs>
-                  <linearGradient id={`postStripGrad-${uid}`} x1="0%" y1="0%" x2="0%" y2="100%">
-                    <stop offset="0%" stopColor="#0F172A" />
-                    <stop offset="100%" stopColor="#0284C7" />
-                  </linearGradient>
-                </defs>
-                <rect width="360" height="450" fill="#FFFFFF" />
-                <rect x="0" y="0" width="28" height="450" fill={`url(#postStripGrad-${uid})`} />
-                <EmbeddedLogoMarkSvg x={262} y={36} scale={1.08} />
-                <text x="250" y="59" textAnchor="end" fill="#0F172A" fontSize="16" fontWeight="800" fontFamily="Cairo, sans-serif">
-                  اتحاد الطلبة
-                </text>
-                <text x="250" y="76" textAnchor="end" fill="#475569" fontSize="10" fontFamily="Cairo, sans-serif">
-                  كلية تقنية المعلومات · جامعة سبها
-                </text>
-                <text x="250" y="92" textAnchor="end" fill="#0284C7" fontSize="10" fontWeight="700" fontFamily="JetBrains Mono, monospace">
-                  ITSU
-                </text>
-
-                <rect x="180" y="138" width="144" height="28" rx="6" fill="#047857" />
-                <text x="252" y="156" textAnchor="middle" fill="#FFFFFF" fontSize="11" fontWeight="700" fontFamily="Cairo, sans-serif">
-                  {postBadgeDate}
-                </text>
-
-                {postTitleLines.map((line, idx) => (
-                  <text
-                    key={`pt-${idx}`}
-                    x="324"
-                    y={206 + idx * 28}
-                    textAnchor="end"
-                    fill="#0F172A"
-                    fontSize="20"
-                    fontWeight="800"
-                    fontFamily="Cairo, sans-serif"
-                  >
-                    {line}
-                  </text>
-                ))}
-
-                {postDescLines.map((line, idx) => (
-                  <text
-                    key={`pd-${idx}`}
-                    x="324"
-                    y={216 + postTitleLines.length * 28 + idx * 20}
-                    textAnchor="end"
-                    fill="#475569"
-                    fontSize="12"
-                    fontFamily="IBM Plex Sans Arabic, Cairo, sans-serif"
-                  >
-                    {line}
-                  </text>
-                ))}
-
-                <line x1="48" y1="406" x2="324" y2="406" stroke="#E2E8F0" strokeWidth="1.5" />
-                <text x="324" y="427" textAnchor="end" fill="#475569" fontSize="10" fontFamily="JetBrains Mono, monospace">
-                  itsu.it.edu.ly · SEBHA UNIV.
-                </text>
-              </svg>
-            </div>
-
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() =>
-                  void downloadSvgElementAsPng(postSvgRef.current, 'ITSU-Post-1080x1350', 1080, 1350)
-                }
-                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-[#0F172A] text-white text-xs font-semibold hover:bg-[#1E293B]"
-              >
-                <ImageIcon className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>PNG</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => downloadSvgElementAsSvg(postSvgRef.current, 'ITSU-Post-1080x1350')}
-                className="px-3 py-2 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#0F172A] hover:bg-[#F8FAFC]"
-              >
-                SVG
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  void handlePrintElement(
-                    postPrintRef.current,
-                    'a4-portrait',
-                    'طباعة / PDF المنشور الرقمي',
-                    'طباعة أو حفظ المنشور الإعلاني بصيغة PDF.'
-                  )
-                }
-                className="px-3 py-2 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#0369A1] hover:bg-[#F0F9FF]"
-              >
-                PDF
-              </button>
-            </div>
-          </article>
-
-          {/* 1080x1920 Story */}
-          <article className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="font-display text-sm font-bold text-[#0F172A]">
-                القصة الرقمية (Story 9:16)
-              </h3>
-              <span className="font-mono-tabular text-[11px] text-[#0369A1]">1080 × 1920</span>
-            </div>
-
-            <div className="space-y-2 text-xs">
-              <input
-                type="text"
-                value={storyTitle}
-                aria-label="عنوان القصة"
-                onChange={(e) => setStoryTitle(e.target.value)}
-                className="w-full rounded-lg border border-[#CBD5E1] px-2.5 py-1.5 font-semibold"
-              />
-              <input
-                type="text"
-                value={storyMeta}
-                aria-label="تفاصيل الوقت والمكان"
-                onChange={(e) => setStoryMeta(e.target.value)}
-                className="w-full rounded-lg border border-[#CBD5E1] px-2.5 py-1.5"
-              />
-            </div>
-
-            <div ref={storyPrintRef} className="flex justify-center">
-              <svg
-                ref={storySvgRef}
-                viewBox="0 0 270 480"
-                className="w-56 rounded-xl border border-[#1E293B]"
-                role="img"
-                aria-label="معاينة القصة الرقمية"
-              >
-                <defs>
-                  <linearGradient id={`storyGrad-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#0F172A" />
-                    <stop offset="100%" stopColor="#0B2239" />
-                  </linearGradient>
-                </defs>
-                <rect width="270" height="480" fill={`url(#storyGrad-${uid})`} />
-                <text x="24" y="34" fill="#10B981" fontSize="11" fontWeight="700" fontFamily="JetBrains Mono, monospace">
-                  LIVE · ITSU
-                </text>
-                <EmbeddedLogoMarkSvg appearance="mono-light" x={200} y={18} scale={0.75} />
-                {storyTitleLines.map((line, idx) => (
-                  <text
-                    key={`st-${idx}`}
-                    x="135"
-                    y={195 + idx * 28}
-                    textAnchor="middle"
-                    fill="#FFFFFF"
-                    fontSize="21"
-                    fontWeight="800"
-                    fontFamily="Cairo, sans-serif"
-                  >
-                    {line}
-                  </text>
-                ))}
-                <text
-                  x="135"
-                  y={205 + storyTitleLines.length * 28}
-                  textAnchor="middle"
-                  fill="#CBD5E1"
-                  fontSize="11"
-                  fontFamily="Cairo, sans-serif"
-                >
-                  {storyMeta}
-                </text>
-                <rect x="65" y="392" width="140" height="36" rx="8" fill="#047857" />
-                <text x="135" y="414" textAnchor="middle" fill="#FFFFFF" fontSize="12" fontWeight="700" fontFamily="Cairo, sans-serif">
-                  رابط التسجيل المباشر
-                </text>
-              </svg>
-            </div>
-
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() =>
-                  void downloadSvgElementAsPng(storySvgRef.current, 'ITSU-Story-1080x1920', 1080, 1920)
-                }
-                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-[#0F172A] text-white text-xs font-semibold hover:bg-[#1E293B]"
-              >
-                <ImageIcon className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>PNG</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => downloadSvgElementAsSvg(storySvgRef.current, 'ITSU-Story-1080x1920')}
-                className="px-3 py-2 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#0F172A] hover:bg-[#F8FAFC]"
-              >
-                SVG
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  void handlePrintElement(
-                    storyPrintRef.current,
-                    'a4-portrait',
-                    'طباعة / PDF القصة الرقمية',
-                    'طباعة أو حفظ القصة الرقمية بصيغة PDF.'
-                  )
-                }
-                className="px-3 py-2 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#0369A1] hover:bg-[#F0F9FF]"
-              >
-                PDF
-              </button>
-            </div>
-          </article>
-
-          {/* 1920x1080 Presentation Slide */}
-          <article className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="font-display text-sm font-bold text-[#0F172A]">
-                شريحة العرض التقديمي (16:9)
-              </h3>
-              <span className="font-mono-tabular text-[11px] text-[#0369A1]">1920 × 1080</span>
-            </div>
-
-            <div className="space-y-2 text-xs">
-              <input
-                type="text"
-                value={slideTitle}
-                aria-label="عنوان العرض التقديمي"
-                onChange={(e) => setSlideTitle(e.target.value)}
-                className="w-full rounded-lg border border-[#CBD5E1] px-2.5 py-1.5 font-semibold"
-              />
-              <input
-                type="text"
-                value={slideCommittee}
-                aria-label="اسم اللجنة المقدمة"
-                onChange={(e) => setSlideCommittee(e.target.value)}
-                className="w-full rounded-lg border border-[#CBD5E1] px-2.5 py-1.5"
-              />
-            </div>
-
-            <div ref={slidePrintRef}>
-              <svg
-                ref={slideSvgRef}
-                viewBox="0 0 480 270"
-                className="w-full rounded-lg border border-[#E2E8F0]"
-                role="img"
-                aria-label="معاينة غلاف العرض التقديمي"
-              >
-                <defs>
-                  <linearGradient id={`slideGrad-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#0F172A" />
-                    <stop offset="100%" stopColor="#0284C7" />
-                  </linearGradient>
-                </defs>
-                <rect width="480" height="270" fill={`url(#slideGrad-${uid})`} />
-                <EmbeddedLogoMarkSvg appearance="mono-light" x={208} y={32} scale={1.0} />
-                <text x="240" y="116" textAnchor="middle" fill="#FFFFFF" fontSize="13" fontWeight="700" fontFamily="Cairo, sans-serif">
-                  اتحاد الطلبة · كلية تقنية المعلومات (جامعة سبها)
-                </text>
-                <text x="240" y="164" textAnchor="middle" fill="#FFFFFF" fontSize="22" fontWeight="800" fontFamily="Cairo, sans-serif">
-                  {slideTitle}
-                </text>
-                <text x="240" y="196" textAnchor="middle" fill="#10B981" fontSize="13" fontWeight="700" fontFamily="Cairo, sans-serif">
-                  {slideCommittee}
-                </text>
-                <text x="240" y="246" textAnchor="middle" fill="#CBD5E1" fontSize="10" fontFamily="JetBrains Mono, monospace">
-                  ITSU · SEBHA UNIVERSITY · 2026 / 2027
-                </text>
-              </svg>
-            </div>
-
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() =>
-                  void downloadSvgElementAsPng(slideSvgRef.current, 'ITSU-Slide-16x9', 1920, 1080)
-                }
-                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-[#0F172A] text-white text-xs font-semibold hover:bg-[#1E293B]"
-              >
-                <ImageIcon className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>PNG</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => downloadSvgElementAsSvg(slideSvgRef.current, 'ITSU-Slide-16x9')}
-                className="px-3 py-2 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#0F172A] hover:bg-[#F8FAFC]"
-              >
-                SVG
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  void handlePrintElement(
-                    slidePrintRef.current,
-                    'a4-landscape',
-                    'طباعة / PDF شريحة العرض',
-                    'طباعة أو حفظ غلاف العرض التقديمي بصيغة PDF.'
-                  )
-                }
-                className="px-3 py-2 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#0369A1] hover:bg-[#F0F9FF]"
-              >
-                PDF
-              </button>
-            </div>
-          </article>
-        </div>
+        <SocialAndSlidesStudio
+          onPrintElement={handlePrintElement}
+          onFeedback={notify}
+        />
       )}
 
       {/* 4. Overhauled Architectural Signage & Banners */}

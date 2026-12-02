@@ -307,12 +307,42 @@ export function QrCodeSvg({
   value,
   size = 76,
   className = '',
+  emptyLabel = 'موضع QR',
 }: {
   value: string;
   size?: number;
   className?: string;
+  emptyLabel?: string;
 }) {
-  const matrix = useMemo(() => generateQrMatrix(value, 21), [value]);
+  const trimmed = value.trim();
+  const matrix = useMemo(
+    () => (trimmed ? generateQrMatrix(trimmed, 21) : null),
+    [trimmed]
+  );
+
+  if (!matrix) {
+    return (
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 64 64"
+        className={`bg-[#F8FAFC] rounded-lg border border-dashed border-[#94A3B8] shrink-0 ${className}`}
+        role="img"
+        aria-label="موضع رمز QR مخصص — أدخل البيانات لتوليده"
+      >
+        <rect x="2" y="2" width="60" height="60" rx="6" fill="#F8FAFC" />
+        <path d="M10 18 V10 H18 M46 10 H54 V18 M10 46 V54 H18 M46 54 H54 V46" fill="none" stroke="#0284C7" strokeWidth="2.5" strokeLinecap="round" />
+        <rect x="20" y="20" width="24" height="24" rx="4" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="1.2" strokeDasharray="3 2" />
+        <text x="32" y="34" textAnchor="middle" fill="#0F172A" fontSize="8.5" fontWeight="800" fontFamily="Cairo, sans-serif">
+          {emptyLabel}
+        </text>
+        <text x="32" y="50" textAnchor="middle" fill="#475569" fontSize="6" fontWeight="600" fontFamily="Cairo, sans-serif">
+          أدخل البيانات
+        </text>
+      </svg>
+    );
+  }
+
   const sizeModules = matrix.length || 21;
 
   return (
@@ -322,7 +352,7 @@ export function QrCodeSvg({
       viewBox={`0 0 ${sizeModules} ${sizeModules}`}
       className={`bg-white p-1.5 rounded-lg border border-[#E2E8F0] shrink-0 ${className}`}
       role="img"
-      aria-label={`رمز التحقق الرقمي للبطاقة ${value}`}
+      aria-label={`رمز التحقق الرقمي للبطاقة ${trimmed}`}
     >
       {matrix.map((row, r) =>
         row.map((filled, c) =>
@@ -341,3 +371,116 @@ export function QrCodeSvg({
     </svg>
   );
 }
+
+/**
+ * Pure-SVG QR slot for signage banners, social posts, and presentation slides.
+ * Shows an architectural waiting slot when `value` is empty, and dynamically renders
+ * an ISO QR matrix once data/URL/code is entered.
+ */
+export function EmbeddedDynamicQrSlot({
+  x,
+  y,
+  size = 54,
+  value,
+  darkColor = '#0F172A',
+  frameBg = '#FFFFFF',
+  emptyLabel = 'موضع QR',
+}: {
+  x: number;
+  y: number;
+  size?: number;
+  value: string;
+  darkColor?: string;
+  frameBg?: string;
+  emptyLabel?: string;
+}) {
+  const trimmed = value.trim();
+  const matrix = useMemo(
+    () => (trimmed ? generateQrMatrix(trimmed, 21) : null),
+    [trimmed]
+  );
+
+  if (!matrix) {
+    const arm = Math.max(6, Math.round(size * 0.2));
+    return (
+      <g transform={`translate(${x}, ${y})`}>
+        <rect
+          x={-4}
+          y={-4}
+          width={size + 8}
+          height={size + 8}
+          rx="5"
+          fill={frameBg}
+          stroke="#94A3B8"
+          strokeWidth="1"
+          strokeDasharray="3 2.5"
+        />
+        <rect
+          x={0}
+          y={0}
+          width={size}
+          height={size}
+          rx="3"
+          fill="#F8FAFC"
+          stroke="#CBD5E1"
+          strokeWidth="0.9"
+          strokeDasharray="3 2"
+        />
+        <path
+          d={`M2 ${arm} V2 H${arm} M${size - arm} 2 H${size - 2} V${arm} M2 ${size - arm} V${size - 2} H${arm} M${size - arm} ${size - 2} H${size - 2} V${size - arm}`}
+          fill="none"
+          stroke="#0284C7"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+        />
+        <text
+          x={size / 2}
+          y={size * 0.48}
+          textAnchor="middle"
+          fill="#0F172A"
+          fontSize={Math.max(7.2, Math.min(11, size * 0.16))}
+          fontWeight="800"
+          fontFamily="Cairo, sans-serif"
+        >
+          {emptyLabel}
+        </text>
+        <text
+          x={size / 2}
+          y={size * 0.69}
+          textAnchor="middle"
+          fill="#475569"
+          fontSize={Math.max(5.4, Math.min(8, size * 0.115))}
+          fontWeight="600"
+          fontFamily="Cairo, sans-serif"
+        >
+          أدخل البيانات
+        </text>
+      </g>
+    );
+  }
+
+  const modules = matrix.length || 21;
+  const cell = size / modules;
+
+  return (
+    <g transform={`translate(${x}, ${y})`}>
+      <rect x={-4} y={-4} width={size + 8} height={size + 8} rx="5" fill={frameBg} />
+      <rect x={0} y={0} width={size} height={size} fill="#FFFFFF" />
+      {matrix.map((row, r) =>
+        row.map((filled, c) =>
+          filled ? (
+            <rect
+              key={`${r}-${c}`}
+              x={c * cell}
+              y={r * cell}
+              width={cell + 0.04}
+              height={cell + 0.04}
+              fill={darkColor}
+            />
+          ) : null
+        )
+      )}
+    </g>
+  );
+}
+

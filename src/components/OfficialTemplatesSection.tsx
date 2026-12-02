@@ -10,6 +10,7 @@ import {
   Palette,
   Plus,
   Printer,
+  QrCode,
   Shirt,
   Trash2,
   UserCheck,
@@ -141,6 +142,7 @@ export function OfficialTemplatesSection({
   const [activeTab, setActiveTab] = useState<OfficialTab>(
     canTemplates ? 'letterhead' : 'archive'
   );
+  const [docQrPayload, setDocQrPayload] = useState('');
   const [feedback, setFeedback] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -326,6 +328,32 @@ export function OfficialTemplatesSection({
   }
 
   const budgetTotal = calculateBudgetRequestTotal(bgItems);
+
+  const activeAutoQrPayload =
+    activeTab === 'letterhead'
+      ? `ITSU-DOC:${lhRef}:${lhDate}`
+      : activeTab === 'certificate'
+        ? `ITSU-CERT:${certDate}:${certRecipient}`
+        : activeTab === 'minutes'
+          ? `ITSU-MIN:${minRef}:${minDate}`
+          : activeTab === 'decision'
+            ? `ITSU-DEC:${decRef}:${decDate}`
+            : activeTab === 'invitation'
+              ? `ITSU-INV:${invTitle}:${invDateLine}`
+              : activeTab === 'attendance'
+                ? `ITSU-ATT:${attRef}:${attDate}`
+                : activeTab === 'budget_request'
+                  ? `ITSU-FIN:${bgRef}:${budgetTotal.toFixed(2)}`
+                  : '';
+
+  const isDocQrTab =
+    activeTab === 'letterhead' ||
+    activeTab === 'certificate' ||
+    activeTab === 'minutes' ||
+    activeTab === 'decision' ||
+    activeTab === 'invitation' ||
+    activeTab === 'attendance' ||
+    activeTab === 'budget_request';
 
   const handleQuickDocSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -712,6 +740,51 @@ export function OfficialTemplatesSection({
         </div>
       )}
 
+      {isDocQrTab && canTemplates && (
+        <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="flex items-start gap-2.5">
+            <div className="w-8 h-8 rounded-lg bg-[#F0F9FF] border border-[#BAE6FD] flex items-center justify-center shrink-0">
+              <QrCode className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
+            </div>
+            <div>
+              <div className="text-xs font-bold text-[#0F172A]">
+                بيانات موضع رمز QR في المستند الرسمي
+              </div>
+              <div className="text-[11px] text-[#475569]">
+                يظهر موضع الرمز جاهزاً في زاوية المستند، وبمجرد إدخال البيانات أو النقر على «صناعة من بيانات النموذج» يُرسم رمز QR فوراً.
+              </div>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 flex-1 lg:max-w-xl">
+            <input
+              type="text"
+              dir="ltr"
+              value={docQrPayload}
+              aria-label="بيانات رمز QR للمستند الرسمي"
+              onChange={(e) => setDocQrPayload(e.target.value)}
+              placeholder={`أدخل نص/رابط التوثيق أو اضغط صناعة (${activeAutoQrPayload})`}
+              className="flex-1 min-w-[200px] rounded-lg border border-[#CBD5E1] px-3 py-1.5 text-xs font-mono-tabular text-left"
+            />
+            <button
+              type="button"
+              onClick={() => setDocQrPayload(activeAutoQrPayload)}
+              className="px-3 py-1.5 rounded-lg bg-[#0284C7] text-white text-xs font-semibold hover:bg-[#0369A1] whitespace-nowrap"
+            >
+              صناعة من بيانات النموذج
+            </button>
+            {docQrPayload.trim() && (
+              <button
+                type="button"
+                onClick={() => setDocQrPayload('')}
+                className="px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#475569] hover:text-[#0F172A]"
+              >
+                تفريغ
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* TAB 1: Official Letterhead Builder */}
       {activeTab === 'letterhead' && canTemplates && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -828,7 +901,7 @@ export function OfficialTemplatesSection({
                       <div className="font-mono-tabular font-semibold text-[#0F172A]">{lhRef}</div>
                       <div>{lhDate}</div>
                     </div>
-                    <QrCodeSvg value={`ITSU-DOC:${lhRef}:${lhDate}`} size={46} />
+                    <QrCodeSvg value={docQrPayload} size={46} />
                   </div>
                 </div>
 
@@ -985,7 +1058,7 @@ export function OfficialTemplatesSection({
                       <div className="font-bold">CERT · ITSU · 2026</div>
                       <div className="text-[11px] text-[#475569]">{certDate}</div>
                     </div>
-                    <QrCodeSvg value={`ITSU-CERT:${certDate}:${certRecipient}`} size={48} />
+                    <QrCodeSvg value={docQrPayload} size={48} />
                   </div>
                 </div>
 
@@ -1219,7 +1292,7 @@ export function OfficialTemplatesSection({
                       <div className="font-mono-tabular font-bold text-[#0F172A]">{minRef}</div>
                       <div>{minDate}</div>
                     </div>
-                    <QrCodeSvg value={`ITSU-MIN:${minRef}:${minDate}`} size={46} />
+                    <QrCodeSvg value={docQrPayload} size={46} />
                   </div>
                 </div>
 
@@ -1419,7 +1492,7 @@ export function OfficialTemplatesSection({
                       <div className="font-mono-tabular font-bold text-[#0F172A]">{decRef}</div>
                       <div>{decDate}</div>
                     </div>
-                    <QrCodeSvg value={`ITSU-DEC:${decRef}:${decDate}`} size={46} />
+                    <QrCodeSvg value={docQrPayload} size={46} />
                   </div>
                 </div>
 
@@ -1622,7 +1695,7 @@ export function OfficialTemplatesSection({
                       <div className="font-semibold text-[#0F172A]">تأكيد الحضور</div>
                       <div>امسح الرمز ضوئياً</div>
                     </div>
-                    <QrCodeSvg value={`ITSU-INV:${invTitle}:${invDateLine}`} size={46} />
+                    <QrCodeSvg value={docQrPayload} size={46} />
                   </div>
                 </div>
               </div>
@@ -1773,7 +1846,7 @@ export function OfficialTemplatesSection({
                       <div className="font-mono-tabular font-bold text-[#0F172A]">{attRef}</div>
                       <div>{attDate}</div>
                     </div>
-                    <QrCodeSvg value={`ITSU-ATT:${attRef}:${attDate}`} size={44} />
+                    <QrCodeSvg value={docQrPayload} size={44} />
                   </div>
                 </div>
 
@@ -2009,7 +2082,7 @@ export function OfficialTemplatesSection({
                     <div className="font-mono-tabular font-bold text-[#0F172A]">{bgRef}</div>
                     <div>{bgDate}</div>
                   </div>
-                  <QrCodeSvg value={`ITSU-FIN:${bgRef}:${budgetTotal.toFixed(2)}`} size={46} />
+                  <QrCodeSvg value={docQrPayload} size={46} />
                 </div>
               </div>
 

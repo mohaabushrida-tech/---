@@ -23,7 +23,7 @@ import {
   type PrintFormatId,
 } from '../utils/printSystem';
 import { calculateSignageExportPixels, formatCmDimensions } from '../utils/studioSpecs';
-import type { ItsuMarkAppearance } from './ItsuBrand';
+import { EmbeddedDynamicQrSlot, type ItsuMarkAppearance } from './ItsuBrand';
 
 type SignageFilter = 'all' | 'stage_hall' | 'stands_wayfinding';
 type SignageViewMode = 'staged' | 'press';
@@ -108,42 +108,6 @@ function EmbeddedSignageLogoMark({
           fill={chevronBevel}
         />
       )}
-    </g>
-  );
-}
-
-function SignageQrBadge({ x, y, size = 54 }: { x: number; y: number; size?: number }) {
-  const s = size / 21;
-  const cells = [
-    [0, 0, 7, 7],
-    [14, 0, 7, 7],
-    [0, 14, 7, 7],
-    [9, 2, 3, 3],
-    [8, 7, 4, 4],
-    [13, 9, 3, 3],
-    [9, 13, 5, 5],
-    [16, 15, 4, 4],
-  ];
-  return (
-    <g transform={`translate(${x}, ${y})`}>
-      <rect x={-4} y={-4} width={size + 8} height={size + 8} rx="5" fill="#FFFFFF" />
-      <rect x={0} y={0} width={size} height={size} fill="#FFFFFF" />
-      {cells.map(([cx, cy, cw, ch], idx) => (
-        <rect
-          key={idx}
-          x={cx * s}
-          y={cy * s}
-          width={cw * s}
-          height={ch * s}
-          fill={idx === 4 ? '#0284C7' : idx === 6 ? '#047857' : '#0F172A'}
-        />
-      ))}
-      <rect x={1.4 * s} y={1.4 * s} width={4.2 * s} height={4.2 * s} fill="#FFFFFF" />
-      <rect x={2.4 * s} y={2.4 * s} width={2.2 * s} height={2.2 * s} fill="#0F172A" />
-      <rect x={15.4 * s} y={1.4 * s} width={4.2 * s} height={4.2 * s} fill="#FFFFFF" />
-      <rect x={16.4 * s} y={2.4 * s} width={2.2 * s} height={2.2 * s} fill="#0F172A" />
-      <rect x={1.4 * s} y={15.4 * s} width={4.2 * s} height={4.2 * s} fill="#FFFFFF" />
-      <rect x={2.4 * s} y={16.4 * s} width={2.2 * s} height={2.2 * s} fill="#0F172A" />
     </g>
   );
 }
@@ -613,6 +577,9 @@ export function SignageStudioSection({
   const [entW, setEntW] = useState(240);
   const [entH, setEntH] = useState(90);
   const [entPdf, setEntPdf] = useState<PrintFormatId>('a4-landscape');
+  const [entranceQrData, setEntranceQrData] = useState(
+    readOnlyShowcase ? 'https://itsu.it.edu.ly/events/innovation-week-2026' : ''
+  );
 
   // 3. Podium Skirt Banner State
   const [podiumTitle, setPodiumTitle] = useState('منصة المتحدثين واللجنة العلمية');
@@ -628,6 +595,9 @@ export function SignageStudioSection({
   const [deskW, setDeskW] = useState(80);
   const [deskH, setDeskH] = useState(40);
   const [deskPdf, setDeskPdf] = useState<PrintFormatId>('a4-landscape');
+  const [deskQrData, setDeskQrData] = useState(
+    readOnlyShowcase ? 'https://itsu.it.edu.ly/checkin?lane=01' : ''
+  );
 
   // 5. Acrylic Door Plaque State
   const [doorRoom, setDoorRoom] = useState('مقر اتحاد الطلبة');
@@ -644,6 +614,9 @@ export function SignageStudioSection({
   const [ruW, setRuW] = useState(85);
   const [ruH, setRuH] = useState(200);
   const [ruPdf, setRuPdf] = useState<PrintFormatId>('a4-portrait');
+  const [rollupQrData, setRollupQrData] = useState(
+    readOnlyShowcase ? 'https://itsu.it.edu.ly/initiatives' : ''
+  );
 
   // 7. Directional Wayfinding Stand State
   const [wayTitle, setWayTitle] = useState('قاعة المناقشات والورش الرئيسية (A1)');
@@ -1045,6 +1018,24 @@ export function SignageStudioSection({
                         onChange={(e) => setEntranceVenue(e.target.value)}
                         className="rounded-lg border border-[#CBD5E1] px-3 py-1.5"
                       />
+                      <div className="sm:col-span-2 flex flex-wrap items-center gap-2">
+                        <input
+                          type="text"
+                          dir="ltr"
+                          value={entranceQrData}
+                          aria-label="بيانات رمز QR لبانر المدخل"
+                          onChange={(e) => setEntranceQrData(e.target.value)}
+                          placeholder="أدخل رابط الفعالية أو النص ليُصنع رمز QR مباشرة داخل الموضع"
+                          className="flex-1 min-w-[200px] rounded-lg border border-[#CBD5E1] px-3 py-1.5 font-mono-tabular text-left"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setEntranceQrData(`https://itsu.it.edu.ly/events?title=${encodeURIComponent(entranceTitle)}`)}
+                          className="px-2.5 py-1.5 rounded-lg border border-[#0284C7] bg-[#F0F9FF] text-[#0369A1] font-semibold whitespace-nowrap"
+                        >
+                          توليد تلقائي للـ QR
+                        </button>
+                      </div>
                     </div>
 
                     <SignageDimensionToolbar
@@ -1129,7 +1120,7 @@ export function SignageStudioSection({
                       </text>
 
                       <rect x="24" y="48" width="96" height="144" rx="10" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="1.4" />
-                      <SignageQrBadge x={37} y={62} size={70} />
+                      <EmbeddedDynamicQrSlot x={37} y={62} size={70} value={entranceQrData} />
                       <text x="72" y="156" textAnchor="middle" fill="#0F172A" fontSize="9.5" fontWeight="800" fontFamily="Cairo, sans-serif">
                         بطاقة الدخول والجدول
                       </text>
@@ -1357,6 +1348,24 @@ export function SignageStudioSection({
                         onChange={(e) => setDeskHint(e.target.value)}
                         className="sm:col-span-3 rounded-lg border border-[#CBD5E1] px-3 py-1.5"
                       />
+                      <div className="sm:col-span-3 flex flex-wrap items-center gap-2">
+                        <input
+                          type="text"
+                          dir="ltr"
+                          value={deskQrData}
+                          aria-label="بيانات رمز QR لمكتب الاستقبال"
+                          onChange={(e) => setDeskQrData(e.target.value)}
+                          placeholder="أدخل رابط التسجيل أو كود الجلسة لتوليد رمز QR في الموضع المخصص"
+                          className="flex-1 min-w-[200px] rounded-lg border border-[#CBD5E1] px-3 py-1.5 font-mono-tabular text-left"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setDeskQrData(`ITSU-CHECKIN:${deskLane}:${deskTitle}`)}
+                          className="px-2.5 py-1.5 rounded-lg border border-[#0284C7] bg-[#F0F9FF] text-[#0369A1] font-semibold whitespace-nowrap"
+                        >
+                          توليد تلقائي للـ QR
+                        </button>
+                      </div>
                     </div>
 
                     <SignageDimensionToolbar
@@ -1417,7 +1426,7 @@ export function SignageStudioSection({
                       </text>
 
                       <rect x="28" y="94" width="144" height="162" rx="10" fill="#FFFFFF" stroke="#0F172A" strokeWidth="1.6" />
-                      <SignageQrBadge x={52} y={110} size={96} />
+                      <EmbeddedDynamicQrSlot x={52} y={110} size={96} value={deskQrData} />
                       <text x="100" y="232" textAnchor="middle" fill="#0F172A" fontSize="10" fontWeight="800" fontFamily="Cairo, sans-serif">
                         امسح الرمز لتسجيل الحضور
                       </text>
@@ -1679,6 +1688,24 @@ export function SignageStudioSection({
                       onChange={(e) => setRollupSub(e.target.value)}
                       className="w-full rounded-lg border border-[#CBD5E1] px-3 py-1.5"
                     />
+                    <div className="flex flex-wrap items-center gap-2">
+                      <input
+                        type="text"
+                        dir="ltr"
+                        value={rollupQrData}
+                        aria-label="بيانات رمز QR للافتة Roll-up"
+                        onChange={(e) => setRollupQrData(e.target.value)}
+                        placeholder="أدخل رابط التسجيل أو المبادرة ليظهر رمز QR في أسفل Roll-up"
+                        className="flex-1 min-w-[180px] rounded-lg border border-[#CBD5E1] px-3 py-1.5 font-mono-tabular text-left"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setRollupQrData(`https://itsu.it.edu.ly/initiatives?event=${encodeURIComponent(rollupTitle)}`)}
+                        className="px-2.5 py-1.5 rounded-lg border border-[#0284C7] bg-[#F0F9FF] text-[#0369A1] font-semibold whitespace-nowrap"
+                      >
+                        توليد تلقائي للـ QR
+                      </button>
+                    </div>
                   </div>
 
                   <SignageDimensionToolbar
@@ -1789,7 +1816,7 @@ export function SignageStudioSection({
                     <text x="176" y="479" textAnchor="middle" fill="#10B981" fontSize="9.5" fontWeight="700" fontFamily="JetBrains Mono, monospace">
                       itsu.it.edu.ly
                     </text>
-                    <SignageQrBadge x={24} y={440} size={54} />
+                    <EmbeddedDynamicQrSlot x={24} y={440} size={54} value={rollupQrData} />
 
                     <rect x="0" y="514" width="255" height="41" fill="#E2E8F0" />
                     <text x="127.5" y="538" textAnchor="middle" fill="#475569" fontSize="8.8" fontWeight="600" fontFamily="Cairo, sans-serif">

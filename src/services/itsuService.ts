@@ -79,6 +79,12 @@ import {
 } from '../utils/metrics';
 import { buildMembershipStatusEmailPayload } from '../utils/emailNotifications';
 import {
+  extractCardCodeFromQrPayload,
+  isValidCardCodeFormat,
+  parseBulkCardCodes,
+  type BulkCardVerificationItem,
+} from '../utils/cardVerification';
+import {
   DEFAULT_DEPARTMENTS,
   evaluateSafetyValveVoteQuorum,
   getRoleLabel,
@@ -1387,9 +1393,8 @@ export async function resubmitRejectedMembership(params: {
 }
 
 export async function verifyMembershipCard(cardNumber: string): Promise<CardVerification | null> {
-  const stripped = cardNumber.trim().replace(/^ITSU:/i, '');
-  const normalized = stripped.toUpperCase();
-  if (!normalized || !/^[A-Z0-9\-]+$/.test(normalized)) {
+  const normalized = extractCardCodeFromQrPayload(cardNumber);
+  if (!normalized || !isValidCardCodeFormat(normalized)) {
     return null;
   }
   try {
@@ -1400,6 +1405,71 @@ export async function verifyMembershipCard(cardNumber: string): Promise<CardVeri
   } catch (error) {
     handleFirestoreError(error, OperationType.GET, `card_verifications/${normalized}`);
   }
+}
+
+export async function verifyMembershipCardsBatch(
+  rawText: string
+): Promise<BulkCardVerificationItem[]> {
+  const codes = parseBulkCardCodes(rawText, 100);
+  if (codes.length === 0) return [];
+
+  const results: BulkCardVerificationItem[] = [];
+  const CHUNK_SIZE = 15;
+
+  for (let i = 0; i < codes.length; i += CHUNK_SIZE) {
+    const slice = codes.slice(i, i + CHUNK_SIZE);
+    const chunkOutcomes = await Promise.all(
+      slice.map(async (code): Promise<BulkCardVerificationItem> => {
+        if (!isValidCardCodeFormat(code)) {
+          return {
+            rawInput: code,
+            normalizedCode: code,
+            outcome: 'invalid_format',
+            verification: null,
+          };
+        }
+        try {
+          const snap = await getDoc(doc(db, 'card_verifications', code));
+          if (!snap.exists()) {
+            return {
+              rawInput: code,
+              normalizedCode: code,
+              outcome: 'not_found',
+              verification: null,
+            };
+          }
+          const raw = snap.data();
+          const verification: CardVerification = {
+            ...(raw as CardVerification),
+            updatedAt: toIsoString(raw.updatedAt),
+          };
+          const outcome =
+            verification.status === 'active'
+              ? 'active'
+              : verification.status === 'suspended'
+                ? 'suspended'
+                : 'revoked';
+          return {
+            rawInput: code,
+            normalizedCode: code,
+            outcome,
+            verification,
+          };
+        } catch (error) {
+          handleFirestoreError(error, OperationType.GET, `card_verifications/${code}`);
+          return {
+            rawInput: code,
+            normalizedCode: code,
+            outcome: 'not_found',
+            verification: null,
+          };
+        }
+      })
+    );
+    results.push(...chunkOutcomes);
+  }
+
+  return results;
 }
 
 export async function verifyInitiativePassDirect(
