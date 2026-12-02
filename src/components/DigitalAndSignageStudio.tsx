@@ -12,7 +12,11 @@ import {
   Stamp,
 } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
-import { OFFICIAL_PORTAL_DISPLAY, OFFICIAL_PORTAL_URL } from '../utils/cardVerification';
+import {
+  buildCardSerialQrPayload,
+  OFFICIAL_PORTAL_DISPLAY,
+  OFFICIAL_PORTAL_URL,
+} from '../utils/cardVerification';
 import {
   downloadSvgElementAsPng,
   downloadSvgElementAsSvg,
@@ -132,7 +136,8 @@ export function DigitalAndSignageStudio({
   const [idHolderName, setIdHolderName] = useState('طارق الغرياني');
   const [idHolderRole, setIdHolderRole] = useState('رئيس اللجنة التقنية والتطوير الرقمي');
   const [idYear, setIdYear] = useState('2026 / 2027');
-  const [idQrData, setIdQrData] = useState('');
+  const [idQrData, setIdQrData] = useState(() => buildCardSerialQrPayload('ID-018'));
+  const [idQrManuallyEdited, setIdQrManuallyEdited] = useState(false);
   const [envRecipient, setEnvRecipient] = useState('السيد / عميد كلية تقنية المعلومات — جامعة سبها');
   const [envDeptLabel, setEnvDeptLabel] = useState('كلية تقنية المعلومات · جامعة سبها');
 
@@ -809,7 +814,13 @@ export function DigitalAndSignageStudio({
                   id="id-code"
                   type="text"
                   value={idBadgeCode}
-                  onChange={(e) => setIdBadgeCode(e.target.value)}
+                  onChange={(e) => {
+                    const nextCode = e.target.value;
+                    setIdBadgeCode(nextCode);
+                    if (!idQrManuallyEdited) {
+                      setIdQrData(buildCardSerialQrPayload(nextCode));
+                    }
+                  }}
                   className="w-full rounded-lg border border-[#CBD5E1] px-3 py-1.5 font-mono-tabular"
                 />
               </div>
@@ -852,34 +863,60 @@ export function DigitalAndSignageStudio({
               <div className="col-span-2 space-y-1.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <label htmlFor="id-qr-data" className="font-semibold text-[#0F172A]">
-                    محتوى رمز QR في موضع البطاقة
+                    محتوى رمز QR في موضع البطاقة (يحمل الرقم التسلسلي للبطاقة)
                   </label>
-                  <div className="flex items-center gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() => setIdQrData(`${OFFICIAL_PORTAL_URL}?verify=${encodeURIComponent(idBadgeCode)}`)}
-                      className="text-[11px] font-semibold text-[#0369A1] hover:underline"
-                    >
-                      صناعة QR من بيانات البطاقة
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setIdQrData(OFFICIAL_PORTAL_URL)}
-                      className="text-[11px] font-semibold text-[#047857] hover:underline"
-                    >
-                      رابط موقع الاتحاد
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIdQrManuallyEdited(false);
+                      setIdQrData(buildCardSerialQrPayload(idBadgeCode));
+                    }}
+                    className="text-[11px] font-semibold text-[#0369A1] hover:underline"
+                  >
+                    استخدام الرقم التسلسلي للبطاقة
+                  </button>
                 </div>
                 <input
                   id="id-qr-data"
                   type="text"
                   dir="ltr"
                   value={idQrData}
-                  onChange={(e) => setIdQrData(e.target.value)}
-                  placeholder="أدخل بيانات/رابط التوثيق ليُصنع رمز QR داخل البطاقة"
+                  onChange={(e) => {
+                    setIdQrManuallyEdited(true);
+                    setIdQrData(e.target.value);
+                  }}
+                  placeholder={buildCardSerialQrPayload(idBadgeCode || 'ID-018')}
                   className="w-full rounded-lg border border-[#CBD5E1] px-3 py-1.5 font-mono-tabular text-left"
                 />
+                {idBadgeCode.trim() && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                    {idQrData.trim().toUpperCase() === idBadgeCode.trim().toUpperCase() ? (
+                      <span className="font-medium text-[#047857]">
+                        يحمل رمز QR الرقم التسلسلي للبطاقة فقط ({idBadgeCode.trim()}) جاهزاً للمسح والتحقق.
+                      </span>
+                    ) : idQrData.toUpperCase().includes(idBadgeCode.trim().toUpperCase()) ? (
+                      <span className="font-medium text-[#047857]">
+                        يحتوي رمز QR على الرقم التسلسلي للبطاقة ({idBadgeCode.trim()}).
+                      </span>
+                    ) : (
+                      <>
+                        <span className="font-medium text-[#B45309]">
+                          تنبيه: رمز QR المخصص لا يتضمن الرقم التسلسلي ({idBadgeCode.trim()}) حالياً.
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIdQrManuallyEdited(false);
+                            setIdQrData(buildCardSerialQrPayload(idBadgeCode));
+                          }}
+                          className="font-semibold text-[#0369A1] hover:underline"
+                        >
+                          تضمين الرقم التسلسلي الآن
+                        </button>
+                      </>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
 
@@ -920,7 +957,7 @@ export function DigitalAndSignageStudio({
                         جامعة سبها · {idYear}
                       </div>
                     </div>
-                    <QrCodeSvg value={idQrData} size={44} />
+                    <QrCodeSvg value={idQrData.trim() || buildCardSerialQrPayload(idBadgeCode)} size={44} />
                   </div>
                 </div>
               </div>

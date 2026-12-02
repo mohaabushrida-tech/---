@@ -67,6 +67,8 @@ interface UnionGuideSectionProps {
   brandIdentity?: BrandIdentityConfig;
   departments: string[];
   initiatives: Initiative[];
+  initialTab?: GuideTab;
+  initialVerifyCode?: string;
   onNavigate: (section: NavSection) => void;
 }
 
@@ -82,17 +84,22 @@ export function UnionGuideSection({
   brandIdentity,
   departments,
   initiatives,
+  initialTab,
+  initialVerifyCode,
   onNavigate,
 }: UnionGuideSectionProps) {
   const bylawsPrintRef = useRef<HTMLDivElement>(null);
-  const [activeTab, setActiveTab] = useState<GuideTab>('directory');
+  const lastAutoVerifiedCodeRef = useRef<string>('');
+  const [activeTab, setActiveTab] = useState<GuideTab>(
+    initialVerifyCode ? 'verifier' : initialTab ?? 'directory'
+  );
   const [showcaseKind, setShowcaseKind] = useState<ShowcaseKind>('apparel');
   const [searchQuery, setSearchQuery] = useState('');
   const [committeeFilter, setCommitteeFilter] = useState<string>('all');
 
   // Membership Card Verification State (Single / Camera & Batch)
   const [cardVerifyMode, setCardVerifyMode] = useState<'single' | 'batch'>('single');
-  const [cardInput, setCardInput] = useState('');
+  const [cardInput, setCardInput] = useState(initialVerifyCode ?? '');
   const [cardLoading, setCardLoading] = useState(false);
   const [cardError, setCardError] = useState<string | null>(null);
   const [cardResult, setCardResult] = useState<CardVerification | null | undefined>(undefined);
@@ -275,6 +282,17 @@ export function UnionGuideSection({
     e.preventDefault();
     await runSingleVerifyCode(cardInput);
   };
+
+  useEffect(() => {
+    const code = initialVerifyCode?.trim();
+    if (!code) return;
+    if (lastAutoVerifiedCodeRef.current === code) return;
+    lastAutoVerifiedCodeRef.current = code;
+    setActiveTab('verifier');
+    setCardVerifyMode('single');
+    setCardInput(code);
+    void runSingleVerifyCode(code);
+  }, [initialVerifyCode]);
 
   const startCameraScanner = async () => {
     setScannerInfo(null);

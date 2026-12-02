@@ -1,13 +1,54 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  buildCardSerialQrPayload,
+  buildCardVerificationQrUrl,
   extractCardCodeFromQrPayload,
   formatBatchResultsCsv,
   isValidCardCodeFormat,
+  OFFICIAL_PORTAL_URL,
   parseBulkCardCodes,
+  parsePortalDeepLink,
   summarizeBatchResults,
   type BulkCardVerificationItem,
 } from './cardVerification';
+
+test('buildCardSerialQrPayload returns only normalized card serial number with no website URL', () => {
+  const serial = buildCardSerialQrPayload(' itsu-2026-0042 ');
+  assert.equal(serial, 'ITSU-2026-0042');
+  assert.equal(serial.includes('http'), false);
+  assert.equal(buildCardSerialQrPayload('id-018'), 'ID-018');
+  assert.equal(buildCardSerialQrPayload('   '), '');
+});
+
+test('buildCardVerificationQrUrl embeds card number inside official portal URL', () => {
+  assert.equal(
+    buildCardVerificationQrUrl(' ITSU-2026-0042 '),
+    `${OFFICIAL_PORTAL_URL}?verify=ITSU-2026-0042`
+  );
+  assert.equal(
+    buildCardVerificationQrUrl('ID-018'),
+    `${OFFICIAL_PORTAL_URL}?verify=ID-018`
+  );
+  assert.equal(buildCardVerificationQrUrl('   '), '');
+});
+
+test('parsePortalDeepLink routes ?verify= and ?code= queries to card verifier with extracted code', () => {
+  assert.deepEqual(parsePortalDeepLink('?verify=ITSU-2026-0001'), {
+    section: 'guide',
+    guideTab: 'verifier',
+    verifyCardCode: 'ITSU-2026-0001',
+  });
+  assert.deepEqual(parsePortalDeepLink('?code=ITSU:ITSU-2026-0042:أحمد'), {
+    section: 'guide',
+    guideTab: 'verifier',
+    verifyCardCode: 'ITSU-2026-0042',
+  });
+  assert.deepEqual(parsePortalDeepLink('?section=events'), {
+    section: 'events',
+  });
+  assert.deepEqual(parsePortalDeepLink(''), {});
+});
 
 test('extractCardCodeFromQrPayload parses raw codes, colon QR strings, and verification URLs', () => {
   assert.equal(extractCardCodeFromQrPayload('itsu-2026-0001'), 'ITSU-2026-0001');

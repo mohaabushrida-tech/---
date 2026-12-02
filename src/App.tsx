@@ -85,6 +85,7 @@ import type {
   UserProfile,
   UserRole,
 } from './types/itsu';
+import { parsePortalDeepLink } from './utils/cardVerification';
 import { calculateMonthlyReport } from './utils/metrics';
 import {
   canApproveMembership,
@@ -110,7 +111,13 @@ const ACADEMIC_SESSION_KEY = 'itsu_academic_student_id';
 
 function ItsuPortalApp() {
   const confirm = useConfirm();
-  const [activeSection, setActiveSection] = useState<NavSection>('overview');
+  const initialDeepLink = useMemo(() => {
+    if (typeof window === 'undefined') return {};
+    return parsePortalDeepLink(window.location.search);
+  }, []);
+  const [activeSection, setActiveSection] = useState<NavSection>(
+    initialDeepLink.section ?? 'overview'
+  );
   const [authUser, setAuthUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(false);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
@@ -166,6 +173,7 @@ function ItsuPortalApp() {
   const [liveToast, setLiveToast] = useState<NotificationItem | null>(null);
   const previousNotifIdsRef = useRef<Set<string>>(new Set());
   const lastActivityTouchKeyRef = useRef<string>('');
+  const hadSignedInUserRef = useRef<boolean>(false);
 
   const isApprovedAccess = useMemo(
     () =>
@@ -252,9 +260,14 @@ function ItsuPortalApp() {
         setUserUpvotedThreadIds([]);
         setPersistedRsvps([]);
         lastActivityTouchKeyRef.current = '';
-        setActiveSection('overview');
+        if (hadSignedInUserRef.current) {
+          hadSignedInUserRef.current = false;
+          setActiveSection('overview');
+        }
         return;
       }
+
+      hadSignedInUserRef.current = true;
 
       const roleDoc = await ensureUserRoleDoc(user.uid, user.email, user.displayName);
       setUserRole(roleDoc.role);
@@ -1020,6 +1033,8 @@ function ItsuPortalApp() {
               brandIdentity={brandIdentity}
               departments={departments}
               initiatives={initiatives}
+              initialTab={initialDeepLink.guideTab}
+              initialVerifyCode={initialDeepLink.verifyCardCode}
               onNavigate={setActiveSection}
             />
           )}

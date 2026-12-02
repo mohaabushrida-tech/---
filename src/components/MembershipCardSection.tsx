@@ -38,6 +38,7 @@ import {
   assessPortraitAspect,
   type PhotoAspectAssessment,
 } from '../utils/committeeIdentity';
+import { buildCardSerialQrPayload } from '../utils/cardVerification';
 import { getEmailDeliveryStatusLabel } from '../utils/emailNotifications';
 import { compressImageFileToDataUrl } from '../utils/imageCompression';
 import { generateMembershipCardNumber } from '../utils/metrics';
@@ -52,7 +53,7 @@ import {
 } from '../utils/rbac';
 import { CommitteeMarker } from './CommitteeMarker';
 import { useConfirm } from './ConfirmDialog';
-import { ItsuMark } from './ItsuBrand';
+import { ItsuMark, QrCodeSvg } from './ItsuBrand';
 
 interface MembershipCardSectionProps {
   userUid: string | null;
@@ -1627,19 +1628,31 @@ export function MembershipCardSection({
                 </div>
 
                 <div className="relative pt-3 border-t border-white/10 flex items-center justify-between gap-3">
-                  <div>
-                    <div className="text-xs text-slate-400">رمز البطاقة المعتمد</div>
-                    <div className="font-mono-tabular text-sm font-bold text-white tracking-wide">
-                      {userProfile.cardNumber}
+                  <div className="min-w-0 space-y-2">
+                    <div>
+                      <div className="text-xs text-slate-400">رمز البطاقة المعتمد</div>
+                      <div className="font-mono-tabular text-sm font-bold text-white tracking-wide">
+                        {userProfile.cardNumber}
+                      </div>
+                    </div>
+                    <div className="text-xs">
+                      <div className="text-slate-400">حالة البطاقة الرسمية</div>
+                      <div className="font-semibold text-emerald-300">
+                        {userProfile.cardDelivered
+                          ? 'تم التسليم يداً بيد'
+                          : 'بانتظار التسليم يداً بيد'}
+                      </div>
                     </div>
                   </div>
-                  <div className="text-left text-xs">
-                    <div className="text-slate-400">حالة البطاقة الرسمية</div>
-                    <div className="font-semibold text-emerald-300">
-                      {userProfile.cardDelivered
-                        ? 'تم التسليم يداً بيد'
-                        : 'بانتظار التسليم يداً بيد'}
-                    </div>
+                  <div className="shrink-0 flex flex-col items-center gap-1">
+                    <QrCodeSvg
+                      value={buildCardSerialQrPayload(userProfile.cardNumber || '')}
+                      size={64}
+                      emptyLabel="بانتظار الرقم"
+                    />
+                    <span className="font-mono-tabular text-[9px] text-slate-300" dir="ltr">
+                      {userProfile.cardNumber}
+                    </span>
                   </div>
                 </div>
               </div>

@@ -1,6 +1,13 @@
-import type { CardVerification } from '../types/itsu';
+import type { CardVerification, NavSection } from '../types/itsu';
 
 export type BatchCardOutcome = 'active' | 'suspended' | 'revoked' | 'not_found' | 'invalid_format';
+export type GuideSectionTab = 'directory' | 'bylaws' | 'visual_identity' | 'verifier';
+
+export interface PortalDeepLink {
+  section?: NavSection;
+  guideTab?: GuideSectionTab;
+  verifyCardCode?: string;
+}
 
 export interface BulkCardVerificationItem {
   rawInput: string;
@@ -21,9 +28,93 @@ export interface BatchVerificationSummary {
 export const OFFICIAL_PORTAL_URL = 'https://mohaabushrida-tech.github.io/---/';
 export const OFFICIAL_PORTAL_DISPLAY = 'mohaabushrida-tech.github.io/---';
 
+const VALID_NAV_SECTIONS: ReadonlySet<string> = new Set([
+  'overview',
+  'news',
+  'membership',
+  'initiatives',
+  'events',
+  'guide',
+  'forum',
+  'support',
+  'tasks',
+  'media_admin',
+  'official_templates',
+  'dashboard',
+]);
+
+const VALID_GUIDE_TABS: ReadonlySet<string> = new Set([
+  'directory',
+  'bylaws',
+  'visual_identity',
+  'verifier',
+]);
+
+/**
+ * Returns ONLY the normalized card serial number (e.g., "ITSU-2026-0001")
+ * for embedding directly inside membership and identity card QR codes
+ * without wrapping it inside a website URL.
+ */
+export function buildCardSerialQrPayload(cardNumber: string): string {
+  return cardNumber.trim().toUpperCase();
+}
+
+/**
+ * Builds the canonical verification URL for sharing links on external channels
+ * while keeping card QR codes purely serial-based via buildCardSerialQrPayload.
+ */
+export function buildCardVerificationQrUrl(cardNumber: string): string {
+  const normalized = cardNumber.trim();
+  if (!normalized) return '';
+  return `${OFFICIAL_PORTAL_URL}?verify=${encodeURIComponent(normalized)}`;
+}
+
+/**
+ * Parses URL search parameters (e.g. ?verify=ITSU-2026-0001 or ?section=guide&tab=verifier)
+ * so scanning an ID card QR opens directly to card verification.
+ */
+export function parsePortalDeepLink(search: string): PortalDeepLink {
+  const trimmed = search.trim();
+  if (!trimmed) return {};
+  const query = trimmed.startsWith('?') ? trimmed.slice(1) : trimmed;
+  const params = new URLSearchParams(query);
+
+  const rawCard =
+    params.get('verify') ??
+    params.get('code') ??
+    params.get('card') ??
+    params.get('id');
+
+  if (rawCard && rawCard.trim()) {
+    const extracted = extractCardCodeFromQrPayload(rawCard);
+    if (extracted.length >= 4) {
+      return {
+        section: 'guide',
+        guideTab: 'verifier',
+        verifyCardCode: extracted,
+      };
+    }
+  }
+
+  const rawSection = params.get('section')?.trim();
+  const rawTab = params.get('tab')?.trim();
+
+  const result: PortalDeepLink = {};
+  if (rawSection && VALID_NAV_SECTIONS.has(rawSection)) {
+    result.section = rawSection as NavSection;
+  }
+  if (rawTab && VALID_GUIDE_TABS.has(rawTab)) {
+    result.guideTab = rawTab as GuideSectionTab;
+    if (!result.section) {
+      result.section = 'guide';
+    }
+  }
+  return result;
+}
+
 /**
  * Extracts a normalized card code from direct code text, "ITSU:CODE:NAME" QR payloads,
- * or verification URLs (e.g., https://mohaabushrida-tech.github.io/---/?code=ITSU-2026-0001).
+ * or verification URLs (e.g., https://mohaabushrida-tech.github.io/---/?verify=ITSU-2026-0001).
  */
 export function extractCardCodeFromQrPayload(raw: string): string {
   const trimmed = raw.trim();
