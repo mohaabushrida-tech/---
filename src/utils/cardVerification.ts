@@ -18,25 +18,32 @@ export interface BatchVerificationSummary {
   invalid: number;
 }
 
+export const OFFICIAL_PORTAL_URL = 'https://mohaabushrida-tech.github.io/---/';
+export const OFFICIAL_PORTAL_DISPLAY = 'mohaabushrida-tech.github.io/---';
+
 /**
  * Extracts a normalized card code from direct code text, "ITSU:CODE:NAME" QR payloads,
- * or verification URLs (e.g., https://itsu.it.edu.ly/verify?code=ITSU-2026-0001).
+ * or verification URLs (e.g., https://mohaabushrida-tech.github.io/---/?code=ITSU-2026-0001).
  */
 export function extractCardCodeFromQrPayload(raw: string): string {
   const trimmed = raw.trim();
   if (!trimmed) return '';
 
-  // URL query parameter ?code=... or ?card=...
+  // URL query parameter ?code=..., ?verify=..., ?card=..., or ?id=...
   if (/^https?:\/\//i.test(trimmed)) {
     try {
       const url = new URL(trimmed);
       const param =
         url.searchParams.get('code') ??
+        url.searchParams.get('verify') ??
         url.searchParams.get('card') ??
         url.searchParams.get('id');
       if (param) return param.trim().toUpperCase();
       const tail = url.pathname.split('/').filter(Boolean).pop();
-      if (tail && /^[A-Za-z0-9\-]+$/.test(tail)) return tail.toUpperCase();
+      if (tail && /[A-Za-z0-9]/.test(tail) && /^[A-Za-z0-9\-]{4,}$/.test(tail)) {
+        return tail.toUpperCase();
+      }
+      return '';
     } catch {
       // Fall through to plain parsing
     }

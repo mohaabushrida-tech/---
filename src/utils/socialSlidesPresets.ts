@@ -1,3 +1,5 @@
+import { OFFICIAL_PORTAL_DISPLAY, OFFICIAL_PORTAL_URL } from './cardVerification';
+
 export type StudioVisualThemeId =
   | 'editorial_light'
   | 'midnight_navy'
@@ -260,7 +262,7 @@ export const SOCIAL_CAMPAIGN_PRESETS: SocialCampaignPreset[] = [
     storyCta: 'سجّل برقم القيد الآن',
     slideTitle: 'أمن الشبكات والتحول الرقمي',
     slideSubtitle: 'عرض تقديمي معتمد · اللجنة التقنية والتطوير الرقمي',
-    suggestedQrData: 'https://itsu.it.edu.ly/initiatives/network-security-2026',
+    suggestedQrData: `${OFFICIAL_PORTAL_URL}?section=initiatives&topic=network-security-2026`,
   },
   {
     id: 'hackathon',
@@ -284,7 +286,7 @@ export const SOCIAL_CAMPAIGN_PRESETS: SocialCampaignPreset[] = [
     storyCta: 'قدّم فريقك عبر البوابة',
     slideTitle: 'هاكاثون الحلول الذكية',
     slideSubtitle: 'اللائحة التنفيذية، المعايير، ومسارات التحكيم',
-    suggestedQrData: 'https://itsu.it.edu.ly/events/smart-campus-hackathon',
+    suggestedQrData: `${OFFICIAL_PORTAL_URL}?section=events&topic=smart-campus-hackathon`,
   },
   {
     id: 'report',
@@ -293,7 +295,7 @@ export const SOCIAL_CAMPAIGN_PRESETS: SocialCampaignPreset[] = [
     dateLabel: 'الفصل الدراسي 2026 / 2027',
     title: 'مؤشرات نشاط لجان الاتحاد الطلابي',
     desc: 'توثيق رقمي لحجم المشاركة الطلابية والمبادرات النوعية المنفذة داخل كلية تقنية المعلومات.',
-    locationTime: 'منصة الشفافية · itsu.it.edu.ly',
+    locationTime: `منصة الشفافية · ${OFFICIAL_PORTAL_DISPLAY}`,
     speakerName: 'رئاسة اتحاد الطلبة',
     speakerRole: 'المكتب التنفيذي · كلية تقنية المعلومات',
     statNumber: '94%',
@@ -308,7 +310,7 @@ export const SOCIAL_CAMPAIGN_PRESETS: SocialCampaignPreset[] = [
     storyCta: 'استعرض المؤشرات الكاملة',
     slideTitle: 'التقرير الاستراتيجي لإنجاز اللجان',
     slideSubtitle: 'عرض المكتب التنفيذي لعمادة الكلية والطلبة',
-    suggestedQrData: 'https://itsu.it.edu.ly/reports/term-2026',
+    suggestedQrData: `${OFFICIAL_PORTAL_URL}?section=overview&term=2026`,
   },
   {
     id: 'official_notice',
@@ -332,7 +334,7 @@ export const SOCIAL_CAMPAIGN_PRESETS: SocialCampaignPreset[] = [
     storyCta: 'قدّم طلب العضوية الآن',
     slideTitle: 'هيكل اللجان وضوابط التطوع',
     slideSubtitle: 'الدليل التعريفي للطلبة الجدد والمنتسبين',
-    suggestedQrData: 'https://itsu.it.edu.ly/membership',
+    suggestedQrData: `${OFFICIAL_PORTAL_URL}?section=membership`,
   },
   {
     id: 'symposium',
@@ -356,7 +358,7 @@ export const SOCIAL_CAMPAIGN_PRESETS: SocialCampaignPreset[] = [
     storyCta: 'احجز مقعدك مجاناً',
     slideTitle: 'الملتقى العلمي السنوي 2026',
     slideSubtitle: 'نحو بحث علمي طلابي وتطبيقات مسؤولة',
-    suggestedQrData: 'https://itsu.it.edu.ly/events/ai-symposium',
+    suggestedQrData: `${OFFICIAL_PORTAL_URL}?section=events&topic=ai-symposium`,
   },
   {
     id: 'honors',
@@ -380,7 +382,7 @@ export const SOCIAL_CAMPAIGN_PRESETS: SocialCampaignPreset[] = [
     storyCta: 'تحقق من قائمة الدعوات',
     slideTitle: 'احتفالية التميز الأكاديمي',
     slideSubtitle: 'تكريم نخبة طلبة تقنية المعلومات والفرق النشطة',
-    suggestedQrData: 'https://itsu.it.edu.ly/verify?code=ITSU-2026-0001',
+    suggestedQrData: `${OFFICIAL_PORTAL_URL}?verify=ITSU-2026-0001`,
   },
 ];
 

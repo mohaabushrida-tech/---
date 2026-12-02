@@ -43,6 +43,7 @@ export default defineConfig(({command}) => {
           'favicon.ico',
           'favicon-32x32.png',
           'apple-touch-icon.png',
+          'og-cover.png',
           'og-cover.svg',
         ],
         manifest: {

@@ -14,8 +14,16 @@ test('extractCardCodeFromQrPayload parses raw codes, colon QR strings, and verif
   assert.equal(extractCardCodeFromQrPayload('ITSU:ITSU-2026-0042:أحمد محمد'), 'ITSU-2026-0042');
   assert.equal(extractCardCodeFromQrPayload('ITSU-STAFF:ID-018:طارق'), 'ID-018');
   assert.equal(
-    extractCardCodeFromQrPayload('https://itsu.it.edu.ly/verify?code=itsu-2026-0099'),
+    extractCardCodeFromQrPayload('https://mohaabushrida-tech.github.io/---/?code=itsu-2026-0099'),
     'ITSU-2026-0099'
+  );
+  assert.equal(
+    extractCardCodeFromQrPayload('https://mohaabushrida-tech.github.io/---/?verify=ITSU-2026-0042'),
+    'ITSU-2026-0042'
+  );
+  assert.equal(
+    extractCardCodeFromQrPayload('https://mohaabushrida-tech.github.io/---/'),
+    ''
   );
 });
 

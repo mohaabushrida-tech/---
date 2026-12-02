@@ -22,6 +22,7 @@ import {
   wrapSvgTextLines,
   type PrintFormatId,
 } from '../utils/printSystem';
+import { OFFICIAL_PORTAL_DISPLAY, OFFICIAL_PORTAL_URL } from '../utils/cardVerification';
 import { calculateSignageExportPixels, formatCmDimensions } from '../utils/studioSpecs';
 import { EmbeddedDynamicQrSlot, type ItsuMarkAppearance } from './ItsuBrand';
 
@@ -578,7 +579,7 @@ export function SignageStudioSection({
   const [entH, setEntH] = useState(90);
   const [entPdf, setEntPdf] = useState<PrintFormatId>('a4-landscape');
   const [entranceQrData, setEntranceQrData] = useState(
-    readOnlyShowcase ? 'https://itsu.it.edu.ly/events/innovation-week-2026' : ''
+    readOnlyShowcase ? `${OFFICIAL_PORTAL_URL}?section=events` : ''
   );
 
   // 3. Podium Skirt Banner State
@@ -596,7 +597,7 @@ export function SignageStudioSection({
   const [deskH, setDeskH] = useState(40);
   const [deskPdf, setDeskPdf] = useState<PrintFormatId>('a4-landscape');
   const [deskQrData, setDeskQrData] = useState(
-    readOnlyShowcase ? 'https://itsu.it.edu.ly/checkin?lane=01' : ''
+    readOnlyShowcase ? `${OFFICIAL_PORTAL_URL}?checkin=lane-01` : ''
   );
 
   // 5. Acrylic Door Plaque State
@@ -615,7 +616,7 @@ export function SignageStudioSection({
   const [ruH, setRuH] = useState(200);
   const [ruPdf, setRuPdf] = useState<PrintFormatId>('a4-portrait');
   const [rollupQrData, setRollupQrData] = useState(
-    readOnlyShowcase ? 'https://itsu.it.edu.ly/initiatives' : ''
+    readOnlyShowcase ? `${OFFICIAL_PORTAL_URL}?section=initiatives` : ''
   );
 
   // 7. Directional Wayfinding Stand State
@@ -1030,7 +1031,11 @@ export function SignageStudioSection({
                         />
                         <button
                           type="button"
-                          onClick={() => setEntranceQrData(`https://itsu.it.edu.ly/events?title=${encodeURIComponent(entranceTitle)}`)}
+                          onClick={() =>
+                            setEntranceQrData(
+                              `${OFFICIAL_PORTAL_URL}?event=${encodeURIComponent(entranceTitle)}`
+                            )
+                          }
                           className="px-2.5 py-1.5 rounded-lg border border-[#0284C7] bg-[#F0F9FF] text-[#0369A1] font-semibold whitespace-nowrap"
                         >
                           توليد تلقائي للـ QR
@@ -1360,7 +1365,11 @@ export function SignageStudioSection({
                         />
                         <button
                           type="button"
-                          onClick={() => setDeskQrData(`ITSU-CHECKIN:${deskLane}:${deskTitle}`)}
+                          onClick={() =>
+                            setDeskQrData(
+                              `${OFFICIAL_PORTAL_URL}?checkin=${encodeURIComponent(deskLane)}`
+                            )
+                          }
                           className="px-2.5 py-1.5 rounded-lg border border-[#0284C7] bg-[#F0F9FF] text-[#0369A1] font-semibold whitespace-nowrap"
                         >
                           توليد تلقائي للـ QR
@@ -1700,7 +1709,11 @@ export function SignageStudioSection({
                       />
                       <button
                         type="button"
-                        onClick={() => setRollupQrData(`https://itsu.it.edu.ly/initiatives?event=${encodeURIComponent(rollupTitle)}`)}
+                        onClick={() =>
+                          setRollupQrData(
+                            `${OFFICIAL_PORTAL_URL}?initiative=${encodeURIComponent(rollupTitle)}`
+                          )
+                        }
                         className="px-2.5 py-1.5 rounded-lg border border-[#0284C7] bg-[#F0F9FF] text-[#0369A1] font-semibold whitespace-nowrap"
                       >
                         توليد تلقائي للـ QR
@@ -1813,8 +1826,8 @@ export function SignageStudioSection({
                     <text x="176" y="460" textAnchor="middle" fill="#FFFFFF" fontSize="11.5" fontWeight="700" fontFamily="Cairo, sans-serif">
                       سجّل حضورك الإلكتروني
                     </text>
-                    <text x="176" y="479" textAnchor="middle" fill="#10B981" fontSize="9.5" fontWeight="700" fontFamily="JetBrains Mono, monospace">
-                      itsu.it.edu.ly
+                    <text x="176" y="479" textAnchor="middle" fill="#10B981" fontSize="7.4" fontWeight="700" fontFamily="JetBrains Mono, monospace">
+                      {OFFICIAL_PORTAL_DISPLAY}
                     </text>
                     <EmbeddedDynamicQrSlot x={24} y={440} size={54} value={rollupQrData} />
 

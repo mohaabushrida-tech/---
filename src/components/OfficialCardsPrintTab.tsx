@@ -21,6 +21,7 @@ import type {
   UserProfile,
   UserRole,
 } from '../types/itsu';
+import { OFFICIAL_PORTAL_URL } from '../utils/cardVerification';
 import { compressImageFileToDataUrl } from '../utils/imageCompression';
 import { triggerIsolatedPrint } from '../utils/printSystem';
 import { canPrintOfficialCards, getRoleLabel } from '../utils/rbac';
@@ -97,7 +98,7 @@ function OfficialFullCardGraphic({
           </div>
         </div>
 
-        <QrCodeSvg value={`ITSU:${member.cardNumber}:${member.fullName}`} size={50} />
+        <QrCodeSvg value={`${OFFICIAL_PORTAL_URL}?verify=${encodeURIComponent(member.cardNumber)}`} size={50} />
       </div>
     </div>
   );

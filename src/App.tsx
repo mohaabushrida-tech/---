@@ -25,6 +25,7 @@ import {
   SEED_COMMITTEES,
   SEED_UNION_SETTINGS,
 } from './data/seedData';
+import { OFFICIAL_PORTAL_DISPLAY } from './utils/cardVerification';
 import { auth, db, googleProvider, handleFirestoreError, OperationType } from './lib/firebase';
 import {
   ensureInitialSeedForAdmin,
@@ -1235,7 +1236,7 @@ function ItsuPortalApp() {
             </div>
             <div className="font-mono-tabular">
               {brandIdentity?.officialEmail || 'itsu@it.edu.ly'} ·{' '}
-              {brandIdentity?.officialDomain || 'itsu.it.edu.ly'}
+              {brandIdentity?.officialDomain || OFFICIAL_PORTAL_DISPLAY}
             </div>
           </div>
           <div className="pt-3 border-t border-[#F1F5F9] text-center text-[11px] font-medium text-[#64748B]">

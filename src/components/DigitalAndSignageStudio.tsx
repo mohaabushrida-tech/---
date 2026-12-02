@@ -12,6 +12,7 @@ import {
   Stamp,
 } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
+import { OFFICIAL_PORTAL_DISPLAY, OFFICIAL_PORTAL_URL } from '../utils/cardVerification';
 import {
   downloadSvgElementAsPng,
   downloadSvgElementAsSvg,
@@ -142,7 +143,7 @@ export function DigitalAndSignageStudio({
   const [sigName, setSigName] = useState(presidentName);
   const [sigRole, setSigRole] = useState('رئيس اتحاد الطلبة · كلية تقنية المعلومات');
   const [sigEmail, setSigEmail] = useState('itsu@it.edu.ly');
-  const [sigDomain, setSigDomain] = useState('itsu.it.edu.ly');
+  const [sigDomain, setSigDomain] = useState(OFFICIAL_PORTAL_DISPLAY);
   const [sigLocation, setSigLocation] = useState('مبنى الأنشطة الطلابية · جامعة سبها');
   const [copiedSig, setCopiedSig] = useState<'html' | 'plain' | null>(null);
 
@@ -849,17 +850,26 @@ export function DigitalAndSignageStudio({
                 />
               </div>
               <div className="col-span-2 space-y-1.5">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <label htmlFor="id-qr-data" className="font-semibold text-[#0F172A]">
                     محتوى رمز QR في موضع البطاقة
                   </label>
-                  <button
-                    type="button"
-                    onClick={() => setIdQrData(`ITSU-STAFF:${idBadgeCode}:${idHolderName}`)}
-                    className="text-[11px] font-semibold text-[#0369A1] hover:underline"
-                  >
-                    صناعة QR من بيانات البطاقة
-                  </button>
+                  <div className="flex items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setIdQrData(`${OFFICIAL_PORTAL_URL}?verify=${encodeURIComponent(idBadgeCode)}`)}
+                      className="text-[11px] font-semibold text-[#0369A1] hover:underline"
+                    >
+                      صناعة QR من بيانات البطاقة
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIdQrData(OFFICIAL_PORTAL_URL)}
+                      className="text-[11px] font-semibold text-[#047857] hover:underline"
+                    >
+                      رابط موقع الاتحاد
+                    </button>
+                  </div>
                 </div>
                 <input
                   id="id-qr-data"

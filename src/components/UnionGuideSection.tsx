@@ -37,6 +37,7 @@ import type {
   RoleAssignment,
 } from '../types/itsu';
 import {
+  OFFICIAL_PORTAL_URL,
   extractCardCodeFromQrPayload,
   formatBatchResultsCsv,
   parseBulkCardCodes,
@@ -1013,7 +1014,7 @@ export function UnionGuideSection({
                     dir="ltr"
                     value={batchInput}
                     onChange={(e) => setBatchInput(e.target.value)}
-                    placeholder={'ITSU-2026-0001\nITSU-2026-0002\nhttps://itsu.it.edu.ly/verify?code=ITSU-2026-0003'}
+                    placeholder={`ITSU-2026-0001\nITSU-2026-0002\n${OFFICIAL_PORTAL_URL}?code=ITSU-2026-0003`}
                     className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-xs font-mono-tabular text-left focus:border-[#047857] focus:outline-2 focus:outline-[#047857]/20"
                   />
                   <div className="flex flex-wrap items-center justify-between gap-2">

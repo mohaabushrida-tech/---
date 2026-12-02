@@ -11,6 +11,7 @@ import {
   Smartphone,
 } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
+import { OFFICIAL_PORTAL_DISPLAY, OFFICIAL_PORTAL_URL } from '../utils/cardVerification';
 import {
   downloadSvgElementAsPng,
   downloadSvgElementAsSvg,
@@ -364,7 +365,7 @@ export function SocialAndSlidesStudio({
   const [coverSub, setCoverSub] = useState('منظومة الابتكار والأنشطة الأكاديمية · جامعة سبها');
   const [coverBadge, setCoverBadge] = useState('ITSU · SEBHA UNIVERSITY · 2026');
   const [coverQrData, setCoverQrData] = useState(
-    readOnlyShowcase ? 'https://itsu.it.edu.ly' : ''
+    readOnlyShowcase ? OFFICIAL_PORTAL_URL : ''
   );
 
   // 4. 8-Slide 16:9 Presentation Deck State
@@ -395,9 +396,9 @@ export function SocialAndSlidesStudio({
   const [slideQuoteText, setSlideQuoteText] = useState(
     'نعمل على بناء بيئة طلابية منتجة تضع التخصص التقني في خدمة الكلية والمجتمع.'
   );
-  const [slideClosingUrl, setSlideClosingUrl] = useState('itsu.it.edu.ly · itsu@it.edu.ly');
+  const [slideClosingUrl, setSlideClosingUrl] = useState(OFFICIAL_PORTAL_DISPLAY);
   const [slideQrData, setSlideQrData] = useState(
-    readOnlyShowcase ? 'https://itsu.it.edu.ly' : ''
+    readOnlyShowcase ? OFFICIAL_PORTAL_URL : ''
   );
 
   // Refs for PNG / SVG / PDF printing
@@ -1601,7 +1602,10 @@ export function SocialAndSlidesStudio({
                     type="button"
                     onClick={() => {
                       const preset = SOCIAL_CAMPAIGN_PRESETS.find((p) => p.id === activePresetId);
-                      setPostQrData(preset?.suggestedQrData ?? `https://itsu.it.edu.ly/events?title=${encodeURIComponent(postTitle)}`);
+                      setPostQrData(
+                        preset?.suggestedQrData ??
+                          `${OFFICIAL_PORTAL_URL}?event=${encodeURIComponent(postTitle)}`
+                      );
                     }}
                     className="px-2.5 py-1.5 rounded-lg bg-[#0284C7] text-white font-semibold whitespace-nowrap"
                   >
@@ -2030,11 +2034,11 @@ export function SocialAndSlidesStudio({
                     y={feedDim.viewBoxHeight - (isFeedLandscape ? 19 : 24)}
                     textAnchor="end"
                     fill={theme.accent}
-                    fontSize="9.5"
+                    fontSize="8.5"
                     fontWeight="700"
                     fontFamily="JetBrains Mono, monospace"
                   >
-                    {postQrData.trim() ? 'SCAN QR · ITSU.IT.EDU.LY' : 'موضع رمز QR — أدخل الرابط أو النص'}
+                    {postQrData.trim() ? `SCAN QR · ${OFFICIAL_PORTAL_DISPLAY}` : 'موضع رمز QR — أدخل الرابط أو النص'}
                   </text>
                 </svg>
               </div>
@@ -2141,7 +2145,11 @@ export function SocialAndSlidesStudio({
                     />
                     <button
                       type="button"
-                      onClick={() => setStoryQrData(`https://itsu.it.edu.ly/story?title=${encodeURIComponent(storyTitle)}`)}
+                      onClick={() =>
+                        setStoryQrData(
+                          `${OFFICIAL_PORTAL_URL}?story=${encodeURIComponent(storyTitle)}`
+                        )
+                      }
                       className="px-2 py-1.5 rounded-lg bg-[#0284C7] text-white font-semibold"
                     >
                       توليد
@@ -2302,10 +2310,10 @@ export function SocialAndSlidesStudio({
                     y="456"
                     textAnchor="middle"
                     fill={theme.muted}
-                    fontSize="9"
+                    fontSize="7.8"
                     fontFamily="JetBrains Mono, monospace"
                   >
-                    ITSU.IT.EDU.LY
+                    {OFFICIAL_PORTAL_DISPLAY}
                   </text>
                 </svg>
               </div>
@@ -2380,7 +2388,7 @@ export function SocialAndSlidesStudio({
                   />
                   <button
                     type="button"
-                    onClick={() => setCoverQrData('https://itsu.it.edu.ly')}
+                    onClick={() => setCoverQrData(OFFICIAL_PORTAL_URL)}
                     className="px-2.5 py-1.5 rounded-lg bg-[#0284C7] text-white font-semibold"
                   >
                     توليد
@@ -2740,7 +2748,7 @@ export function SocialAndSlidesStudio({
                       </label>
                       <button
                         type="button"
-                        onClick={() => setSlideQrData('https://itsu.it.edu.ly')}
+                        onClick={() => setSlideQrData(OFFICIAL_PORTAL_URL)}
                         className="text-[11px] font-semibold text-[#0369A1] hover:underline"
                       >
                         توليد رابط البوابة

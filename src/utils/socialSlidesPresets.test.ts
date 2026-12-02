@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { OFFICIAL_PORTAL_URL } from './cardVerification';
 import {
   BACKDROP_TEXTURES,
   FRAME_VARIANTS,
@@ -32,7 +33,7 @@ test('Expanded layout catalogs include 7 social posts, 5 stories, 8 slides, 6 te
   assert.equal(FRAME_VARIANTS.length, 4);
   assert.equal(TYPOGRAPHY_SCALES.length, 3);
   assert.ok(SLIDE_LAYOUT_TEMPLATES.every((s, idx) => s.indexLabel === `0${idx + 1}`));
-  assert.ok(SOCIAL_CAMPAIGN_PRESETS.every((p) => p.suggestedQrData.startsWith('https://')));
+  assert.ok(SOCIAL_CAMPAIGN_PRESETS.every((p) => p.suggestedQrData.startsWith(OFFICIAL_PORTAL_URL)));
 });
 
 test('resolveSocialFeedDimensions returns crisp pixel targets for 4:5, 1:1, and 16:9', () => {

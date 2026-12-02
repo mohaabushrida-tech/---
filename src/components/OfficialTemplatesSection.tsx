@@ -32,6 +32,7 @@ import type {
   UserProfile,
   UserRole,
 } from '../types/itsu';
+import { OFFICIAL_PORTAL_URL } from '../utils/cardVerification';
 import {
   calculateBudgetRequestTotal,
   type BudgetTemplateItem,
@@ -771,6 +772,13 @@ export function OfficialTemplatesSection({
               className="px-3 py-1.5 rounded-lg bg-[#0284C7] text-white text-xs font-semibold hover:bg-[#0369A1] whitespace-nowrap"
             >
               صناعة من بيانات النموذج
+            </button>
+            <button
+              type="button"
+              onClick={() => setDocQrPayload(OFFICIAL_PORTAL_URL)}
+              className="px-3 py-1.5 rounded-lg border border-[#047857] bg-[#ECFDF5] text-[#047857] text-xs font-semibold hover:bg-[#D1FAE5] whitespace-nowrap"
+            >
+              رابط موقع الاتحاد
             </button>
             {docQrPayload.trim() && (
               <button
