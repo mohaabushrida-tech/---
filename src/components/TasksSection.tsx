@@ -926,26 +926,29 @@ export function TasksSection({
       {/* Create / Edit Task Modal */}
       {showTaskModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/45"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#0F172A]/45"
           role="dialog"
           aria-modal="true"
           aria-labelledby="create-task-title"
+          onClick={() => setShowTaskModal(false)}
         >
           <form
             onSubmit={handleSaveTask}
-            className="bg-white border border-[#E2E8F0] rounded-xl max-w-lg w-full p-6 space-y-4 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+            className="itsu-sheet-enter bg-white border border-[#E2E8F0] rounded-t-2xl sm:rounded-xl sm:max-w-lg w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 space-y-4 shadow-xl"
           >
+            <div className="w-10 h-1 rounded-full bg-[#CBD5E1] mx-auto -mt-1.5 sm:hidden" aria-hidden="true" />
             <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3.5">
               <div className="flex items-center gap-2">
                 <CheckSquare className="w-5 h-5 text-[#047857]" aria-hidden="true" />
-                <h3 id="create-task-title" className="font-display text-lg font-bold text-[#0F172A]">
+                <h3 id="create-task-title" className="font-display text-base sm:text-lg font-bold text-[#0F172A]">
                   {editingTask ? 'تعديل بيانات المهمة' : 'إسناد مهمة جديدة لعضو مجلس'}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setShowTaskModal(false)}
-                className="p-1.5 rounded-lg text-[#475569] hover:bg-[#F8FAFC]"
+                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-[#475569] hover:bg-[#F8FAFC]"
                 aria-label="إغلاق"
               >
                 <X className="w-4 h-4" />
@@ -1099,18 +1102,23 @@ export function TasksSection({
       {/* Task Detail Drawer / Modal: Deliverable + Live Comment Thread */}
       {detailTask && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/45"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#0F172A]/45"
           role="dialog"
           aria-modal="true"
           aria-labelledby="task-detail-title"
+          onClick={() => setDetailTask(null)}
         >
-          <div className="bg-white border border-[#E2E8F0] rounded-xl max-w-2xl w-full p-6 space-y-6 shadow-xl max-h-[90vh] overflow-y-auto">
+          <div
+            className="itsu-sheet-enter bg-white border border-[#E2E8F0] rounded-t-2xl sm:rounded-xl sm:max-w-2xl w-full p-5 sm:p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 space-y-6 shadow-xl max-h-[90dvh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="w-10 h-1 rounded-full bg-[#CBD5E1] mx-auto -mt-1.5 sm:hidden" aria-hidden="true" />
             <div className="flex items-start justify-between gap-4 border-b border-[#E2E8F0] pb-4">
               <div className="space-y-1">
                 <div className="text-xs font-semibold text-[#0369A1]">
                   {detailTask.committeeName} · الموعد: <span className="font-mono-tabular">{detailTask.dueDate}</span>
                 </div>
-                <h3 id="task-detail-title" className="font-display text-lg font-bold text-[#0F172A]">
+                <h3 id="task-detail-title" className="font-display text-base sm:text-lg font-bold text-[#0F172A]">
                   {detailTask.title}
                 </h3>
                 <div className="text-xs text-[#475569]">
@@ -1120,7 +1128,7 @@ export function TasksSection({
               <button
                 type="button"
                 onClick={() => setDetailTask(null)}
-                className="p-1.5 rounded-lg text-[#475569] hover:bg-[#F8FAFC]"
+                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-[#475569] hover:bg-[#F8FAFC]"
                 aria-label="إغلاق تفاصيل المهمة"
               >
                 <X className="w-4 h-4" />

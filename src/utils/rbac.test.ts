@@ -945,3 +945,34 @@ test('Google sign-in applicants without username are accepted, and committee hea
   );
 });
 
+test('getMobileBottomNavSections resolves up to 4 role-scoped primary mobile tabs', async () => {
+  const { getMobileBottomNavSections } = await import('./rbac');
+
+  const guestTabs = getMobileBottomNavSections(
+    ['overview', 'news', 'events', 'initiatives', 'guide', 'membership', 'support'],
+    false
+  );
+  assert.deepEqual(guestTabs, [
+    { id: 'overview', label: 'الرئيسية' },
+    { id: 'news', label: 'الأخبار' },
+    { id: 'initiatives', label: 'المبادرات' },
+    { id: 'membership', label: 'العضوية' },
+  ]);
+
+  const approvedTabs = getMobileBottomNavSections(
+    ['overview', 'news', 'events', 'initiatives', 'guide', 'forum', 'membership', 'support'],
+    true
+  );
+  assert.equal(approvedTabs[3]?.label, 'بطاقتي');
+
+  const fallbackEventsTabs = getMobileBottomNavSections(
+    ['overview', 'news', 'events', 'membership'],
+    false
+  );
+  assert.deepEqual(
+    fallbackEventsTabs.map((t) => t.id),
+    ['overview', 'news', 'events', 'membership']
+  );
+});
+
+

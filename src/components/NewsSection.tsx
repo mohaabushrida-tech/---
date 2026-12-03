@@ -483,12 +483,17 @@ export function NewsSection({
       {/* Full Reader Modal */}
       {selectedPost && (
         <div
-          className="fixed inset-0 z-50 bg-[#0F172A]/60 backdrop-blur-[2px] flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[#0F172A]/60 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="news-reader-title"
+          onClick={() => setSelectedPost(null)}
         >
-          <div className="bg-white border border-[#E2E8F0] rounded-xl max-w-2xl w-full max-h-[88vh] overflow-y-auto p-6 sm:p-8 shadow-xl space-y-5">
+          <div
+            className="itsu-sheet-enter bg-white border border-[#E2E8F0] rounded-t-2xl sm:rounded-xl max-w-2xl w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-8 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-8 shadow-xl space-y-5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="w-10 h-1 rounded-full bg-[#CBD5E1] mx-auto -mt-1.5 sm:hidden" aria-hidden="true" />
             <div className="flex items-start justify-between gap-4 border-b border-[#E2E8F0] pb-4">
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -511,7 +516,7 @@ export function NewsSection({
                 type="button"
                 onClick={() => setSelectedPost(null)}
                 aria-label="إغلاق نافذة القراءة"
-                className="p-2 rounded-lg text-[#475569] hover:text-[#0F172A] hover:bg-[#F1F5F9]"
+                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-[#475569] hover:text-[#0F172A] hover:bg-[#F1F5F9]"
               >
                 <X className="w-5 h-5" aria-hidden="true" />
               </button>
@@ -556,16 +561,19 @@ export function NewsSection({
       {/* Create / Edit News Modal */}
       {editorOpen && (
         <div
-          className="fixed inset-0 z-50 bg-[#0F172A]/60 backdrop-blur-[2px] flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[#0F172A]/60 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="news-editor-title"
+          onClick={() => setEditorOpen(false)}
         >
           <form
             onSubmit={handleSubmit}
-            className="bg-white border border-[#E2E8F0] rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-7 shadow-xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+            className="itsu-sheet-enter bg-white border border-[#E2E8F0] rounded-t-2xl sm:rounded-xl max-w-2xl w-full max-h-[92dvh] overflow-y-auto p-5 sm:p-7 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-7 shadow-xl space-y-4"
           >
-            <div className="flex items-center justify-between gap-4 border-b border-[#E2E8F0] pb-4">
+            <div className="w-10 h-1 rounded-full bg-[#CBD5E1] mx-auto -mt-1.5 sm:hidden" aria-hidden="true" />
+            <div className="flex items-center justify-between gap-4 border-b border-[#E2E8F0] pb-3.5">
               <h2
                 id="news-editor-title"
                 className="font-display text-lg font-extrabold text-[#0F172A]"
@@ -576,7 +584,7 @@ export function NewsSection({
                 type="button"
                 onClick={() => setEditorOpen(false)}
                 aria-label="إغلاق محرر الأخبار"
-                className="p-2 rounded-lg text-[#475569] hover:text-[#0F172A]"
+                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-[#475569] hover:text-[#0F172A] hover:bg-[#F8FAFC]"
               >
                 <X className="w-5 h-5" aria-hidden="true" />
               </button>

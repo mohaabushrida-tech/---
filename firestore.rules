@@ -58,6 +58,10 @@ service cloud.firestore {
       return dept is string && dept.size() >= 2 && dept.size() <= 80;
     }
 
+    function isAccountRevoked() {
+      return isSignedIn() && exists(/databases/$(database)/documents/revoked_accounts/$(request.auth.uid));
+    }
+
     function isOwner(userId) {
       return isVerifiedUser() && request.auth.uid == userId;
     }
@@ -854,6 +858,7 @@ service cloud.firestore {
         || (isVerifiedUser() && existing().uid == request.auth.uid);
       allow create: if isValidId(userId)
         && isOwner(userId)
+        && !isAccountRevoked()
         && isValidUserProfile(incoming())
         && incoming().uid == request.auth.uid
         && incoming().email == request.auth.token.email
@@ -924,6 +929,7 @@ service cloud.firestore {
         && isValidRoleAssignment(incoming())
         && incoming().uid == userId
         && incoming().updatedAt == request.time
+        && !isAccountRevoked()
         && (
           isSuperAdmin()
           || (isOwner(userId) && incoming().role == 'student' && !('committeeId' in incoming()) && !('grantedPermissions' in incoming()))
@@ -1737,6 +1743,21 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time;
       allow delete: if isValidId(postId) && isExecutiveOrAbove();
+    }
+
+    // 27. Revoked Accounts Registry (Blocks Deleted Auth Accounts From Re-provisioning Profiles)
+    match /revoked_accounts/{userId} {
+      allow get: if isValidId(userId) && ((isSignedIn() && request.auth.uid == userId) || isSuperAdmin());
+      allow list: if isSuperAdmin();
+      allow create, update: if isValidId(userId)
+        && isSuperAdmin()
+        && !isTargetSuperAdmin(userId)
+        && incoming().keys().hasAll(['uid', 'revokedByUid', 'revokedAt'])
+        && incoming().keys().hasOnly(['uid', 'revokedByUid', 'revokedAt'])
+        && incoming().uid == userId
+        && isValidId(incoming().revokedByUid)
+        && incoming().revokedAt == request.time;
+      allow delete: if isValidId(userId) && isSuperAdmin();
     }
   }
 }

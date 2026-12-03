@@ -727,11 +727,11 @@ export function InitiativesSection({
       </div>
 
       {/* Sub-Tabs */}
-      <div className="border-b border-[#E2E8F0] flex items-center gap-6 overflow-x-auto">
+      <div className="border-b border-[#E2E8F0] flex items-center gap-6 overflow-x-auto itsu-hide-scrollbar snap-x snap-mandatory">
         <button
           type="button"
           onClick={() => setActiveTab('catalog')}
-          className={`py-3 text-[13px] font-semibold whitespace-nowrap border-b-2 transition-colors ${
+          className={`min-h-[44px] py-2.5 text-[13px] font-semibold whitespace-nowrap border-b-2 transition-colors snap-start ${
             activeTab === 'catalog'
               ? 'border-[#0284C7] text-[#0F172A]'
               : 'border-transparent text-[#475569] hover:text-[#0F172A]'
@@ -743,7 +743,7 @@ export function InitiativesSection({
         <button
           type="button"
           onClick={() => setActiveTab('my_passes')}
-          className={`py-3 text-[13px] font-semibold whitespace-nowrap border-b-2 transition-colors ${
+          className={`min-h-[44px] py-2.5 text-[13px] font-semibold whitespace-nowrap border-b-2 transition-colors snap-start ${
             activeTab === 'my_passes'
               ? 'border-[#0284C7] text-[#0F172A]'
               : 'border-transparent text-[#475569] hover:text-[#0F172A]'
@@ -756,7 +756,7 @@ export function InitiativesSection({
           <button
             type="button"
             onClick={() => setActiveTab('manage')}
-            className={`py-3 text-[13px] font-semibold whitespace-nowrap border-b-2 transition-colors ${
+            className={`min-h-[44px] py-2.5 text-[13px] font-semibold whitespace-nowrap border-b-2 transition-colors snap-start ${
               activeTab === 'manage'
                 ? 'border-[#0284C7] text-[#0F172A]'
                 : 'border-transparent text-[#475569] hover:text-[#0F172A]'

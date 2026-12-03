@@ -20,7 +20,14 @@ export const PRESIDENT_INACTIVITY_THRESHOLD_DAYS = 14;
 export const PRESIDENT_INACTIVITY_THRESHOLD_MS =
   PRESIDENT_INACTIVITY_THRESHOLD_DAYS * 24 * 60 * 60 * 1000;
 
-export const BOOTSTRAPPED_ADMIN_EMAIL = 'moha.abushrida@fit.sebhau.edu.ly';
+const viteEnv =
+  typeof import.meta !== 'undefined' && (import.meta as { env?: Record<string, string | undefined> }).env
+    ? (import.meta as { env?: Record<string, string | undefined> }).env
+    : undefined;
+
+export const BOOTSTRAPPED_ADMIN_EMAIL = (
+  viteEnv?.VITE_ADMIN_BOOTSTRAP_EMAIL?.trim() || 'moha.abushrida@fit.sebhau.edu.ly'
+).toLowerCase();
 
 export const DEFAULT_DEPARTMENTS: DepartmentName[] = [
   'علوم الحاسوب',
@@ -1405,4 +1412,26 @@ export const UNION_BYLAWS_ITEMS: { title: string; details: string }[] = [
       'تُعالج الشكاوى والمقترحات عبر قنوات معزولة لشؤون الطلاب وشؤون الطالبات برقم متابعة ورمز تحقق سري، ولا تُنشر أي بيانات شخصية للعامة بأي حال.',
   },
 ];
+
+export interface MobileBottomNavItem {
+  id: NavSection;
+  label: string;
+}
+
+export function getMobileBottomNavSections(
+  visibleSections: NavSection[],
+  isApprovedMember: boolean
+): MobileBottomNavItem[] {
+  const candidates: MobileBottomNavItem[] = [
+    { id: 'overview', label: 'الرئيسية' },
+    { id: 'news', label: 'الأخبار' },
+    visibleSections.includes('events') && !visibleSections.includes('initiatives')
+      ? { id: 'events', label: 'الفعاليات' }
+      : { id: 'initiatives', label: 'المبادرات' },
+    { id: 'membership', label: isApprovedMember ? 'بطاقتي' : 'العضوية' },
+  ];
+
+  return candidates.filter((item) => visibleSections.includes(item.id));
+}
+
 

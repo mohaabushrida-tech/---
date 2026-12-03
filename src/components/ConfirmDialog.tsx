@@ -64,7 +64,7 @@ export function ConfirmDialogProvider({ children }: { children: ReactNode }) {
       {children}
       {pending && (
         <div
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-[#0F172A]/60 backdrop-blur-xs p-4"
+          className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center bg-[#0F172A]/60 backdrop-blur-xs p-0 sm:p-4"
           role="alertdialog"
           aria-modal="true"
           aria-labelledby="itsu-confirm-title"
@@ -72,10 +72,11 @@ export function ConfirmDialogProvider({ children }: { children: ReactNode }) {
           onClick={() => settle(false)}
         >
           <div
-            className="w-full max-w-md bg-white border border-[#E2E8F0] rounded-2xl overflow-hidden shadow-xl"
+            className="itsu-sheet-enter w-full sm:max-w-md bg-white border border-[#E2E8F0] rounded-t-2xl sm:rounded-2xl overflow-hidden shadow-xl pb-[env(safe-area-inset-bottom)] sm:pb-0"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-6 py-4 border-b border-[#E2E8F0] flex items-center justify-between gap-3 bg-[#F8FAFC]">
+            <div className="w-10 h-1 rounded-full bg-[#CBD5E1] mx-auto mt-2.5 sm:hidden" aria-hidden="true" />
+            <div className="px-5 sm:px-6 py-3.5 sm:py-4 border-b border-[#E2E8F0] flex items-center justify-between gap-3 bg-[#F8FAFC]">
               <div className="flex items-center gap-2.5">
                 {isDanger ? (
                   <AlertTriangle className="w-5 h-5 text-[#B91C1C] shrink-0" aria-hidden="true" />
@@ -92,14 +93,14 @@ export function ConfirmDialogProvider({ children }: { children: ReactNode }) {
               <button
                 type="button"
                 onClick={() => settle(false)}
-                className="p-1.5 rounded-lg text-[#475569] hover:bg-white hover:text-[#0F172A] transition-colors"
+                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-[#475569] hover:bg-white hover:text-[#0F172A] transition-colors"
                 aria-label="إغلاق رسالة التأكيد"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="p-6 space-y-5">
+            <div className="p-5 sm:p-6 space-y-5">
               <p
                 id="itsu-confirm-message"
                 className="text-sm text-[#334155] leading-relaxed"
@@ -107,11 +108,11 @@ export function ConfirmDialogProvider({ children }: { children: ReactNode }) {
                 {pending.message}
               </p>
 
-              <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-[#E2E8F0]">
+              <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center sm:justify-end gap-2.5 pt-2 border-t border-[#E2E8F0]">
                 <button
                   type="button"
                   onClick={() => settle(false)}
-                  className="px-4 py-2 rounded-lg border border-[#CBD5E1] bg-white text-xs font-semibold text-[#475569] hover:text-[#0F172A] hover:bg-[#F8FAFC] transition-colors"
+                  className="min-h-[44px] px-4 py-2 rounded-lg border border-[#CBD5E1] bg-white text-xs font-semibold text-[#475569] hover:text-[#0F172A] hover:bg-[#F8FAFC] transition-colors"
                 >
                   {pending.cancelLabel ?? 'إلغاء'}
                 </button>
@@ -119,7 +120,7 @@ export function ConfirmDialogProvider({ children }: { children: ReactNode }) {
                   type="button"
                   autoFocus
                   onClick={() => settle(true)}
-                  className={`px-5 py-2 rounded-lg text-white text-xs font-semibold transition-colors ${
+                  className={`min-h-[44px] px-5 py-2 rounded-lg text-white text-xs font-semibold transition-colors ${
                     isDanger
                       ? 'bg-[#B91C1C] hover:bg-[#991B1B]'
                       : 'bg-[#047857] hover:bg-[#065F46]'

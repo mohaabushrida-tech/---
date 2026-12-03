@@ -504,32 +504,37 @@ export function ForumSection({
       {/* Thread Drawer Modal */}
       {syncedActiveThread && (
         <div
-          className="fixed inset-0 z-50 flex justify-end bg-[#0F172A]/45"
+          className="fixed inset-0 z-50 flex items-end sm:items-stretch sm:justify-end bg-[#0F172A]/45"
           role="dialog"
           aria-modal="true"
           aria-labelledby="thread-drawer-title"
+          onClick={() => setActiveThread(null)}
         >
-          <div className="w-full max-w-xl bg-white h-full border-r border-[#E2E8F0] flex flex-col">
-            <div className="px-6 py-4 border-b border-[#E2E8F0] flex items-start justify-between gap-4">
+          <div
+            className="itsu-sheet-enter w-full sm:max-w-xl bg-white h-[88dvh] sm:h-full rounded-t-2xl sm:rounded-none border-t sm:border-t-0 sm:border-r border-[#E2E8F0] flex flex-col pb-[env(safe-area-inset-bottom)] sm:pb-0 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="w-10 h-1 rounded-full bg-[#CBD5E1] mx-auto mt-2.5 sm:hidden shrink-0" aria-hidden="true" />
+            <div className="px-5 sm:px-6 py-3.5 sm:py-4 border-b border-[#E2E8F0] flex items-start justify-between gap-4 shrink-0">
               <div>
                 <div className="text-xs font-semibold text-[#0369A1] mb-1">
                   {syncedActiveThread.category} · {syncedActiveThread.authorName}
                 </div>
-                <h3 id="thread-drawer-title" className="font-display text-lg font-bold text-[#0F172A]">
+                <h3 id="thread-drawer-title" className="font-display text-base sm:text-lg font-bold text-[#0F172A]">
                   {syncedActiveThread.title}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setActiveThread(null)}
-                className="p-2 rounded-lg text-[#475569] hover:bg-[#F8FAFC]"
+                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-[#475569] hover:bg-[#F8FAFC]"
                 aria-label="إغلاق نافذة النقاش"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-6 space-y-6">
+            <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-6">
               <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-4 text-sm text-[#0F172A] leading-relaxed">
                 {syncedActiveThread.body}
               </div>
@@ -646,23 +651,26 @@ export function ForumSection({
       {/* New Thread Modal */}
       {showNewModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/45"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#0F172A]/45"
           role="dialog"
           aria-modal="true"
           aria-labelledby="new-thread-title"
+          onClick={() => setShowNewModal(false)}
         >
           <form
             onSubmit={handleCreateThread}
-            className="bg-white border border-[#E2E8F0] rounded-xl max-w-lg w-full p-6 space-y-4 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+            className="itsu-sheet-enter bg-white border border-[#E2E8F0] rounded-t-2xl sm:rounded-xl sm:max-w-lg w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 space-y-4 shadow-xl"
           >
+            <div className="w-10 h-1 rounded-full bg-[#CBD5E1] mx-auto -mt-1.5 sm:hidden" aria-hidden="true" />
             <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3.5">
-              <h3 id="new-thread-title" className="font-display text-lg font-bold text-[#0F172A]">
+              <h3 id="new-thread-title" className="font-display text-base sm:text-lg font-bold text-[#0F172A]">
                 إضافة موضوع نقاش جديد
               </h3>
               <button
                 type="button"
                 onClick={() => setShowNewModal(false)}
-                className="p-1.5 rounded-lg text-[#475569] hover:bg-[#F8FAFC]"
+                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-[#475569] hover:bg-[#F8FAFC]"
                 aria-label="إغلاق"
               >
                 <X className="w-4 h-4" />

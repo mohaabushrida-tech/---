@@ -38,12 +38,12 @@ export function EmptyState({
         <h3 className="font-display text-base sm:text-lg font-bold text-[#0F172A]">{title}</h3>
         <p className="text-[13px] sm:text-sm text-[#475569] leading-relaxed">{description}</p>
         {(actionLabel || secondaryActionLabel) && (
-          <div className="pt-2 flex flex-wrap items-center justify-center gap-2.5">
+          <div className="pt-2 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-center gap-2.5">
             {actionLabel && onAction && (
               <button
                 type="button"
                 onClick={onAction}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0284C7] text-white text-[13px] font-semibold hover:bg-[#0369A1] transition-colors whitespace-nowrap"
+                className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#0284C7] text-white text-[13px] font-semibold hover:bg-[#0369A1] transition-colors whitespace-nowrap"
               >
                 {actionLabel}
               </button>
@@ -52,7 +52,7 @@ export function EmptyState({
               <button
                 type="button"
                 onClick={onSecondaryAction}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[#CBD5E1] bg-white text-[#0F172A] text-[13px] font-semibold hover:border-[#0F172A] transition-colors whitespace-nowrap"
+                className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg border border-[#CBD5E1] bg-white text-[#0F172A] text-[13px] font-semibold hover:border-[#0F172A] transition-colors whitespace-nowrap"
               >
                 {secondaryActionLabel}
               </button>

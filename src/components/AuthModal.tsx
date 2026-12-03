@@ -24,6 +24,7 @@ import { ItsuMark } from './ItsuBrand';
 
 interface AuthModalProps {
   isOpen: boolean;
+  initialTab?: AuthTab;
   onClose: () => void;
   onGoogleSignIn: () => Promise<void>;
   onNavigateToMembership: () => void;
@@ -36,8 +37,11 @@ interface AuthModalProps {
 
 type AuthTab = 'member' | 'academic' | 'new_initiative' | 'emergency';
 
+const ACADEMIC_THROTTLE_STORAGE_KEY = 'itsu_academic_lookup_throttle_v1';
+
 export function AuthModal({
   isOpen,
+  initialTab,
   onClose,
   onGoogleSignIn,
   onNavigateToMembership,
@@ -48,7 +52,13 @@ export function AuthModal({
   authLoading,
 }: AuthModalProps) {
   const confirm = useConfirm();
-  const [tab, setTab] = useState<AuthTab>('member');
+  const [tab, setTab] = useState<AuthTab>(initialTab ?? 'member');
+
+  useEffect(() => {
+    if (isOpen && initialTab) {
+      setTab(initialTab);
+    }
+  }, [isOpen, initialTab]);
 
   // Member credentials + password reset
   const [identifier, setIdentifier] = useState('');
@@ -151,6 +161,20 @@ export function AuthModal({
   const handleAcademicSubmit = async (e: FormEvent) => {
     e.preventDefault();
     resetMessages();
+    try {
+      const rawThrottle = window.sessionStorage.getItem(ACADEMIC_THROTTLE_STORAGE_KEY);
+      if (rawThrottle) {
+        const parsed = JSON.parse(rawThrottle) as { count?: number; lockedUntil?: number };
+        if (parsed.lockedUntil && Date.now() < parsed.lockedUntil) {
+          const secs = Math.max(1, Math.ceil((parsed.lockedUntil - Date.now()) / 1000));
+          setError(`تم تقييد البحث مؤقتاً لكثرة المحاولات؛ يرجى الانتظار ${secs} ثانية.`);
+          return;
+        }
+      }
+    } catch {
+      // Ignore storage errors
+    }
+
     const norm = normalizeStudentId(academicIdInput);
     if (norm.length < 4 || norm.length > 24) {
       setError('يرجى إدخال رقم القيد / الرقم الأكاديمي الصحيح (4 إلى 24 خانة).');
@@ -158,7 +182,25 @@ export function AuthModal({
     }
     setSubmitting(true);
     try {
-      await onAcademicIdSignIn(norm);
+      const passes = await onAcademicIdSignIn(norm);
+      try {
+        if (passes.length === 0) {
+          const rawThrottle = window.sessionStorage.getItem(ACADEMIC_THROTTLE_STORAGE_KEY);
+          const prev = rawThrottle ? (JSON.parse(rawThrottle) as { count?: number }) : {};
+          const nextCount = (prev.count ?? 0) + 1;
+          window.sessionStorage.setItem(
+            ACADEMIC_THROTTLE_STORAGE_KEY,
+            JSON.stringify({
+              count: nextCount >= 5 ? 0 : nextCount,
+              lockedUntil: nextCount >= 5 ? Date.now() + 30_000 : 0,
+            })
+          );
+        } else {
+          window.sessionStorage.removeItem(ACADEMIC_THROTTLE_STORAGE_KEY);
+        }
+      } catch {
+        // Ignore storage errors
+      }
       setAcademicIdInput('');
       onClose();
     } catch (err) {
@@ -274,44 +316,51 @@ export function AuthModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/60 backdrop-blur-xs p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#0F172A]/60 backdrop-blur-xs p-0 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="auth-modal-title"
+      onClick={onClose}
     >
-      <div className="w-full max-w-lg max-h-[92vh] flex flex-col bg-white border border-[#E2E8F0] rounded-2xl overflow-hidden shadow-xl">
+      <div
+        className="itsu-sheet-enter w-full sm:max-w-lg max-h-[90dvh] flex flex-col bg-white border border-[#E2E8F0] rounded-t-2xl sm:rounded-2xl overflow-hidden shadow-xl pb-[env(safe-area-inset-bottom)] sm:pb-0"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Header */}
-        <div className="px-6 py-5 bg-[#0F172A] text-white flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <ItsuMark theme="light" size={32} />
-            <div>
-              <h2 id="auth-modal-title" className="font-display text-base font-bold">
-                بوابة الدخول الموحدة · ITSU
-              </h2>
-              <p className="text-xs text-slate-300">
-                دخول الأعضاء، المتقدمين للمبادرات بالرقم الأكاديمي، والاسترداد الطارئ
-              </p>
+        <div className="bg-[#0F172A] text-white">
+          <div className="w-10 h-1 rounded-full bg-white/30 mx-auto mt-2.5 sm:hidden" aria-hidden="true" />
+          <div className="px-5 sm:px-6 py-4 sm:py-5 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <ItsuMark theme="light" size={30} />
+              <div>
+                <h2 id="auth-modal-title" className="font-display text-base font-bold">
+                  بوابة الدخول الموحدة · ITSU
+                </h2>
+                <p className="text-xs text-slate-300">
+                  دخول الأعضاء، ومتابعة المبادرات والدورات بالرقم الأكاديمي
+                </p>
+              </div>
             </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors"
+              aria-label="إغلاق نافذة الدخول"
+            >
+              <X className="w-5 h-5" />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors"
-            aria-label="إغلاق نافذة الدخول"
-          >
-            <X className="w-5 h-5" />
-          </button>
         </div>
 
         {/* Mode Switcher */}
-        <div className="border-b border-[#E2E8F0] px-5 flex flex-wrap items-center gap-x-5 gap-y-1 bg-[#F8FAFC]">
+        <div className="border-b border-[#E2E8F0] px-4 sm:px-5 flex items-center gap-x-5 overflow-x-auto itsu-hide-scrollbar bg-[#F8FAFC] shrink-0">
           <button
             type="button"
             onClick={() => {
               setTab('member');
               resetMessages();
             }}
-            className={`py-3 text-[13px] font-semibold whitespace-nowrap border-b-2 transition-colors ${
+            className={`min-h-[44px] py-2.5 text-[13px] font-semibold whitespace-nowrap border-b-2 transition-colors ${
               tab === 'member'
                 ? 'border-[#0284C7] text-[#0F172A]'
                 : 'border-transparent text-[#475569] hover:text-[#0F172A]'
@@ -325,7 +374,7 @@ export function AuthModal({
               setTab('academic');
               resetMessages();
             }}
-            className={`py-3 text-[13px] font-semibold whitespace-nowrap border-b-2 transition-colors ${
+            className={`min-h-[44px] py-2.5 text-[13px] font-semibold whitespace-nowrap border-b-2 transition-colors ${
               tab === 'academic'
                 ? 'border-[#0284C7] text-[#0F172A]'
                 : 'border-transparent text-[#475569] hover:text-[#0F172A]'
@@ -339,7 +388,7 @@ export function AuthModal({
               setTab('new_initiative');
               resetMessages();
             }}
-            className={`py-3 text-[13px] font-semibold whitespace-nowrap border-b-2 transition-colors ${
+            className={`min-h-[44px] py-2.5 text-[13px] font-semibold whitespace-nowrap border-b-2 transition-colors ${
               tab === 'new_initiative'
                 ? 'border-[#0284C7] text-[#0F172A]'
                 : 'border-transparent text-[#475569] hover:text-[#0F172A]'
@@ -347,24 +396,10 @@ export function AuthModal({
           >
             طلب جديد
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              setTab('emergency');
-              resetMessages();
-            }}
-            className={`py-2.5 text-xs font-semibold whitespace-nowrap border-b-2 transition-colors ${
-              tab === 'emergency'
-                ? 'border-[#B45309] text-[#0F172A]'
-                : 'border-transparent text-[#475569] hover:text-[#0F172A]'
-            }`}
-          >
-            استرداد طارئ
-          </button>
         </div>
 
         {/* Body */}
-        <div className="p-6 space-y-5 overflow-y-auto">
+        <div className="p-5 sm:p-6 space-y-5 overflow-y-auto">
           {error && (
             <div
               role="alert"
@@ -439,7 +474,7 @@ export function AuthModal({
                           setResetMode(true);
                           resetMessages();
                         }}
-                        className="text-[11px] font-semibold text-[#0369A1] hover:underline"
+                        className="min-h-[36px] px-1 inline-flex items-center text-xs font-semibold text-[#0369A1] hover:underline"
                       >
                         نسيت الرمز السري؟
                       </button>
@@ -453,12 +488,12 @@ export function AuthModal({
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="••••••••"
                         autoComplete="current-password"
-                        className="w-full rounded-lg border border-[#CBD5E1] pl-10 pr-3.5 py-2.5 text-sm font-mono-tabular text-left focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                        className="w-full rounded-lg border border-[#CBD5E1] pl-11 pr-3.5 py-2.5 text-sm font-mono-tabular text-left focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassword((prev) => !prev)}
-                        className="absolute left-2.5 top-1/2 -translate-y-1/2 p-1 text-[#475569] hover:text-[#0F172A]"
+                        className="absolute left-1 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-[#475569] hover:text-[#0F172A]"
                         aria-label={showPassword ? 'إخفاء الرمز السري' : 'إظهار الرمز السري'}
                       >
                         {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -472,7 +507,7 @@ export function AuthModal({
                     <button
                       type="submit"
                       disabled={submitting || authLoading}
-                      className="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#0369A1] text-white text-sm font-semibold hover:bg-[#075985] disabled:opacity-60 transition-colors"
+                      className="w-full min-h-[46px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#0369A1] text-white text-sm font-semibold hover:bg-[#075985] disabled:opacity-60 transition-colors"
                     >
                       <MailCheck className="w-4 h-4" aria-hidden="true" />
                       <span>{submitting ? 'جارٍ الإرسال...' : 'إرسال رابط استعادة الرمز'}</span>
@@ -483,7 +518,7 @@ export function AuthModal({
                         setResetMode(false);
                         resetMessages();
                       }}
-                      className="w-full py-1.5 text-xs font-semibold text-[#475569] hover:text-[#0F172A]"
+                      className="w-full min-h-[44px] py-2 text-xs font-semibold text-[#475569] hover:text-[#0F172A]"
                     >
                       العودة إلى تسجيل الدخول بالرمز السري
                     </button>
@@ -492,7 +527,7 @@ export function AuthModal({
                   <button
                     type="submit"
                     disabled={submitting || authLoading}
-                    className="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#047857] text-white text-sm font-semibold hover:bg-[#065F46] disabled:opacity-60 transition-colors"
+                    className="w-full min-h-[46px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#047857] text-white text-sm font-semibold hover:bg-[#065F46] disabled:opacity-60 transition-colors"
                   >
                     <KeyRound className="w-4 h-4" aria-hidden="true" />
                     <span>{submitting ? 'جارٍ التحقق...' : 'دخول باسم المستخدم والرمز'}</span>
@@ -512,7 +547,7 @@ export function AuthModal({
                 type="button"
                 onClick={() => void handleGoogleClick()}
                 disabled={authLoading || submitting}
-                className="w-full inline-flex items-center justify-center gap-2.5 px-4 py-2.5 rounded-lg border border-[#CBD5E1] bg-white text-[#0F172A] text-sm font-semibold hover:bg-[#F8FAFC] disabled:opacity-60 transition-colors"
+                className="w-full min-h-[46px] inline-flex items-center justify-center gap-2.5 px-4 py-2.5 rounded-lg border border-[#CBD5E1] bg-white text-[#0F172A] text-sm font-semibold hover:bg-[#F8FAFC] disabled:opacity-60 transition-colors"
               >
                 <Lock className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
                 <span>{authLoading ? 'جارٍ الاتصال بـ Google...' : 'الدخول بحساب Google'}</span>
@@ -549,7 +584,7 @@ export function AuthModal({
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#047857] text-white text-sm font-semibold hover:bg-[#065F46] disabled:opacity-60 transition-colors"
+                className="w-full min-h-[46px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#047857] text-white text-sm font-semibold hover:bg-[#065F46] disabled:opacity-60 transition-colors"
               >
                 <IdCard className="w-4 h-4" aria-hidden="true" />
                 <span>{submitting ? 'جارٍ البحث...' : 'دخول برقم القيد لمتابعة المبادرات'}</span>
@@ -749,7 +784,7 @@ export function AuthModal({
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#0284C7] text-white text-sm font-semibold hover:bg-[#0369A1] disabled:opacity-60 transition-colors"
+                    className="w-full min-h-[46px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#0284C7] text-white text-sm font-semibold hover:bg-[#0369A1] disabled:opacity-60 transition-colors"
                   >
                     <FilePlus2 className="w-4 h-4" aria-hidden="true" />
                     <span>
@@ -781,7 +816,7 @@ export function AuthModal({
                     type="button"
                     onClick={() => void handleGoogleClick()}
                     disabled={authLoading}
-                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border border-[#CBD5E1] bg-white text-[#0F172A] text-xs font-semibold hover:bg-[#F8FAFC]"
+                    className="w-full min-h-[46px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border border-[#CBD5E1] bg-white text-[#0F172A] text-xs font-semibold hover:bg-[#F8FAFC]"
                   >
                     <Lock className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
                     <span>{authLoading ? 'جارٍ الاتصال...' : 'تسجيل الدخول بحساب Google أولاً'}</span>
@@ -807,12 +842,12 @@ export function AuthModal({
                         value={emergencyPassphrase}
                         onChange={(e) => setEmergencyPassphrase(e.target.value)}
                         placeholder="أدخل عبارة الاسترداد السرية..."
-                        className="w-full rounded-lg border border-[#CBD5E1] pl-10 pr-3.5 py-2.5 text-sm font-mono-tabular text-left focus:border-[#B45309] focus:outline-2 focus:outline-[#B45309]/20"
+                        className="w-full rounded-lg border border-[#CBD5E1] pl-11 pr-3.5 py-2.5 text-sm font-mono-tabular text-left focus:border-[#B45309] focus:outline-2 focus:outline-[#B45309]/20"
                       />
                       <button
                         type="button"
                         onClick={() => setShowEmergencySecret((prev) => !prev)}
-                        className="absolute left-2.5 top-1/2 -translate-y-1/2 p-1 text-[#475569] hover:text-[#0F172A]"
+                        className="absolute left-1 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-[#475569] hover:text-[#0F172A]"
                         aria-label={showEmergencySecret ? 'إخفاء الرمز' : 'إظهار الرمز'}
                       >
                         {showEmergencySecret ? (
@@ -826,7 +861,7 @@ export function AuthModal({
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#0F172A] text-white text-sm font-semibold hover:bg-[#1E293B] disabled:opacity-60 transition-colors"
+                    className="w-full min-h-[46px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#0F172A] text-white text-sm font-semibold hover:bg-[#1E293B] disabled:opacity-60 transition-colors"
                   >
                     <KeyRound className="w-4 h-4" aria-hidden="true" />
                     <span>{submitting ? 'جارٍ التحقق...' : 'تفعيل الاسترداد واستلام الصلاحيات'}</span>
@@ -836,19 +871,33 @@ export function AuthModal({
             </div>
           )}
 
-          <div className="pt-3 border-t border-[#E2E8F0] flex items-center justify-between gap-3 text-xs">
-            <span className="text-[#475569]">طالب جديد وتود الانتساب للاتحاد؟</span>
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                onNavigateToMembership();
-              }}
-              className="inline-flex items-center gap-1.5 font-semibold text-[#0369A1] hover:underline whitespace-nowrap"
-            >
-              <UserPlus className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>تقديم طلب عضوية جديد</span>
-            </button>
+          <div className="pt-3 border-t border-[#E2E8F0] space-y-1 text-xs">
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-[#475569]">طالب جديد وتود الانتساب للاتحاد؟</span>
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onNavigateToMembership();
+                }}
+                className="min-h-[40px] inline-flex items-center gap-1.5 font-semibold text-[#0369A1] hover:underline whitespace-nowrap"
+              >
+                <UserPlus className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>تقديم طلب عضوية جديد</span>
+              </button>
+            </div>
+            <div className="flex items-center justify-end">
+              <button
+                type="button"
+                onClick={() => {
+                  setTab(tab === 'emergency' ? 'member' : 'emergency');
+                  resetMessages();
+                }}
+                className="min-h-[36px] inline-flex items-center text-[11px] font-medium text-[#64748B] hover:text-[#0F172A] hover:underline"
+              >
+                {tab === 'emergency' ? 'العودة إلى دخول الأعضاء' : 'استرداد طارئ للإدارة'}
+              </button>
+            </div>
           </div>
         </div>
       </div>

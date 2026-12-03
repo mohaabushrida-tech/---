@@ -32,10 +32,24 @@ function loadFirebaseConfig(): FirebaseConfigFile {
 }
 
 const FIREBASE_CONFIG = loadFirebaseConfig();
-const FIREBASE_API_KEY = FIREBASE_CONFIG.apiKey ?? '';
-const FIREBASE_PROJECT_ID = FIREBASE_CONFIG.projectId ?? '';
-const FIRESTORE_DATABASE_ID = FIREBASE_CONFIG.firestoreDatabaseId || '(default)';
-const BOOTSTRAPPED_ADMIN_EMAIL = 'moha.abushrida@fit.sebhau.edu.ly';
+const FIREBASE_API_KEY =
+  process.env.FIREBASE_API_KEY?.trim() ||
+  process.env.VITE_FIREBASE_API_KEY?.trim() ||
+  FIREBASE_CONFIG.apiKey ||
+  '';
+const FIREBASE_PROJECT_ID =
+  process.env.FIREBASE_PROJECT_ID?.trim() ||
+  process.env.VITE_FIREBASE_PROJECT_ID?.trim() ||
+  FIREBASE_CONFIG.projectId ||
+  '';
+const FIRESTORE_DATABASE_ID =
+  process.env.FIRESTORE_DATABASE_ID?.trim() ||
+  process.env.VITE_FIREBASE_DATABASE_ID?.trim() ||
+  FIREBASE_CONFIG.firestoreDatabaseId ||
+  '(default)';
+const BOOTSTRAPPED_ADMIN_EMAIL = (
+  process.env.ADMIN_BOOTSTRAP_EMAIL?.trim() || 'moha.abushrida@fit.sebhau.edu.ly'
+).toLowerCase();
 
 async function verifyFirebaseIdToken(idToken: string): Promise<{ uid: string; email?: string } | null> {
   if (!idToken || !FIREBASE_API_KEY) {
@@ -223,6 +237,20 @@ async function startServer() {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '64kb' }));
+
+  app.get('/api/health', (_req: Request, res: Response) => {
+    const hasSmtp = Boolean(
+      process.env.SMTP_HOST?.trim() &&
+        process.env.SMTP_USER?.trim() &&
+        process.env.SMTP_PASS?.trim()
+    );
+    const hasResend = Boolean(process.env.RESEND_API_KEY?.trim());
+    res.json({
+      ok: true,
+      firebaseConfigured: Boolean(FIREBASE_API_KEY && FIREBASE_PROJECT_ID),
+      emailTransport: hasSmtp ? 'smtp' : hasResend ? 'resend' : 'none',
+    });
+  });
 
   app.post(
     '/api/notifications/membership-status-email',

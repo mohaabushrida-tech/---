@@ -73,20 +73,20 @@ export function OverviewSection({
     report.totalTasksCount === 0 && report.executedEventsCount === 0 && report.totalBeneficiaries === 0;
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-8 sm:space-y-10">
       {/* Focused Asymmetric Institutional Editorial Hero */}
-      <section className="relative overflow-hidden bg-white border border-[#E2E8F0] rounded-2xl p-6 sm:p-8 lg:p-10 shadow-[0_1px_3px_rgba(15,23,42,0.04)] grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
+      <section className="relative overflow-hidden bg-white border border-[#E2E8F0] rounded-2xl p-5 sm:p-8 lg:p-10 shadow-[0_1px_3px_rgba(15,23,42,0.04)] grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-10 items-stretch">
         <div
           className="pointer-events-none absolute top-0 right-0 w-36 h-36 itsu-dot-grid-sky opacity-60"
           aria-hidden="true"
         />
-        <div className="relative lg:col-span-7 flex flex-col justify-between gap-8">
-          <div className="space-y-5">
-            <div className="text-[13px] font-semibold text-[#0369A1]">
+        <div className="relative lg:col-span-7 flex flex-col justify-between gap-6 sm:gap-8">
+          <div className="space-y-4 sm:space-y-5">
+            <div className="text-xs sm:text-[13px] font-semibold text-[#0369A1]">
               {institutionLabel} · الفصل الدراسي {resolvedTerm}
             </div>
 
-            <h1 className="font-display text-3xl sm:text-5xl font-extrabold text-[#0F172A] leading-[1.18] text-balance">
+            <h1 className="font-display text-[1.75rem] sm:text-5xl font-extrabold text-[#0F172A] leading-[1.2] text-balance">
               {unionDisplayTitle}
             </h1>
 
@@ -95,11 +95,11 @@ export function OverviewSection({
             </p>
 
             {/* Clear Focal Hierarchy: 1 Dominant Emerald Join/Card CTA + 1 Crisp Secondary Action */}
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 pt-1">
               <button
                 type="button"
                 onClick={() => onNavigate('membership')}
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-[#047857] hover:bg-[#065F46] text-white text-sm font-semibold transition-colors whitespace-nowrap"
+                className="min-h-[46px] inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-[#047857] hover:bg-[#065F46] text-white text-sm font-semibold transition-colors whitespace-nowrap"
               >
                 <IdCard className="w-4 h-4" aria-hidden="true" />
                 <span>{isApprovedMember ? 'بطاقتي الرقمية' : 'استمارة التسجيل والعضوية'}</span>
@@ -109,7 +109,7 @@ export function OverviewSection({
                 <button
                   type="button"
                   onClick={onRequireAuth}
-                  className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-white border border-[#CBD5E1] hover:border-[#0284C7] hover:text-[#0369A1] text-[#0F172A] text-sm font-semibold transition-colors whitespace-nowrap"
+                  className="min-h-[46px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-white border border-[#CBD5E1] hover:border-[#0284C7] hover:text-[#0369A1] text-[#0F172A] text-sm font-semibold transition-colors whitespace-nowrap"
                 >
                   <LogIn className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
                   <span>دخول الأعضاء والمبادرات</span>
@@ -118,7 +118,7 @@ export function OverviewSection({
                 <button
                   type="button"
                   onClick={() => onNavigate('events')}
-                  className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-white border border-[#CBD5E1] hover:border-[#0284C7] hover:text-[#0369A1] text-[#0F172A] text-sm font-semibold transition-colors whitespace-nowrap"
+                  className="min-h-[46px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-white border border-[#CBD5E1] hover:border-[#0284C7] hover:text-[#0369A1] text-[#0F172A] text-sm font-semibold transition-colors whitespace-nowrap"
                 >
                   <span>استعراض الفعاليات</span>
                 </button>
@@ -126,18 +126,18 @@ export function OverviewSection({
             </div>
           </div>
 
-          <div className="pt-5 border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-4 text-[13px] text-[#475569]">
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <div className="pt-4 sm:pt-5 border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2 sm:gap-4 text-xs sm:text-[13px] text-[#475569]">
+            <div className="flex flex-wrap items-center gap-x-3.5 sm:gap-x-5 gap-y-1.5">
               <span>
                 الهوية المعتمدة:{' '}
                 <strong className="font-mono-tabular text-[#0F172A]">{brandCode} · 2026</strong>
               </span>
-              <span aria-hidden="true" className="text-[#CBD5E1]">|</span>
+              <span aria-hidden="true" className="hidden sm:inline text-[#CBD5E1]">|</span>
               <span>
                 اللجان الفعّالة:{' '}
                 <strong className="font-mono-tabular text-[#0F172A]">{activeCommitteesCount}</strong> لجان
               </span>
-              <span aria-hidden="true" className="text-[#CBD5E1]">|</span>
+              <span aria-hidden="true" className="hidden sm:inline text-[#CBD5E1]">|</span>
               <span>
                 الإنجاز العام:{' '}
                 <strong className="font-mono-tabular text-[#047857]">
@@ -149,7 +149,7 @@ export function OverviewSection({
             <button
               type="button"
               onClick={() => onNavigate('support')}
-              className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#0369A1] hover:underline whitespace-nowrap"
+              className="min-h-[44px] inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#0369A1] hover:underline whitespace-nowrap"
             >
               <MessageSquareWarning className="w-3.5 h-3.5" aria-hidden="true" />
               <span>تقديم شكوى أو مقترح سري</span>
@@ -157,9 +157,9 @@ export function OverviewSection({
           </div>
         </div>
 
-        {/* Clean Hero Editorial Frame (No redundant floating button) */}
+        {/* Clean Hero Editorial Frame */}
         <div className="lg:col-span-5">
-          <div className="relative h-full min-h-[260px] lg:min-h-[340px] rounded-xl overflow-hidden border border-[#E2E8F0] bg-[#0F172A]">
+          <div className="relative h-full min-h-[210px] sm:min-h-[260px] lg:min-h-[340px] rounded-xl overflow-hidden border border-[#E2E8F0] bg-[#0F172A]">
             {!heroImgFailed ? (
               <img
                 src={HERO_CAMPUS_IMAGE}
@@ -181,11 +181,11 @@ export function OverviewSection({
               className="absolute inset-0 bg-gradient-to-t from-[#0F172A]/90 via-[#0F172A]/25 to-transparent"
               aria-hidden="true"
             />
-            <div className="absolute bottom-0 right-0 left-0 p-5 sm:p-6 text-white space-y-1">
+            <div className="absolute bottom-0 right-0 left-0 p-4 sm:p-6 text-white space-y-1">
               <div className="text-xs font-semibold text-[#7DD3FC]">
                 بوابة {institutionLabel} · {brandCode}
               </div>
-              <div className="font-display text-base sm:text-lg font-bold leading-snug">
+              <div className="font-display text-sm sm:text-lg font-bold leading-snug">
                 الحرم الجامعي · مشاريع وأنشطة الطلبة
               </div>
             </div>
@@ -264,7 +264,7 @@ export function OverviewSection({
           <button
             type="button"
             onClick={() => onNavigate('news')}
-            className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#0369A1] hover:underline self-start sm:self-auto"
+            className="min-h-[44px] inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#0369A1] hover:underline self-start sm:self-auto"
           >
             <span>تصفح كافة الأخبار والبيانات ({newsPosts.length})</span>
             <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
@@ -432,7 +432,45 @@ export function OverviewSection({
           </span>
         </div>
 
-        <div className="overflow-x-auto bg-white border border-[#E2E8F0] rounded-xl shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
+        {/* Mobile Card View for Committee Performance (Zero horizontal scroll on phones) */}
+        <div className="md:hidden bg-white border border-[#E2E8F0] rounded-xl shadow-[0_1px_3px_rgba(15,23,42,0.04)] divide-y divide-[#E2E8F0]">
+          {report.committeeRows.map((row) => (
+            <div key={row.committeeId} className="p-4 space-y-2.5">
+              <div className="flex items-center justify-between gap-3">
+                <CommitteeMarker
+                  committeeId={row.committeeId}
+                  committeeName={row.committeeName}
+                  compact
+                />
+                <span className="font-mono-tabular text-sm font-bold text-[#0F172A] shrink-0">
+                  {row.completionRate}%
+                </span>
+              </div>
+              <div className="w-full h-2 bg-[#E2E8F0] rounded-full overflow-hidden">
+                <div
+                  className={`h-full transition-all duration-300 ${
+                    row.completionRate >= 70 ? 'bg-[#047857]' : 'bg-[#0284C7]'
+                  }`}
+                  style={{ width: `${row.completionRate}%` }}
+                />
+              </div>
+              <div className="grid grid-cols-3 gap-2 pt-1 text-xs text-[#475569]">
+                <div>
+                  الهدف: <strong className="font-mono-tabular text-[#0F172A]">{row.plannedGoal}</strong>
+                </div>
+                <div>
+                  المكتملة: <strong className="font-mono-tabular text-[#047857]">{row.completedTasks}</strong>
+                </div>
+                <div>
+                  الفعاليات: <strong className="font-mono-tabular text-[#0F172A]">{row.eventsCount}</strong>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Desktop Ledger Table */}
+        <div className="hidden md:block overflow-x-auto bg-white border border-[#E2E8F0] rounded-xl shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
           <table className="w-full text-right text-sm border-collapse">
             <thead className="bg-[#0F172A] text-white text-[13px]">
               <tr>
@@ -625,39 +663,44 @@ export function OverviewSection({
       {/* Lightbox Modal */}
       {selectedPhoto && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/75 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#0F172A]/75 backdrop-blur-xs"
           role="dialog"
           aria-modal="true"
           aria-labelledby="lightbox-photo-title"
+          onClick={() => setSelectedPhoto(null)}
         >
-          <div className="bg-white border border-[#E2E8F0] rounded-xl max-w-3xl w-full overflow-hidden">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-[#E2E8F0]">
+          <div
+            className="itsu-sheet-enter bg-white border border-[#E2E8F0] rounded-t-2xl sm:rounded-xl max-w-3xl w-full overflow-hidden pb-[env(safe-area-inset-bottom)] sm:pb-0"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="w-10 h-1 rounded-full bg-[#CBD5E1] mx-auto mt-2.5 sm:hidden" aria-hidden="true" />
+            <div className="flex items-center justify-between px-5 sm:px-6 py-3.5 sm:py-4 border-b border-[#E2E8F0]">
               <div>
                 <div className="text-xs font-semibold text-[#0369A1]">
                   {selectedPhoto.projectTag}
                 </div>
-                <h3 id="lightbox-photo-title" className="font-display text-lg font-bold text-[#0F172A]">
+                <h3 id="lightbox-photo-title" className="font-display text-base sm:text-lg font-bold text-[#0F172A]">
                   {selectedPhoto.title}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedPhoto(null)}
-                className="p-2 rounded-lg text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]"
+                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]"
                 aria-label="إغلاق عرض الصورة"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <div className="bg-[#0F172A] flex items-center justify-center max-h-[60vh] overflow-hidden">
+            <div className="bg-[#0F172A] flex items-center justify-center max-h-[55dvh] sm:max-h-[60vh] overflow-hidden">
               <img
                 src={selectedPhoto.imageDataUrl}
                 alt={selectedPhoto.title}
                 referrerPolicy="no-referrer"
-                className="w-full h-full max-h-[60vh] object-contain"
+                className="w-full h-full max-h-[55dvh] sm:max-h-[60vh] object-contain"
               />
             </div>
-            <div className="p-6 space-y-3">
+            <div className="p-5 sm:p-6 space-y-3">
               <p className="text-sm text-[#0F172A] leading-relaxed">{selectedPhoto.caption}</p>
               <div className="flex items-center justify-between text-[13px] text-[#475569] pt-3 border-t border-[#E2E8F0]">
                 <span>عدسة وتوثيق: {selectedPhoto.uploaderName}</span>

@@ -25,8 +25,22 @@ export interface BatchVerificationSummary {
   invalid: number;
 }
 
-export const OFFICIAL_PORTAL_URL = 'https://mohaabushrida-tech.github.io/---/';
-export const OFFICIAL_PORTAL_DISPLAY = 'mohaabushrida-tech.github.io/---';
+const viteEnv =
+  typeof import.meta !== 'undefined' && (import.meta as { env?: Record<string, string | undefined> }).env
+    ? (import.meta as { env?: Record<string, string | undefined> }).env
+    : undefined;
+
+const rawConfiguredPortalUrl =
+  viteEnv?.VITE_PORTAL_URL?.trim() || 'https://mohaabushrida-tech.github.io/---/';
+
+export const OFFICIAL_PORTAL_URL = rawConfiguredPortalUrl.endsWith('/')
+  ? rawConfiguredPortalUrl
+  : `${rawConfiguredPortalUrl}/`;
+
+export const OFFICIAL_PORTAL_DISPLAY = OFFICIAL_PORTAL_URL.replace(/^https?:\/\//i, '').replace(
+  /\/+$/,
+  ''
+);
 
 const VALID_NAV_SECTIONS: ReadonlySet<string> = new Set([
   'overview',
@@ -110,6 +124,39 @@ export function parsePortalDeepLink(search: string): PortalDeepLink {
     }
   }
   return result;
+}
+
+/**
+ * Builds an updated relative/full URL query string for History API navigation
+ * while preserving unrelated URL hash and stripping transient verify params when leaving verifier.
+ */
+export function buildPortalSectionUrl(
+  currentHref: string,
+  section: NavSection,
+  guideTab?: GuideSectionTab
+): string {
+  try {
+    const url = new URL(currentHref, 'https://portal.local/');
+    url.searchParams.delete('verify');
+    url.searchParams.delete('code');
+    url.searchParams.delete('card');
+    url.searchParams.delete('id');
+    if (section === 'overview') {
+      url.searchParams.delete('section');
+      url.searchParams.delete('tab');
+    } else {
+      url.searchParams.set('section', section);
+      if (section === 'guide' && guideTab) {
+        url.searchParams.set('tab', guideTab);
+      } else {
+        url.searchParams.delete('tab');
+      }
+    }
+    const qs = url.searchParams.toString();
+    return `${url.pathname}${qs ? `?${qs}` : ''}${url.hash}`;
+  } catch {
+    return section === 'overview' ? './' : `?section=${encodeURIComponent(section)}`;
+  }
 }
 
 /**

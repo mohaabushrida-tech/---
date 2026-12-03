@@ -24,30 +24,35 @@ export function NotificationsDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-[#0F172A]/40 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex items-end sm:items-stretch sm:justify-end bg-[#0F172A]/45 backdrop-blur-[1px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="notifications-drawer-title"
+      onClick={onClose}
     >
-      <div className="w-full max-w-md bg-white h-full border-r border-[#E2E8F0] flex flex-col">
-        <div className="px-6 py-4 border-b border-[#E2E8F0] flex items-center justify-between gap-4">
+      <div
+        className="itsu-sheet-enter w-full sm:max-w-md bg-white h-[85dvh] sm:h-full rounded-t-2xl sm:rounded-none border-t sm:border-t-0 sm:border-r border-[#E2E8F0] flex flex-col pb-[env(safe-area-inset-bottom)] sm:pb-0 shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="w-10 h-1 rounded-full bg-[#CBD5E1] mx-auto mt-2.5 sm:hidden shrink-0" aria-hidden="true" />
+        <div className="px-5 sm:px-6 py-3.5 sm:py-4 border-b border-[#E2E8F0] flex items-center justify-between gap-4 shrink-0">
           <div className="flex items-center gap-2.5">
             <Bell className="w-5 h-5 text-[#0284C7]" aria-hidden="true" />
-            <h2 id="notifications-drawer-title" className="font-display text-lg font-bold text-[#0F172A]">
+            <h2 id="notifications-drawer-title" className="font-display text-base sm:text-lg font-bold text-[#0F172A]">
               التنبيهات الفورية للطلبة
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-lg text-[#475569] hover:text-[#0F172A] hover:bg-[#F8FAFC]"
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-[#475569] hover:text-[#0F172A] hover:bg-[#F8FAFC]"
             aria-label="إغلاق لوحة التنبيهات"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="px-6 py-3 bg-[#F8FAFC] border-b border-[#E2E8F0] flex items-center justify-between text-xs text-[#475569]">
+        <div className="px-5 sm:px-6 py-2.5 sm:py-3 bg-[#F8FAFC] border-b border-[#E2E8F0] flex items-center justify-between gap-2 text-xs text-[#475569] shrink-0">
           <span className="tabular-nums">
             {canMarkRead
               ? `إجمالي التنبيهات: ${notifications.length} · غير مقروءة: ${unreadCount}`
@@ -57,7 +62,7 @@ export function NotificationsDrawer({
             <button
               type="button"
               onClick={onMarkAllRead}
-              className="inline-flex items-center gap-1.5 text-[#0369A1] font-medium hover:underline"
+              className="min-h-[40px] inline-flex items-center gap-1.5 px-2 text-[#0369A1] font-medium hover:underline whitespace-nowrap"
             >
               <CheckCheck className="w-4 h-4" aria-hidden="true" />
               <span>تحديد الكل كمقروء</span>

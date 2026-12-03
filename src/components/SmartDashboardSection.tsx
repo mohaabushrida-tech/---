@@ -1145,7 +1145,7 @@ export function SmartDashboardSection({
       </div>
 
       {/* Underline Sub-Navigation Tabs */}
-      <div className="border-b border-[#E2E8F0] flex items-center gap-6 overflow-x-auto">
+      <div className="border-b border-[#E2E8F0] flex items-center gap-5 sm:gap-6 overflow-x-auto itsu-hide-scrollbar snap-x snap-mandatory scroll-px-4 pb-px">
         {subTabs.map((item) => {
           const Icon = item.icon;
           const active = resolvedSubTab === item.id;
@@ -1154,7 +1154,7 @@ export function SmartDashboardSection({
               key={item.id}
               type="button"
               onClick={() => setSubTab(item.id)}
-              className={`inline-flex items-center gap-2 py-3 text-xs font-semibold whitespace-nowrap border-b-2 transition-colors ${
+              className={`min-h-[44px] inline-flex items-center gap-2 py-2.5 text-xs font-semibold whitespace-nowrap border-b-2 transition-colors snap-start ${
                 active
                   ? 'border-[#0284C7] text-[#0F172A]'
                   : 'border-transparent text-[#475569] hover:text-[#0F172A]'

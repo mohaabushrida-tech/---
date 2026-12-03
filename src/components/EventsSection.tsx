@@ -752,23 +752,26 @@ export function EventsSection({
       {/* Rating Modal */}
       {ratingTarget && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/45"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#0F172A]/45"
           role="dialog"
           aria-modal="true"
           aria-labelledby="rating-modal-title"
+          onClick={() => setRatingTarget(null)}
         >
           <form
             onSubmit={handleRatingSubmit}
-            className="bg-white border border-[#E2E8F0] rounded-xl max-w-md w-full p-6 space-y-5 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+            className="itsu-sheet-enter bg-white border border-[#E2E8F0] rounded-t-2xl sm:rounded-xl sm:max-w-md w-full p-5 sm:p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 space-y-5 shadow-xl"
           >
+            <div className="w-10 h-1 rounded-full bg-[#CBD5E1] mx-auto -mt-1.5 sm:hidden" aria-hidden="true" />
             <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3.5">
-              <h3 id="rating-modal-title" className="font-display text-lg font-bold text-[#0F172A]">
+              <h3 id="rating-modal-title" className="font-display text-base sm:text-lg font-bold text-[#0F172A]">
                 تقييم الفعالية ومؤشر الرضا
               </h3>
               <button
                 type="button"
                 onClick={() => setRatingTarget(null)}
-                className="p-1.5 rounded-lg text-[#475569] hover:bg-[#F8FAFC]"
+                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-[#475569] hover:bg-[#F8FAFC]"
                 aria-label="إغلاق نافذة التقييم"
               >
                 <X className="w-4 h-4" />
@@ -835,23 +838,26 @@ export function EventsSection({
       {/* Create / Edit Event Modal */}
       {showEventModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/45"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#0F172A]/45"
           role="dialog"
           aria-modal="true"
           aria-labelledby="create-event-title"
+          onClick={() => setShowEventModal(false)}
         >
           <form
             onSubmit={handleSaveEvent}
-            className="bg-white border border-[#E2E8F0] rounded-xl max-w-lg w-full p-6 space-y-4 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+            className="itsu-sheet-enter bg-white border border-[#E2E8F0] rounded-t-2xl sm:rounded-xl sm:max-w-lg w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 space-y-4 shadow-xl"
           >
+            <div className="w-10 h-1 rounded-full bg-[#CBD5E1] mx-auto -mt-1.5 sm:hidden" aria-hidden="true" />
             <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3.5">
-              <h3 id="create-event-title" className="font-display text-lg font-bold text-[#0F172A]">
+              <h3 id="create-event-title" className="font-display text-base sm:text-lg font-bold text-[#0F172A]">
                 {editingEvent ? 'تعديل بيانات الفعالية' : 'نشر نشاط أو فعالية أكاديمية'}
               </h3>
               <button
                 type="button"
                 onClick={() => setShowEventModal(false)}
-                className="p-1.5 rounded-lg text-[#475569] hover:bg-[#F8FAFC]"
+                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-[#475569] hover:bg-[#F8FAFC]"
                 aria-label="إغلاق"
               >
                 <X className="w-4 h-4" />
@@ -1028,15 +1034,20 @@ export function EventsSection({
       {/* Attendance Tracking Modal */}
       {attendanceTarget && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/45"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#0F172A]/45"
           role="dialog"
           aria-modal="true"
           aria-labelledby="attendance-modal-title"
+          onClick={() => setAttendanceTarget(null)}
         >
-          <div className="bg-white border border-[#E2E8F0] rounded-xl max-w-xl w-full p-6 space-y-4 shadow-xl max-h-[85vh] flex flex-col">
-            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3.5">
+          <div
+            className="itsu-sheet-enter bg-white border border-[#E2E8F0] rounded-t-2xl sm:rounded-xl sm:max-w-xl w-full p-5 sm:p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 space-y-4 shadow-xl max-h-[85dvh] flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="w-10 h-1 rounded-full bg-[#CBD5E1] mx-auto -mt-1.5 sm:hidden shrink-0" aria-hidden="true" />
+            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3.5 shrink-0">
               <div>
-                <h3 id="attendance-modal-title" className="font-display text-lg font-bold text-[#0F172A]">
+                <h3 id="attendance-modal-title" className="font-display text-base sm:text-lg font-bold text-[#0F172A]">
                   كشف حضور فعالية: {attendanceTarget.title}
                 </h3>
                 <p className="text-xs text-[#475569] font-mono-tabular">
@@ -1047,7 +1058,7 @@ export function EventsSection({
               <button
                 type="button"
                 onClick={() => setAttendanceTarget(null)}
-                className="p-1.5 rounded-lg text-[#475569] hover:bg-[#F8FAFC]"
+                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-[#475569] hover:bg-[#F8FAFC]"
                 aria-label="إغلاق كشف الحضور"
               >
                 <X className="w-4 h-4" />

@@ -1,5 +1,8 @@
 import {
   createUserWithEmailAndPassword,
+  deleteUser,
+  reload,
+  sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   updateProfile,
@@ -17,12 +20,20 @@ import {
   runTransaction,
   serverTimestamp,
   setDoc,
-  Timestamp,
   updateDoc,
   where,
   writeBatch,
   type Unsubscribe,
 } from 'firebase/firestore';
+import { LEGACY_ID_SETS, toIsoString } from './firebaseUtils';
+export {
+  createSupportTicket,
+  lookupSupportTracker,
+  sendSupportMessage,
+  subscribeSupportTicketMessages,
+  subscribeUserSupportTickets,
+  updateSupportTicketStatus,
+} from './supportService';
 import {
   LEGACY_DEMO_SEED_IDS,
   SEED_COMMITTEES,
@@ -62,9 +73,6 @@ import type {
   ReplacementPhotoChoice,
   RoleAssignment,
   SafetyValveGovernance,
-  SupportMessage,
-  SupportTicket,
-  SupportTracker,
   TaskComment,
   TaskForce,
   TaskStatus,
@@ -94,27 +102,7 @@ import {
   type SafetyValveElector,
 } from '../utils/rbac';
 
-function toIsoString(val: unknown): string {
-  if (val instanceof Timestamp) {
-    return val.toDate().toISOString();
-  }
-  if (typeof val === 'string') {
-    return val;
-  }
-  return new Date().toISOString();
-}
-
-const LEGACY_ID_SETS = {
-  events: new Set(LEGACY_DEMO_SEED_IDS.events),
-  tasks: new Set(LEGACY_DEMO_SEED_IDS.tasks),
-  media_gallery: new Set(LEGACY_DEMO_SEED_IDS.media_gallery),
-  archive_docs: new Set(LEGACY_DEMO_SEED_IDS.archive_docs),
-  notifications: new Set(LEGACY_DEMO_SEED_IDS.notifications),
-  task_forces: new Set(LEGACY_DEMO_SEED_IDS.task_forces),
-  council_profiles: new Set(LEGACY_DEMO_SEED_IDS.council_profiles),
-  initiatives: new Set(LEGACY_DEMO_SEED_IDS.initiatives),
-  forum_threads: new Set(Object.keys(LEGACY_DEMO_SEED_IDS.forum_threads)),
-};
+export const REVOKED_ACCOUNT_ERROR_CODE = 'ACCOUNT_REVOKED_BY_ADMIN';
 
 export function subscribePublicData(callbacks: {
   onCommittees: (items: Committee[]) => void;
@@ -148,7 +136,7 @@ export function subscribePublicData(callbacks: {
 
   unsubs.push(
     onSnapshot(
-      query(collection(db, 'media_gallery'), orderBy('createdAt', 'desc')),
+      query(collection(db, 'media_gallery'), orderBy('createdAt', 'desc'), limit(80)),
       (snap) => {
         callbacks.onMediaGallery(
           snap.docs
@@ -168,7 +156,7 @@ export function subscribePublicData(callbacks: {
 
   unsubs.push(
     onSnapshot(
-      query(collection(db, 'events'), orderBy('createdAt', 'desc')),
+      query(collection(db, 'events'), orderBy('createdAt', 'desc'), limit(80)),
       (snap) => {
         callbacks.onEvents(
           snap.docs
@@ -192,7 +180,8 @@ export function subscribePublicData(callbacks: {
       query(
         collection(db, 'notifications'),
         where('targetAudience', '==', 'all_students'),
-        orderBy('createdAt', 'desc')
+        orderBy('createdAt', 'desc'),
+        limit(60)
       ),
       (snap) => {
         callbacks.onPublicNotifications(
@@ -234,7 +223,7 @@ export function subscribePublicData(callbacks: {
     const onInitiatives = callbacks.onInitiatives;
     unsubs.push(
       onSnapshot(
-        query(collection(db, 'initiatives'), orderBy('createdAt', 'desc')),
+        query(collection(db, 'initiatives'), orderBy('createdAt', 'desc'), limit(60)),
         (snap) => {
           onInitiatives(
             snap.docs
@@ -258,7 +247,7 @@ export function subscribePublicData(callbacks: {
     const onCouncilProfiles = callbacks.onCouncilProfiles;
     unsubs.push(
       onSnapshot(
-        collection(db, 'council_profiles'),
+        query(collection(db, 'council_profiles'), limit(100)),
         (snap) => {
           onCouncilProfiles(
             snap.docs
@@ -275,7 +264,7 @@ export function subscribePublicData(callbacks: {
     const onNewsPosts = callbacks.onNewsPosts;
     unsubs.push(
       onSnapshot(
-        query(collection(db, 'news_posts'), orderBy('createdAt', 'desc')),
+        query(collection(db, 'news_posts'), orderBy('createdAt', 'desc'), limit(60)),
         (snap) => {
           onNewsPosts(
             snap.docs.map((d) => {
@@ -297,7 +286,7 @@ export function subscribePublicData(callbacks: {
     const onForumThreads = callbacks.onForumThreads;
     unsubs.push(
       onSnapshot(
-        query(collection(db, 'forum_threads'), orderBy('createdAt', 'desc')),
+        query(collection(db, 'forum_threads'), orderBy('createdAt', 'desc'), limit(80)),
         (snap) => {
           onForumThreads(
             snap.docs
@@ -325,7 +314,7 @@ export function subscribeUserInitiativeApplications(
   onApplications: (items: InitiativeApplication[]) => void
 ): Unsubscribe {
   return onSnapshot(
-    query(collection(db, 'initiative_applications'), where('applicantUid', '==', uid)),
+    query(collection(db, 'initiative_applications'), where('applicantUid', '==', uid), limit(60)),
     (snap) => {
       onApplications(
         snap.docs.map((d) => {
@@ -346,7 +335,7 @@ export function subscribeAllInitiativeApplications(
   onApplications: (items: InitiativeApplication[]) => void
 ): Unsubscribe {
   return onSnapshot(
-    query(collection(db, 'initiative_applications'), orderBy('createdAt', 'desc')),
+    query(collection(db, 'initiative_applications'), orderBy('createdAt', 'desc'), limit(300)),
     (snap) => {
       onApplications(
         snap.docs.map((d) => {
@@ -399,7 +388,7 @@ export function subscribeCouncilNotifications(
   onNotifications: (items: NotificationItem[]) => void
 ): Unsubscribe {
   return onSnapshot(
-    query(collection(db, 'notifications'), orderBy('createdAt', 'desc')),
+    query(collection(db, 'notifications'), orderBy('createdAt', 'desc'), limit(80)),
     (snap) => {
       onNotifications(
         snap.docs
@@ -428,7 +417,7 @@ export function subscribeMemberWorkspaceData(params: {
     const onCouncilProfiles = params.onCouncilProfiles;
     unsubs.push(
       onSnapshot(
-        collection(db, 'council_profiles'),
+        query(collection(db, 'council_profiles'), limit(100)),
         (snap) => {
           onCouncilProfiles(
             snap.docs
@@ -445,7 +434,7 @@ export function subscribeMemberWorkspaceData(params: {
     const onForumThreads = params.onForumThreads;
     unsubs.push(
       onSnapshot(
-        query(collection(db, 'forum_threads'), orderBy('createdAt', 'desc')),
+        query(collection(db, 'forum_threads'), orderBy('createdAt', 'desc'), limit(80)),
         (snap) => {
           onForumThreads(
             snap.docs
@@ -467,7 +456,7 @@ export function subscribeMemberWorkspaceData(params: {
 
   unsubs.push(
     onSnapshot(
-      query(collection(db, 'task_forces'), orderBy('createdAt', 'desc')),
+      query(collection(db, 'task_forces'), orderBy('createdAt', 'desc'), limit(60)),
       (snap) => {
         params.onTaskForces(
           snap.docs
@@ -489,44 +478,11 @@ export function subscribeMemberWorkspaceData(params: {
   return unsubs;
 }
 
-export function subscribeUserSupportTickets(params: {
-  uid: string;
-  canManageSupport: boolean;
-  supportScope?: 'all' | 'male_affairs' | 'female_affairs' | 'none';
-  onSupportTickets: (items: SupportTicket[]) => void;
-}): Unsubscribe {
-  const scope = params.supportScope ?? (params.canManageSupport ? 'all' : 'none');
-  const ticketsQuery =
-    scope === 'all'
-      ? query(collection(db, 'support_tickets'), orderBy('createdAt', 'desc'))
-      : scope === 'male_affairs' || scope === 'female_affairs'
-        ? query(collection(db, 'support_tickets'), where('channelType', '==', scope))
-        : query(collection(db, 'support_tickets'), where('submitterUid', '==', params.uid));
-
-  return onSnapshot(
-    ticketsQuery,
-    (snap) => {
-      const items = snap.docs
-        .map((d) => {
-          const raw = d.data();
-          return {
-            ...(raw as SupportTicket),
-            createdAt: toIsoString(raw.createdAt),
-            updatedAt: toIsoString(raw.updatedAt),
-          };
-        })
-        .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-      params.onSupportTickets(items);
-    },
-    (err) => handleFirestoreError(err, OperationType.LIST, 'support_tickets')
-  );
-}
-
 export function subscribeCouncilTasks(
   onTasks: (items: CouncilTask[]) => void
 ): Unsubscribe {
   return onSnapshot(
-    query(collection(db, 'tasks'), orderBy('createdAt', 'desc')),
+    query(collection(db, 'tasks'), orderBy('createdAt', 'desc'), limit(150)),
     (snap) => {
       onTasks(
         snap.docs
@@ -549,7 +505,7 @@ export function subscribeOfficialArchive(
   onArchiveDocs: (items: ArchiveDocument[]) => void
 ): Unsubscribe {
   return onSnapshot(
-    query(collection(db, 'archive_docs'), orderBy('createdAt', 'desc')),
+    query(collection(db, 'archive_docs'), orderBy('createdAt', 'desc'), limit(120)),
     (snap) => {
       onArchiveDocs(
         snap.docs
@@ -575,7 +531,7 @@ export function subscribeExecutiveAdminData(callbacks: {
 
   unsubs.push(
     onSnapshot(
-      collection(db, 'users'),
+      query(collection(db, 'users'), limit(300)),
       (snap) => {
         callbacks.onAllUsers(
           snap.docs.map((d) => {
@@ -594,7 +550,7 @@ export function subscribeExecutiveAdminData(callbacks: {
 
   unsubs.push(
     onSnapshot(
-      collection(db, 'roles'),
+      query(collection(db, 'roles'), limit(300)),
       (snap) => {
         callbacks.onAllRoles(
           snap.docs.map((d) => {
@@ -618,7 +574,7 @@ export function subscribeAllRoles(
   onAllRoles: (items: RoleAssignment[]) => void
 ): Unsubscribe {
   return onSnapshot(
-    collection(db, 'roles'),
+    query(collection(db, 'roles'), limit(300)),
     (snap) => {
       onAllRoles(
         snap.docs.map((d) => {
@@ -681,7 +637,7 @@ export function subscribeMemberDirectory(
   onDirectory: (items: MemberDirectoryEntry[]) => void
 ): Unsubscribe {
   return onSnapshot(
-    collection(db, 'member_directory'),
+    query(collection(db, 'member_directory'), limit(300)),
     (snap) => {
       onDirectory(
         snap.docs.map((d) => {
@@ -721,7 +677,7 @@ export function subscribeBudgetEntries(
   onEntries: (items: BudgetEntry[]) => void
 ): Unsubscribe {
   return onSnapshot(
-    query(collection(db, 'budget_entries'), orderBy('createdAt', 'desc')),
+    query(collection(db, 'budget_entries'), orderBy('createdAt', 'desc'), limit(150)),
     (snap) => {
       onEntries(
         snap.docs.map((d) => {
@@ -965,8 +921,14 @@ export async function ensureUserRoleDoc(
   displayName?: string | null
 ): Promise<RoleAssignment> {
   const roleRef = doc(db, 'roles', uid);
+  const revokedRef = doc(db, 'revoked_accounts', uid);
   const cleanName = displayName?.trim();
   try {
+    const revokedSnap = await getDoc(revokedRef).catch(() => null);
+    if (revokedSnap?.exists() && !isBootstrappedAdminEmail(email)) {
+      throw new Error(REVOKED_ACCOUNT_ERROR_CODE);
+    }
+
     const snap = await getDoc(roleRef);
     if (snap.exists()) {
       const data = snap.data() as RoleAssignment;
@@ -1017,8 +979,26 @@ export async function ensureUserRoleDoc(
       updatedAt: new Date().toISOString(),
     };
   } catch (error) {
+    if (error instanceof Error && error.message === REVOKED_ACCOUNT_ERROR_CODE) {
+      throw error;
+    }
     handleFirestoreError(error, OperationType.WRITE, `roles/${uid}`);
   }
+}
+
+export async function resendUserVerificationEmail(): Promise<void> {
+  const user = auth.currentUser;
+  if (!user) {
+    throw new Error('يجب تسجيل الدخول أولاً لإرسال رابط تأكيد البريد الإلكتروني.');
+  }
+  await sendEmailVerification(user);
+}
+
+export async function refreshCurrentAuthUser(): Promise<boolean> {
+  const user = auth.currentUser;
+  if (!user) return false;
+  await reload(user);
+  return Boolean(auth.currentUser?.emailVerified);
 }
 
 export async function touchUserActivity(
@@ -1160,10 +1140,12 @@ export async function registerMemberWithCredentials(params: {
     throw new Error('رقم القيد الجامعي مسجل لحساب آخر بالفعل.');
   }
 
+  let createdCredUser: Awaited<ReturnType<typeof createUserWithEmailAndPassword>>['user'] | null = null;
   let uid = '';
   let tokenEmail = normalizedEmail;
   try {
     const cred = await createUserWithEmailAndPassword(auth, normalizedEmail, params.password);
+    createdCredUser = cred.user;
     uid = cred.user.uid;
     tokenEmail = cred.user.email ?? normalizedEmail;
     await updateProfile(cred.user, { displayName: params.fullName.trim() }).catch(() => {});
@@ -1179,10 +1161,11 @@ export async function registerMemberWithCredentials(params: {
   const cleanCommitteeInterest = (params.committeeInterest ?? '').trim().slice(0, 80);
 
   try {
+    const batch = writeBatch(db);
     const roleRef = doc(db, 'roles', uid);
     const existingRole = await getDoc(roleRef);
     if (!existingRole.exists()) {
-      await setDoc(roleRef, {
+      batch.set(roleRef, {
         uid,
         role: isAdminUser ? 'super_admin' : 'student',
         displayName: params.fullName.trim(),
@@ -1191,20 +1174,20 @@ export async function registerMemberWithCredentials(params: {
       });
     }
 
-    await setDoc(doc(db, 'username_lookup', normalizedUsername), {
+    batch.set(doc(db, 'username_lookup', normalizedUsername), {
       username: normalizedUsername,
       email: tokenEmail,
       uid,
       createdAt: serverTimestamp(),
     });
 
-    await setDoc(doc(db, 'student_id_lookup', normStudentId), {
+    batch.set(doc(db, 'student_id_lookup', normStudentId), {
       studentId: normStudentId,
       uid,
       createdAt: serverTimestamp(),
     });
 
-    await setDoc(doc(db, 'users', uid), {
+    batch.set(doc(db, 'users', uid), {
       uid,
       fullName: params.fullName.trim(),
       email: tokenEmail,
@@ -1224,7 +1207,7 @@ export async function registerMemberWithCredentials(params: {
     });
 
     if (isAdminUser) {
-      await setDoc(doc(db, 'card_verifications', initialCardNumber), {
+      batch.set(doc(db, 'card_verifications', initialCardNumber), {
         cardNumber: initialCardNumber,
         uid,
         holderName: params.fullName.trim(),
@@ -1234,16 +1217,25 @@ export async function registerMemberWithCredentials(params: {
         issuedYear: '2026 / 2027',
         updatedAt: serverTimestamp(),
       });
-      await syncMemberDirectoryEntry({
+      batch.set(doc(db, 'member_directory', uid), {
         uid,
-        fullName: params.fullName.trim(),
-        department: params.department,
+        fullName: params.fullName.trim().slice(0, 120),
+        department: params.department.trim().slice(0, 80),
         committeeInterest: cleanCommitteeInterest,
         role: 'super_admin',
         membershipStatus: 'active',
+        updatedAt: serverTimestamp(),
       });
     }
+
+    await batch.commit();
+    if (createdCredUser && !createdCredUser.emailVerified) {
+      await sendEmailVerification(createdCredUser).catch(() => {});
+    }
   } catch (error) {
+    if (createdCredUser) {
+      await deleteUser(createdCredUser).catch(() => {});
+    }
     handleFirestoreError(error, OperationType.WRITE, `users/${uid}`);
   }
 }
@@ -1700,10 +1692,11 @@ export function subscribeEmailNotifications(params: {
   onEmailNotifications: (items: EmailNotificationRecord[]) => void;
 }): Unsubscribe {
   const emailQuery = params.canManage
-    ? query(collection(db, 'email_notifications'), orderBy('createdAt', 'desc'))
+    ? query(collection(db, 'email_notifications'), orderBy('createdAt', 'desc'), limit(120))
     : query(
         collection(db, 'email_notifications'),
-        where('recipientUid', '==', params.uid)
+        where('recipientUid', '==', params.uid),
+        limit(40)
       );
 
   return onSnapshot(
@@ -2174,197 +2167,7 @@ export async function deleteMediaPhoto(photoId: string): Promise<void> {
   }
 }
 
-export async function createSupportTicket(params: {
-  channelType: SupportTicket['channelType'];
-  subject: string;
-  details: string;
-  reporterName?: string;
-  reporterContact?: string;
-  submitterUid: string;
-}): Promise<{ id: string; receiptCode: string; trackerKey: string }> {
-  const id = `tkt_${Date.now()}`;
-  const receiptCode = String(Math.floor(100000 + Math.random() * 900000));
-  const trackerKey = `${id}__${receiptCode}`;
-  try {
-    await setDoc(doc(db, 'support_tickets', id), {
-      id,
-      channelType: params.channelType,
-      subject: params.subject.trim(),
-      details: params.details.trim(),
-      ...(params.reporterName?.trim() ? { reporterName: params.reporterName.trim() } : {}),
-      ...(params.reporterContact?.trim() ? { reporterContact: params.reporterContact.trim() } : {}),
-      trackerKey,
-      status: 'open',
-      submitterUid: params.submitterUid,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-
-    await setDoc(doc(db, 'support_trackers', trackerKey), {
-      id: trackerKey,
-      ticketId: id,
-      channelType: params.channelType,
-      status: 'open',
-      updatedAt: serverTimestamp(),
-    });
-
-    return { id, receiptCode, trackerKey };
-  } catch (error) {
-    handleFirestoreError(error, OperationType.CREATE, `support_tickets/${id}`);
-  }
-}
-
-export async function updateSupportTicketStatus(params: {
-  ticketId: string;
-  status: SupportTicket['status'];
-  resolutionNote?: string;
-  trackerKey?: string;
-}): Promise<void> {
-  try {
-    const cleanNote = params.resolutionNote?.trim();
-    await updateDoc(doc(db, 'support_tickets', params.ticketId), {
-      status: params.status,
-      ...(cleanNote ? { resolutionNote: cleanNote } : {}),
-      updatedAt: serverTimestamp(),
-    });
-
-    let resolvedTrackerKey = params.trackerKey;
-    if (!resolvedTrackerKey) {
-      const snap = await getDoc(doc(db, 'support_tickets', params.ticketId));
-      if (snap.exists()) {
-        resolvedTrackerKey = (snap.data() as Partial<SupportTicket>).trackerKey;
-      }
-    }
-    if (resolvedTrackerKey) {
-      const trackerRef = doc(db, 'support_trackers', resolvedTrackerKey);
-      const trackerSnap = await getDoc(trackerRef);
-      if (trackerSnap.exists()) {
-        await updateDoc(trackerRef, {
-          status: params.status,
-          ...(cleanNote ? { resolutionNote: cleanNote } : {}),
-          updatedAt: serverTimestamp(),
-        });
-      }
-    }
-  } catch (error) {
-    handleFirestoreError(error, OperationType.UPDATE, `support_tickets/${params.ticketId}`);
-  }
-}
-
-export async function lookupSupportTracker(
-  ticketId: string,
-  receiptCode: string
-): Promise<SupportTracker | null> {
-  const cleanTicket = ticketId.trim();
-  const cleanCode = receiptCode.trim().toUpperCase();
-  if (!cleanTicket || !cleanCode) return null;
-  const trackerKey = cleanTicket.includes('__') ? cleanTicket : `${cleanTicket}__${cleanCode}`;
-  if (!/^[a-zA-Z0-9_\-]+$/.test(trackerKey)) return null;
-  try {
-    const snap = await getDoc(doc(db, 'support_trackers', trackerKey));
-    if (!snap.exists()) return null;
-    const raw = snap.data();
-    return {
-      ...(raw as SupportTracker),
-      messages: Array.isArray(raw.messages) ? (raw.messages as SupportMessage[]) : [],
-      updatedAt: toIsoString(raw.updatedAt),
-    };
-  } catch (error) {
-    handleFirestoreError(error, OperationType.GET, `support_trackers/${trackerKey}`);
-  }
-}
-
-export function subscribeSupportTicketMessages(
-  ticketId: string,
-  onMessages: (items: SupportMessage[]) => void
-): Unsubscribe {
-  const path = `support_tickets/${ticketId}/messages`;
-  return onSnapshot(
-    query(collection(db, path), orderBy('createdAt', 'asc')),
-    (snap) => {
-      onMessages(
-        snap.docs.map((d) => {
-          const raw = d.data();
-          return {
-            ...(raw as SupportMessage),
-            createdAt: toIsoString(raw.createdAt),
-          };
-        })
-      );
-    },
-    (err) => handleFirestoreError(err, OperationType.LIST, path)
-  );
-}
-
-export async function sendSupportMessage(params: {
-  ticketId: string;
-  trackerKey?: string;
-  senderType: 'reporter' | 'officer';
-  senderName: string;
-  senderUid?: string;
-  body: string;
-}): Promise<SupportMessage> {
-  const id = `smsg_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-  const cleanName = params.senderName.trim().slice(0, 100) || (params.senderType === 'officer' ? 'وحدة شؤون الطلاب' : 'صاحب البلاغ');
-  const cleanBody = params.body.trim().slice(0, 1200);
-  const nowIso = new Date().toISOString();
-
-  try {
-    await setDoc(doc(db, `support_tickets/${params.ticketId}/messages`, id), {
-      id,
-      ticketId: params.ticketId,
-      senderType: params.senderType,
-      senderName: cleanName,
-      ...(params.senderUid ? { senderUid: params.senderUid } : {}),
-      ...(params.trackerKey ? { trackerKey: params.trackerKey } : {}),
-      body: cleanBody,
-      createdAt: serverTimestamp(),
-    });
-
-    let resolvedTrackerKey = params.trackerKey;
-    if (!resolvedTrackerKey && params.senderType === 'officer') {
-      const ticketSnap = await getDoc(doc(db, 'support_tickets', params.ticketId));
-      if (ticketSnap.exists()) {
-        resolvedTrackerKey = (ticketSnap.data() as Partial<SupportTicket>).trackerKey;
-      }
-    }
-
-    if (resolvedTrackerKey) {
-      const trackerRef = doc(db, 'support_trackers', resolvedTrackerKey);
-      const trackerSnap = await getDoc(trackerRef);
-      if (trackerSnap.exists()) {
-        const trackerData = trackerSnap.data() as SupportTracker;
-        const existingMsgs = Array.isArray(trackerData.messages) ? trackerData.messages : [];
-        if (existingMsgs.length < 40) {
-          const trackerMessage: SupportMessage = {
-            id,
-            ticketId: params.ticketId,
-            senderType: params.senderType,
-            senderName: cleanName,
-            body: cleanBody,
-            createdAt: nowIso,
-          };
-          await updateDoc(trackerRef, {
-            messages: [...existingMsgs, trackerMessage],
-            updatedAt: serverTimestamp(),
-          });
-        }
-      }
-    }
-
-    return {
-      id,
-      ticketId: params.ticketId,
-      senderType: params.senderType,
-      senderName: cleanName,
-      ...(params.senderUid ? { senderUid: params.senderUid } : {}),
-      body: cleanBody,
-      createdAt: nowIso,
-    };
-  } catch (error) {
-    handleFirestoreError(error, OperationType.CREATE, `support_tickets/${params.ticketId}/messages/${id}`);
-  }
-}
+// Support tickets, trackers, and two-way messages live in ./supportService.ts
 
 export async function createNewsPost(params: {
   title: string;
@@ -2533,8 +2336,9 @@ export async function fetchUserEventRsvpIds(
   eventIds: string[]
 ): Promise<string[]> {
   if (!uid || eventIds.length === 0) return [];
+  const boundedIds = eventIds.slice(0, 30);
   const results = await Promise.all(
-    eventIds.map(async (eventId) => {
+    boundedIds.map(async (eventId) => {
       try {
         const snap = await getDoc(doc(db, `events/${eventId}/rsvps`, uid));
         return snap.exists() ? eventId : null;
@@ -2550,8 +2354,9 @@ export async function fetchAllEventRsvpsForMetrics(
   eventIds: string[]
 ): Promise<EventRsvp[]> {
   if (eventIds.length === 0) return [];
+  const boundedIds = eventIds.slice(0, 30);
   const nested = await Promise.all(
-    eventIds.map(async (eventId) => {
+    boundedIds.map(async (eventId) => {
       try {
         const snap = await getDocs(collection(db, `events/${eventId}/rsvps`));
         return snap.docs.map((d) => {
@@ -3234,8 +3039,9 @@ export async function fetchUserUpvotedThreadIds(
   threadIds: string[]
 ): Promise<string[]> {
   if (!uid || threadIds.length === 0) return [];
+  const boundedIds = threadIds.slice(0, 30);
   const results = await Promise.all(
-    threadIds.map(async (threadId) => {
+    boundedIds.map(async (threadId) => {
       try {
         const snap = await getDoc(doc(db, `forum_threads/${threadId}/upvotes`, uid));
         return snap.exists() ? threadId : null;
@@ -3641,11 +3447,12 @@ export function subscribeProfileChangeRequests(params: {
   onRequests: (items: ProfileChangeRequest[]) => void;
 }): Unsubscribe {
   const reqQuery = params.canReview
-    ? query(collection(db, 'profile_change_requests'), orderBy('createdAt', 'desc'))
+    ? query(collection(db, 'profile_change_requests'), orderBy('createdAt', 'desc'), limit(120))
     : query(
         collection(db, 'profile_change_requests'),
         where('applicantUid', '==', params.uid),
-        orderBy('createdAt', 'desc')
+        orderBy('createdAt', 'desc'),
+        limit(30)
       );
 
   return onSnapshot(
@@ -3760,11 +3567,12 @@ export function subscribeLostCardRequests(params: {
   onRequests: (items: LostCardRequest[]) => void;
 }): Unsubscribe {
   const reqQuery = params.canManage
-    ? query(collection(db, 'lost_card_requests'), orderBy('createdAt', 'desc'))
+    ? query(collection(db, 'lost_card_requests'), orderBy('createdAt', 'desc'), limit(120))
     : query(
         collection(db, 'lost_card_requests'),
         where('applicantUid', '==', params.uid),
-        orderBy('createdAt', 'desc')
+        orderBy('createdAt', 'desc'),
+        limit(30)
       );
 
   return onSnapshot(
@@ -4086,6 +3894,13 @@ export async function deleteUserAccount(params: {
       query(collection(db, 'initiative_applications'), where('applicantUid', '==', params.targetUid))
     );
     appSnap.docs.forEach((d) => queueDelete('initiative_applications', d.id));
+
+    batch.set(doc(db, 'revoked_accounts', params.targetUid), {
+      uid: params.targetUid,
+      revokedByUid: params.assignedByUid,
+      revokedAt: serverTimestamp(),
+    });
+    opCount += 1;
 
     if (opCount > 0) {
       await batch.commit();

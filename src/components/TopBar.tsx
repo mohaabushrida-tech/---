@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { NavSection } from '../types/itsu';
+import { getMobileBottomNavSections } from '../utils/rbac';
 import { ItsuMark } from './ItsuBrand';
 import { PWAInstallButton } from './PWAInstallButton';
 
@@ -67,6 +68,21 @@ const APPROVED_MEMBER_TOP_NAV_ITEMS: {
   { id: 'forum', label: 'المنتدى', Icon: MessageSquare },
   { id: 'membership', label: 'بطاقتي', Icon: IdCard },
 ];
+
+const MOBILE_SECTION_ICONS: Record<NavSection, typeof Home> = {
+  overview: Home,
+  news: Newspaper,
+  events: Calendar,
+  initiatives: BookOpen,
+  guide: Compass,
+  forum: MessageSquare,
+  membership: IdCard,
+  support: ShieldAlert,
+  tasks: CheckSquare,
+  media_admin: Camera,
+  official_templates: FileText,
+  dashboard: LayoutDashboard,
+};
 
 const SUPPORT_MOBILE_ITEM: { id: NavSection; label: string; Icon: typeof Home } = {
   id: 'support',
@@ -122,10 +138,17 @@ export function TopBar({
     ? WORKSPACE_NAV_ITEMS.filter((item) => visibleSections.includes(item.id))
     : [];
 
+  const bottomNavItems = getMobileBottomNavSections(visibleSections, isApprovedMember);
+
   const canOpenNotificationsDrawer =
     isApprovedMember ||
     (isSignedIn && hasInitiativeNotifications) ||
     visibleNotificationsCount > 0;
+
+  const notificationBadgeCount =
+    isApprovedMember || hasInitiativeNotifications
+      ? unreadNotificationsCount
+      : visibleNotificationsCount;
 
   const handleNav = (id: NavSection) => {
     onNavigate(id);
@@ -150,17 +173,17 @@ export function TopBar({
 
   return (
     <>
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#E2E8F0] shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-8 h-[70px] flex items-center justify-between gap-6">
+      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#E2E8F0] shadow-[0_1px_2px_rgba(15,23,42,0.04)] print:hidden">
+        <div className="max-w-[1280px] mx-auto px-3 sm:px-8 h-[56px] lg:h-[70px] flex items-center justify-between gap-3 sm:gap-6">
           {/* Zone 1: Single-Line Brand Wordmark */}
           <button
             type="button"
             onClick={() => handleNav('overview')}
-            className="flex items-center gap-2.5 text-[#0F172A] hover:opacity-85 transition-opacity whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#0284C7] rounded-md"
+            className="min-h-[44px] py-1 flex items-center gap-2 sm:gap-2.5 text-[#0F172A] hover:opacity-85 transition-opacity whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#0284C7] rounded-md"
             aria-label="العودة إلى الصفحة الرئيسية لاتحاد طلبة كلية تقنية المعلومات"
           >
-            <ItsuMark theme="dark" size={30} />
-            <span className="font-display text-lg font-extrabold tracking-tight whitespace-nowrap">
+            <ItsuMark theme="dark" size={28} />
+            <span className="font-display text-base sm:text-lg font-extrabold tracking-tight whitespace-nowrap">
               {brandName}
             </span>
           </button>
@@ -192,25 +215,42 @@ export function TopBar({
             })}
           </nav>
 
-          {/* Zone 3: Single Primary Action + Slide-Over Menu Trigger */}
-          <div className="flex items-center gap-2.5 shrink-0">
+          {/* Zone 3: Primary Actions + Slide-Over Menu Trigger */}
+          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
             <div className="hidden sm:inline-flex">
               <PWAInstallButton />
             </div>
+
+            {canOpenNotificationsDrawer && (
+              <button
+                type="button"
+                onClick={onOpenNotifications}
+                className="relative lg:hidden min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] text-[#0369A1] hover:border-[#0284C7] transition-colors shrink-0"
+                aria-label={`التنبيهات (${notificationBadgeCount})`}
+              >
+                <Bell className="w-4 h-4" aria-hidden="true" />
+                {notificationBadgeCount > 0 && (
+                  <span
+                    className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#0284C7]"
+                    aria-hidden="true"
+                  />
+                )}
+              </button>
+            )}
+
             {!isApprovedMember && canOpenNotificationsDrawer && (
               <button
                 type="button"
                 onClick={onOpenNotifications}
-                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] text-xs font-semibold text-[#0369A1] hover:border-[#0284C7] transition-colors whitespace-nowrap shrink-0"
+                className="hidden lg:inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] text-xs font-semibold text-[#0369A1] hover:border-[#0284C7] transition-colors whitespace-nowrap shrink-0"
                 aria-label="عرض الإعلانات والتنبيهات"
               >
                 <Bell className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{hasInitiativeNotifications ? 'إشعارات المبادرة' : 'الإعلانات'}</span>
-                <span className="font-mono-tabular">
-                  ({hasInitiativeNotifications ? unreadNotificationsCount : visibleNotificationsCount})
-                </span>
+                <span className="font-mono-tabular">({notificationBadgeCount})</span>
               </button>
             )}
+
             {userEmail ? (
               <button
                 type="button"
@@ -227,27 +267,85 @@ export function TopBar({
                 type="button"
                 onClick={onSignIn}
                 disabled={authLoading}
-                className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0284C7] text-white text-sm font-semibold hover:bg-[#0369A1] transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
+                className="min-h-[44px] inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg bg-[#0284C7] text-white text-xs sm:text-sm font-semibold hover:bg-[#0369A1] transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
               >
                 <LogIn className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>{authLoading ? 'جارٍ الدخول...' : 'تسجيل الدخول'}</span>
+                <span className="sm:hidden">{authLoading ? '...' : 'دخول'}</span>
+                <span className="hidden sm:inline">
+                  {authLoading ? 'جارٍ الدخول...' : 'تسجيل الدخول'}
+                </span>
               </button>
             )}
 
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="lg:hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-[#0F172A] bg-[#F8FAFC] hover:bg-[#F1F5F9] border border-[#E2E8F0] transition-colors"
+              className="lg:hidden min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-[#0F172A] bg-[#F8FAFC] hover:bg-[#F1F5F9] border border-[#E2E8F0] transition-colors"
               aria-label={mobileOpen ? 'إغلاق القائمة' : 'فتح القائمة'}
               aria-expanded={mobileOpen}
               aria-controls="itsu-mobile-slideover"
             >
               <Menu className="w-4 h-4" aria-hidden="true" />
-              <span className="text-xs font-semibold sm:hidden">القائمة</span>
             </button>
           </div>
         </div>
       </header>
+
+      {/* Fixed Mobile Bottom Thumb Navigation Bar */}
+      <nav
+        aria-label="شريط التنقل السريع للهاتف"
+        className="fixed bottom-0 left-0 right-0 z-40 lg:hidden bg-white/95 backdrop-blur-md border-t border-[#E2E8F0] shadow-[0_-2px_10px_rgba(15,23,42,0.05)] pb-[env(safe-area-inset-bottom)] print:hidden"
+      >
+        <div className="grid grid-cols-5 h-[58px] max-w-lg mx-auto">
+          {bottomNavItems.map(({ id, label }) => {
+            const Icon = MOBILE_SECTION_ICONS[id];
+            const isActive = activeSection === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => handleNav(id)}
+                className={`relative min-h-[44px] flex flex-col items-center justify-center gap-0.5 px-1 transition-colors whitespace-nowrap ${
+                  isActive ? 'text-[#0284C7] font-bold' : 'text-[#475569] font-medium hover:text-[#0F172A]'
+                }`}
+                aria-current={isActive ? 'page' : undefined}
+              >
+                {isActive && (
+                  <span
+                    className="absolute top-0 w-7 h-[2.5px] rounded-b-full bg-[#0284C7]"
+                    aria-hidden="true"
+                  />
+                )}
+                <Icon className="w-5 h-5" strokeWidth={isActive ? 2.3 : 1.85} aria-hidden="true" />
+                <span className="text-[11px] leading-none tracking-tight">{label}</span>
+              </button>
+            );
+          })}
+
+          <button
+            type="button"
+            onClick={() => setMobileOpen(true)}
+            className={`relative min-h-[44px] flex flex-col items-center justify-center gap-0.5 px-1 transition-colors whitespace-nowrap ${
+              mobileOpen ||
+              (!bottomNavItems.some((item) => item.id === activeSection) && activeSection !== 'overview')
+                ? 'text-[#0284C7] font-bold'
+                : 'text-[#475569] font-medium hover:text-[#0F172A]'
+            }`}
+            aria-label="المزيد من الأقسام ولوحة المجلس"
+            aria-expanded={mobileOpen}
+            aria-controls="itsu-mobile-slideover"
+          >
+            {pendingMembershipsCount > 0 && isApprovedMember && (
+              <span
+                className="absolute top-1.5 right-3.5 w-2 h-2 rounded-full bg-[#0284C7]"
+                aria-hidden="true"
+              />
+            )}
+            <Menu className="w-5 h-5" strokeWidth={1.9} aria-hidden="true" />
+            <span className="text-[11px] leading-none tracking-tight">المزيد</span>
+          </button>
+        </div>
+      </nav>
 
       {/* Right-Anchored Mobile Slide-Over Navigation Drawer */}
       <div
@@ -267,12 +365,12 @@ export function TopBar({
         />
 
         <aside
-          className={`fixed top-0 right-0 bottom-0 w-[min(320px,86vw)] bg-white border-l border-[#E2E8F0] shadow-2xl flex flex-col transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+          className={`fixed top-0 right-0 bottom-0 w-[min(320px,86vw)] bg-white border-l border-[#E2E8F0] shadow-2xl flex flex-col transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] pb-[env(safe-area-inset-bottom)] ${
             mobileOpen ? 'translate-x-0' : 'translate-x-full'
           }`}
         >
           {/* Drawer Header */}
-          <div className="px-5 h-[70px] border-b border-[#E2E8F0] flex items-center justify-between gap-3 shrink-0">
+          <div className="px-5 h-[56px] sm:h-[70px] border-b border-[#E2E8F0] flex items-center justify-between gap-3 shrink-0">
             <div className="flex items-center gap-2.5">
               <ItsuMark theme="dark" size={30} />
               <div>
@@ -287,7 +385,7 @@ export function TopBar({
             <button
               type="button"
               onClick={() => setMobileOpen(false)}
-              className="p-2 rounded-lg text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A] border border-[#E2E8F0] transition-colors"
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A] border border-[#E2E8F0] transition-colors"
               aria-label="إغلاق القائمة"
             >
               <X className="w-4 h-4" />
@@ -325,7 +423,7 @@ export function TopBar({
                     key={id}
                     type="button"
                     onClick={() => handleNav(id)}
-                    className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                    className={`w-full min-h-[46px] flex items-center justify-between px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
                       isActive
                         ? 'bg-[#F0F9FF] text-[#0369A1] border border-[#BAE6FD] font-bold'
                         : 'text-[#334155] hover:bg-[#F8FAFC] hover:text-[#0F172A] border border-transparent'
@@ -358,7 +456,7 @@ export function TopBar({
                       key={id}
                       type="button"
                       onClick={() => handleNav(id)}
-                      className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                      className={`w-full min-h-[46px] flex items-center justify-between px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
                         isActive
                           ? 'bg-[#0284C7] text-white font-semibold'
                           : 'text-[#0F172A] hover:bg-[#F8FAFC]'
@@ -392,7 +490,7 @@ export function TopBar({
                   setMobileOpen(false);
                   onOpenNotifications();
                 }}
-                className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] hover:border-[#0284C7] text-sm font-medium text-[#0F172A] transition-colors"
+                className="w-full min-h-[46px] flex items-center justify-between px-3.5 py-2.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] hover:border-[#0284C7] text-sm font-medium text-[#0F172A] transition-colors"
               >
                 <span className="inline-flex items-center gap-2.5">
                   <Bell className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
@@ -424,7 +522,7 @@ export function TopBar({
                 if (userEmail) onSignOut();
                 else onSignIn();
               }}
-              className={`w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-white text-sm font-semibold transition-colors disabled:opacity-60 ${
+              className={`w-full min-h-[46px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-white text-sm font-semibold transition-colors disabled:opacity-60 ${
                 userEmail
                   ? 'bg-[#0F172A] hover:bg-[#1E293B]'
                   : 'bg-[#0284C7] hover:bg-[#0369A1]'

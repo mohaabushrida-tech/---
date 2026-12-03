@@ -488,7 +488,7 @@ export function UnionGuideSection({
           <button
             type="button"
             onClick={() => onNavigate('membership')}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#047857] text-white text-xs font-semibold hover:bg-[#065F46] transition-colors whitespace-nowrap"
+            className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#047857] text-white text-xs font-semibold hover:bg-[#065F46] transition-colors whitespace-nowrap"
           >
             <IdCard className="w-3.5 h-3.5" aria-hidden="true" />
             <span>التقديم للعضوية</span>
@@ -496,7 +496,7 @@ export function UnionGuideSection({
           <button
             type="button"
             onClick={() => onNavigate('initiatives')}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[#CBD5E1] bg-white text-[#0F172A] text-xs font-semibold hover:border-[#0F172A] transition-colors whitespace-nowrap"
+            className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[#CBD5E1] bg-white text-[#0F172A] text-xs font-semibold hover:border-[#0F172A] transition-colors whitespace-nowrap"
           >
             <BookOpen className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
             <span>استعراض المبادرات</span>
@@ -505,11 +505,11 @@ export function UnionGuideSection({
       </div>
 
       {/* Underline Sub-Navigation */}
-      <div className="border-b border-[#E2E8F0] flex flex-wrap items-center gap-x-6 gap-y-1">
+      <div className="border-b border-[#E2E8F0] flex items-center gap-x-6 overflow-x-auto itsu-hide-scrollbar snap-x snap-mandatory">
         <button
           type="button"
           onClick={() => setActiveTab('directory')}
-          className={`inline-flex items-center gap-2 py-3 text-[13px] font-semibold whitespace-nowrap border-b-2 transition-colors ${
+          className={`min-h-[44px] inline-flex items-center gap-2 py-2.5 text-[13px] font-semibold whitespace-nowrap border-b-2 transition-colors snap-start ${
             activeTab === 'directory'
               ? 'border-[#0284C7] text-[#0F172A]'
               : 'border-transparent text-[#475569] hover:text-[#0F172A]'
@@ -521,7 +521,7 @@ export function UnionGuideSection({
         <button
           type="button"
           onClick={() => setActiveTab('bylaws')}
-          className={`inline-flex items-center gap-2 py-3 text-[13px] font-semibold whitespace-nowrap border-b-2 transition-colors ${
+          className={`min-h-[44px] inline-flex items-center gap-2 py-2.5 text-[13px] font-semibold whitespace-nowrap border-b-2 transition-colors snap-start ${
             activeTab === 'bylaws'
               ? 'border-[#0284C7] text-[#0F172A]'
               : 'border-transparent text-[#475569] hover:text-[#0F172A]'
@@ -533,7 +533,7 @@ export function UnionGuideSection({
         <button
           type="button"
           onClick={() => setActiveTab('verifier')}
-          className={`inline-flex items-center gap-2 py-3 text-[13px] font-semibold whitespace-nowrap border-b-2 transition-colors ${
+          className={`min-h-[44px] inline-flex items-center gap-2 py-2.5 text-[13px] font-semibold whitespace-nowrap border-b-2 transition-colors snap-start ${
             activeTab === 'verifier'
               ? 'border-[#0284C7] text-[#0F172A]'
               : 'border-transparent text-[#475569] hover:text-[#0F172A]'
@@ -545,7 +545,7 @@ export function UnionGuideSection({
         <button
           type="button"
           onClick={() => setActiveTab('visual_identity')}
-          className={`inline-flex items-center gap-2 py-3 text-[13px] font-semibold whitespace-nowrap border-b-2 transition-colors ${
+          className={`min-h-[44px] inline-flex items-center gap-2 py-2.5 text-[13px] font-semibold whitespace-nowrap border-b-2 transition-colors snap-start ${
             activeTab === 'visual_identity'
               ? 'border-[#0284C7] text-[#0F172A]'
               : 'border-transparent text-[#475569] hover:text-[#0F172A]'

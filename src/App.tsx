@@ -1,26 +1,67 @@
 import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { Bell, BookOpen, Camera, CheckSquare, Clock3, FileText, IdCard, LayoutDashboard, X } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AuthModal } from './components/AuthModal';
-import { ConfidentialSupportSection } from './components/ConfidentialSupportSection';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ConfirmDialogProvider, useConfirm } from './components/ConfirmDialog';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { EventsSection } from './components/EventsSection';
-import { ForumSection } from './components/ForumSection';
-import { InitiativesSection } from './components/InitiativesSection';
-import { MediaGalleryAdminSection } from './components/MediaGalleryAdminSection';
-import { MembershipCardSection } from './components/MembershipCardSection';
-import { NewsSection } from './components/NewsSection';
-import { NotificationsDrawer } from './components/NotificationsDrawer';
-import { OfficialTemplatesSection } from './components/OfficialTemplatesSection';
 import { OverviewSection } from './components/OverviewSection';
 import { OfflineIndicator } from './components/PWAInstallButton';
-import { SmartDashboardSection } from './components/SmartDashboardSection';
-import { TasksSection } from './components/TasksSection';
 import { ToastProvider } from './components/ToastProvider';
 import { TopBar } from './components/TopBar';
-import { UnionGuideSection } from './components/UnionGuideSection';
+
+const AuthModal = lazy(() =>
+  import('./components/AuthModal').then((m) => ({ default: m.AuthModal }))
+);
+const ConfidentialSupportSection = lazy(() =>
+  import('./components/ConfidentialSupportSection').then((m) => ({
+    default: m.ConfidentialSupportSection,
+  }))
+);
+const EventsSection = lazy(() =>
+  import('./components/EventsSection').then((m) => ({ default: m.EventsSection }))
+);
+const ForumSection = lazy(() =>
+  import('./components/ForumSection').then((m) => ({ default: m.ForumSection }))
+);
+const InitiativesSection = lazy(() =>
+  import('./components/InitiativesSection').then((m) => ({ default: m.InitiativesSection }))
+);
+const MediaGalleryAdminSection = lazy(() =>
+  import('./components/MediaGalleryAdminSection').then((m) => ({
+    default: m.MediaGalleryAdminSection,
+  }))
+);
+const MembershipCardSection = lazy(() =>
+  import('./components/MembershipCardSection').then((m) => ({
+    default: m.MembershipCardSection,
+  }))
+);
+const NewsSection = lazy(() =>
+  import('./components/NewsSection').then((m) => ({ default: m.NewsSection }))
+);
+const NotificationsDrawer = lazy(() =>
+  import('./components/NotificationsDrawer').then((m) => ({
+    default: m.NotificationsDrawer,
+  }))
+);
+const OfficialTemplatesSection = lazy(() =>
+  import('./components/OfficialTemplatesSection').then((m) => ({
+    default: m.OfficialTemplatesSection,
+  }))
+);
+const SmartDashboardSection = lazy(() =>
+  import('./components/SmartDashboardSection').then((m) => ({
+    default: m.SmartDashboardSection,
+  }))
+);
+const TasksSection = lazy(() =>
+  import('./components/TasksSection').then((m) => ({ default: m.TasksSection }))
+);
+const UnionGuideSection = lazy(() =>
+  import('./components/UnionGuideSection').then((m) => ({
+    default: m.UnionGuideSection,
+  }))
+);
 import {
   SEED_COMMITTEES,
   SEED_UNION_SETTINGS,
@@ -28,6 +69,7 @@ import {
 import { OFFICIAL_PORTAL_DISPLAY } from './utils/cardVerification';
 import { auth, db, googleProvider, handleFirestoreError, OperationType } from './lib/firebase';
 import {
+  REVOKED_ACCOUNT_ERROR_CODE,
   ensureInitialSeedForAdmin,
   ensureUserRoleDoc,
   fetchAllEventRsvpsForMetrics,
@@ -35,6 +77,8 @@ import {
   fetchUserUpvotedThreadIds,
   lookupPassesByAcademicId,
   markNotificationsRead,
+  refreshCurrentAuthUser,
+  resendUserVerificationEmail,
   subscribeAllInitiativeApplications,
   subscribeAllRoles,
   subscribeAuditLogs,
@@ -85,7 +129,12 @@ import type {
   UserProfile,
   UserRole,
 } from './types/itsu';
-import { parsePortalDeepLink } from './utils/cardVerification';
+import {
+  buildPortalSectionUrl,
+  parsePortalDeepLink,
+  type GuideSectionTab,
+  type PortalDeepLink,
+} from './utils/cardVerification';
 import { calculateMonthlyReport } from './utils/metrics';
 import {
   canApproveMembership,
@@ -111,16 +160,24 @@ const ACADEMIC_SESSION_KEY = 'itsu_academic_student_id';
 
 function ItsuPortalApp() {
   const confirm = useConfirm();
-  const initialDeepLink = useMemo(() => {
+  const [deepLink, setDeepLink] = useState<PortalDeepLink>(() => {
     if (typeof window === 'undefined') return {};
     return parsePortalDeepLink(window.location.search);
-  }, []);
+  });
   const [activeSection, setActiveSection] = useState<NavSection>(
-    initialDeepLink.section ?? 'overview'
+    deepLink.section ?? 'overview'
   );
   const [authUser, setAuthUser] = useState<User | null>(null);
+  const [emailVerifiedOverride, setEmailVerifiedOverride] = useState(false);
   const [authLoading, setAuthLoading] = useState(false);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
+  const [authInitialTab, setAuthInitialTab] = useState<
+    'member' | 'academic' | 'new_initiative' | 'emergency' | undefined
+  >(() => {
+    if (typeof window === 'undefined') return undefined;
+    const params = new URLSearchParams(window.location.search);
+    return params.get('recovery') === '1' ? 'emergency' : undefined;
+  });
 
   const [userRole, setUserRole] = useState<UserRole>('student');
   const [userCommitteeId, setUserCommitteeId] = useState<string | undefined>(undefined);
@@ -208,6 +265,32 @@ function ItsuPortalApp() {
     [authUser, userRole, userProfile?.membershipStatus, grantedPermissions, safetyValveEvaluation.allowed]
   );
 
+  const navigateToSection = useCallback((section: NavSection, guideTab?: GuideSectionTab) => {
+    setActiveSection(section);
+    setDeepLink((prev) => ({
+      section,
+      guideTab: section === 'guide' ? guideTab : undefined,
+      verifyCardCode: section === 'guide' && guideTab === 'verifier' ? prev.verifyCardCode : undefined,
+    }));
+    if (typeof window !== 'undefined') {
+      const nextUrl = buildPortalSectionUrl(window.location.href, section, guideTab);
+      const currentRelative = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+      if (nextUrl !== currentRelative) {
+        window.history.pushState({ section, guideTab }, '', nextUrl);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      const parsed = parsePortalDeepLink(window.location.search);
+      setDeepLink(parsed);
+      setActiveSection(parsed.section ?? 'overview');
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
   useEffect(() => {
     if (!visibleSections.includes(activeSection)) {
       setActiveSection('overview');
@@ -239,6 +322,7 @@ function ItsuPortalApp() {
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (user) => {
       setAuthUser(user);
+      setEmailVerifiedOverride(false);
       if (!user) {
         setUserRole('student');
         setUserCommitteeId(undefined);
@@ -262,24 +346,33 @@ function ItsuPortalApp() {
         lastActivityTouchKeyRef.current = '';
         if (hadSignedInUserRef.current) {
           hadSignedInUserRef.current = false;
-          setActiveSection('overview');
+          navigateToSection('overview');
         }
         return;
       }
 
       hadSignedInUserRef.current = true;
 
-      const roleDoc = await ensureUserRoleDoc(user.uid, user.email, user.displayName);
-      setUserRole(roleDoc.role);
-      setUserCommitteeId(roleDoc.committeeId ?? undefined);
-      setGrantedPermissions(roleDoc.grantedPermissions ?? []);
+      try {
+        const roleDoc = await ensureUserRoleDoc(user.uid, user.email, user.displayName);
+        setUserRole(roleDoc.role);
+        setUserCommitteeId(roleDoc.committeeId ?? undefined);
+        setGrantedPermissions(roleDoc.grantedPermissions ?? []);
 
-      if (isBootstrappedAdminEmail(user.email)) {
-        await ensureInitialSeedForAdmin(user.uid, user.email);
+        if (isBootstrappedAdminEmail(user.email)) {
+          await ensureInitialSeedForAdmin(user.uid, user.email);
+        }
+      } catch (err) {
+        if (err instanceof Error && err.message === REVOKED_ACCOUNT_ERROR_CODE) {
+          await signOut(auth);
+          setAuthNotice('تم حذف أو إيقاف هذا الحساب نهائياً من قبل إدارة الاتحاد.');
+          return;
+        }
+        throw err;
       }
     });
     return () => unsub();
-  }, []);
+  }, [navigateToSection]);
 
   useEffect(() => {
     if (!authUser) return;
@@ -321,6 +414,20 @@ function ItsuPortalApp() {
     };
   }, [authUser]);
 
+  const publicNotifContextRef = useRef({
+    uid: null as string | null,
+    isCouncilMember: false,
+  });
+
+  useEffect(() => {
+    publicNotifContextRef.current = {
+      uid: authUser?.uid ?? null,
+      isCouncilMember: Boolean(
+        authUser && isApprovedAccess && hasMinRole(userRole, 'council_member')
+      ),
+    };
+  }, [authUser, isApprovedAccess, userRole]);
+
   useEffect(() => {
     const unsubs = subscribePublicData({
       onCommittees: setCommittees,
@@ -332,9 +439,10 @@ function ItsuPortalApp() {
       onNewsPosts: setNewsPosts,
       onForumThreads: setForumThreads,
       onPublicNotifications: (items) => {
-        if (!(authUser && isApprovedAccess && hasMinRole(userRole, 'council_member'))) {
+        const ctx = publicNotifContextRef.current;
+        if (!ctx.isCouncilMember) {
           setNotifications(items);
-          if (authUser) {
+          if (ctx.uid) {
             const newest = items[0];
             if (newest && !previousNotifIdsRef.current.has(newest.id)) {
               previousNotifIdsRef.current.add(newest.id);
@@ -347,7 +455,7 @@ function ItsuPortalApp() {
     return () => {
       unsubs.forEach((u) => u());
     };
-  }, [authUser, isApprovedAccess, userRole]);
+  }, []);
 
   useEffect(() => {
     if (!authUser) return;
@@ -387,10 +495,10 @@ function ItsuPortalApp() {
       }
       const passes = await lookupPassesByAcademicId(norm, initiatives);
       setAcademicSessionPasses(passes);
-      setActiveSection('initiatives');
+      navigateToSection('initiatives');
       return passes;
     },
-    [initiatives]
+    [initiatives, navigateToSection]
   );
 
   const handleAcademicIdSignOut = useCallback(() => {
@@ -638,10 +746,17 @@ function ItsuPortalApp() {
     void refreshForumUpvotes();
   }, [refreshForumUpvotes]);
 
-  const openAuthModal = () => {
+  const openAuthModal = useCallback(() => {
     setAuthNotice(null);
+    setAuthInitialTab(undefined);
     setAuthModalOpen(true);
-  };
+  }, []);
+
+  useEffect(() => {
+    if (authInitialTab === 'emergency') {
+      setAuthModalOpen(true);
+    }
+  }, [authInitialTab]);
 
   const handleGoogleSignIn = async () => {
     setAuthNotice(null);
@@ -771,10 +886,10 @@ function ItsuPortalApp() {
   const brandIdentity = unionSettings.brandIdentity;
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] flex flex-col overflow-x-clip">
+    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] flex flex-col overflow-x-clip pb-[calc(3.75rem+env(safe-area-inset-bottom))] lg:pb-0">
       <TopBar
         activeSection={activeSection}
-        onNavigate={setActiveSection}
+        onNavigate={navigateToSection}
         isSignedIn={Boolean(authUser)}
         isApprovedMember={isApprovedAccess}
         hasInitiativeNotifications={hasInitiativeNotifications}
@@ -798,7 +913,7 @@ function ItsuPortalApp() {
       {/* Academic-ID Session Bar for Initiative Applicants / Guests */}
       {!authUser && academicSessionStudentId && (
         <div className="bg-white border-b border-[#E2E8F0]">
-          <div className="max-w-[1280px] mx-auto px-4 sm:px-8 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="max-w-[1280px] mx-auto px-4 sm:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2.5 text-xs">
             <div className="flex items-center gap-2 text-[#0F172A]">
               <IdCard className="w-4 h-4 text-[#047857] shrink-0" aria-hidden="true" />
               <span>
@@ -809,12 +924,12 @@ function ItsuPortalApp() {
                   : ' · لا توجد طلبات مسجلة لهذا الرقم حالياً'}
               </span>
             </div>
-            <div className="flex items-center gap-3 shrink-0">
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
               {hasInitiativeNotifications && (
                 <button
                   type="button"
                   onClick={() => setNotificationsOpen(true)}
-                  className="inline-flex items-center gap-1.5 text-[#0369A1] font-semibold hover:underline"
+                  className="min-h-[40px] inline-flex items-center gap-1.5 text-[#0369A1] font-semibold hover:underline"
                 >
                   <Bell className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>إشعارات المبادرة ({visibleNotifications.length})</span>
@@ -822,15 +937,15 @@ function ItsuPortalApp() {
               )}
               <button
                 type="button"
-                onClick={() => setActiveSection('initiatives')}
-                className="px-3 py-1.5 rounded-lg bg-[#047857] text-white font-medium hover:bg-[#065F46] transition-colors"
+                onClick={() => navigateToSection('initiatives')}
+                className="min-h-[40px] px-3 py-1.5 rounded-lg bg-[#047857] text-white font-medium hover:bg-[#065F46] transition-colors"
               >
                 نافذة المبادرات وبطاقاتي
               </button>
               <button
                 type="button"
                 onClick={handleAcademicIdSignOut}
-                className="text-[#475569] hover:text-[#B91C1C] font-medium"
+                className="min-h-[40px] px-2 text-[#475569] hover:text-[#B91C1C] font-medium"
               >
                 خروج الرقم الأكاديمي
               </button>
@@ -842,7 +957,7 @@ function ItsuPortalApp() {
       {/* Signed-in Pending / Unsubmitted / Scoped Initiative Participant Notice */}
       {authUser && !isApprovedAccess && (
         <div className="bg-white border-b border-[#E2E8F0]">
-          <div className="max-w-[1280px] mx-auto px-4 sm:px-8 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="max-w-[1280px] mx-auto px-4 sm:px-8 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2.5 text-xs">
             <div className="flex items-center gap-2 text-[#0F172A]">
               <Clock3 className="w-4 h-4 text-[#0284C7] shrink-0" aria-hidden="true" />
               <span>
@@ -855,27 +970,27 @@ function ItsuPortalApp() {
                       : 'يمكنك التقديم في المبادرات والدورات المفتوحة أو استكمال استمارة عضوية الاتحاد للمراجعة.'}
               </span>
             </div>
-            <div className="flex items-center gap-3 shrink-0">
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
               {hasInitiativeNotifications && (
                 <button
                   type="button"
-                  onClick={() => setActiveSection('initiatives')}
-                  className="px-3.5 py-1.5 rounded-lg bg-[#047857] text-white font-medium hover:bg-[#065F46] transition-colors whitespace-nowrap"
+                  onClick={() => navigateToSection('initiatives')}
+                  className="min-h-[40px] px-3.5 py-1.5 rounded-lg bg-[#047857] text-white font-medium hover:bg-[#065F46] transition-colors whitespace-nowrap"
                 >
                   نافذة المبادرة وبطاقتي
                 </button>
               )}
               <button
                 type="button"
-                onClick={() => setActiveSection('membership')}
-                className="px-3.5 py-1.5 rounded-lg bg-[#0F172A] text-white font-medium hover:bg-[#1E293B] transition-colors whitespace-nowrap"
+                onClick={() => navigateToSection('membership')}
+                className="min-h-[40px] px-3.5 py-1.5 rounded-lg bg-[#0F172A] text-white font-medium hover:bg-[#1E293B] transition-colors whitespace-nowrap"
               >
                 {userProfile ? 'متابعة حالة الطلب' : 'تقديم استمارة العضوية'}
               </button>
               <button
                 type="button"
-                onClick={() => setActiveSection('support')}
-                className="text-[#0369A1] font-medium hover:underline whitespace-nowrap"
+                onClick={() => navigateToSection('support')}
+                className="min-h-[40px] px-2 text-[#0369A1] font-medium hover:underline whitespace-nowrap"
               >
                 الشكاوى والدعم
               </button>
@@ -896,7 +1011,7 @@ function ItsuPortalApp() {
                     <button
                       key={id}
                       type="button"
-                      onClick={() => setActiveSection(id)}
+                      onClick={() => navigateToSection(id)}
                       className={`relative h-12 inline-flex items-center gap-2 text-xs whitespace-nowrap transition-colors ${
                         isActive
                           ? 'text-[#0F172A] font-bold'
@@ -994,7 +1109,18 @@ function ItsuPortalApp() {
       )}
 
       {/* Main Content Canvas */}
-      <main className="flex-1 max-w-[1280px] mx-auto w-full px-4 sm:px-8 py-8 sm:py-10">
+      <main className="flex-1 max-w-[1280px] mx-auto w-full px-3.5 sm:px-8 py-5 sm:py-10">
+        <Suspense
+          fallback={
+            <div
+              role="status"
+              className="bg-white border border-[#E2E8F0] rounded-xl p-10 text-center space-y-2 text-xs text-[#475569]"
+            >
+              <div className="inline-block w-6 h-6 rounded-full border-2 border-[#0284C7] border-t-transparent animate-spin" />
+              <div className="font-semibold text-[#0F172A]">جارٍ تحميل القسم...</div>
+            </div>
+          }
+        >
         <div key={activeSection} className="itsu-section-enter">
           {activeSection === 'overview' && (
             <OverviewSection
@@ -1006,7 +1132,7 @@ function ItsuPortalApp() {
               newsPosts={newsPosts}
               brandIdentity={brandIdentity}
               report={report}
-              onNavigate={setActiveSection}
+              onNavigate={navigateToSection}
               onRequireAuth={openAuthModal}
             />
           )}
@@ -1033,9 +1159,9 @@ function ItsuPortalApp() {
               brandIdentity={brandIdentity}
               departments={departments}
               initiatives={initiatives}
-              initialTab={initialDeepLink.guideTab}
-              initialVerifyCode={initialDeepLink.verifyCardCode}
-              onNavigate={setActiveSection}
+              initialTab={deepLink.guideTab}
+              initialVerifyCode={deepLink.verifyCardCode}
+              onNavigate={navigateToSection}
             />
           )}
 
@@ -1046,6 +1172,16 @@ function ItsuPortalApp() {
               userName={authUser?.displayName ?? null}
               userRole={userRole}
               userProfile={userProfile}
+              emailVerified={Boolean(authUser?.emailVerified || emailVerifiedOverride)}
+              isPasswordProvider={
+                authUser?.providerData?.some((p) => p.providerId === 'password') ?? false
+              }
+              onResendVerificationEmail={resendUserVerificationEmail}
+              onRefreshVerification={async () => {
+                const verified = await refreshCurrentAuthUser();
+                if (verified) setEmailVerifiedOverride(true);
+                return verified;
+              }}
               committees={committees.filter((c) => c.isActive !== false)}
               departments={departments}
               membershipRegistrationOpen={unionSettings.membershipRegistrationOpen}
@@ -1149,7 +1285,7 @@ function ItsuPortalApp() {
               userCommitteeId={userCommitteeId}
               activeTermLabel={unionSettings.activeTermLabel}
               onRequireAuth={openAuthModal}
-              onNavigate={setActiveSection}
+              onNavigate={navigateToSection}
             />
           )}
 
@@ -1214,30 +1350,40 @@ function ItsuPortalApp() {
             />
           )}
         </div>
+        </Suspense>
       </main>
 
-      <AuthModal
-        isOpen={authModalOpen}
-        onClose={() => setAuthModalOpen(false)}
-        onGoogleSignIn={handleGoogleSignIn}
-        onNavigateToMembership={() => setActiveSection('membership')}
-        onAcademicIdSignIn={handleAcademicIdSignIn}
-        initiatives={initiatives}
-        userUid={authUser?.uid ?? null}
-        userName={userProfile?.fullName ?? authUser?.displayName ?? null}
-        authLoading={authLoading}
-      />
+      <Suspense fallback={null}>
+        {authModalOpen && (
+          <AuthModal
+            isOpen={authModalOpen}
+            initialTab={authInitialTab}
+            onClose={() => {
+              setAuthModalOpen(false);
+              setAuthInitialTab(undefined);
+            }}
+            onGoogleSignIn={handleGoogleSignIn}
+            onNavigateToMembership={() => navigateToSection('membership')}
+            onAcademicIdSignIn={handleAcademicIdSignIn}
+            initiatives={initiatives}
+            userUid={authUser?.uid ?? null}
+            userName={userProfile?.fullName ?? authUser?.displayName ?? null}
+            authLoading={authLoading}
+          />
+        )}
 
-      {(authUser && isApprovedAccess || hasInitiativeNotifications || visibleNotifications.length > 0) && (
-        <NotificationsDrawer
-          isOpen={notificationsOpen}
-          onClose={() => setNotificationsOpen(false)}
-          notifications={visibleNotifications}
-          readIds={readIds}
-          canMarkRead={Boolean(authUser && userProfile)}
-          onMarkAllRead={handleMarkAllRead}
-        />
-      )}
+        {notificationsOpen &&
+          (authUser && isApprovedAccess || hasInitiativeNotifications || visibleNotifications.length > 0) && (
+            <NotificationsDrawer
+              isOpen={notificationsOpen}
+              onClose={() => setNotificationsOpen(false)}
+              notifications={visibleNotifications}
+              readIds={readIds}
+              canMarkRead={Boolean(authUser && userProfile)}
+              onMarkAllRead={handleMarkAllRead}
+            />
+          )}
+      </Suspense>
 
       {/* Quiet Institutional Footer */}
       <footer className="bg-white border-t border-[#E2E8F0] mt-14">
@@ -1249,9 +1395,14 @@ function ItsuPortalApp() {
               {brandIdentity?.unionCode || 'ITSU'}) ·{' '}
               {brandIdentity?.universityLabel || 'جامعة سبها'} · مبنى الأنشطة الطلابية
             </div>
-            <div className="font-mono-tabular">
-              {brandIdentity?.officialEmail || 'itsu@it.edu.ly'} ·{' '}
-              {brandIdentity?.officialDomain || OFFICIAL_PORTAL_DISPLAY}
+            <div className="font-mono-tabular flex flex-wrap items-center justify-center gap-2">
+              <span dir="ltr" className="inline-block">
+                {brandIdentity?.officialEmail || 'itsu@it.edu.ly'}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span dir="ltr" className="inline-block">
+                {brandIdentity?.officialDomain || OFFICIAL_PORTAL_DISPLAY}
+              </span>
             </div>
           </div>
           <div className="pt-3 border-t border-[#F1F5F9] text-center text-[11px] font-medium text-[#64748B]">

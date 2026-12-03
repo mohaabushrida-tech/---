@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   buildCardSerialQrPayload,
   buildCardVerificationQrUrl,
+  buildPortalSectionUrl,
   extractCardCodeFromQrPayload,
   formatBatchResultsCsv,
   isValidCardCodeFormat,
@@ -48,6 +49,21 @@ test('parsePortalDeepLink routes ?verify= and ?code= queries to card verifier wi
     section: 'events',
   });
   assert.deepEqual(parsePortalDeepLink(''), {});
+});
+
+test('buildPortalSectionUrl syncs section queries cleanly for browser History API', () => {
+  assert.equal(
+    buildPortalSectionUrl('https://example.edu/portal/?verify=ITSU-2026-0001', 'events'),
+    '/portal/?section=events'
+  );
+  assert.equal(
+    buildPortalSectionUrl('https://example.edu/portal/?section=events', 'guide', 'bylaws'),
+    '/portal/?section=guide&tab=bylaws'
+  );
+  assert.equal(
+    buildPortalSectionUrl('https://example.edu/portal/?section=news', 'overview'),
+    '/portal/'
+  );
 });
 
 test('extractCardCodeFromQrPayload parses raw codes, colon QR strings, and verification URLs', () => {

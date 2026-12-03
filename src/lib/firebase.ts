@@ -1,7 +1,29 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
-import firebaseConfig from '../../firebase-applet-config.json';
+import defaultFirebaseConfig from '../../firebase-applet-config.json';
+
+const viteEnv = (import.meta as { env?: Record<string, string | undefined> }).env ?? {};
+const firebaseConfig = {
+  ...defaultFirebaseConfig,
+  ...(viteEnv.VITE_FIREBASE_API_KEY?.trim() ? { apiKey: viteEnv.VITE_FIREBASE_API_KEY.trim() } : {}),
+  ...(viteEnv.VITE_FIREBASE_AUTH_DOMAIN?.trim()
+    ? { authDomain: viteEnv.VITE_FIREBASE_AUTH_DOMAIN.trim() }
+    : {}),
+  ...(viteEnv.VITE_FIREBASE_PROJECT_ID?.trim()
+    ? { projectId: viteEnv.VITE_FIREBASE_PROJECT_ID.trim() }
+    : {}),
+  ...(viteEnv.VITE_FIREBASE_STORAGE_BUCKET?.trim()
+    ? { storageBucket: viteEnv.VITE_FIREBASE_STORAGE_BUCKET.trim() }
+    : {}),
+  ...(viteEnv.VITE_FIREBASE_MESSAGING_SENDER_ID?.trim()
+    ? { messagingSenderId: viteEnv.VITE_FIREBASE_MESSAGING_SENDER_ID.trim() }
+    : {}),
+  ...(viteEnv.VITE_FIREBASE_APP_ID?.trim() ? { appId: viteEnv.VITE_FIREBASE_APP_ID.trim() } : {}),
+  ...(viteEnv.VITE_FIREBASE_DATABASE_ID?.trim()
+    ? { firestoreDatabaseId: viteEnv.VITE_FIREBASE_DATABASE_ID.trim() }
+    : {}),
+};
 
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);

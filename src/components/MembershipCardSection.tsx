@@ -61,6 +61,10 @@ interface MembershipCardSectionProps {
   userName: string | null;
   userRole: UserRole;
   userProfile: UserProfile | null;
+  emailVerified?: boolean;
+  isPasswordProvider?: boolean;
+  onResendVerificationEmail?: () => Promise<void>;
+  onRefreshVerification?: () => Promise<boolean>;
   committees?: Committee[];
   departments: string[];
   membershipRegistrationOpen: boolean;
@@ -79,6 +83,10 @@ export function MembershipCardSection({
   userName,
   userRole,
   userProfile,
+  emailVerified = true,
+  isPasswordProvider = false,
+  onResendVerificationEmail,
+  onRefreshVerification,
   committees = [],
   departments,
   membershipRegistrationOpen,
@@ -123,6 +131,10 @@ export function MembershipCardSection({
   const [formSuccess, setFormSuccess] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  const [verifyBusy, setVerifyBusy] = useState(false);
+  const [verifyFeedback, setVerifyFeedback] = useState<string | null>(null);
+  const [verifyError, setVerifyError] = useState<string | null>(null);
+
   const activeCommittees = committees.filter((c) => c.isActive !== false);
 
   // Approved member sub-tabs
@@ -161,6 +173,45 @@ export function MembershipCardSection({
   const isApprovedMember =
     Boolean(userUid) &&
     (userRole === 'super_admin' || userProfile?.membershipStatus === 'active');
+
+  const showEmailVerificationBanner =
+    Boolean(userUid) && isPasswordProvider && !emailVerified && Boolean(onResendVerificationEmail);
+
+  const handleResendVerification = async () => {
+    if (!onResendVerificationEmail) return;
+    setVerifyBusy(true);
+    setVerifyError(null);
+    setVerifyFeedback(null);
+    try {
+      await onResendVerificationEmail();
+      setVerifyFeedback(
+        'تم إرسال رابط تأكيد البريد الإلكتروني. تفقد صندوق الوارد أو البريد غير الهام ثم اضغط تحديث.'
+      );
+    } catch (err) {
+      setVerifyError(err instanceof Error ? err.message : 'تعذر إرسال رابط تأكيد البريد الإلكتروني.');
+    } finally {
+      setVerifyBusy(false);
+    }
+  };
+
+  const handleRefreshVerificationStatus = async () => {
+    if (!onRefreshVerification) return;
+    setVerifyBusy(true);
+    setVerifyError(null);
+    setVerifyFeedback(null);
+    try {
+      const verified = await onRefreshVerification();
+      setVerifyFeedback(
+        verified
+          ? 'تم تأكيد بريدك الإلكتروني بنجاح.'
+          : 'لم يتم تأكيد البريد بعد؛ تأكد من فتح الرابط المرسل إلى بريدك.'
+      );
+    } catch (err) {
+      setVerifyError(err instanceof Error ? err.message : 'تعذر تحديث حالة التحقق من البريد.');
+    } finally {
+      setVerifyBusy(false);
+    }
+  };
 
   const isClosedForNewApplicants =
     !membershipRegistrationOpen &&
@@ -555,6 +606,54 @@ export function MembershipCardSection({
           التسليم يداً بيد · حماية السجلات
         </div>
       </div>
+
+      {/* Unverified Password Email Banner */}
+      {showEmailVerificationBanner && (
+        <div
+          role="status"
+          className="p-4 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] text-xs text-[#92400E] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+        >
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 font-bold text-[#0F172A]">
+              <Mail className="w-4 h-4 text-[#B45309] shrink-0" aria-hidden="true" />
+              <span>تأكيد البريد الإلكتروني لحماية الحساب واستعادة كلمة المرور</span>
+            </div>
+            <p className="leading-relaxed">
+              تم إرسال رابط التفعيل إلى بريدك{' '}
+              <span dir="ltr" className="font-mono-tabular font-semibold inline-block">
+                {userEmail}
+              </span>
+              ؛ يرجى فتح الرابط لضمان استعادة حسابك بأمان عند نسيان الرمز السري.
+            </p>
+            {verifyFeedback && (
+              <div className="font-semibold text-[#047857]">{verifyFeedback}</div>
+            )}
+            {verifyError && (
+              <div className="font-semibold text-[#B91C1C]">{verifyError}</div>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              disabled={verifyBusy}
+              onClick={() => void handleResendVerification()}
+              className="px-3.5 py-2 rounded-lg bg-[#0F172A] text-white font-semibold hover:bg-[#1E293B] disabled:opacity-60 transition-colors"
+            >
+              {verifyBusy ? 'جارٍ الإرسال...' : 'إعادة إرسال رابط التأكيد'}
+            </button>
+            {onRefreshVerification && (
+              <button
+                type="button"
+                disabled={verifyBusy}
+                onClick={() => void handleRefreshVerificationStatus()}
+                className="px-3.5 py-2 rounded-lg border border-[#CBD5E1] bg-white text-[#0F172A] font-semibold hover:bg-[#F8FAFC] disabled:opacity-60 transition-colors"
+              >
+                تحققت من بريدي (تحديث)
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Main Split Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -1044,11 +1143,11 @@ export function MembershipCardSection({
           {userProfile && isApprovedMember && (
             <div className="space-y-6">
               {/* Sub-Tabs */}
-              <div className="border-b border-[#E2E8F0] flex items-center gap-5 overflow-x-auto">
+              <div className="border-b border-[#E2E8F0] flex items-center gap-5 overflow-x-auto itsu-hide-scrollbar snap-x snap-mandatory">
                 <button
                   type="button"
                   onClick={() => setMemberTab('profile')}
-                  className={`inline-flex items-center gap-1.5 py-2.5 text-xs font-semibold border-b-2 whitespace-nowrap ${
+                  className={`min-h-[44px] inline-flex items-center gap-1.5 py-2.5 text-xs font-semibold border-b-2 whitespace-nowrap snap-start ${
                     memberTab === 'profile'
                       ? 'border-[#0284C7] text-[#0F172A]'
                       : 'border-transparent text-[#475569] hover:text-[#0F172A]'
@@ -1063,7 +1162,7 @@ export function MembershipCardSection({
                     syncChangeRequestDefaults(userProfile);
                     setMemberTab('change_request');
                   }}
-                  className={`inline-flex items-center gap-1.5 py-2.5 text-xs font-semibold border-b-2 whitespace-nowrap ${
+                  className={`min-h-[44px] inline-flex items-center gap-1.5 py-2.5 text-xs font-semibold border-b-2 whitespace-nowrap snap-start ${
                     memberTab === 'change_request'
                       ? 'border-[#0284C7] text-[#0F172A]'
                       : 'border-transparent text-[#475569] hover:text-[#0F172A]'
@@ -1080,7 +1179,7 @@ export function MembershipCardSection({
                     setPhotoChoice(userProfile.photoDataUrl ? 'keep_existing' : 'new_photo');
                     setMemberTab('lost_card');
                   }}
-                  className={`inline-flex items-center gap-1.5 py-2.5 text-xs font-semibold border-b-2 whitespace-nowrap ${
+                  className={`min-h-[44px] inline-flex items-center gap-1.5 py-2.5 text-xs font-semibold border-b-2 whitespace-nowrap snap-start ${
                     memberTab === 'lost_card'
                       ? 'border-[#0284C7] text-[#0F172A]'
                       : 'border-transparent text-[#475569] hover:text-[#0F172A]'

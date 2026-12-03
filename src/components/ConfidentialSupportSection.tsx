@@ -19,6 +19,7 @@ import {
   hasSupportChannelAccess,
   validateSupportMessageInput,
 } from '../utils/rbac';
+import { checkSupportCooldown } from '../utils/supportSecurity';
 import { useConfirm } from './ConfirmDialog';
 import { useToast } from './ToastProvider';
 
@@ -38,6 +39,7 @@ interface SavedPublicReceipt {
 }
 
 const PUBLIC_RECEIPTS_STORAGE_KEY = 'itsu_public_tickets_v1';
+const LAST_SUPPORT_SUBMIT_MS_KEY = 'itsu_last_support_submit_ms';
 
 function loadSavedReceipts(): SavedPublicReceipt[] {
   try {
@@ -149,6 +151,22 @@ export function ConfidentialSupportSection({
       return;
     }
 
+    if (!userUid) {
+      try {
+        const rawLast = window.localStorage.getItem(LAST_SUPPORT_SUBMIT_MS_KEY);
+        const lastMs = rawLast ? Number(rawLast) : null;
+        const cooldown = checkSupportCooldown(lastMs);
+        if (!cooldown.allowed) {
+          setError(
+            `للحماية من الإرسال المتكرر، يرجى الانتظار ${cooldown.remainingSeconds} ثانية قبل إرسال شكوى جديدة.`
+          );
+          return;
+        }
+      } catch {
+        // Ignore storage error
+      }
+    }
+
     const confirmed = await confirm({
       title: 'تأكيد إرسال الشكوى بسرية',
       message: `هل تريد إرسال الشكوى بعنوان «${subject.trim()}» إلى ${
@@ -169,6 +187,11 @@ export function ConfidentialSupportSection({
         submitterUid: userUid ?? 'public_visitor',
       });
       if (!userUid) {
+        try {
+          window.localStorage.setItem(LAST_SUPPORT_SUBMIT_MS_KEY, String(Date.now()));
+        } catch {
+          // Ignore storage error
+        }
         persistReceipts([
           {
             id: created.id,
@@ -199,7 +222,7 @@ export function ConfidentialSupportSection({
     setTrackerError(null);
     setTrackerResult(undefined);
     if (!id.trim() || !code.trim()) {
-      setTrackerError('يرجى إدخال رقم المرجع ورمز المتابعة (6 أرقام).');
+      setTrackerError('يرجى إدخال رقم المرجع ورمز المتابعة.');
       return;
     }
     setTrackerBusy(true);
@@ -491,7 +514,7 @@ export function ConfidentialSupportSection({
                   حماية خصوصية المرسلين ومتابعة الرد برمز الإيصال
                 </div>
                 <p>
-                  الشكاوى المرسلة من الزوار تصل مباشرة وبشكل سري إلى وحدة شؤون الطلاب أو الطالبات، ويمكنك متابعة حالة شكواك وقراءة ردود الوحدة وإرسال تعقيبك برقم المرجع ورمز المتابعة (6 أرقام).
+                  الشكاوى المرسلة من الزوار تصل مباشرة وبشكل سري إلى وحدة شؤون الطلاب أو الطالبات، ويمكنك متابعة حالة شكواك وقراءة ردود الوحدة وإرسال تعقيبك برقم المرجع ورمز المتابعة الآمن.
                 </p>
               </div>
 
@@ -513,7 +536,7 @@ export function ConfidentialSupportSection({
                       dir="auto"
                       value={trackerCode}
                       onChange={(e) => setTrackerCode(e.target.value)}
-                      placeholder="رمز المتابعة (6 أرقام)"
+                      placeholder="رمز المتابعة (8 خانات)"
                       aria-label="رمز متابعة الشكوى"
                       className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs font-mono-tabular text-right placeholder:text-right"
                     />

@@ -88,7 +88,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       <div
         aria-live="polite"
         aria-atomic="false"
-        className="fixed bottom-4 left-4 right-4 sm:right-auto sm:left-6 sm:w-[380px] z-[90] flex flex-col gap-2 pointer-events-none print:hidden"
+        className="fixed bottom-20 lg:bottom-4 left-4 right-4 sm:right-auto sm:left-6 sm:w-[380px] z-[90] flex flex-col gap-2 pointer-events-none print:hidden"
       >
         {toasts.map((toast) => {
           const isSuccess = toast.tone === 'success';
@@ -123,10 +123,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               <button
                 type="button"
                 onClick={() => dismiss(toast.id)}
-                className="text-white/75 hover:text-white shrink-0 mt-0.5"
+                className="min-h-[36px] min-w-[36px] -m-1.5 flex items-center justify-center rounded-md text-white/75 hover:text-white shrink-0"
                 aria-label="إغلاق الإشعار"
               >
-                <X className="w-3.5 h-3.5" aria-hidden="true" />
+                <X className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
           );
