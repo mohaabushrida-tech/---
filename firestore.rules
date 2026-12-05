@@ -477,7 +477,7 @@ service cloud.firestore {
         && data.title is string && data.title.size() >= 3 && data.title.size() <= 140
         && data.body is string && data.body.size() >= 5 && data.body.size() <= 600
         && data.category in ['تنبيه أكاديمي', 'فعالية جديدة', 'تعميم إداري', 'تحديث مهمة']
-        && data.targetAudience in ['all_students', 'council_only', 'initiative_participants']
+        && data.targetAudience in ['all_students', 'members_only', 'council_only', 'initiative_participants']
         && (!('initiativeId' in data) || isValidId(data.initiativeId))
         && (!('initiativeTitle' in data) || (data.initiativeTitle is string && data.initiativeTitle.size() <= 140))
         && (data.targetAudience != 'initiative_participants' || ('initiativeId' in data && isValidId(data.initiativeId)))
@@ -509,9 +509,25 @@ service cloud.firestore {
         && b.secondaryColorHex is string && b.secondaryColorHex.matches('^#[0-9A-Fa-f]{6}$');
     }
 
+    function isValidPublicMetricsConfig(cfg) {
+      return cfg is map
+        && cfg.keys().hasAll(['mode'])
+        && cfg.keys().hasOnly([
+          'mode', 'completionRate', 'beneficiariesCount',
+          'satisfactionScore', 'headline', 'note', 'showCommitteeTargetsPublicly'
+        ])
+        && cfg.mode in ['prep_hidden', 'manual_override', 'live_auto']
+        && (!('completionRate' in cfg) || (cfg.completionRate is number && cfg.completionRate >= 0 && cfg.completionRate <= 100))
+        && (!('beneficiariesCount' in cfg) || (cfg.beneficiariesCount is number && cfg.beneficiariesCount >= 0 && cfg.beneficiariesCount <= 100000))
+        && (!('satisfactionScore' in cfg) || (cfg.satisfactionScore is number && cfg.satisfactionScore >= 0 && cfg.satisfactionScore <= 5))
+        && (!('headline' in cfg) || (cfg.headline is string && cfg.headline.size() <= 120))
+        && (!('note' in cfg) || (cfg.note is string && cfg.note.size() <= 300))
+        && (!('showCommitteeTargetsPublicly' in cfg) || cfg.showCommitteeTargetsPublicly is bool);
+    }
+
     function isValidUnionSettings(data) {
       return data.keys().hasAll(['id', 'membershipRegistrationOpen', 'updatedByUid', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'membershipRegistrationOpen', 'membershipClosedReason', 'departments', 'demoDataPurged', 'primaryPresidentUid', 'topDelegateUid', 'activeTermLabel', 'availableTerms', 'brandIdentity', 'updatedByUid', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'membershipRegistrationOpen', 'membershipClosedReason', 'departments', 'demoDataPurged', 'primaryPresidentUid', 'topDelegateUid', 'activeTermLabel', 'availableTerms', 'brandIdentity', 'publicMetricsConfig', 'updatedByUid', 'updatedAt'])
         && data.id == 'general'
         && data.membershipRegistrationOpen is bool
         && (!('membershipClosedReason' in data) || (data.membershipClosedReason is string && data.membershipClosedReason.size() <= 300))
@@ -522,6 +538,7 @@ service cloud.firestore {
         && (!('activeTermLabel' in data) || (data.activeTermLabel is string && data.activeTermLabel.size() <= 40))
         && (!('availableTerms' in data) || (data.availableTerms is list && data.availableTerms.size() >= 1 && data.availableTerms.size() <= 20 && data.availableTerms[0] is string))
         && (!('brandIdentity' in data) || isValidBrandIdentity(data.brandIdentity))
+        && (!('publicMetricsConfig' in data) || isValidPublicMetricsConfig(data.publicMetricsConfig))
         && isValidId(data.updatedByUid)
         && data.updatedAt is timestamp;
     }
@@ -629,42 +646,6 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
-    function isValidForumThread(data) {
-      return data.keys().hasAll([
-          'id', 'title', 'body', 'category', 'authorUid', 'authorName',
-          'authorRoleLabel', 'isPinned', 'upvotesCount', 'repliesCount', 'createdAt', 'updatedAt'
-        ])
-        && data.keys().hasOnly([
-          'id', 'title', 'body', 'category', 'authorUid', 'authorName',
-          'authorRoleLabel', 'isPinned', 'upvotesCount', 'repliesCount', 'createdAt', 'updatedAt'
-        ])
-        && isValidId(data.id)
-        && data.title is string && data.title.size() >= 4 && data.title.size() <= 160
-        && data.body is string && data.body.size() >= 10 && data.body.size() <= 2000
-        && data.category in ['استفسارات أكاديمية', 'مقترحات للاتحاد', 'مشاريع وتقنية', 'مناقشة عامة']
-        && isValidId(data.authorUid)
-        && data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 100
-        && data.authorRoleLabel is string && data.authorRoleLabel.size() >= 2 && data.authorRoleLabel.size() <= 60
-        && data.isPinned is bool
-        && data.upvotesCount is number && data.upvotesCount >= 0 && data.upvotesCount <= 100000
-        && data.repliesCount is number && data.repliesCount >= 0 && data.repliesCount <= 100000
-        && data.createdAt is timestamp
-        && data.updatedAt is timestamp;
-    }
-
-    function isValidForumReply(data) {
-      return data.keys().hasAll(['id', 'threadId', 'body', 'authorUid', 'authorName', 'authorRoleLabel', 'isOfficialAnswer', 'createdAt'])
-        && data.keys().hasOnly(['id', 'threadId', 'body', 'authorUid', 'authorName', 'authorRoleLabel', 'isOfficialAnswer', 'createdAt'])
-        && isValidId(data.id)
-        && isValidId(data.threadId)
-        && data.body is string && data.body.size() >= 2 && data.body.size() <= 1200
-        && isValidId(data.authorUid)
-        && data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 100
-        && data.authorRoleLabel is string && data.authorRoleLabel.size() >= 2 && data.authorRoleLabel.size() <= 60
-        && data.isOfficialAnswer is bool
-        && data.createdAt is timestamp;
-    }
-
     function isValidCouncilTask(data) {
       return data.keys().hasAll([
           'id', 'title', 'committeeId', 'committeeName', 'assigneeUid',
@@ -758,7 +739,7 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'id', 'title', 'summary', 'body', 'category', 'committeeId', 'committeeName',
-          'isPinned', 'authorUid', 'authorName', 'authorRoleLabel', 'createdAt', 'updatedAt'
+          'imageDataUrl', 'isPinned', 'authorUid', 'authorName', 'authorRoleLabel', 'createdAt', 'updatedAt'
         ])
         && isValidId(data.id)
         && data.title is string && data.title.size() >= 4 && data.title.size() <= 160
@@ -767,6 +748,7 @@ service cloud.firestore {
         && data.category in ['بيان رسمي', 'خبر طلابي', 'إعلان أكاديمي', 'تقرير إنجاز']
         && (!('committeeId' in data) || (data.committeeId is string && data.committeeId.size() <= 64))
         && data.committeeName is string && data.committeeName.size() >= 2 && data.committeeName.size() <= 100
+        && (!('imageDataUrl' in data) || data.imageDataUrl == '' || isValidPhotoDataUrl(data.imageDataUrl))
         && data.isPinned is bool
         && isValidId(data.authorUid)
         && data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 100
@@ -1183,15 +1165,17 @@ service cloud.firestore {
       }
     }
 
-    // 10. Real-Time Student, Council & Initiative-Scoped Notifications
+    // 10. Real-Time Student, Member, Council & Initiative-Scoped Notifications
     match /notifications/{notificationId} {
       allow get: if isValidId(notificationId)
         && (
           existing().targetAudience == 'all_students'
+          || (existing().targetAudience == 'members_only' && isApprovedMember())
           || isCouncilMemberOrAbove()
           || existing().targetAudience == 'initiative_participants'
         );
       allow list: if existing().targetAudience == 'all_students'
+        || (existing().targetAudience == 'members_only' && isApprovedMember())
         || isCouncilMemberOrAbove()
         || existing().targetAudience == 'initiative_participants';
       allow create: if isValidId(notificationId)
@@ -1204,71 +1188,6 @@ service cloud.firestore {
       allow delete: if isValidId(notificationId) && isExecutiveOrAbove();
     }
 
-    // 11. Student Discussion Forum, Replies & Persisted Upvotes (Public Read, Approved Member Write)
-    match /forum_threads/{threadId} {
-      allow get: if isValidId(threadId);
-      allow list: if true;
-      allow create: if isValidId(threadId)
-        && isApprovedMember()
-        && isValidForumThread(incoming())
-        && incoming().id == threadId
-        && incoming().authorUid == request.auth.uid
-        && incoming().isPinned == false
-        && incoming().upvotesCount == 0
-        && incoming().repliesCount == 0
-        && incoming().createdAt == request.time
-        && incoming().updatedAt == request.time;
-      allow update: if isValidId(threadId)
-        && isApprovedMember()
-        && isValidForumThread(incoming())
-        && incoming().id == existing().id
-        && incoming().authorUid == existing().authorUid
-        && incoming().createdAt == existing().createdAt
-        && incoming().updatedAt == request.time
-        && (
-          isExecutiveOrAbove()
-          || (existing().authorUid == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'body', 'category', 'updatedAt']))
-          || (incoming().diff(existing()).affectedKeys().hasOnly(['upvotesCount', 'updatedAt']) && (incoming().upvotesCount == existing().upvotesCount + 1 || (existing().upvotesCount > 0 && incoming().upvotesCount == existing().upvotesCount - 1)))
-          || (incoming().diff(existing()).affectedKeys().hasOnly(['repliesCount', 'updatedAt']) && (incoming().repliesCount == existing().repliesCount + 1 || (existing().repliesCount > 0 && incoming().repliesCount == existing().repliesCount - 1)))
-        );
-      allow delete: if isValidId(threadId) && (isExecutiveOrAbove() || (isApprovedMember() && existing().authorUid == request.auth.uid));
-
-      match /replies/{replyId} {
-        allow get: if isValidId(threadId) && isValidId(replyId);
-        allow list: if isValidId(threadId);
-        allow create: if isValidId(threadId)
-          && isValidId(replyId)
-          && isApprovedMember()
-          && isValidForumReply(incoming())
-          && incoming().id == replyId
-          && incoming().threadId == threadId
-          && incoming().authorUid == request.auth.uid
-          && incoming().createdAt == request.time
-          && (!incoming().isOfficialAnswer || isCouncilMemberOrAbove())
-          && exists(/databases/$(database)/documents/forum_threads/$(threadId));
-        allow update: if isValidId(threadId)
-          && isValidId(replyId)
-          && isCommitteeHeadOrAbove()
-          && isValidForumReply(incoming())
-          && incoming().diff(existing()).affectedKeys().hasOnly(['isOfficialAnswer']);
-        allow delete: if isValidId(threadId) && isValidId(replyId) && (isExecutiveOrAbove() || (isApprovedMember() && existing().authorUid == request.auth.uid));
-      }
-
-      match /upvotes/{userId} {
-        allow get: if isValidId(threadId) && isValidId(userId) && isOwner(userId) && isApprovedMember();
-        allow list: if isValidId(threadId) && isVerifiedUser() && existing().uid == request.auth.uid;
-        allow create: if isValidId(threadId)
-          && isValidId(userId)
-          && isOwner(userId)
-          && isApprovedMember()
-          && incoming().keys().hasAll(['uid', 'createdAt'])
-          && incoming().keys().hasOnly(['uid', 'createdAt'])
-          && incoming().uid == request.auth.uid
-          && incoming().createdAt == request.time
-          && exists(/databases/$(database)/documents/forum_threads/$(threadId));
-        allow delete: if isValidId(threadId) && isValidId(userId) && (isOwner(userId) || isExecutiveOrAbove());
-      }
-    }
 
     // 12. Council Task Tracking System & Progress Comments
     match /tasks/{taskId} {
@@ -1353,6 +1272,7 @@ service cloud.firestore {
           || (hasPermission('manage_committees') && incoming().diff(existing()).affectedKeys().hasOnly(['departments', 'updatedByUid', 'updatedAt']))
           || (isExecutiveOrAbove() && incoming().diff(existing()).affectedKeys().hasOnly(['activeTermLabel', 'availableTerms', 'updatedByUid', 'updatedAt']))
           || (isExecutiveOrAbove() && incoming().diff(existing()).affectedKeys().hasOnly(['brandIdentity', 'updatedByUid', 'updatedAt']))
+          || (isExecutiveOrAbove() && incoming().diff(existing()).affectedKeys().hasOnly(['publicMetricsConfig', 'updatedByUid', 'updatedAt']))
         );
       allow delete: if false;
     }

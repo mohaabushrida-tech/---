@@ -1,21 +1,18 @@
 import {
+  Award,
   BookOpen,
   Building2,
   Camera,
   CheckCircle2,
-  Clock,
+  Compass,
   Download,
+  FileCheck2,
   IdCard,
   ListChecks,
-  MonitorPlay,
   Printer,
   QrCode,
-  Search,
   ShieldAlert,
-  Shirt,
-  Signpost,
   Upload,
-  Users,
   X,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
@@ -46,17 +43,13 @@ import {
 } from '../utils/cardVerification';
 import { triggerIsolatedPrint } from '../utils/printSystem';
 import {
-  getRoleLabel,
   normalizeStudentId,
   UNION_BYLAWS_ITEMS,
   VOLUNTEER_PROGRESSION_STEPS,
 } from '../utils/rbac';
-import { ApparelShowcase } from './ApparelShowcase';
 import { CommitteeMarker } from './CommitteeMarker';
-import { EmptyState } from './EmptyState';
+import { QrVerificationIllustration } from './ExplanatoryVisuals';
 import { ItsuLogo } from './ItsuBrand';
-import { SignageStudioSection } from './SignageStudioSection';
-import { SocialAndSlidesStudio } from './SocialAndSlidesStudio';
 
 interface UnionGuideSectionProps {
   committees: Committee[];
@@ -72,15 +65,14 @@ interface UnionGuideSectionProps {
   onNavigate: (section: NavSection) => void;
 }
 
-type GuideTab = 'directory' | 'bylaws' | 'visual_identity' | 'verifier';
-type ShowcaseKind = 'apparel' | 'signage' | 'social_slides';
+type GuideTab = 'bylaws' | 'verifier';
 
 export function UnionGuideSection({
   committees,
-  councilProfiles,
-  tasks = [],
-  allRoles = [],
-  memberDirectory = [],
+  councilProfiles: _councilProfiles,
+  tasks: _tasks = [],
+  allRoles: _allRoles = [],
+  memberDirectory: _memberDirectory = [],
   brandIdentity,
   departments,
   initiatives,
@@ -91,11 +83,8 @@ export function UnionGuideSection({
   const bylawsPrintRef = useRef<HTMLDivElement>(null);
   const lastAutoVerifiedCodeRef = useRef<string>('');
   const [activeTab, setActiveTab] = useState<GuideTab>(
-    initialVerifyCode ? 'verifier' : initialTab ?? 'directory'
+    initialVerifyCode ? 'verifier' : initialTab ?? 'bylaws'
   );
-  const [showcaseKind, setShowcaseKind] = useState<ShowcaseKind>('apparel');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [committeeFilter, setCommitteeFilter] = useState<string>('all');
 
   // Membership Card Verification State (Single / Camera & Batch)
   const [cardVerifyMode, setCardVerifyMode] = useState<'single' | 'batch'>('single');
@@ -148,116 +137,6 @@ export function UnionGuideSection({
     () => committees.filter((c) => c.isActive !== false).slice().sort((a, b) => a.order - b.order),
     [committees]
   );
-
-  const unifiedProfiles = useMemo(() => {
-    const completedByUid = new Map<string, number>();
-    const completedByName = new Map<string, number>();
-    for (const t of tasks) {
-      if (t.status !== 'completed') continue;
-      if (t.assigneeUid) {
-        completedByUid.set(t.assigneeUid, (completedByUid.get(t.assigneeUid) ?? 0) + 1);
-      }
-      const normalizedName = t.assigneeName.trim().toLowerCase();
-      if (normalizedName) {
-        completedByName.set(normalizedName, (completedByName.get(normalizedName) ?? 0) + 1);
-      }
-    }
-
-    const resolveCompletedCount = (uid?: string, name?: string, fallback = 0) => {
-      const byUid = uid ? completedByUid.get(uid) ?? 0 : 0;
-      const byName = name ? completedByName.get(name.trim().toLowerCase()) ?? 0 : 0;
-      return Math.max(fallback, byUid, byName);
-    };
-
-    const result: CouncilProfile[] = [];
-    const seenKeys = new Set<string>();
-
-    const registerKey = (uid?: string, name?: string) => {
-      if (uid) seenKeys.add(`uid:${uid}`);
-      if (name?.trim()) seenKeys.add(`name:${name.trim().toLowerCase()}`);
-    };
-    const isSeen = (uid?: string, name?: string) =>
-      (uid ? seenKeys.has(`uid:${uid}`) : false) ||
-      (name?.trim() ? seenKeys.has(`name:${name.trim().toLowerCase()}`) : false);
-
-    // 1. Explicit council_profiles enriched with live completed task count
-    for (const p of councilProfiles) {
-      const matchedRole = allRoles.find(
-        (r) => r.displayName?.trim().toLowerCase() === p.name.trim().toLowerCase()
-      );
-      registerKey(matchedRole?.uid, p.name);
-      result.push({
-        ...p,
-        tasksCompleted: resolveCompletedCount(matchedRole?.uid, p.name, p.tasksCompleted),
-      });
-    }
-
-    // 2. Active member directory entries with leadership roles or committee assignments
-    const roleMap = new Map(allRoles.map((r) => [r.uid, r]));
-    for (const m of memberDirectory) {
-      if (m.membershipStatus !== 'active') continue;
-      const effectiveRole = roleMap.get(m.uid)?.role ?? m.role;
-      const isCouncilOrAssigned =
-        effectiveRole !== 'student' || Boolean(m.committeeInterest?.trim());
-      if (!isCouncilOrAssigned || isSeen(m.uid, m.fullName)) continue;
-
-      const matchedComm =
-        activeCommittees.find(
-          (c) => c.id === m.committeeInterest || c.name === m.committeeInterest
-        ) ?? activeCommittees[0];
-      registerKey(m.uid, m.fullName);
-      result.push({
-        id: `dir-${m.uid}`,
-        name: m.fullName,
-        roleTitle: getRoleLabel(effectiveRole),
-        committeeId: matchedComm?.id ?? 'executive',
-        committeeName: matchedComm?.name ?? m.committeeInterest ?? 'المكتب التنفيذي',
-        specialization: m.department || 'تقنية المعلومات',
-        officeHours: 'حسب جدول المكتب والمراسلات',
-        bio:
-          effectiveRole === 'super_admin'
-            ? 'رئيس اتحاد الطلبة والمشرف العام على اللجان والمبادرات.'
-            : effectiveRole === 'executive'
-              ? 'عضو المكتب التنفيذي ومتابعة خطط اللجان المعتمدة.'
-              : 'عضو فعال ومنسق مهام ضمن لجان الاتحاد الطلابي.',
-        tasksCompleted: resolveCompletedCount(m.uid, m.fullName, 0),
-      });
-    }
-
-    // 3. Committee heads declared in active committees
-    for (const c of activeCommittees) {
-      const head = c.headName?.trim();
-      if (!head || head === 'بانتظار التكليف' || isSeen(undefined, head)) continue;
-      registerKey(undefined, head);
-      result.push({
-        id: `head-${c.id}`,
-        name: head,
-        roleTitle: 'منسق لجنة',
-        committeeId: c.id,
-        committeeName: c.name,
-        specialization: c.englishName || 'عضو مجلس',
-        officeHours: 'بالتنسيق المباشر مع مقر اللجنة',
-        bio: c.description,
-        tasksCompleted: resolveCompletedCount(undefined, head, 0),
-      });
-    }
-
-    return result;
-  }, [councilProfiles, memberDirectory, allRoles, activeCommittees, tasks]);
-
-  const filteredProfiles = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return unifiedProfiles.filter((p) => {
-      const matchComm = committeeFilter === 'all' || p.committeeId === committeeFilter;
-      const matchQuery =
-        !q ||
-        p.name.toLowerCase().includes(q) ||
-        p.roleTitle.toLowerCase().includes(q) ||
-        p.committeeName.toLowerCase().includes(q) ||
-        p.specialization.toLowerCase().includes(q);
-      return matchComm && matchQuery;
-    });
-  }, [unifiedProfiles, searchQuery, committeeFilter]);
 
   const runSingleVerifyCode = async (rawCode: string) => {
     setCardError(null);
@@ -480,7 +359,7 @@ export function UnionGuideSection({
             دليل الاتحاد واللوائح والتحقق من البطاقات
           </h1>
           <p className="text-sm text-[#475569] max-w-2xl">
-            تعرّف على أعضاء مجلس الاتحاد وساعاتهم المكتبية، واطّلع على ضوابط الانتساب واللجان، أو تحقّق فوراً من صلاحية بطاقات العضوية والمبادرات.
+            اطّلع على اللوائح وضوابط الانتساب واللجان، أو تحقّق من صلاحية البطاقات عبر الرمز أو QR.
           </p>
         </div>
 
@@ -505,164 +384,39 @@ export function UnionGuideSection({
       </div>
 
       {/* Underline Sub-Navigation */}
-      <div className="border-b border-[#E2E8F0] flex items-center gap-x-6 overflow-x-auto itsu-hide-scrollbar snap-x snap-mandatory">
-        <button
-          type="button"
-          onClick={() => setActiveTab('directory')}
-          className={`min-h-[44px] inline-flex items-center gap-2 py-2.5 text-[13px] font-semibold whitespace-nowrap border-b-2 transition-colors snap-start ${
-            activeTab === 'directory'
-              ? 'border-[#0284C7] text-[#0F172A]'
-              : 'border-transparent text-[#475569] hover:text-[#0F172A]'
-          }`}
-        >
-          <Users className="w-4 h-4" aria-hidden="true" />
-          <span>دليل المجلس والساعات المكتبية ({unifiedProfiles.length})</span>
-        </button>
+      <div className="border-b border-[#E2E8F0] flex flex-wrap items-center gap-x-4 sm:gap-x-6 gap-y-1">
         <button
           type="button"
           onClick={() => setActiveTab('bylaws')}
-          className={`min-h-[44px] inline-flex items-center gap-2 py-2.5 text-[13px] font-semibold whitespace-nowrap border-b-2 transition-colors snap-start ${
+          className={`min-h-[44px] inline-flex items-center gap-1.5 sm:gap-2 py-2.5 text-xs sm:text-[13px] font-semibold whitespace-nowrap border-b-2 transition-colors ${
             activeTab === 'bylaws'
               ? 'border-[#0284C7] text-[#0F172A]'
               : 'border-transparent text-[#475569] hover:text-[#0F172A]'
           }`}
         >
-          <Building2 className="w-4 h-4" aria-hidden="true" />
-          <span>شروط الانتساب واللجان ({activeCommittees.length})</span>
+          <Building2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span>الضوابط واللجان ({activeCommittees.length})</span>
         </button>
         <button
           type="button"
           onClick={() => setActiveTab('verifier')}
-          className={`min-h-[44px] inline-flex items-center gap-2 py-2.5 text-[13px] font-semibold whitespace-nowrap border-b-2 transition-colors snap-start ${
+          className={`min-h-[44px] inline-flex items-center gap-1.5 sm:gap-2 py-2.5 text-xs sm:text-[13px] font-semibold whitespace-nowrap border-b-2 transition-colors ${
             activeTab === 'verifier'
               ? 'border-[#0284C7] text-[#0F172A]'
               : 'border-transparent text-[#475569] hover:text-[#0F172A]'
           }`}
         >
-          <QrCode className="w-4 h-4" aria-hidden="true" />
-          <span>التحقق من البطاقات (QR / الرمز)</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('visual_identity')}
-          className={`min-h-[44px] inline-flex items-center gap-2 py-2.5 text-[13px] font-semibold whitespace-nowrap border-b-2 transition-colors snap-start ${
-            activeTab === 'visual_identity'
-              ? 'border-[#0284C7] text-[#0F172A]'
-              : 'border-transparent text-[#475569] hover:text-[#0F172A]'
-          }`}
-        >
-          <Shirt className="w-4 h-4" aria-hidden="true" />
-          <span>معرض الأزياء واللافتات والمنشورات</span>
+          <QrCode className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span>التحقق من البطاقات</span>
         </button>
       </div>
 
-      {/* TAB 1: Council Directory & Office Hours */}
-      {activeTab === 'directory' && (
-        <div className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="relative flex-1 sm:max-w-sm">
-              <Search
-                className="w-4 h-4 text-[#475569] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                aria-hidden="true"
-              />
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="بحث بالاسم أو الصفة أو التخصص..."
-                aria-label="بحث في دليل مجلس الاتحاد"
-                className="w-full rounded-lg border border-[#CBD5E1] bg-white pr-9 pl-3 py-2 text-xs focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
-              />
-            </div>
-
-            <select
-              aria-label="تصفية دليل المجلس حسب اللجنة"
-              value={committeeFilter}
-              onChange={(e) => setCommitteeFilter(e.target.value)}
-              className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs font-semibold text-[#0F172A]"
-            >
-              <option value="all">جميع اللجان والمكاتب</option>
-              {activeCommittees.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {filteredProfiles.length === 0 ? (
-            <EmptyState
-              icon={Users}
-              title={
-                unifiedProfiles.length === 0
-                  ? 'دليل أعضاء المجلس بانتظار التحديث من الرئاسة'
-                  : 'لا توجد نتائج مطابقة لعبارة البحث الحالية'
-              }
-              description={
-                unifiedProfiles.length === 0
-                  ? 'فور اعتماد وتوزيع مهام المجلس من رئيس الاتحاد ستظهر هنا بطاقات الأعضاء وتخصصاتهم وساعاتهم المكتبية لسهولة التواصل.'
-                  : 'جرّب تغيير كلمات البحث أو اختيار «جميع اللجان والمكاتب».'
-              }
-              actionLabel="عرض شروط الانتساب واللجان"
-              onAction={() => setActiveTab('bylaws')}
-              secondaryActionLabel="استمارة العضوية"
-              onSecondaryAction={() => onNavigate('membership')}
-            />
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredProfiles.map((profile) => (
-                <article
-                  key={profile.id}
-                  className="bg-white border border-[#E2E8F0] rounded-xl p-6 flex flex-col justify-between gap-4"
-                >
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between gap-2 text-[13px]">
-                      <CommitteeMarker
-                        committeeId={profile.committeeId}
-                        committeeName={profile.committeeName}
-                        compact
-                      />
-                      <span className="font-mono-tabular text-xs text-[#475569] shrink-0">
-                        {profile.tasksCompleted} مهمة
-                      </span>
-                    </div>
-                    <div>
-                      <h2 className="font-display text-lg font-bold text-[#0F172A]">
-                        {profile.name}
-                      </h2>
-                      <div className="text-[13px] font-semibold text-[#047857] mt-0.5">
-                        {profile.roleTitle}
-                      </div>
-                    </div>
-                    <p className="text-[13px] text-[#475569] leading-relaxed">{profile.bio}</p>
-                  </div>
-
-                  <div className="pt-4 border-t border-[#E2E8F0] space-y-2 text-[13px] text-[#475569]">
-                    <div className="flex items-center justify-between gap-2">
-                      <span>التخصص:</span>
-                      <span className="font-semibold text-[#0F172A]">{profile.specialization}</span>
-                    </div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1">
-                        <Clock className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
-                        <span>الساعات المكتبية:</span>
-                      </span>
-                      <span className="font-semibold text-[#0F172A]">{profile.officeHours}</span>
-                    </div>
-                  </div>
-                </article>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* TAB 2: Bylaws, Volunteer Progression & Active Committees */}
+      {/* TAB 1: Bylaws, Volunteer Progression & Active Committees */}
       {activeTab === 'bylaws' && (
         <div className="space-y-8">
           <div className="flex flex-wrap items-center justify-between gap-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-5 py-4 print:hidden">
             <div className="text-xs text-[#475569]">
-              دليل شامل لضوابط الانتساب والعمل التطوعي ضمن لجان الاتحاد المعتمدة (بدون ترشيح أو آليات انتخابية).
+              دليل شامل لضوابط الانتساب والعمل التطوعي ومسارات التدرج داخل لجان الاتحاد المعتمدة.
             </div>
             <button
               type="button"
@@ -716,13 +470,14 @@ export function UnionGuideSection({
                 {VOLUNTEER_PROGRESSION_STEPS.map((item) => (
                   <article
                     key={item.step}
-                    className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-5 space-y-2"
+                    className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-5 space-y-2.5"
                   >
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-mono-tabular font-bold text-[#0369A1]">
-                        المرحلة {item.step}
+                      <span className="inline-flex items-center gap-1.5 font-mono-tabular font-bold text-[#0369A1]">
+                        <Compass className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
+                        <span>المرحلة {item.step}</span>
                       </span>
-                      <span className="font-semibold text-[#047857]">تدرج تطوعي</span>
+                      <Award className="w-4 h-4 text-[#047857]" aria-hidden="true" />
                     </div>
                     <h3 className="font-display text-base font-bold text-[#0F172A]">
                       {item.title}
@@ -741,10 +496,11 @@ export function UnionGuideSection({
                 {UNION_BYLAWS_ITEMS.map((item, idx) => (
                   <article
                     key={item.title}
-                    className="bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-2"
+                    className="bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-2.5"
                   >
-                    <div className="font-mono-tabular text-xs font-bold text-[#0369A1]">
-                      البند 0{idx + 1}
+                    <div className="inline-flex items-center gap-1.5 font-mono-tabular text-xs font-bold text-[#0369A1]">
+                      <FileCheck2 className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
+                      <span>البند 0{idx + 1}</span>
                     </div>
                     <h3 className="font-display text-base font-bold text-[#0F172A]">
                       {item.title}
@@ -814,6 +570,9 @@ export function UnionGuideSection({
       {/* TAB 3: Public QR / Code Verification Desk */}
       {activeTab === 'verifier' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+          <div className="lg:col-span-2">
+            <QrVerificationIllustration />
+          </div>
           {/* Membership Card Lookup: Single / Camera + Batch Verification */}
           <section className="bg-white border border-[#E2E8F0] rounded-xl p-6 sm:p-7 space-y-5">
             <div className="space-y-3 border-b border-[#E2E8F0] pb-4">
@@ -1284,64 +1043,6 @@ export function UnionGuideSection({
               </div>
             )}
           </section>
-        </div>
-      )}
-
-      {/* TAB 4: Public Read-Only Realistic Apparel, Signage, and Social/Slides Showcase */}
-      {activeTab === 'visual_identity' && (
-        <div className="space-y-6">
-          <div className="bg-white border border-[#E2E8F0] rounded-xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div className="space-y-1">
-              <div className="text-xs font-semibold text-[#0369A1]">
-                دليل الهوية البصرية والميدانية للطلبة والمنظمين
-              </div>
-              <h2 className="font-display text-lg font-bold text-[#0F172A]">
-                الأزياء الرسمية، اللافتات الميدانية، ومنشورات التواصل والعروض
-              </h2>
-            </div>
-            <div className="flex flex-wrap sm:inline-flex items-center p-1 rounded-lg bg-[#F1F5F9] border border-[#E2E8F0] gap-1 sm:gap-0 shrink-0">
-              <button
-                type="button"
-                onClick={() => setShowcaseKind('apparel')}
-                className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap transition-colors ${
-                  showcaseKind === 'apparel'
-                    ? 'bg-white text-[#0F172A] shadow-sm'
-                    : 'text-[#475569] hover:text-[#0F172A]'
-                }`}
-              >
-                <Shirt className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
-                <span>الأزياء والمستلزمات (16)</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowcaseKind('signage')}
-                className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap transition-colors ${
-                  showcaseKind === 'signage'
-                    ? 'bg-white text-[#0F172A] shadow-sm'
-                    : 'text-[#475569] hover:text-[#0F172A]'
-                }`}
-              >
-                <Signpost className="w-3.5 h-3.5 text-[#047857]" aria-hidden="true" />
-                <span>اللافتات الميدانية (7)</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowcaseKind('social_slides')}
-                className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap transition-colors ${
-                  showcaseKind === 'social_slides'
-                    ? 'bg-white text-[#0F172A] shadow-sm'
-                    : 'text-[#475569] hover:text-[#0F172A]'
-                }`}
-              >
-                <MonitorPlay className="w-3.5 h-3.5 text-[#0369A1]" aria-hidden="true" />
-                <span>منشورات وعروض (21)</span>
-              </button>
-            </div>
-          </div>
-
-          {showcaseKind === 'apparel' && <ApparelShowcase readOnlyCatalog />}
-          {showcaseKind === 'signage' && <SignageStudioSection readOnlyShowcase />}
-          {showcaseKind === 'social_slides' && <SocialAndSlidesStudio readOnlyShowcase />}
         </div>
       )}
     </div>

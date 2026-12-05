@@ -7,6 +7,7 @@ import {
   Lock,
   MailCheck,
   ShieldAlert,
+  UserCheck,
   UserPlus,
   X,
 } from 'lucide-react';
@@ -352,21 +353,22 @@ export function AuthModal({
           </div>
         </div>
 
-        {/* Mode Switcher */}
-        <div className="border-b border-[#E2E8F0] px-4 sm:px-5 flex items-center gap-x-5 overflow-x-auto itsu-hide-scrollbar bg-[#F8FAFC] shrink-0">
+        {/* Clean 2-Tab Mode Switcher */}
+        <div className="border-b border-[#E2E8F0] px-4 sm:px-5 flex items-center gap-x-6 overflow-x-auto itsu-hide-scrollbar bg-[#F8FAFC] shrink-0">
           <button
             type="button"
             onClick={() => {
               setTab('member');
               resetMessages();
             }}
-            className={`min-h-[44px] py-2.5 text-[13px] font-semibold whitespace-nowrap border-b-2 transition-colors ${
+            className={`min-h-[44px] inline-flex items-center gap-2 py-2.5 text-[13px] font-semibold whitespace-nowrap border-b-2 transition-colors ${
               tab === 'member'
                 ? 'border-[#0284C7] text-[#0F172A]'
                 : 'border-transparent text-[#475569] hover:text-[#0F172A]'
             }`}
           >
-            دخول الأعضاء
+            <UserCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>دخول الأعضاء</span>
           </button>
           <button
             type="button"
@@ -374,27 +376,14 @@ export function AuthModal({
               setTab('academic');
               resetMessages();
             }}
-            className={`min-h-[44px] py-2.5 text-[13px] font-semibold whitespace-nowrap border-b-2 transition-colors ${
-              tab === 'academic'
+            className={`min-h-[44px] inline-flex items-center gap-2 py-2.5 text-[13px] font-semibold whitespace-nowrap border-b-2 transition-colors ${
+              tab === 'academic' || tab === 'new_initiative'
                 ? 'border-[#0284C7] text-[#0F172A]'
                 : 'border-transparent text-[#475569] hover:text-[#0F172A]'
             }`}
           >
-            برقم القيد
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setTab('new_initiative');
-              resetMessages();
-            }}
-            className={`min-h-[44px] py-2.5 text-[13px] font-semibold whitespace-nowrap border-b-2 transition-colors ${
-              tab === 'new_initiative'
-                ? 'border-[#0284C7] text-[#0F172A]'
-                : 'border-transparent text-[#475569] hover:text-[#0F172A]'
-            }`}
-          >
-            طلب جديد
+            <IdCard className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>برقم القيد للمبادرات</span>
           </button>
         </div>
 
@@ -538,7 +527,7 @@ export function AuthModal({
               <div className="relative flex items-center justify-center">
                 <span className="h-px bg-[#E2E8F0] w-full" aria-hidden="true" />
                 <span className="px-3 bg-white text-[11px] font-medium text-[#475569] shrink-0">
-                  أو للمجلس والحسابات المربوطة
+                  أو عبر حساب Google
                 </span>
                 <span className="h-px bg-[#E2E8F0] w-full" aria-hidden="true" />
               </div>
@@ -558,9 +547,9 @@ export function AuthModal({
           {tab === 'academic' && (
             <form onSubmit={handleAcademicSubmit} className="space-y-4" noValidate>
               <div className="p-3.5 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] text-xs text-[#475569] leading-relaxed">
-                للمتقدمين والمشاركين في المبادرات والدورات التدريبية: أدخل{' '}
-                <strong className="text-[#0F172A]">رقم القيد / الرقم الأكاديمي فقط</strong>{' '}
-                للمتابعة وعرض بطاقة المشارك وإشعارات المبادرة دون الحاجة لاسم مستخدم أو رمز سري.
+                للمشاركين في الدورات والمبادرات: أدخل{' '}
+                <strong className="text-[#0F172A]">رقم القيد فقط</strong>{' '}
+                لمتابعة طلبك وعرض بطاقة المشاركة وإشعارات الدورة بدون كلمة مرور.
               </div>
 
               <div>
@@ -589,14 +578,40 @@ export function AuthModal({
                 <IdCard className="w-4 h-4" aria-hidden="true" />
                 <span>{submitting ? 'جارٍ البحث...' : 'دخول برقم القيد لمتابعة المبادرات'}</span>
               </button>
+
+              <div className="pt-2 border-t border-[#E2E8F0] flex items-center justify-between gap-2 text-xs">
+                <span className="text-[#475569]">لم تقدّم على دورة بعد؟</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTab('new_initiative');
+                    resetMessages();
+                  }}
+                  className="inline-flex items-center gap-1.5 font-semibold text-[#0369A1] hover:underline"
+                >
+                  <FilePlus2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>تقديم طلب جديد برقم القيد</span>
+                </button>
+              </div>
             </form>
           )}
 
           {tab === 'new_initiative' && (
             <form onSubmit={handleNewInitiativeSubmit} className="space-y-4" noValidate>
-              <div className="p-3.5 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] text-xs text-[#475569] leading-relaxed">
-                لغير الأعضاء: قدّم طلبك مباشرة لأي مبادرة أو دورة مفتوحة بدون اسم مستخدم أو رمز سري — فقط{' '}
-                <strong className="text-[#0F172A]">الاسم الرباعي، رقم القيد، ورقم الهاتف</strong>، وبعد الإرسال تُفتح لك جلسة المتابعة برقم القيد فوراً.
+              <div className="p-3.5 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] text-xs text-[#475569] leading-relaxed flex flex-wrap items-center justify-between gap-2">
+                <span>
+                  قدّم مباشرة برقم القيد والاسم ورقم الهاتف دون كلمة مرور.
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTab('academic');
+                    resetMessages();
+                  }}
+                  className="font-semibold text-[#0369A1] hover:underline shrink-0"
+                >
+                  لدي طلب سابق (متابعة برقم القيد)
+                </button>
               </div>
 
               {openInitiatives.length === 0 ? (
@@ -613,7 +628,7 @@ export function AuthModal({
                     className="inline-flex items-center gap-1.5 font-semibold text-[#047857] hover:underline"
                   >
                     <IdCard className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>الانتقال إلى الدخول برقم القيد</span>
+                    <span>العودة للدخول برقم القيد</span>
                   </button>
                 </div>
               ) : (

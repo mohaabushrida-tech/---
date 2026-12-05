@@ -52,16 +52,15 @@ test('bootstrapped admin email detection is case-insensitive', () => {
   assert.equal(isBootstrappedAdminEmail('student@fit.sebhau.edu.ly'), false);
 });
 
-test('visitor and unapproved applicant visibility opens public news, events, guide, forum, support & initiatives while hiding internal union windows', () => {
+test('visitor and unapproved applicant visibility opens public news, events, guide, support & initiatives while hiding internal union windows', () => {
   const visitorSections = getVisibleSections({
     isSignedIn: false,
     role: 'student',
   });
-  assert.deepEqual(visitorSections, ['overview', 'news', 'events', 'initiatives', 'guide', 'forum', 'membership', 'support']);
+  assert.deepEqual(visitorSections, ['overview', 'news', 'events', 'initiatives', 'guide', 'membership', 'support']);
   assert.equal(visitorSections.includes('news'), true);
   assert.equal(visitorSections.includes('events'), true);
   assert.equal(visitorSections.includes('guide'), true);
-  assert.equal(visitorSections.includes('forum'), true);
   assert.equal(visitorSections.includes('official_templates'), false);
   assert.equal(visitorSections.includes('tasks'), false);
   assert.equal(visitorSections.includes('dashboard'), false);
@@ -71,14 +70,14 @@ test('visitor and unapproved applicant visibility opens public news, events, gui
     role: 'student',
     membershipStatus: 'pending',
   });
-  assert.deepEqual(pendingStudentSections, ['overview', 'news', 'events', 'initiatives', 'guide', 'forum', 'membership', 'support']);
+  assert.deepEqual(pendingStudentSections, ['overview', 'news', 'events', 'initiatives', 'guide', 'membership', 'support']);
 
   const unsubmittedSignedInSections = getVisibleSections({
     isSignedIn: true,
     role: 'council_member',
     membershipStatus: null,
   });
-  assert.deepEqual(unsubmittedSignedInSections, ['overview', 'news', 'events', 'initiatives', 'guide', 'forum', 'membership', 'support']);
+  assert.deepEqual(unsubmittedSignedInSections, ['overview', 'news', 'events', 'initiatives', 'guide', 'membership', 'support']);
 
   const superAdminSections = getVisibleSections({
     isSignedIn: true,
@@ -90,9 +89,10 @@ test('visitor and unapproved applicant visibility opens public news, events, gui
   assert.equal(superAdminSections.includes('guide'), true);
   assert.equal(superAdminSections.includes('dashboard'), true);
   assert.equal(superAdminSections.includes('official_templates'), true);
+  assert.equal(superAdminSections.includes('media_studio'), true);
 });
 
-test('official docs and templates require active membership plus super_admin or explicit president permission', () => {
+test('official admin docs are strictly isolated to super_admin and official_docs delegates while media studio serves templates/media_gallery', () => {
   assert.equal(hasPermission('executive', [], 'official_docs'), false);
   assert.equal(hasPermission('executive', ['official_docs'], 'official_docs'), true);
   assert.equal(hasPermission('super_admin', [], 'official_docs'), true);
@@ -105,8 +105,9 @@ test('official docs and templates require active membership plus super_admin or 
     grantedPermissions: [],
   });
   assert.equal(memberWithoutPerms.includes('events'), true);
-  assert.equal(memberWithoutPerms.includes('forum'), true);
+  assert.equal(memberWithoutPerms.includes('support'), true);
   assert.equal(memberWithoutPerms.includes('official_templates'), false);
+  assert.equal(memberWithoutPerms.includes('media_studio'), false);
   assert.equal(memberWithoutPerms.includes('media_admin'), false);
 
   const memberWithTemplatePerm = getVisibleSections({
@@ -115,7 +116,17 @@ test('official docs and templates require active membership plus super_admin or 
     membershipStatus: 'active',
     grantedPermissions: ['templates'],
   });
-  assert.equal(memberWithTemplatePerm.includes('official_templates'), true);
+  assert.equal(memberWithTemplatePerm.includes('media_studio'), true);
+  assert.equal(memberWithTemplatePerm.includes('official_templates'), false);
+
+  const memberWithOfficialDocsPerm = getVisibleSections({
+    isSignedIn: true,
+    role: 'executive',
+    membershipStatus: 'active',
+    grantedPermissions: ['official_docs'],
+  });
+  assert.equal(memberWithOfficialDocsPerm.includes('official_templates'), true);
+  assert.equal(memberWithOfficialDocsPerm.includes('media_studio'), false);
 });
 
 test('RBAC hierarchy enforces role boundaries including separate membership and card printing permissions', () => {
@@ -297,6 +308,17 @@ test('initiative participant pass and scoped notifications expire automatically 
       createdAt: '2026-11-26T00:00:00Z',
     },
     {
+      id: 'n_members',
+      title: 'تنبيه لأعضاء الاتحاد',
+      body: 'إشعار خاص بالأعضاء المعتمدين في الاتحاد فقط',
+      category: 'تعميم إداري',
+      targetAudience: 'members_only',
+      authorUid: 'admin',
+      authorName: 'الإدارة',
+      isUrgent: false,
+      createdAt: '2026-11-26T00:00:00Z',
+    },
+    {
       id: 'n_council',
       title: 'اجتماع المجلس',
       body: 'تعميم خاص بأعضاء المجلس',
@@ -335,7 +357,7 @@ test('initiative participant pass and scoped notifications expire automatically 
     },
   ];
 
-  // Non-union participant sees campus-wide all_students alerts + notifications for their active non-ended initiative (ini_1), while council_only and ended initiatives remain hidden
+  // Non-union participant sees campus-wide all_students alerts + notifications for their active non-ended initiative (ini_1), while members_only, council_only, and ended initiatives remain hidden
   const participantScoped = filterVisibleNotifications({
     notifications: allNotifications,
     isApprovedMember: false,
@@ -345,6 +367,18 @@ test('initiative participant pass and scoped notifications expire automatically 
   assert.deepEqual(
     participantScoped.map((n) => n.id),
     ['n_union', 'n_ini1']
+  );
+
+  // Approved regular member sees all_students + members_only, while council_only remains hidden
+  const approvedMemberScoped = filterVisibleNotifications({
+    notifications: allNotifications,
+    isApprovedMember: true,
+    isCouncilMember: false,
+    activeParticipantInitiativeIds: [],
+  });
+  assert.deepEqual(
+    approvedMemberScoped.map((n) => n.id),
+    ['n_union', 'n_members']
   );
 });
 
@@ -960,7 +994,7 @@ test('getMobileBottomNavSections resolves up to 4 role-scoped primary mobile tab
   ]);
 
   const approvedTabs = getMobileBottomNavSections(
-    ['overview', 'news', 'events', 'initiatives', 'guide', 'forum', 'membership', 'support'],
+    ['overview', 'news', 'events', 'initiatives', 'guide', 'membership', 'support'],
     true
   );
   assert.equal(approvedTabs[3]?.label, 'بطاقتي');
@@ -974,5 +1008,66 @@ test('getMobileBottomNavSections resolves up to 4 role-scoped primary mobile tab
     ['overview', 'news', 'events', 'membership']
   );
 });
+
+test('union_plan dashboard tab is visible strictly to super_admin (Union President) only', async () => {
+  const { isDashboardSubTabVisible } = await import('./rbac');
+
+  assert.equal(
+    isDashboardSubTabVisible({
+      tab: 'union_plan',
+      role: 'super_admin',
+      grantedPermissions: [],
+      canManageCommittees: true,
+      safetyValveAllowed: false,
+      isElectorListed: false,
+    }),
+    true
+  );
+
+  for (const role of ['executive', 'committee_head', 'council_member', 'student'] as const) {
+    assert.equal(
+      isDashboardSubTabVisible({
+        tab: 'union_plan',
+        role,
+        grantedPermissions: ['official_docs', 'templates', 'manage_committees', 'membership_approvals'],
+        canManageCommittees: true,
+        safetyValveAllowed: true,
+        isElectorListed: true,
+      }),
+      false
+    );
+  }
+
+  const { getVisibleDashboardGroups } = await import('./rbac');
+  const presidentGroups = getVisibleDashboardGroups({
+    role: 'super_admin',
+    grantedPermissions: [],
+    canManageCommittees: true,
+    safetyValveAllowed: false,
+    isElectorListed: false,
+  });
+  assert.deepEqual(
+    presidentGroups.map((g) => g.id),
+    ['reports', 'operations', 'leadership']
+  );
+  assert.deepEqual(
+    presidentGroups.find((g) => g.id === 'leadership')?.items,
+    ['rbac', 'union_plan']
+  );
+
+  const execGroups = getVisibleDashboardGroups({
+    role: 'executive',
+    grantedPermissions: ['official_docs', 'templates', 'manage_committees', 'membership_approvals', 'print_official_cards'],
+    canManageCommittees: true,
+    safetyValveAllowed: true,
+    isElectorListed: true,
+  });
+  assert.deepEqual(
+    execGroups.find((g) => g.id === 'leadership')?.items,
+    ['rbac']
+  );
+});
+
+
 
 

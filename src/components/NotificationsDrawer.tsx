@@ -1,4 +1,5 @@
-import { Bell, CheckCheck, X } from 'lucide-react';
+import { Bell, BellRing, CheckCheck, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import type { NotificationItem } from '../types/itsu';
 
 interface NotificationsDrawerProps {
@@ -10,6 +11,20 @@ interface NotificationsDrawerProps {
   onMarkAllRead: () => void;
 }
 
+function getAudienceBadge(item: NotificationItem): { label: string; className: string } {
+  switch (item.targetAudience) {
+    case 'members_only':
+      return { label: 'أعضاء الاتحاد', className: 'text-[#047857]' };
+    case 'council_only':
+      return { label: 'أعضاء المجلس', className: 'text-[#7C3AED]' };
+    case 'initiative_participants':
+      return { label: 'مشاركو المبادرة', className: 'text-[#0369A1]' };
+    case 'all_students':
+    default:
+      return { label: 'عام للطلبة', className: 'text-[#475569]' };
+  }
+}
+
 export function NotificationsDrawer({
   isOpen,
   onClose,
@@ -18,9 +33,39 @@ export function NotificationsDrawer({
   canMarkRead = true,
   onMarkAllRead,
 }: NotificationsDrawerProps) {
+  const browserSupported = typeof window !== 'undefined' && 'Notification' in window;
+  const [browserPermission, setBrowserPermission] = useState<NotificationPermission | 'unsupported'>(
+    () => (browserSupported ? window.Notification.permission : 'unsupported')
+  );
+  const [requestingPermission, setRequestingPermission] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   const unreadCount = notifications.filter((n) => !readIds.includes(n.id)).length;
+
+  const handleEnableBrowserAlerts = async () => {
+    if (!browserSupported) return;
+    setRequestingPermission(true);
+    try {
+      const result = await window.Notification.requestPermission();
+      setBrowserPermission(result);
+    } catch {
+      // Ignore permission rejection/error
+    } finally {
+      setRequestingPermission(false);
+    }
+  };
 
   return (
     <div
@@ -39,7 +84,7 @@ export function NotificationsDrawer({
           <div className="flex items-center gap-2.5">
             <Bell className="w-5 h-5 text-[#0284C7]" aria-hidden="true" />
             <h2 id="notifications-drawer-title" className="font-display text-base sm:text-lg font-bold text-[#0F172A]">
-              التنبيهات الفورية للطلبة
+              الإشعارات والتنبيهات
             </h2>
           </div>
           <button
@@ -56,7 +101,7 @@ export function NotificationsDrawer({
           <span className="tabular-nums">
             {canMarkRead
               ? `إجمالي التنبيهات: ${notifications.length} · غير مقروءة: ${unreadCount}`
-              : `إجمالي الإعلانات والتنبيهات العامة: ${notifications.length}`}
+              : `إجمالي الإعلانات المتاحة لك: ${notifications.length}`}
           </span>
           {canMarkRead && unreadCount > 0 && (
             <button
@@ -70,15 +115,48 @@ export function NotificationsDrawer({
           )}
         </div>
 
+        {/* Web Notification API Permission Bar */}
+        {browserSupported && (
+          <div className="px-5 sm:px-6 py-2.5 bg-white border-b border-[#E2E8F0] flex items-center justify-between gap-3 text-xs shrink-0">
+            <div className="flex items-center gap-2 text-[#334155] min-w-0">
+              <BellRing className="w-4 h-4 text-[#0284C7] shrink-0" aria-hidden="true" />
+              <span className="truncate">
+                {browserPermission === 'granted'
+                  ? 'تنبيهات المتصفح الفورية مفعّلة على هذا الجهاز.'
+                  : browserPermission === 'denied'
+                    ? 'إذن التنبيهات محظور في المتصفح (يمكن تفعيله من إعدادات الموقع).'
+                    : 'فعّل تنبيهات المتصفح لتصلك الإشعارات الجديدة فوراً.'}
+              </span>
+            </div>
+            {browserPermission === 'default' && (
+              <button
+                type="button"
+                disabled={requestingPermission}
+                onClick={() => void handleEnableBrowserAlerts()}
+                className="min-h-[36px] px-3 py-1.5 rounded-lg bg-[#0284C7] text-white font-semibold hover:bg-[#0369A1] transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
+              >
+                {requestingPermission ? 'جارٍ التفعيل...' : 'تفعيل التنبيهات'}
+              </button>
+            )}
+            {browserPermission === 'granted' && (
+              <span className="text-[#047857] font-semibold whitespace-nowrap shrink-0">مفعّل</span>
+            )}
+          </div>
+        )}
+
         <div className="flex-1 overflow-y-auto divide-y divide-[#E2E8F0]">
           {notifications.length === 0 ? (
-            <div className="p-8 text-center text-sm text-[#475569]">
-              لا توجد تنبيهات منشورة حالياً.
+            <div className="p-8 text-center space-y-2 text-sm text-[#475569]">
+              <div className="font-bold text-[#0F172A]">لا توجد إشعارات أو تنبيهات حالياً</div>
+              <p className="text-xs leading-relaxed">
+                تظهر هنا التنبيهات الخاصة بأعضاء الاتحاد والمجلس أو المشاركين في الدورات والمبادرات، بينما تُنشر الأخبار والبيانات العامة لجميع الطلبة في قسم «الأخبار».
+              </p>
             </div>
           ) : (
             notifications.map((item) => {
               const isRead = readIds.includes(item.id);
               const dateText = item.createdAt ? item.createdAt.slice(0, 10) : '';
+              const audienceBadge = getAudienceBadge(item);
               return (
                 <article
                   key={item.id}
@@ -87,11 +165,11 @@ export function NotificationsDrawer({
                   <div className="flex items-center justify-between gap-2 text-xs text-[#475569] mb-1.5">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className={item.isUrgent ? 'text-[#B91C1C] font-semibold' : 'text-[#0369A1] font-medium'}>
-                        {item.isUrgent
-                          ? 'عاجل'
-                          : item.targetAudience === 'initiative_participants'
-                            ? 'إشعار مبادرة'
-                            : item.category}
+                        {item.isUrgent ? 'عاجل' : item.category}
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span className={`font-semibold ${audienceBadge.className}`}>
+                        {audienceBadge.label}
                       </span>
                       <span aria-hidden="true">·</span>
                       <span>

@@ -53,12 +53,6 @@ export type EventCategory =
   | 'مسابقة برمجية'
   | 'إعلان رسمي';
 
-export type ForumCategory =
-  | 'استفسارات أكاديمية'
-  | 'مقترحات للاتحاد'
-  | 'مشاريع وتقنية'
-  | 'مناقشة عامة';
-
 export type NotificationCategory =
   | 'تنبيه أكاديمي'
   | 'فعالية جديدة'
@@ -79,6 +73,7 @@ export interface NewsPost {
   category: NewsCategory;
   committeeId?: string;
   committeeName: string;
+  imageDataUrl?: string;
   isPinned: boolean;
   authorUid: string;
   authorName: string;
@@ -94,12 +89,24 @@ export type NavSection =
   | 'initiatives'
   | 'events'
   | 'guide'
-  | 'forum'
   | 'support'
   | 'tasks'
   | 'media_admin'
+  | 'media_studio'
   | 'official_templates'
   | 'dashboard';
+
+export type PublicMetricsMode = 'prep_hidden' | 'manual_override' | 'live_auto';
+
+export interface PublicMetricsConfig {
+  mode: PublicMetricsMode;
+  completionRate?: number;
+  beneficiariesCount?: number;
+  satisfactionScore?: number;
+  headline?: string;
+  note?: string;
+  showCommitteeTargetsPublicly?: boolean;
+}
 
 export interface BrandIdentityConfig {
   unionName: string;
@@ -125,6 +132,7 @@ export interface UnionSettings {
   activeTermLabel?: string;
   availableTerms?: string[];
   brandIdentity?: BrandIdentityConfig;
+  publicMetricsConfig?: PublicMetricsConfig;
   updatedByUid: string;
   updatedAt: string;
 }
@@ -463,43 +471,16 @@ export interface NotificationItem {
   title: string;
   body: string;
   category: NotificationCategory;
-  targetAudience: 'all_students' | 'council_only' | 'initiative_participants';
+  targetAudience:
+    | 'all_students'
+    | 'members_only'
+    | 'council_only'
+    | 'initiative_participants';
   initiativeId?: string;
   initiativeTitle?: string;
   authorUid: string;
   authorName: string;
   isUrgent: boolean;
-  createdAt: string;
-}
-
-export interface ForumThread {
-  id: string;
-  title: string;
-  body: string;
-  category: ForumCategory;
-  authorUid: string;
-  authorName: string;
-  authorRoleLabel: string;
-  isPinned: boolean;
-  upvotesCount: number;
-  repliesCount: number;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface ForumReply {
-  id: string;
-  threadId: string;
-  body: string;
-  authorUid: string;
-  authorName: string;
-  authorRoleLabel: string;
-  isOfficialAnswer: boolean;
-  createdAt: string;
-}
-
-export interface ForumUpvote {
-  uid: string;
   createdAt: string;
 }
 

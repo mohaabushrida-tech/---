@@ -9,6 +9,8 @@ import {
   Eye,
   EyeOff,
   FileWarning,
+  GraduationCap,
+  KeyRound,
   Lock,
   Mail,
   RotateCcw,
@@ -53,6 +55,7 @@ import {
 } from '../utils/rbac';
 import { CommitteeMarker } from './CommitteeMarker';
 import { useConfirm } from './ConfirmDialog';
+import { MembershipJourneyIllustration } from './ExplanatoryVisuals';
 import { ItsuMark, QrCodeSvg } from './ItsuBrand';
 
 interface MembershipCardSectionProps {
@@ -598,14 +601,17 @@ export function MembershipCardSection({
           </h1>
           <p className="text-sm text-[#475569] max-w-2xl">
             {isApprovedMember
-              ? 'بياناتك مقفلة بعد الاعتماد حفاظاً على موثوقية السجل؛ يمكنك رفع صورتك الشخصية أو تقديم طلب تعديل أو طلب بدل فاقد.'
-              : 'أنشئ حسابك باسم المستخدم والرمز وأرسل بياناتك الأكاديمية. تُفتح بقية النوافذ وتُطلب الصورة الشخصية بعد قبول الطلب.'}
+              ? 'بياناتك محفوظة بعد الاعتماد؛ يمكنك رفع الصورة الشخصية أو تقديم طلب تعديل أو بدل فاقد.'
+              : 'قدّم طلبك في خطوتين لإنشاء حسابك وإصدار بطاقة العضوية بعد موافقة اللجنة.'}
           </p>
         </div>
         <div className="text-xs font-medium text-[#475569] shrink-0">
           التسليم يداً بيد · حماية السجلات
         </div>
       </div>
+
+      {/* Explanatory Journey Diagram (shown before approval) */}
+      {!isApprovedMember && <MembershipJourneyIllustration />}
 
       {/* Unverified Password Email Banner */}
       {showEmailVerificationBanner && (
@@ -712,6 +718,11 @@ export function MembershipCardSection({
               )}
 
               <form onSubmit={handleApplySubmit} className="grid grid-cols-1 sm:grid-cols-2 gap-4" noValidate>
+                <div className="sm:col-span-2 flex items-center gap-2 text-xs font-bold text-[#0369A1] pt-1">
+                  <KeyRound className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>أولاً: بيانات الحساب والدخول</span>
+                </div>
+
                 <div className="sm:col-span-2">
                   <label htmlFor="mem-fullname" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
                     الاسم الكامل للطالب
@@ -800,6 +811,11 @@ export function MembershipCardSection({
                     </div>
                   </>
                 )}
+
+                <div className="sm:col-span-2 flex items-center gap-2 text-xs font-bold text-[#047857] pt-3 border-t border-[#E2E8F0]">
+                  <GraduationCap className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>ثانياً: البيانات الأكاديمية واللجنة</span>
+                </div>
 
                 <div>
                   <label htmlFor="mem-sid" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
@@ -977,6 +993,26 @@ export function MembershipCardSection({
                       : 'قيد المراجعة'}
                 </span>
               </div>
+
+              {userProfile.membershipStatus === 'pending' && (
+                <ol
+                  aria-label="مراحل مراجعة طلب العضوية"
+                  className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs"
+                >
+                  <li className="p-3 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-[#047857] space-y-0.5">
+                    <div className="font-bold">1. استلام الطلب ✓</div>
+                    <div>تم تسجيل استمارتك وحفظ بياناتك بنجاح.</div>
+                  </li>
+                  <li className="p-3 rounded-lg bg-[#F0F9FF] border border-[#BAE6FD] text-[#0369A1] space-y-0.5">
+                    <div className="font-bold">2. مراجعة اللجنة الآن</div>
+                    <div>تدقق الأمانة ولجنة العضويات بيانات القيد.</div>
+                  </li>
+                  <li className="p-3 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] text-[#475569] space-y-0.5">
+                    <div className="font-bold text-[#0F172A]">3. إصدار البطاقة</div>
+                    <div>تصدر بطاقتك الرقمية وتُفتح الصورة الشخصية.</div>
+                  </li>
+                </ol>
+              )}
 
               {userProfile.membershipStatus === 'rejected' && (
                 <div className="p-4 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-xs text-[#B91C1C] space-y-2.5">

@@ -1,4 +1,4 @@
-import { CheckCircle2, Lock, MessageSquare, Search, Send, ShieldCheck } from 'lucide-react';
+import { CheckCircle2, Lock, MessageSquare, Search, Send, ShieldCheck, UserRound, Users } from 'lucide-react';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   createSupportTicket,
@@ -21,6 +21,7 @@ import {
 } from '../utils/rbac';
 import { checkSupportCooldown } from '../utils/supportSecurity';
 import { useConfirm } from './ConfirmDialog';
+import { SupportPrivacyIllustration } from './ExplanatoryVisuals';
 import { useToast } from './ToastProvider';
 
 interface ConfidentialSupportSectionProps {
@@ -354,9 +355,24 @@ export function ConfidentialSupportSection({
             الشكاوى والمقترحات الطلابية
           </h1>
           <p className="text-sm text-[#475569] max-w-2xl">
-            يمكن لأي طالب أو زائر إرسال شكوى أو ملاحظة مباشرة دون الحاجة لتسجيل الدخول، وتُحفظ الرسائل بسرية تامة لدى وحدة شؤون الطلاب أو الطالبات المختصة.
+            أرسل شكواك أو مقترحك بسرية تامة بدون تسجيل دخول، وتابع الرد برقم الإيصال.
           </p>
         </div>
+
+        {!userUid && (
+          <button
+            type="button"
+            onClick={() =>
+              document
+                .getElementById('sup-receipt-tracker')
+                ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+            }
+            className="min-h-[44px] inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-[#CBD5E1] bg-white hover:border-[#0284C7] text-xs font-semibold text-[#0F172A] shrink-0"
+          >
+            <Search className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
+            <span>متابعة شكوى سابقة برقم الإيصال</span>
+          </button>
+        )}
       </div>
 
       {/* Main Split Workspace */}
@@ -380,18 +396,58 @@ export function ConfidentialSupportSection({
 
           <form onSubmit={handleSubmit} className="space-y-4" noValidate>
             <div>
-              <label htmlFor="sup-channel" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
-                القناة المختصة
-              </label>
-              <select
-                id="sup-channel"
-                value={channelType}
-                onChange={(e) => setChannelType(e.target.value as SupportTicket['channelType'])}
-                className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-sm bg-white focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
-              >
-                <option value="male_affairs">وحدة شؤون الطلاب</option>
-                <option value="female_affairs">وحدة شؤون الطالبات</option>
-              </select>
+              <span className="block text-xs font-semibold text-[#0F172A] mb-2">
+                اختر القناة المختصة
+              </span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5" role="radiogroup" aria-label="القناة المختصة">
+                {(
+                  [
+                    {
+                      value: 'male_affairs' as const,
+                      title: 'وحدة شؤون الطلاب',
+                      subtitle: 'متابعة استفسارات وشكاوى الطلاب',
+                      Icon: UserRound,
+                    },
+                    {
+                      value: 'female_affairs' as const,
+                      title: 'وحدة شؤون الطالبات',
+                      subtitle: 'خصوصية مخصصة لشكاوى الطالبات',
+                      Icon: Users,
+                    },
+                  ] as const
+                ).map((ch) => {
+                  const active = channelType === ch.value;
+                  const ChIcon = ch.Icon;
+                  return (
+                    <button
+                      key={ch.value}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => setChannelType(ch.value)}
+                      className={`min-h-[54px] text-right p-3 rounded-xl border flex items-center gap-3 transition-colors ${
+                        active
+                          ? 'bg-[#F0F9FF] border-[#0284C7] text-[#0F172A]'
+                          : 'bg-[#F8FAFC] border-[#E2E8F0] text-[#475569] hover:border-[#CBD5E1]'
+                      }`}
+                    >
+                      <div
+                        className={`w-9 h-9 rounded-lg border flex items-center justify-center shrink-0 ${
+                          active
+                            ? 'bg-white border-[#BAE6FD] text-[#0284C7]'
+                            : 'bg-white border-[#E2E8F0] text-[#64748B]'
+                        }`}
+                      >
+                        <ChIcon className="w-4 h-4" aria-hidden="true" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-[#0F172A]">{ch.title}</div>
+                        <div className="text-[11px] text-[#475569] truncate">{ch.subtitle}</div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -509,16 +565,9 @@ export function ConfidentialSupportSection({
 
           {!userUid ? (
             <div className="p-6 space-y-5">
-              <div className="text-sm text-[#475569] leading-relaxed space-y-2">
-                <div className="font-bold text-[#0F172A]">
-                  حماية خصوصية المرسلين ومتابعة الرد برمز الإيصال
-                </div>
-                <p>
-                  الشكاوى المرسلة من الزوار تصل مباشرة وبشكل سري إلى وحدة شؤون الطلاب أو الطالبات، ويمكنك متابعة حالة شكواك وقراءة ردود الوحدة وإرسال تعقيبك برقم المرجع ورمز المتابعة الآمن.
-                </p>
-              </div>
+              <SupportPrivacyIllustration />
 
-              <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-3">
+              <div id="sup-receipt-tracker" className="p-4 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-3">
                 <form onSubmit={handleLookupTracker} className="space-y-3">
                   <div className="text-xs font-bold text-[#0F172A]">متابعة حالة شكوى سابقة</div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">

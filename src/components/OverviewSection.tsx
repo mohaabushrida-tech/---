@@ -2,31 +2,52 @@ import {
   Activity,
   ArrowLeft,
   Award,
+  BookOpen,
+  Calendar,
   Camera,
+  Compass,
+  GraduationCap,
   IdCard,
   LogIn,
   Maximize2,
+  Megaphone,
   MessageSquareWarning,
   Newspaper,
   Pin,
+  ShieldCheck,
   Users,
   X,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import heroCampusImg from '../assets/images/hero_itsu_campus_1795699900789.jpg';
-import type { BrandIdentityConfig, MediaPhoto, NavSection, NewsPost } from '../types/itsu';
-import type { MonthlyPerformanceReport } from '../utils/metrics';
+import type {
+  BrandIdentityConfig,
+  Committee,
+  CouncilProfile,
+  MediaPhoto,
+  NavSection,
+  NewsCategory,
+  NewsPost,
+  UnionSettings,
+} from '../types/itsu';
+import {
+  resolvePublicMetricsDisplay,
+  type MonthlyPerformanceReport,
+} from '../utils/metrics';
 import { CommitteeMarker } from './CommitteeMarker';
 import { EmptyState } from './EmptyState';
+import { PortalPathsStrip } from './ExplanatoryVisuals';
 
 interface OverviewSectionProps {
   isSignedIn: boolean;
   isApprovedMember: boolean;
-  activeCommitteesCount: number;
+  committees: Committee[];
+  councilProfiles?: CouncilProfile[];
   activeTermLabel?: string;
   mediaPhotos: MediaPhoto[];
   newsPosts?: NewsPost[];
   brandIdentity?: BrandIdentityConfig;
+  unionSettings?: UnionSettings;
   report: MonthlyPerformanceReport;
   onNavigate: (section: NavSection) => void;
   onRequireAuth: () => void;
@@ -34,14 +55,30 @@ interface OverviewSectionProps {
 
 const HERO_CAMPUS_IMAGE = heroCampusImg;
 
+function getNewsCategoryVisual(category: NewsCategory) {
+  switch (category) {
+    case 'بيان رسمي':
+      return { icon: Megaphone, bg: 'bg-[#F0F9FF]', border: 'border-[#BAE6FD]', text: 'text-[#0369A1]' };
+    case 'إعلان أكاديمي':
+      return { icon: GraduationCap, bg: 'bg-[#ECFDF5]', border: 'border-[#A7F3D0]', text: 'text-[#047857]' };
+    case 'تقرير إنجاز':
+      return { icon: Award, bg: 'bg-[#F1F5F9]', border: 'border-[#CBD5E1]', text: 'text-[#0F172A]' };
+    case 'خبر طلابي':
+    default:
+      return { icon: Newspaper, bg: 'bg-[#F0F9FF]', border: 'border-[#BAE6FD]', text: 'text-[#0284C7]' };
+  }
+}
+
 export function OverviewSection({
   isSignedIn,
   isApprovedMember,
-  activeCommitteesCount,
+  committees,
+  councilProfiles = [],
   activeTermLabel,
   mediaPhotos,
   newsPosts = [],
   brandIdentity,
+  unionSettings,
   report,
   onNavigate,
   onRequireAuth,
@@ -56,6 +93,15 @@ export function OverviewSection({
     brandIdentity?.institutionLabel?.trim() || 'كلية تقنية المعلومات';
   const brandCode = brandIdentity?.unionCode?.trim() || 'ITSU';
 
+  const activeCommittees = useMemo(
+    () =>
+      committees
+        .filter((c) => c.isActive !== false)
+        .slice()
+        .sort((a, b) => a.order - b.order),
+    [committees]
+  );
+
   const latestNews = useMemo(() => {
     return newsPosts
       .slice()
@@ -66,35 +112,38 @@ export function OverviewSection({
       .slice(0, 3);
   }, [newsPosts]);
 
+  const resolvedMetrics = useMemo(
+    () => resolvePublicMetricsDisplay(report, unionSettings),
+    [report, unionSettings]
+  );
+
   const featuredPhotos = mediaPhotos.filter((p) => p.isFeaturedPublic);
   const leadPhoto = featuredPhotos[0] ?? null;
   const secondaryPhotos = featuredPhotos.slice(1);
-  const isFreshSemester =
-    report.totalTasksCount === 0 && report.executedEventsCount === 0 && report.totalBeneficiaries === 0;
 
   return (
     <div className="space-y-8 sm:space-y-10">
-      {/* Focused Asymmetric Institutional Editorial Hero */}
+      {/* Clean Student-First Welcome Hero */}
       <section className="relative overflow-hidden bg-white border border-[#E2E8F0] rounded-2xl p-5 sm:p-8 lg:p-10 shadow-[0_1px_3px_rgba(15,23,42,0.04)] grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-10 items-stretch">
         <div
           className="pointer-events-none absolute top-0 right-0 w-36 h-36 itsu-dot-grid-sky opacity-60"
           aria-hidden="true"
         />
         <div className="relative lg:col-span-7 flex flex-col justify-between gap-6 sm:gap-8">
-          <div className="space-y-4 sm:space-y-5">
+          <div className="space-y-4">
             <div className="text-xs sm:text-[13px] font-semibold text-[#0369A1]">
-              {institutionLabel} · الفصل الدراسي {resolvedTerm}
+              {institutionLabel} · {resolvedTerm}
             </div>
 
             <h1 className="font-display text-[1.75rem] sm:text-5xl font-extrabold text-[#0F172A] leading-[1.2] text-balance">
               {unionDisplayTitle}
             </h1>
 
-            <p className="text-sm sm:text-base lg:text-[17px] text-[#475569] leading-relaxed max-w-2xl">
-              البوابة الرسمية لإدارة الأنشطة الأكاديمية، ومؤشرات إنجاز اللجان، والعضوية والمبادرات الطلابية برقم القيد، مع نافذة شكاوى سرية وتغطيات إعلامية موثقة.
+            <p className="text-sm sm:text-base text-[#475569] leading-relaxed max-w-xl">
+              أخبار الكلية وفعالياتها، الدورات برقم القيد، وطلبات العضوية والشكاوى السرية في مكان واحد.
             </p>
 
-            {/* Clear Focal Hierarchy: 1 Dominant Emerald Join/Card CTA + 1 Crisp Secondary Action */}
+            {/* Clear Focal Hierarchy: 1 Primary Join/Card CTA + 1 Clear Secondary CTA */}
             <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 pt-1">
               <button
                 type="button"
@@ -102,7 +151,7 @@ export function OverviewSection({
                 className="min-h-[46px] inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-[#047857] hover:bg-[#065F46] text-white text-sm font-semibold transition-colors whitespace-nowrap"
               >
                 <IdCard className="w-4 h-4" aria-hidden="true" />
-                <span>{isApprovedMember ? 'بطاقتي الرقمية' : 'استمارة التسجيل والعضوية'}</span>
+                <span>{isApprovedMember ? 'بطاقتي الرقمية' : 'طلب عضوية الاتحاد'}</span>
               </button>
 
               {!isSignedIn ? (
@@ -112,15 +161,16 @@ export function OverviewSection({
                   className="min-h-[46px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-white border border-[#CBD5E1] hover:border-[#0284C7] hover:text-[#0369A1] text-[#0F172A] text-sm font-semibold transition-colors whitespace-nowrap"
                 >
                   <LogIn className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
-                  <span>دخول الأعضاء والمبادرات</span>
+                  <span>دخول الأعضاء أو برقم القيد</span>
                 </button>
               ) : (
                 <button
                   type="button"
-                  onClick={() => onNavigate('events')}
+                  onClick={() => onNavigate('initiatives')}
                   className="min-h-[46px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-white border border-[#CBD5E1] hover:border-[#0284C7] hover:text-[#0369A1] text-[#0F172A] text-sm font-semibold transition-colors whitespace-nowrap"
                 >
-                  <span>استعراض الفعاليات</span>
+                  <BookOpen className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
+                  <span>المبادرات والدورات</span>
                 </button>
               )}
             </div>
@@ -130,20 +180,27 @@ export function OverviewSection({
             <div className="flex flex-wrap items-center gap-x-3.5 sm:gap-x-5 gap-y-1.5">
               <span>
                 الهوية المعتمدة:{' '}
-                <strong className="font-mono-tabular text-[#0F172A]">{brandCode} · 2026</strong>
+                <strong className="font-mono-tabular text-[#0F172A]">{brandCode}</strong>
               </span>
               <span aria-hidden="true" className="hidden sm:inline text-[#CBD5E1]">|</span>
               <span>
                 اللجان الفعّالة:{' '}
-                <strong className="font-mono-tabular text-[#0F172A]">{activeCommitteesCount}</strong> لجان
+                <strong className="font-mono-tabular text-[#0F172A]">
+                  {activeCommittees.length}
+                </strong>{' '}
+                لجان
               </span>
-              <span aria-hidden="true" className="hidden sm:inline text-[#CBD5E1]">|</span>
-              <span>
-                الإنجاز العام:{' '}
-                <strong className="font-mono-tabular text-[#047857]">
-                  {report.activityAndCompletionRate}%
-                </strong>
-              </span>
+              {councilProfiles.length > 0 && (
+                <>
+                  <span aria-hidden="true" className="hidden sm:inline text-[#CBD5E1]">|</span>
+                  <span>
+                    أعضاء الدليل:{' '}
+                    <strong className="font-mono-tabular text-[#0F172A]">
+                      {councilProfiles.length}
+                    </strong>
+                  </span>
+                </>
+              )}
             </div>
 
             <button
@@ -159,7 +216,7 @@ export function OverviewSection({
 
         {/* Clean Hero Editorial Frame */}
         <div className="lg:col-span-5">
-          <div className="relative h-full min-h-[210px] sm:min-h-[260px] lg:min-h-[340px] rounded-xl overflow-hidden border border-[#E2E8F0] bg-[#0F172A]">
+          <div className="relative h-full min-h-[210px] sm:min-h-[260px] lg:min-h-[320px] rounded-xl overflow-hidden border border-[#E2E8F0] bg-[#0F172A]">
             {!heroImgFailed ? (
               <img
                 src={HERO_CAMPUS_IMAGE}
@@ -186,79 +243,129 @@ export function OverviewSection({
                 بوابة {institutionLabel} · {brandCode}
               </div>
               <div className="font-display text-sm sm:text-lg font-bold leading-snug">
-                الحرم الجامعي · مشاريع وأنشطة الطلبة
+                الحرم الجامعي · خدمات وأنشطة الطلبة
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* First-Visit Orientation Strip */}
-      <section
-        aria-label="دليل البداية السريع للطلبة"
-        className="bg-white border border-[#E2E8F0] rounded-xl grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x md:divide-x-reverse divide-[#E2E8F0]"
-      >
-        <button
-          type="button"
-          onClick={() => onNavigate('guide')}
-          className="p-5 text-right hover:bg-[#F8FAFC] transition-colors space-y-1.5 group"
-        >
-          <div className="flex items-center justify-between text-xs">
-            <span className="font-mono-tabular font-bold text-[#0369A1]">01</span>
-            <span className="text-[#0369A1] font-semibold group-hover:underline">استعرض الدليل</span>
-          </div>
-          <div className="font-display text-[15px] font-bold text-[#0F172A]">
-            تعرّف على اللجان واللوائح
-          </div>
-          <p className="text-[13px] text-[#475569] leading-relaxed">
-            هيكل اللجان التطوعية، الساعات المكتبية، والتحقق الفوري من صلاحية البطاقات.
-          </p>
-        </button>
+      {/* Fast Student Quick-Access Grid with Icon Tiles */}
+      <section aria-label="الوصول السريع لأقسام البوابة" className="space-y-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+          <button
+            type="button"
+            onClick={() => onNavigate('news')}
+            className="bg-white border border-[#E2E8F0] hover:border-[#0284C7] rounded-xl p-4 text-right transition-colors space-y-3 group"
+          >
+            <div className="flex items-center justify-between">
+              <div className="w-10 h-10 rounded-xl bg-[#F0F9FF] border border-[#BAE6FD] text-[#0369A1] flex items-center justify-center">
+                <Newspaper className="w-5 h-5" aria-hidden="true" />
+              </div>
+              <ArrowLeft className="w-4 h-4 text-[#94A3B8] group-hover:text-[#0284C7] transition-colors" aria-hidden="true" />
+            </div>
+            <div className="space-y-1">
+              <div className="font-display text-sm font-bold text-[#0F172A]">الأخبار والبيانات</div>
+              <p className="text-xs text-[#475569] leading-relaxed">
+                إعلانات الكلية وقرارات الاتحاد.
+              </p>
+            </div>
+          </button>
 
-        <button
-          type="button"
-          onClick={() => onNavigate('initiatives')}
-          className="p-5 text-right hover:bg-[#F8FAFC] transition-colors space-y-1.5 group"
-        >
-          <div className="flex items-center justify-between text-xs">
-            <span className="font-mono-tabular font-bold text-[#0369A1]">02</span>
-            <span className="text-[#0369A1] font-semibold group-hover:underline">المبادرات والدورات</span>
-          </div>
-          <div className="font-display text-[15px] font-bold text-[#0F172A]">
-            سجّل برقم القيد فقط
-          </div>
-          <p className="text-[13px] text-[#475569] leading-relaxed">
-            قدّم في الورش والمسابقات بالاسم ورقم القيد والهاتف دون إنشاء كلمة مرور.
-          </p>
-        </button>
+          <button
+            type="button"
+            onClick={() => onNavigate('initiatives')}
+            className="bg-white border border-[#E2E8F0] hover:border-[#047857] rounded-xl p-4 text-right transition-colors space-y-3 group"
+          >
+            <div className="flex items-center justify-between">
+              <div className="w-10 h-10 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-[#047857] flex items-center justify-center">
+                <BookOpen className="w-5 h-5" aria-hidden="true" />
+              </div>
+              <ArrowLeft className="w-4 h-4 text-[#94A3B8] group-hover:text-[#047857] transition-colors" aria-hidden="true" />
+            </div>
+            <div className="space-y-1">
+              <div className="font-display text-sm font-bold text-[#0F172A]">الدورات والمبادرات</div>
+              <p className="text-xs text-[#475569] leading-relaxed">
+                سجّل وتابع بطاقتك برقم القيد.
+              </p>
+            </div>
+          </button>
 
-        <button
-          type="button"
-          onClick={() => onNavigate('events')}
-          className="p-5 text-right hover:bg-[#F8FAFC] transition-colors space-y-1.5 group"
-        >
-          <div className="flex items-center justify-between text-xs">
-            <span className="font-mono-tabular font-bold text-[#0369A1]">03</span>
-            <span className="text-[#0369A1] font-semibold group-hover:underline">جدول الأنشطة</span>
-          </div>
-          <div className="font-display text-[15px] font-bold text-[#0F172A]">
-            احجز مقعدك وشارك بالتقييم
-          </div>
-          <p className="text-[13px] text-[#475569] leading-relaxed">
-            احضر الندوات والمسابقات وقيّم جودة التنفيذ لرفع مؤشر رضا الطلبة بالكلية.
-          </p>
-        </button>
+          <button
+            type="button"
+            onClick={() => onNavigate('events')}
+            className="bg-white border border-[#E2E8F0] hover:border-[#0284C7] rounded-xl p-4 text-right transition-colors space-y-3 group"
+          >
+            <div className="flex items-center justify-between">
+              <div className="w-10 h-10 rounded-xl bg-[#F0F9FF] border border-[#BAE6FD] text-[#0369A1] flex items-center justify-center">
+                <Calendar className="w-5 h-5" aria-hidden="true" />
+              </div>
+              <ArrowLeft className="w-4 h-4 text-[#94A3B8] group-hover:text-[#0284C7] transition-colors" aria-hidden="true" />
+            </div>
+            <div className="space-y-1">
+              <div className="font-display text-sm font-bold text-[#0F172A]">الفعاليات والورش</div>
+              <p className="text-xs text-[#475569] leading-relaxed">
+                احجز مقعدك في الندوات القادمة.
+              </p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigate('guide')}
+            className="bg-white border border-[#E2E8F0] hover:border-[#0284C7] rounded-xl p-4 text-right transition-colors space-y-3 group"
+          >
+            <div className="flex items-center justify-between">
+              <div className="w-10 h-10 rounded-xl bg-[#F0F9FF] border border-[#BAE6FD] text-[#0369A1] flex items-center justify-center">
+                <Compass className="w-5 h-5" aria-hidden="true" />
+              </div>
+              <ArrowLeft className="w-4 h-4 text-[#94A3B8] group-hover:text-[#0284C7] transition-colors" aria-hidden="true" />
+            </div>
+            <div className="space-y-1">
+              <div className="font-display text-sm font-bold text-[#0F172A]">دليل الاتحاد والتحقق</div>
+              <p className="text-xs text-[#475569] leading-relaxed">
+                اللوائح واللجان وفحص البطاقات.
+              </p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigate('support')}
+            className="bg-white border border-[#E2E8F0] hover:border-[#0F172A] rounded-xl p-4 text-right transition-colors space-y-3 group sm:col-span-2 lg:col-span-1"
+          >
+            <div className="flex items-center justify-between">
+              <div className="w-10 h-10 rounded-xl bg-[#F1F5F9] border border-[#CBD5E1] text-[#0F172A] flex items-center justify-center">
+                <ShieldCheck className="w-5 h-5" aria-hidden="true" />
+              </div>
+              <ArrowLeft className="w-4 h-4 text-[#94A3B8] group-hover:text-[#0F172A] transition-colors" aria-hidden="true" />
+            </div>
+            <div className="space-y-1">
+              <div className="font-display text-sm font-bold text-[#0F172A]">الشكاوى السرية</div>
+              <p className="text-xs text-[#475569] leading-relaxed">
+                أرسل وتابع الرد برقم الإيصال.
+              </p>
+            </div>
+          </button>
+        </div>
       </section>
 
-      {/* Latest Official News & Statements Strip */}
+      {/* Clear 3-Path Explanatory Strip */}
+      <PortalPathsStrip
+        onNavigate={onNavigate}
+        onRequireAuth={onRequireAuth}
+        isSignedIn={isSignedIn}
+      />
+
+      {/* Latest Official News & Statements (Visual & Approachable) */}
       <section aria-label="آخر الأخبار والبيانات الرسمية" className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-3 border-b border-[#E2E8F0]">
           <div>
             <div className="text-[13px] font-semibold text-[#0369A1] mb-1">
-              المركز الإعلامي والقرارات الطلابية
+              لجميع طلبة الكلية
             </div>
             <h2 className="font-display text-2xl font-bold text-[#0F172A]">
-              آخر الأخبار والبيانات الرسمية
+              آخر الأخبار والبيانات
             </h2>
           </div>
           <button
@@ -266,7 +373,7 @@ export function OverviewSection({
             onClick={() => onNavigate('news')}
             className="min-h-[44px] inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#0369A1] hover:underline self-start sm:self-auto"
           >
-            <span>تصفح كافة الأخبار والبيانات ({newsPosts.length})</span>
+            <span>عرض جميع الأخبار ({newsPosts.length})</span>
             <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
         </div>
@@ -274,8 +381,9 @@ export function OverviewSection({
         {latestNews.length === 0 ? (
           <EmptyState
             icon={Newspaper}
-            title="بوابة الأخبار والبيانات الرسمية"
-            description="ستظهر هنا القرارات الرسمية للاتحاد وإعلانات المسابقات والنتائج فور اعتمادها ونشرها من رئاسة الاتحاد ومنسقي اللجان."
+            illustration="news"
+            title="مركز أخبار الطلبة"
+            description="تُنشر هنا أخبار الكلية وبيانات الاتحاد وإعلانات الورش والنتائج فور اعتمادها."
             actionLabel="زيارة قسم الأخبار"
             onAction={() => onNavigate('news')}
             secondaryActionLabel="استعراض الفعاليات"
@@ -284,273 +392,274 @@ export function OverviewSection({
           />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {latestNews.map((post) => (
-              <article
-                key={post.id}
-                className="bg-white border border-[#E2E8F0] hover:border-[#CBD5E1] transition-colors rounded-xl p-5 flex flex-col justify-between gap-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)]"
-              >
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between gap-2 text-xs text-[#475569]">
-                    <span className="font-semibold text-[#0369A1] inline-flex items-center gap-1">
-                      {post.isPinned && (
-                        <Pin className="w-3 h-3 text-[#047857]" aria-hidden="true" />
+            {latestNews.map((post) => {
+              const catVis = getNewsCategoryVisual(post.category);
+              const CatIcon = catVis.icon;
+              return (
+                <article
+                  key={post.id}
+                  className="bg-white border border-[#E2E8F0] hover:border-[#0284C7] transition-colors rounded-xl overflow-hidden flex flex-col justify-between shadow-[0_1px_2px_rgba(15,23,42,0.03)]"
+                >
+                  <div>
+                    {post.imageDataUrl ? (
+                      <button
+                        type="button"
+                        onClick={() => onNavigate('news')}
+                        className="block w-full aspect-[16/9] bg-[#F1F5F9] overflow-hidden"
+                        aria-label={`اقرأ خبر ${post.title}`}
+                      >
+                        <img
+                          src={post.imageDataUrl}
+                          alt={post.title}
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover"
+                        />
+                      </button>
+                    ) : (
+                      <div className={`px-5 py-3 border-b ${catVis.border} ${catVis.bg} flex items-center justify-between`}>
+                        <div className={`inline-flex items-center gap-2 text-xs font-bold ${catVis.text}`}>
+                          <CatIcon className="w-4 h-4" aria-hidden="true" />
+                          <span>{post.category}</span>
+                        </div>
+                        <span className="font-mono-tabular text-[11px] text-[#475569]">
+                          {post.createdAt.slice(0, 10)}
+                        </span>
+                      </div>
+                    )}
+                    <div className="p-5 pb-0 space-y-2.5">
+                      {post.imageDataUrl && (
+                        <div className="flex items-center justify-between gap-2 text-xs text-[#475569]">
+                          <span className="font-semibold text-[#0369A1] inline-flex items-center gap-1">
+                            {post.isPinned && (
+                              <Pin className="w-3 h-3 text-[#047857]" aria-hidden="true" />
+                            )}
+                            <span>{post.category}</span>
+                          </span>
+                          <span className="font-mono-tabular">{post.createdAt.slice(0, 10)}</span>
+                        </div>
                       )}
-                      <span>{post.category}</span>
-                    </span>
-                    <span className="font-mono-tabular">{post.createdAt.slice(0, 10)}</span>
+                      <h3 className="font-display text-base font-bold text-[#0F172A] leading-snug line-clamp-2">
+                        {post.title}
+                      </h3>
+                      <p className="text-[13px] text-[#475569] leading-relaxed line-clamp-3">
+                        {post.summary}
+                      </p>
+                    </div>
                   </div>
-                  <h3 className="font-display text-base font-bold text-[#0F172A] leading-snug line-clamp-2">
-                    {post.title}
-                  </h3>
-                  <p className="text-[13px] text-[#475569] leading-relaxed line-clamp-3">
-                    {post.summary}
-                  </p>
-                </div>
-                <div className="pt-3 border-t border-[#E2E8F0] flex items-center justify-between text-xs text-[#475569]">
-                  <span className="truncate">{post.committeeName || post.authorName}</span>
-                  <button
-                    type="button"
-                    onClick={() => onNavigate('news')}
-                    className="font-semibold text-[#0369A1] hover:underline shrink-0"
-                  >
-                    اقرأ التفاصيل
-                  </button>
-                </div>
-              </article>
-            ))}
+                  <div className="mx-5 mb-5 mt-4 pt-3 border-t border-[#E2E8F0] flex items-center justify-between text-xs text-[#475569]">
+                    <span className="truncate">{post.committeeName || post.authorName}</span>
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('news')}
+                      className="font-semibold text-[#0369A1] hover:underline shrink-0"
+                    >
+                      اقرأ التفاصيل
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         )}
       </section>
 
-      {/* Architectural Full-Width KPI Ledger */}
-      <section aria-label="ملخص مؤشرات الأداء الشهرية" className="space-y-3">
-        {isFreshSemester && (
-          <div className="px-4 py-2.5 rounded-lg bg-[#F0F9FF] border border-[#BAE6FD] flex flex-wrap items-center justify-between gap-2 text-[13px] text-[#0369A1]">
-            <span className="font-semibold">
-              افتتاح الفصل {resolvedTerm}: تبدأ المؤشرات من الصفر وتُحتسب تلقائياً فور اعتماد مهام اللجان والفعاليات المنفذة.
-            </span>
-            <span className="font-mono-tabular text-xs font-bold">
-              {activeCommitteesCount} لجان جاهزة للتنفيذ
-            </span>
-          </div>
-        )}
-
-        <div className="bg-white border border-[#E2E8F0] rounded-xl shadow-[0_1px_3px_rgba(15,23,42,0.04)] grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x md:divide-x-reverse divide-[#E2E8F0]">
-          <article className="p-6 space-y-3">
-            <div className="flex items-center justify-between text-[13px] text-[#475569]">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-[#0369A1]">
-                <Activity className="w-4 h-4" aria-hidden="true" />
-                <span>01 · النشاط والإنجاز</span>
-              </span>
-              <span className="font-mono-tabular text-xs">{resolvedTerm}</span>
-            </div>
-            <div className="font-mono-tabular text-3xl sm:text-4xl font-bold text-[#0F172A]">
-              {report.activityAndCompletionRate}%
-            </div>
-            <div className="w-full h-1.5 bg-[#E2E8F0] rounded-full overflow-hidden">
-              <div
-                className="h-full bg-[#0284C7] transition-all duration-300"
-                style={{ width: `${report.activityAndCompletionRate}%` }}
-              />
-            </div>
-            <p className="text-[13px] text-[#475569] leading-relaxed">
-              المهام المكتملة{' '}
-              <span className="font-mono-tabular font-semibold text-[#0F172A]">
-                {report.completedTasksCount}
-              </span>{' '}
-              من <span className="font-mono-tabular">{report.totalTasksCount}</span> · الفعاليات المنفذة{' '}
-              <span className="font-mono-tabular font-semibold text-[#0F172A]">
-                {report.executedEventsCount}
-              </span>
-            </p>
-          </article>
-
-          <article className="p-6 space-y-3">
-            <div className="flex items-center justify-between text-[13px] text-[#475569]">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-[#0369A1]">
-                <Users className="w-4 h-4" aria-hidden="true" />
-                <span>02 · الحضور والمشاركة</span>
-              </span>
-              <span className="font-mono-tabular text-xs">{report.attendanceReachRate}% وصول</span>
-            </div>
-            <div className="text-3xl sm:text-4xl font-bold text-[#0F172A] flex items-baseline gap-2">
-              <span className="font-mono-tabular">{report.totalBeneficiaries}</span>
-              <span className="font-display text-lg font-bold text-[#475569]">طالب</span>
-            </div>
-            <div className="w-full h-1.5 bg-[#E2E8F0] rounded-full overflow-hidden">
-              <div
-                className="h-full bg-[#0F172A] transition-all duration-300"
-                style={{ width: `${report.attendanceReachRate}%` }}
-              />
-            </div>
-            <p className="text-[13px] text-[#475569] leading-relaxed">
-              إجمالي المستفيدين من الندوات والورش والمسابقات الأكاديمية بالكلية
-            </p>
-          </article>
-
-          <article className="p-6 space-y-3">
-            <div className="flex items-center justify-between text-[13px] text-[#475569]">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-[#047857]">
-                <Award className="w-4 h-4" aria-hidden="true" />
-                <span>03 · رضا المشاركين</span>
-              </span>
-              <span className="font-mono-tabular text-xs">{report.satisfactionPercentage}%</span>
-            </div>
-            <div className="font-mono-tabular text-3xl sm:text-4xl font-bold text-[#0F172A]">
-              <span dir="ltr" className="inline-block">
-                {report.averageSatisfactionScore} / 5
-              </span>
-            </div>
-            <div className="w-full h-1.5 bg-[#E2E8F0] rounded-full overflow-hidden">
-              <div
-                className="h-full bg-[#10B981] transition-all duration-300"
-                style={{ width: `${report.satisfactionPercentage}%` }}
-              />
-            </div>
-            <p className="text-[13px] text-[#475569] leading-relaxed">
-              {report.ratingsCount === 0
-                ? 'لا توجد تقييمات طلابية موثقة بعد'
-                : 'متوسط تقييم الطلبة المشاركين في استبيانات الفعاليات الموثقة'}
-            </p>
-          </article>
-        </div>
-      </section>
-
-      {/* Section 01: Monthly Committees Performance Ledger */}
-      <section aria-label="التقارير الشهرية ومؤشرات الإنجاز" className="space-y-5">
+      {/* Friendly Student Committees Directory Strip (No confusing 0% tables upfront) */}
+      <section aria-label="لجان الاتحاد التطوعية" className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-3 border-b border-[#E2E8F0]">
           <div>
             <div className="text-[13px] font-semibold text-[#0369A1] mb-1">
-              التقرير الشهري المعتمد
+              هيكل العمل التطوعي
             </div>
             <h2 className="font-display text-2xl font-bold text-[#0F172A]">
-              مؤشرات إنجاز اللجان الفعّالة
+              لجان الاتحاد ومجالاتها
             </h2>
           </div>
-          <span className="font-mono-tabular text-[13px] text-[#475569]">
-            {activeCommitteesCount} لجان نشطة · {resolvedTerm}
-          </span>
+          <button
+            type="button"
+            onClick={() => onNavigate('guide')}
+            className="min-h-[44px] inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#0369A1] hover:underline self-start sm:self-auto"
+          >
+            <span>تعرّف على اللجان والضوابط في الدليل</span>
+            <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+          </button>
         </div>
 
-        {/* Mobile Card View for Committee Performance (Zero horizontal scroll on phones) */}
-        <div className="md:hidden bg-white border border-[#E2E8F0] rounded-xl shadow-[0_1px_3px_rgba(15,23,42,0.04)] divide-y divide-[#E2E8F0]">
-          {report.committeeRows.map((row) => (
-            <div key={row.committeeId} className="p-4 space-y-2.5">
-              <div className="flex items-center justify-between gap-3">
-                <CommitteeMarker
-                  committeeId={row.committeeId}
-                  committeeName={row.committeeName}
-                  compact
-                />
-                <span className="font-mono-tabular text-sm font-bold text-[#0F172A] shrink-0">
-                  {row.completionRate}%
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {activeCommittees.map((committee) => (
+            <article
+              key={committee.id}
+              className="bg-white border border-[#E2E8F0] rounded-xl p-5 flex flex-col justify-between gap-3 hover:border-[#CBD5E1] transition-colors"
+            >
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <CommitteeMarker
+                    committeeId={committee.id}
+                    committeeName={committee.name}
+                    compact
+                  />
+                  <span className="text-[11px] font-semibold text-[#047857]">لجنة نشطة</span>
+                </div>
+                <p className="text-[13px] text-[#475569] leading-relaxed">
+                  {committee.description}
+                </p>
+              </div>
+              <div className="pt-3 border-t border-[#F1F5F9] flex items-center justify-between text-xs text-[#475569]">
+                <span>
+                  المنسق: <strong className="text-[#0F172A]">{committee.headName}</strong>
                 </span>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('membership')}
+                  className="font-semibold text-[#0369A1] hover:underline"
+                >
+                  انضم للجنة
+                </button>
               </div>
-              <div className="w-full h-2 bg-[#E2E8F0] rounded-full overflow-hidden">
-                <div
-                  className={`h-full transition-all duration-300 ${
-                    row.completionRate >= 70 ? 'bg-[#047857]' : 'bg-[#0284C7]'
-                  }`}
-                  style={{ width: `${row.completionRate}%` }}
-                />
-              </div>
-              <div className="grid grid-cols-3 gap-2 pt-1 text-xs text-[#475569]">
-                <div>
-                  الهدف: <strong className="font-mono-tabular text-[#0F172A]">{row.plannedGoal}</strong>
-                </div>
-                <div>
-                  المكتملة: <strong className="font-mono-tabular text-[#047857]">{row.completedTasks}</strong>
-                </div>
-                <div>
-                  الفعاليات: <strong className="font-mono-tabular text-[#0F172A]">{row.eventsCount}</strong>
-                </div>
-              </div>
-            </div>
+            </article>
           ))}
-        </div>
-
-        {/* Desktop Ledger Table */}
-        <div className="hidden md:block overflow-x-auto bg-white border border-[#E2E8F0] rounded-xl shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
-          <table className="w-full text-right text-sm border-collapse">
-            <thead className="bg-[#0F172A] text-white text-[13px]">
-              <tr>
-                <th className="py-3.5 px-5 font-semibold">اللجنة الفعّالة</th>
-                <th className="py-3.5 px-4 font-semibold">الهدف الشهري</th>
-                <th className="py-3.5 px-4 font-semibold">مهام مكتملة</th>
-                <th className="py-3.5 px-4 font-semibold">الفعاليات</th>
-                <th className="py-3.5 px-5 font-semibold">نسبة الإنجاز</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#E2E8F0]">
-              {report.committeeRows.map((row) => (
-                <tr key={row.committeeId} className="hover:bg-[#F8FAFC] transition-colors">
-                  <td className="py-3.5 px-5">
-                    <CommitteeMarker
-                      committeeId={row.committeeId}
-                      committeeName={row.committeeName}
-                      compact
-                    />
-                  </td>
-                  <td className="py-3.5 px-4 font-mono-tabular text-[#475569]">{row.plannedGoal}</td>
-                  <td className="py-3.5 px-4 font-mono-tabular text-[#047857] font-semibold">
-                    {row.completedTasks}
-                  </td>
-                  <td className="py-3.5 px-4 font-mono-tabular text-[#0F172A]">{row.eventsCount}</td>
-                  <td className="py-3.5 px-5">
-                    <div className="flex items-center gap-3 min-w-[120px]">
-                      <div className="flex-1 h-2 bg-[#E2E8F0] rounded-full overflow-hidden">
-                        <div
-                          className={`h-full transition-all duration-300 ${
-                            row.completionRate >= 70 ? 'bg-[#047857]' : 'bg-[#0284C7]'
-                          }`}
-                          style={{ width: `${row.completionRate}%` }}
-                        />
-                      </div>
-                      <span className="font-mono-tabular text-[13px] font-bold text-[#0F172A] w-10 text-left">
-                        {row.completionRate}%
-                      </span>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
         </div>
       </section>
 
-      {/* Section 02: Curated Media Showcase (Lead + Secondary Grid) */}
+      {/* Optional Editable Union Impact Summary (Shown ONLY when configured or live data exists) */}
+      {resolvedMetrics.isVisibleOnOverview && (
+        <section aria-label={resolvedMetrics.headline} className="space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-3 border-b border-[#E2E8F0]">
+            <div>
+              <div className="text-[13px] font-semibold text-[#0369A1] mb-1">
+                {resolvedMetrics.mode === 'manual_override'
+                  ? 'تقديرات وتوقعات معتمدة من رئاسة الاتحاد'
+                  : `إحصائيات الفصل ${resolvedTerm}`}
+              </div>
+              <h2 className="font-display text-2xl font-bold text-[#0F172A]">
+                {resolvedMetrics.headline}
+              </h2>
+              {resolvedMetrics.note && (
+                <p className="text-xs text-[#475569] mt-1">{resolvedMetrics.note}</p>
+              )}
+            </div>
+          </div>
+
+          <div className="bg-white border border-[#E2E8F0] rounded-xl shadow-[0_1px_3px_rgba(15,23,42,0.04)] grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x md:divide-x-reverse divide-[#E2E8F0]">
+            <article className="p-6 space-y-2.5">
+              <div className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#0369A1]">
+                <Activity className="w-4 h-4" aria-hidden="true" />
+                <span>نسبة الإنجاز والتنفيذ</span>
+              </div>
+              <div className="font-mono-tabular text-3xl sm:text-4xl font-bold text-[#0F172A]">
+                {resolvedMetrics.completionRate}%
+              </div>
+              <div className="w-full h-1.5 bg-[#E2E8F0] rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-[#0284C7] transition-all duration-300"
+                  style={{ width: `${resolvedMetrics.completionRate}%` }}
+                />
+              </div>
+            </article>
+
+            <article className="p-6 space-y-2.5">
+              <div className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#0369A1]">
+                <Users className="w-4 h-4" aria-hidden="true" />
+                <span>الطلبة المستفيدون والحضور</span>
+              </div>
+              <div className="text-3xl sm:text-4xl font-bold text-[#0F172A] flex items-baseline gap-2">
+                <span className="font-mono-tabular">{resolvedMetrics.beneficiariesCount}</span>
+                <span className="font-display text-lg font-bold text-[#475569]">طالب</span>
+              </div>
+              <p className="text-xs text-[#475569]">
+                المشاركون في الورش والندوات والأنشطة الطلابية
+              </p>
+            </article>
+
+            <article className="p-6 space-y-2.5">
+              <div className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#047857]">
+                <Award className="w-4 h-4" aria-hidden="true" />
+                <span>تقييم ورضا الطلبة</span>
+              </div>
+              <div className="font-mono-tabular text-3xl sm:text-4xl font-bold text-[#0F172A]">
+                <span dir="ltr" className="inline-block">
+                  {resolvedMetrics.satisfactionScore} / 5
+                </span>
+              </div>
+              <div className="w-full h-1.5 bg-[#E2E8F0] rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-[#10B981] transition-all duration-300"
+                  style={{ width: `${resolvedMetrics.satisfactionPercentage}%` }}
+                />
+              </div>
+            </article>
+          </div>
+
+          {resolvedMetrics.showCommitteeTargetsPublicly && report.committeeRows.length > 0 && (
+            <div className="bg-white border border-[#E2E8F0] rounded-xl overflow-x-auto">
+              <table className="w-full text-right text-sm border-collapse">
+                <thead className="bg-[#0F172A] text-white text-xs">
+                  <tr>
+                    <th className="py-3 px-4 font-semibold">اللجنة</th>
+                    <th className="py-3 px-4 font-semibold">مهام مكتملة</th>
+                    <th className="py-3 px-4 font-semibold">الفعاليات</th>
+                    <th className="py-3 px-4 font-semibold">نسبة الإنجاز</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E2E8F0]">
+                  {report.committeeRows.map((row) => (
+                    <tr key={row.committeeId} className="hover:bg-[#F8FAFC]">
+                      <td className="py-3 px-4">
+                        <CommitteeMarker
+                          committeeId={row.committeeId}
+                          committeeName={row.committeeName}
+                          compact
+                        />
+                      </td>
+                      <td className="py-3 px-4 font-mono-tabular text-[#047857] font-semibold">
+                        {row.completedTasks}
+                      </td>
+                      <td className="py-3 px-4 font-mono-tabular">{row.eventsCount}</td>
+                      <td className="py-3 px-4 font-mono-tabular font-bold">{row.completionRate}%</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Curated Media Showcase */}
       <section aria-label="صور المشاريع والأنشطة المختارة" className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-3 border-b border-[#E2E8F0]">
           <div>
             <div className="text-[13px] font-semibold text-[#0369A1] mb-1">
-              توثيق فريق الإعلام
+              توثيق الأنشطة والفعاليات
             </div>
             <h2 className="font-display text-2xl font-bold text-[#0F172A]">
-              معرض مشاريع وأنشطة الاتحاد
+              معرض صور الاتحاد
             </h2>
           </div>
-          <span className="font-mono-tabular text-[13px] text-[#475569]">
-            {featuredPhotos.length === 1
-              ? 'مشروع واحد منشور'
-              : featuredPhotos.length === 2
-                ? 'مشروعان منشوران'
-                : `${featuredPhotos.length} مشاريع منشورة`}
-          </span>
+          {featuredPhotos.length > 0 && (
+            <span className="font-mono-tabular text-[13px] text-[#475569]">
+              {featuredPhotos.length === 1
+                ? 'تغطية واحدة'
+                : featuredPhotos.length === 2
+                  ? 'تغطيتان'
+                  : `${featuredPhotos.length} تغطيات`}
+            </span>
+          )}
         </div>
 
         {featuredPhotos.length === 0 ? (
           <EmptyState
             icon={Camera}
-            title="معرض التوثيق الإعلامي جاهز لأولى المشاريع"
-            description="ستظهر هنا تغطيات الورش التقنية والمعارض والمسابقات فور نشرها من لجنة الإعلام والهوية البصرية في الاتحاد."
+            illustration="media"
+            title="معرض الصور جاهز لأولى التغطيات"
+            description="تُنشر هنا صور الورش والأنشطة والمسابقات فور توثيقها."
             actionLabel="تصفح المبادرات والدورات"
             onAction={() => onNavigate('initiatives')}
             secondaryActionLabel="جدول الفعاليات"
             onSecondaryAction={() => onNavigate('events')}
+            compact
           />
         ) : (
           <div className="space-y-6">
-            {/* Lead Featured Story */}
             {leadPhoto && (
               <article className="bg-white border border-[#E2E8F0] hover:border-[#CBD5E1] transition-colors rounded-xl overflow-hidden shadow-[0_1px_3px_rgba(15,23,42,0.04)] grid grid-cols-1 lg:grid-cols-12 items-stretch">
                 <button
@@ -600,7 +709,6 @@ export function OverviewSection({
               </article>
             )}
 
-            {/* Secondary Grid */}
             {secondaryPhotos.length > 0 && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {secondaryPhotos.map((photo) => (

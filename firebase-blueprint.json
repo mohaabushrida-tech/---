@@ -255,7 +255,7 @@
         "title": { "type": "string", "minLength": 3, "maxLength": 140 },
         "body": { "type": "string", "minLength": 5, "maxLength": 600 },
         "category": { "type": "string", "enum": ["تنبيه أكاديمي", "فعالية جديدة", "تعميم إداري", "تحديث مهمة"] },
-        "targetAudience": { "type": "string", "enum": ["all_students", "council_only", "initiative_participants"] },
+        "targetAudience": { "type": "string", "enum": ["all_students", "members_only", "council_only", "initiative_participants"] },
         "initiativeId": { "type": "string", "maxLength": 128 },
         "initiativeTitle": { "type": "string", "maxLength": 140 },
         "authorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
@@ -267,7 +267,7 @@
     },
     "UnionSettings": {
       "title": "UnionSettings",
-      "description": "Global union configuration including President toggle to open or close membership registration and brand identity configuration.",
+      "description": "Global union configuration including President toggle to open or close membership registration, public metrics visibility, and brand identity configuration.",
       "type": "object",
       "properties": {
         "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
@@ -280,6 +280,7 @@
         "activeTermLabel": { "type": "string", "maxLength": 40 },
         "availableTerms": { "type": "array" },
         "brandIdentity": { "type": "object" },
+        "publicMetricsConfig": { "type": "object" },
         "updatedByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
@@ -390,52 +391,6 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["uid", "secretAttempt", "createdAt"]
-    },
-    "ForumThread": {
-      "title": "ForumThread",
-      "description": "Student discussion forum thread.",
-      "type": "object",
-      "properties": {
-        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
-        "title": { "type": "string", "minLength": 4, "maxLength": 160 },
-        "body": { "type": "string", "minLength": 10, "maxLength": 2000 },
-        "category": { "type": "string", "enum": ["استفسارات أكاديمية", "مقترحات للاتحاد", "مشاريع وتقنية", "مناقشة عامة"] },
-        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
-        "authorName": { "type": "string", "minLength": 2, "maxLength": 100 },
-        "authorRoleLabel": { "type": "string", "minLength": 2, "maxLength": 60 },
-        "isPinned": { "type": "boolean" },
-        "upvotesCount": { "type": "number" },
-        "repliesCount": { "type": "number" },
-        "createdAt": { "type": "string", "format": "date-time" },
-        "updatedAt": { "type": "string", "format": "date-time" }
-      },
-      "required": ["id", "title", "body", "category", "authorUid", "authorName", "authorRoleLabel", "isPinned", "upvotesCount", "repliesCount", "createdAt", "updatedAt"]
-    },
-    "ForumReply": {
-      "title": "ForumReply",
-      "description": "Reply to a forum thread.",
-      "type": "object",
-      "properties": {
-        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
-        "threadId": { "type": "string", "minLength": 1, "maxLength": 128 },
-        "body": { "type": "string", "minLength": 2, "maxLength": 1200 },
-        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
-        "authorName": { "type": "string", "minLength": 2, "maxLength": 100 },
-        "authorRoleLabel": { "type": "string", "minLength": 2, "maxLength": 60 },
-        "isOfficialAnswer": { "type": "boolean" },
-        "createdAt": { "type": "string", "format": "date-time" }
-      },
-      "required": ["id", "threadId", "body", "authorUid", "authorName", "authorRoleLabel", "isOfficialAnswer", "createdAt"]
-    },
-    "ForumUpvote": {
-      "title": "ForumUpvote",
-      "description": "Per-user upvote marker on a forum thread.",
-      "type": "object",
-      "properties": {
-        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
-        "createdAt": { "type": "string", "format": "date-time" }
-      },
-      "required": ["uid", "createdAt"]
     },
     "CouncilTask": {
       "title": "CouncilTask",
@@ -586,6 +541,7 @@
         "category": { "type": "string", "enum": ["بيان رسمي", "خبر طلابي", "إعلان أكاديمي", "تقرير إنجاز"] },
         "committeeId": { "type": "string", "maxLength": 64 },
         "committeeName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "imageDataUrl": { "type": "string", "maxLength": 400000 },
         "isPinned": { "type": "boolean" },
         "authorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
         "authorName": { "type": "string", "minLength": 2, "maxLength": 100 },
@@ -762,18 +718,6 @@
     "/notifications/{notificationId}": {
       "schema": { "$ref": "#/entities/NotificationItem" },
       "description": "Real-time notifications broadcast to registered students or council."
-    },
-    "/forum_threads/{threadId}": {
-      "schema": { "$ref": "#/entities/ForumThread" },
-      "description": "Student discussion forum topics."
-    },
-    "/forum_threads/{threadId}/replies/{replyId}": {
-      "schema": { "$ref": "#/entities/ForumReply" },
-      "description": "Replies under a forum discussion thread."
-    },
-    "/forum_threads/{threadId}/upvotes/{userId}": {
-      "schema": { "$ref": "#/entities/ForumUpvote" },
-      "description": "Persisted per-user forum upvote markers."
     },
     "/tasks/{taskId}": {
       "schema": { "$ref": "#/entities/CouncilTask" },

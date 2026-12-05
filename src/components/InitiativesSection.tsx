@@ -1,18 +1,25 @@
 import {
   Bell,
+  BookOpen,
   CalendarDays,
   CheckCircle2,
   ClipboardCheck,
   Clock3,
   Edit3,
+  Flag,
+  GraduationCap,
   IdCard,
+  LayoutGrid,
   Lock,
   MapPin,
   Plus,
   RefreshCw,
   Search,
+  Settings2,
   ShieldAlert,
+  Sparkles,
   Trash2,
+  Wrench,
   X,
 } from 'lucide-react';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
@@ -40,6 +47,7 @@ import type {
   UserProfile,
   UserRole,
 } from '../types/itsu';
+import { findMatchingInitiativeApplication } from '../utils/qrAttendance';
 import {
   canManageInitiatives,
   getEffectiveScopedCommitteeId,
@@ -51,7 +59,9 @@ import {
 import { CommitteeMarker } from './CommitteeMarker';
 import { useConfirm } from './ConfirmDialog';
 import { EmptyState } from './EmptyState';
+import { InitiativesFlowIllustration } from './ExplanatoryVisuals';
 import { ItsuLogo, ItsuMark, QrCodeSvg } from './ItsuBrand';
+import { QrAttendanceScanner, type QrScanOutcome } from './QrAttendanceScanner';
 
 interface InitiativesSectionProps {
   initiatives: Initiative[];
@@ -681,6 +691,60 @@ export function InitiativesSection({
     }
   };
 
+  const handleQrInitiativeAttendanceScan = async (rawPayload: string): Promise<QrScanOutcome> => {
+    setAdminError(null);
+    const scopedApps = scopedCommitteeId
+      ? allApplications.filter((app) => manageableInitiativeIds.has(app.initiativeId))
+      : allApplications;
+
+    const match = findMatchingInitiativeApplication({
+      rawPayload,
+      applications: scopedApps,
+      selectedInitiativeId: appInitiativeFilter !== 'all' ? appInitiativeFilter : undefined,
+    });
+
+    if (match.status === 'invalid') {
+      return { ok: false, message: 'الرمز المقروء غير مكتمل؛ امسح رمز QR على بطاقة المشارك أو أدخل رقم القيد.' };
+    }
+    if (match.status === 'not_found') {
+      return { ok: false, message: 'لا يوجد مشارك مسجل يطابق هذا الرمز أو رقم القيد.' };
+    }
+    if (match.status === 'wrong_initiative') {
+      return {
+        ok: false,
+        message: `البطاقة تابعة لمبادرة أخرى («${match.application.initiativeTitle}»). اختر المبادرة الصحيحة أو "جميع المبادرات".`,
+      };
+    }
+    if (match.status === 'not_active') {
+      return {
+        ok: false,
+        message: `طلب «${match.application.applicantName}» لم يُقبل بعد (الحالة: ${match.application.status}).`,
+      };
+    }
+    if (match.status === 'already_attended') {
+      return {
+        ok: true,
+        message: `«${match.application.applicantName}» محضّر مسبقاً في «${match.application.initiativeTitle}».`,
+      };
+    }
+
+    try {
+      await toggleInitiativeAttendance(match.application.id, true);
+      setAdminSuccess(
+        `تم تحضير المشارك «${match.application.applicantName}» (${match.application.initiativeTitle}) بنجاح.`
+      );
+      return {
+        ok: true,
+        message: `تم تحضير «${match.application.applicantName}» — ${match.application.initiativeTitle}.`,
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        message: err instanceof Error ? err.message : 'تعذر حفظ تحضير المشارك.',
+      };
+    }
+  };
+
   const handleDeleteApplication = async (application: InitiativeApplication) => {
     setAdminError(null);
     const confirmed = await confirm({
@@ -714,55 +778,62 @@ export function InitiativesSection({
             التسجيل في المبادرات والدورات التدريبية
           </h1>
           <p className="text-sm text-[#475569] max-w-2xl">
-            التقديم متاح لكل طالب عبر استمارة مبسطة (الاسم الرباعي، رقم القيد، رقم الهاتف، وبريد اختياري) دون الحاجة لاسم مستخدم أو رمز سري، ويمكنك الدخول لاحقاً برقمك الأكاديمي مباشرة.
+            سجّل في المبادرات والدورات برقم قيدك فقط، وتابع بطاقتك وإشعاراتك بدون كلمة مرور.
           </p>
         </div>
 
-        <div className="text-xs text-[#475569] shrink-0">
-          مبادراتك النشطة:{' '}
+        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white border border-[#E2E8F0] text-xs text-[#475569] shrink-0">
+          <Sparkles className="w-3.5 h-3.5 text-[#047857]" aria-hidden="true" />
+          <span>مبادراتك النشطة:</span>
           <strong className="font-mono-tabular text-[#0F172A]">
             {activePassRecords.length}
           </strong>
         </div>
       </div>
 
+      {/* Explanatory 3-Step Visual Strip */}
+      <InitiativesFlowIllustration />
+
       {/* Sub-Tabs */}
       <div className="border-b border-[#E2E8F0] flex items-center gap-6 overflow-x-auto itsu-hide-scrollbar snap-x snap-mandatory">
         <button
           type="button"
           onClick={() => setActiveTab('catalog')}
-          className={`min-h-[44px] py-2.5 text-[13px] font-semibold whitespace-nowrap border-b-2 transition-colors snap-start ${
+          className={`min-h-[44px] inline-flex items-center gap-2 py-2.5 text-[13px] font-semibold whitespace-nowrap border-b-2 transition-colors snap-start ${
             activeTab === 'catalog'
               ? 'border-[#0284C7] text-[#0F172A]'
               : 'border-transparent text-[#475569] hover:text-[#0F172A]'
           }`}
         >
-          دليل المبادرات والاستمارات ({initiatives.length})
+          <BookOpen className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span>المبادرات والتسجيل ({initiatives.length})</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab('my_passes')}
-          className={`min-h-[44px] py-2.5 text-[13px] font-semibold whitespace-nowrap border-b-2 transition-colors snap-start ${
+          className={`min-h-[44px] inline-flex items-center gap-2 py-2.5 text-[13px] font-semibold whitespace-nowrap border-b-2 transition-colors snap-start ${
             activeTab === 'my_passes'
               ? 'border-[#0284C7] text-[#0F172A]'
               : 'border-transparent text-[#475569] hover:text-[#0F172A]'
           }`}
         >
-          بطاقات المشارك والدخول بالرقم الأكاديمي ({myPassRecords.length})
+          <IdCard className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span>بطاقاتي برقم القيد ({myPassRecords.length})</span>
         </button>
 
         {canManage && (
           <button
             type="button"
             onClick={() => setActiveTab('manage')}
-            className={`min-h-[44px] py-2.5 text-[13px] font-semibold whitespace-nowrap border-b-2 transition-colors snap-start ${
+            className={`min-h-[44px] inline-flex items-center gap-2 py-2.5 text-[13px] font-semibold whitespace-nowrap border-b-2 transition-colors snap-start ${
               activeTab === 'manage'
                 ? 'border-[#0284C7] text-[#0F172A]'
                 : 'border-transparent text-[#475569] hover:text-[#0F172A]'
             }`}
           >
-            إدارة المبادرات والطلبات ({allApplications.length})
+            <Settings2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>إدارة المبادرات ({allApplications.length})</span>
           </button>
         )}
       </div>
@@ -775,26 +846,30 @@ export function InitiativesSection({
             <div className="flex flex-wrap items-center gap-2 text-[13px]">
               {(
                 [
-                  { id: 'all', label: 'الكل' },
-                  { id: 'دورة تدريبية', label: 'الدورات التدريبية' },
-                  { id: 'ورشة عمل', label: 'ورش العمل' },
-                  { id: 'معسكر تقني', label: 'المعسكرات التقنية' },
-                  { id: 'مبادرة طلابية', label: 'المبادرات الطلابية' },
+                  { id: 'all', label: 'الكل', Icon: LayoutGrid },
+                  { id: 'دورة تدريبية', label: 'الدورات التدريبية', Icon: GraduationCap },
+                  { id: 'ورشة عمل', label: 'ورش العمل', Icon: Wrench },
+                  { id: 'معسكر تقني', label: 'المعسكرات التقنية', Icon: Flag },
+                  { id: 'مبادرة طلابية', label: 'المبادرات الطلابية', Icon: Sparkles },
                 ] as const
-              ).map((cat) => (
-                <button
-                  key={cat.id}
-                  type="button"
-                  onClick={() => setCategoryFilter(cat.id)}
-                  className={`px-3 py-1.5 rounded-lg border transition-colors font-semibold whitespace-nowrap ${
-                    categoryFilter === cat.id
-                      ? 'bg-[#F0F9FF] text-[#0369A1] border-[#0284C7]'
-                      : 'bg-white text-[#475569] border-[#E2E8F0] hover:text-[#0F172A]'
-                  }`}
-                >
-                  {cat.label}
-                </button>
-              ))}
+              ).map((cat) => {
+                const CatIcon = cat.Icon;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => setCategoryFilter(cat.id)}
+                    className={`min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border transition-colors font-semibold whitespace-nowrap ${
+                      categoryFilter === cat.id
+                        ? 'bg-[#F0F9FF] text-[#0369A1] border-[#0284C7]'
+                        : 'bg-white text-[#475569] border-[#E2E8F0] hover:text-[#0F172A]'
+                    }`}
+                  >
+                    <CatIcon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span>{cat.label}</span>
+                  </button>
+                );
+              })}
             </div>
 
             <div className="relative sm:w-64">
@@ -816,8 +891,9 @@ export function InitiativesSection({
           {filteredInitiatives.length === 0 ? (
             <EmptyState
               icon={IdCard}
+              illustration="initiatives"
               title="لا توجد مبادرات ضمن هذا التصنيف حالياً"
-              description="تُدرج هنا المبادرات والدورات التي تفتحها لجان الاتحاد، ويمكنك متابعة طلباتك السابقة عبر تبويب بطاقات المشارك."
+              description="تُعرض هنا الدورات والورش المتاحة للتسجيل برقم القيد فور نشرها."
               actionLabel={categoryFilter !== 'all' || catalogSearchQuery ? 'عرض جميع المبادرات' : undefined}
               onAction={
                 categoryFilter !== 'all' || catalogSearchQuery
@@ -1336,6 +1412,7 @@ export function InitiativesSection({
           {myPassRecords.length === 0 ? (
             <EmptyState
               icon={IdCard}
+              illustration="initiatives"
               title={
                 academicSessionStudentId || userUid
                   ? 'لا توجد طلبات مشاركة مسجلة لهذا الرقم الأكاديمي'
@@ -1343,8 +1420,8 @@ export function InitiativesSection({
               }
               description={
                 academicSessionStudentId || userUid
-                  ? 'اختر مبادرة أو دورة من دليل المبادرات لتقديم الاستمارة المبسطة والحصول على بطاقة المشارك.'
-                  : 'أدخل رقم قيدك الأكاديمي أعلاه لعرض بطاقاتك وإشعارات المبادرات التي تقدمت لها دون الحاجة لرمز سري.'
+                  ? 'اختر مبادرة أو دورة من دليل المبادرات للتقديم السريع برقم القيد.'
+                  : 'أدخل رقم قيدك أعلاه لعرض بطاقاتك وإشعارات الدورات التي سجّلت بها.'
               }
               actionLabel="تصفح دليل المبادرات"
               onAction={() => setActiveTab('catalog')}
@@ -1835,6 +1912,13 @@ export function InitiativesSection({
                 </select>
               </div>
             </div>
+
+            <QrAttendanceScanner
+              title="مسح QR لكشف حضور المبادرات والدورات"
+              subtitle="وجّه الكاميرا نحو رمز QR في بطاقة المشارك (ITSU-INI) أو أدخل رقم القيد لتحضيره فوراً."
+              placeholder="ITSU-INI:... أو رقم القيد الجامعي"
+              onScanCode={handleQrInitiativeAttendanceScan}
+            />
 
             {filteredApplications.length === 0 ? (
               <div className="bg-white border border-[#E2E8F0] rounded-xl p-8 text-center text-sm text-[#475569]">

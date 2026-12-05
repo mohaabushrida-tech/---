@@ -36,6 +36,7 @@ import { SocialAndSlidesStudio } from './SocialAndSlidesStudio';
 
 interface DigitalAndSignageStudioProps {
   presidentName?: string;
+  onlyIdentityTools?: boolean;
   onFeedback?: (msg: string) => void;
 }
 
@@ -116,6 +117,7 @@ function EmbeddedLogoMarkSvg({
 
 export function DigitalAndSignageStudio({
   presidentName = 'محمد أبوشريدة',
+  onlyIdentityTools = false,
   onFeedback,
 }: DigitalAndSignageStudioProps) {
   const uid = useId().replace(/:/g, '');
@@ -248,13 +250,17 @@ export function DigitalAndSignageStudio({
     }
   };
 
-  const tabs: { id: StudioSubView; label: string; icon: typeof Palette }[] = [
+  const allTabs: { id: StudioSubView; label: string; icon: typeof Palette }[] = [
     { id: 'brand_ref', label: 'الشعار المرجعي والختم (PDF/SVG)', icon: Palette },
     { id: 'cards_envelope', label: 'بطاقة التعريف والظرف (CR80 / DL)', icon: Printer },
     { id: 'social_slides', label: 'منشورات التواصل والعروض (21 قالب)', icon: MonitorPlay },
     { id: 'signage', label: 'اللافتات الميدانية والبنرات (7 قوالب)', icon: Signpost },
     { id: 'email_sig', label: 'توقيع البريد الموحد', icon: Mail },
   ];
+
+  const tabs = onlyIdentityTools
+    ? allTabs.filter((t) => t.id !== 'social_slides' && t.id !== 'signage')
+    : allTabs;
 
   return (
     <div className="space-y-6">

@@ -103,13 +103,13 @@ export const PERMISSION_DEFINITIONS: {
 }[] = [
   {
     key: 'official_docs',
-    label: 'الأوراق الرسمية والأرشيف',
-    description: 'الوصول إلى المراسلات الرسمية، محاضر الاجتماعات، ونموذج التوثيق السريع (3 دقائق).',
+    label: 'الأوراق والقرارات الإدارية للرئاسة',
+    description: 'الوصول الحصري للرئيس والمخوّل له لإصدار الترويسة، القرارات، المحاضر، طلبات الميزانية، والأرشيف الرسمي.',
   },
   {
     key: 'templates',
-    label: 'استخدام القوالب الجاهزة',
-    description: 'إصدار شهادات التكريم A4 وتوليد الترويسة الرسمية المعتمدة.',
+    label: 'استوديو الإعلام وشهادات الشكر والهوية',
+    description: 'إصدار شهادات الشكر والملابس الإعلامية واللافتات ومنشورات العرض والهوية البصرية.',
   },
   {
     key: 'media_gallery',
@@ -154,7 +154,6 @@ export interface RolePermissionSummary {
   level: number;
   permissions: {
     digitalCard: boolean;
-    forumParticipate: boolean;
     officialReplies: boolean;
     viewTasks: boolean;
     createAssignTasks: boolean;
@@ -172,7 +171,6 @@ export const ROLE_PERMISSIONS_MATRIX: RolePermissionSummary[] = [
     level: 5,
     permissions: {
       digitalCard: true,
-      forumParticipate: true,
       officialReplies: true,
       viewTasks: true,
       createAssignTasks: true,
@@ -188,7 +186,6 @@ export const ROLE_PERMISSIONS_MATRIX: RolePermissionSummary[] = [
     level: 4,
     permissions: {
       digitalCard: true,
-      forumParticipate: true,
       officialReplies: true,
       viewTasks: true,
       createAssignTasks: true,
@@ -204,7 +201,6 @@ export const ROLE_PERMISSIONS_MATRIX: RolePermissionSummary[] = [
     level: 3,
     permissions: {
       digitalCard: true,
-      forumParticipate: true,
       officialReplies: true,
       viewTasks: true,
       createAssignTasks: true,
@@ -220,7 +216,6 @@ export const ROLE_PERMISSIONS_MATRIX: RolePermissionSummary[] = [
     level: 2,
     permissions: {
       digitalCard: true,
-      forumParticipate: true,
       officialReplies: true,
       viewTasks: true,
       createAssignTasks: false,
@@ -236,7 +231,6 @@ export const ROLE_PERMISSIONS_MATRIX: RolePermissionSummary[] = [
     level: 1,
     permissions: {
       digitalCard: true,
-      forumParticipate: true,
       officialReplies: false,
       viewTasks: false,
       createAssignTasks: false,
@@ -319,7 +313,7 @@ export function getVisibleSections(params: {
   canEmergencyAppointPresident?: boolean;
 }): NavSection[] {
   if (!isApprovedMemberAccess(params)) {
-    return ['overview', 'news', 'events', 'initiatives', 'guide', 'forum', 'membership', 'support'];
+    return ['overview', 'news', 'events', 'initiatives', 'guide', 'membership', 'support'];
   }
 
   const sections: NavSection[] = [
@@ -329,7 +323,6 @@ export function getVisibleSections(params: {
     'initiatives',
     'events',
     'guide',
-    'forum',
     'support',
   ];
 
@@ -340,9 +333,12 @@ export function getVisibleSections(params: {
     sections.push('media_admin');
   }
   if (
-    hasPermission(params.role, params.grantedPermissions, 'official_docs') ||
-    hasPermission(params.role, params.grantedPermissions, 'templates')
+    hasPermission(params.role, params.grantedPermissions, 'templates') ||
+    hasPermission(params.role, params.grantedPermissions, 'media_gallery')
   ) {
+    sections.push('media_studio');
+  }
+  if (hasPermission(params.role, params.grantedPermissions, 'official_docs')) {
     sections.push('official_templates');
   }
   if (
@@ -863,6 +859,9 @@ export function filterVisibleNotifications(params: {
     if (n.targetAudience === 'all_students') {
       return true;
     }
+    if (n.targetAudience === 'members_only') {
+      return params.isApprovedMember;
+    }
     if (n.targetAudience === 'council_only') {
       return params.isApprovedMember && params.isCouncilMember;
     }
@@ -1056,19 +1055,6 @@ export function validateTaskInput(input: {
   }
   if (input.dueDate.trim().length < 3 || input.dueDate.trim().length > 40) {
     return 'يرجى تحديد تاريخ التسليم / الموعد النهائي.';
-  }
-  return null;
-}
-
-export function validateForumThreadInput(input: {
-  title: string;
-  body: string;
-}): string | null {
-  if (input.title.trim().length < 4 || input.title.trim().length > 160) {
-    return 'عنوان النقاش يجب أن يكون بين 4 و160 حرفاً.';
-  }
-  if (input.body.trim().length < 10 || input.body.trim().length > 2000) {
-    return 'تفاصيل الموضوع يجب أن تكون بين 10 و2000 حرف.';
   }
   return null;
 }
@@ -1365,7 +1351,7 @@ export const VOLUNTEER_PROGRESSION_STEPS: {
     step: '03',
     title: 'عضو منتسب ومعتمد في لجنة متخصصة',
     description:
-      'يتقدم بطلب الانتساب عبر البوابة مع تحديد اللجنة الأقرب لمهاراته، وبعد الاعتماد يستلم البطاقة الرسمية ويشارك في المنتدى الداخلي.',
+      'يتقدم بطلب الانتساب عبر البوابة مع تحديد اللجنة الأقرب لمهاراته، وبعد الاعتماد يستلم البطاقة الرسمية وتُفتح له تنبيهات الأعضاء.',
   },
   {
     step: '04',
@@ -1394,7 +1380,7 @@ export const UNION_BYLAWS_ITEMS: { title: string; details: string }[] = [
   {
     title: '4. حقوق وواجبات العضو المعتمد',
     details:
-      'يحصل العضو المعتمد على البطاقة الرقمية الرسمية وحق المشاركة في المنتدى والمبادرات والتكليف ضمن اللجان مقابل الالتزام بالساعات التطوعية والميثاق الأخلاقي.',
+      'يحصل العضو المعتمد على البطاقة الرقمية الرسمية وحق المشاركة في الفعاليات والمبادرات والتكليف ضمن اللجان مقابل الالتزام بالساعات التطوعية والميثاق الأخلاقي.',
   },
   {
     title: '5. المشاركة غير المشروطة في المبادرات',
@@ -1433,5 +1419,161 @@ export function getMobileBottomNavSections(
 
   return candidates.filter((item) => visibleSections.includes(item.id));
 }
+
+export type DashboardSubTab =
+  | 'analytics'
+  | 'budget'
+  | 'audit'
+  | 'committees'
+  | 'broadcast'
+  | 'memberships'
+  | 'cards_print'
+  | 'rbac'
+  | 'union_plan';
+
+export type DashboardNavGroupId = 'reports' | 'operations' | 'leadership';
+
+export const DASHBOARD_NAV_GROUPS: {
+  id: DashboardNavGroupId;
+  label: string;
+  hint: string;
+}[] = [
+  {
+    id: 'reports',
+    label: 'المتابعة والتقارير',
+    hint: 'الأداء الشهري والميزانية وسجل الرقابة',
+  },
+  {
+    id: 'operations',
+    label: 'الأعضاء واللجان',
+    hint: 'العضويات واللجان وبث التنبيهات والبطاقات',
+  },
+  {
+    id: 'leadership',
+    label: 'الإدارة العليا',
+    hint: 'الأدوار والأذونات وخطة الاتحاد للرئيس',
+  },
+];
+
+export const DASHBOARD_TAB_META: Record<
+  DashboardSubTab,
+  { group: DashboardNavGroupId; label: string; description: string }
+> = {
+  analytics: {
+    group: 'reports',
+    label: 'مؤشرات الأداء',
+    description: 'متابعة إنجاز اللجان، نسبة الحضور، وتحديث الفصل الدراسي.',
+  },
+  budget: {
+    group: 'reports',
+    label: 'الميزانية',
+    description: 'توثيق الإيرادات والمصروفات التشغيلية للأنشطة.',
+  },
+  audit: {
+    group: 'reports',
+    label: 'سجل الرقابة',
+    description: 'عرض سجل القرارات والعمليات الإدارية الموثقة.',
+  },
+  memberships: {
+    group: 'operations',
+    label: 'العضويات وتكليف اللجان',
+    description: 'قبول طلبات الانتساب وتوزيع الأعضاء على اللجان.',
+  },
+  committees: {
+    group: 'operations',
+    label: 'اللجان والتخصصات',
+    description: 'إضافة وتعديل لجان الاتحاد والأقسام العلمية بالكلية.',
+  },
+  broadcast: {
+    group: 'operations',
+    label: 'بث التنبيهات',
+    description: 'إرسال إشعارات فورية موجهة للطلبة أو الأعضاء.',
+  },
+  cards_print: {
+    group: 'operations',
+    label: 'طباعة البطاقات',
+    description: 'طباعة البطاقات الرسمية ومعالجة طلبات بدل الفاقد.',
+  },
+  rbac: {
+    group: 'leadership',
+    label: 'الصلاحيات والأمان',
+    description: 'توزيع الأدوار والأذونات ومتابعة صمام الأمان.',
+  },
+  union_plan: {
+    group: 'leadership',
+    label: 'خطة الاتحاد',
+    description: 'صياغة وتصدير خطة الاتحاد الرسمية (مرئية لرئيس الاتحاد فقط).',
+  },
+};
+
+export function isDashboardSubTabVisible(params: {
+  tab: DashboardSubTab;
+  role: UserRole;
+  grantedPermissions?: PermissionKey[];
+  canManageCommittees: boolean;
+  safetyValveAllowed: boolean;
+  isElectorListed: boolean;
+}): boolean {
+  switch (params.tab) {
+    case 'analytics':
+    case 'budget':
+    case 'audit':
+      return hasMinRole(params.role, 'executive');
+    case 'committees':
+      return params.canManageCommittees;
+    case 'broadcast':
+      return canBroadcastNotification(params.role);
+    case 'memberships':
+      return (
+        canApproveMembership(params.role, params.grantedPermissions) ||
+        canAssignMemberCommittee(params.role, params.grantedPermissions) ||
+        canToggleMembershipRegistration(params.role)
+      );
+    case 'cards_print':
+      return canPrintOfficialCards(params.role, params.grantedPermissions);
+    case 'rbac':
+      return (
+        hasMinRole(params.role, 'executive') ||
+        params.safetyValveAllowed ||
+        params.isElectorListed
+      );
+    case 'union_plan':
+      return params.role === 'super_admin';
+  }
+}
+
+export function getVisibleDashboardGroups(params: {
+  role: UserRole;
+  grantedPermissions?: PermissionKey[];
+  canManageCommittees: boolean;
+  safetyValveAllowed: boolean;
+  isElectorListed: boolean;
+}): {
+  id: DashboardNavGroupId;
+  label: string;
+  hint: string;
+  items: DashboardSubTab[];
+}[] {
+  const allTabs: DashboardSubTab[] = [
+    'analytics',
+    'budget',
+    'audit',
+    'memberships',
+    'committees',
+    'broadcast',
+    'cards_print',
+    'rbac',
+    'union_plan',
+  ];
+  const visibleTabs = allTabs.filter((tab) =>
+    isDashboardSubTabVisible({ ...params, tab })
+  );
+  return DASHBOARD_NAV_GROUPS.map((group) => ({
+    ...group,
+    items: visibleTabs.filter((tab) => DASHBOARD_TAB_META[tab].group === group.id),
+  })).filter((group) => group.items.length > 0);
+}
+
+
 
 

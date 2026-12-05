@@ -8,6 +8,7 @@ import {
   generateQrMatrix,
   generateReplacementCardNumber,
   getTaskStatusLabel,
+  resolvePublicMetricsDisplay,
 } from './metrics';
 import type { AcademicEvent, Committee, CouncilTask, EventRsvp } from '../types/itsu';
 
@@ -285,6 +286,63 @@ test('satisfaction falls back to public event aggregates when raw rsvps are with
   // Upcoming unexecuted event does NOT inflate completionRate
   assert.equal(fallReport.executedEventsCount, 0);
   assert.equal(fallReport.committeeRows[0].completionRate, 0);
+});
+
+test('resolvePublicMetricsDisplay hides zero metrics at start, allows manual start-of-term estimates, and supports live_auto', () => {
+  const zeroReport = calculateMonthlyReport({
+    tasks: [],
+    events: [],
+    committees: [],
+    rsvps: [],
+    registeredStudentsCount: 0,
+  });
+
+  // Unconfigured clean start defaults to prep_hidden so no 0% KPI boxes appear to visitors
+  const defaultFresh = resolvePublicMetricsDisplay(zeroReport, null);
+  assert.equal(defaultFresh.mode, 'prep_hidden');
+  assert.equal(defaultFresh.isVisibleOnOverview, false);
+  assert.equal(defaultFresh.showCommitteeTargetsPublicly, false);
+
+  // President sets start-of-term custom expectations
+  const manual = resolvePublicMetricsDisplay(zeroReport, {
+    publicMetricsConfig: {
+      mode: 'manual_override',
+      completionRate: 78,
+      beneficiariesCount: 140,
+      satisfactionScore: 4.8,
+      headline: 'توقعات الفصل الحالي',
+      note: 'خطة الانطلاق المعتمدة',
+      showCommitteeTargetsPublicly: false,
+    },
+  });
+  assert.equal(manual.mode, 'manual_override');
+  assert.equal(manual.isVisibleOnOverview, true);
+  assert.equal(manual.completionRate, 78);
+  assert.equal(manual.beneficiariesCount, 140);
+  assert.equal(manual.satisfactionScore, 4.8);
+  assert.equal(manual.satisfactionPercentage, 96);
+  assert.equal(manual.headline, 'توقعات الفصل الحالي');
+  assert.equal(manual.showCommitteeTargetsPublicly, false);
+
+  // Explicit live_auto mode shows computed numbers
+  const live = resolvePublicMetricsDisplay(
+    {
+      ...zeroReport,
+      activityAndCompletionRate: 64,
+      totalTasksCount: 5,
+      completedTasksCount: 3,
+      totalBeneficiaries: 55,
+      averageSatisfactionScore: 4.4,
+      satisfactionPercentage: 88,
+      ratingsCount: 10,
+    },
+    { publicMetricsConfig: { mode: 'live_auto', showCommitteeTargetsPublicly: true } }
+  );
+  assert.equal(live.mode, 'live_auto');
+  assert.equal(live.isVisibleOnOverview, true);
+  assert.equal(live.completionRate, 64);
+  assert.equal(live.beneficiariesCount, 55);
+  assert.equal(live.showCommitteeTargetsPublicly, true);
 });
 
 

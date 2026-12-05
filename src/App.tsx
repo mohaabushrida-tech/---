@@ -1,7 +1,8 @@
 import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
 import { doc, onSnapshot } from 'firebase/firestore';
-import { Bell, BookOpen, Camera, CheckSquare, Clock3, FileText, IdCard, LayoutDashboard, X } from 'lucide-react';
+import { Bell, BookOpen, Camera, CheckSquare, Clock3, FileText, IdCard, LayoutDashboard, Palette, X } from 'lucide-react';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AdminDashboardRibbon } from './components/AdminDashboardRibbon';
 import { ConfirmDialogProvider, useConfirm } from './components/ConfirmDialog';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { OverviewSection } from './components/OverviewSection';
@@ -20,15 +21,17 @@ const ConfidentialSupportSection = lazy(() =>
 const EventsSection = lazy(() =>
   import('./components/EventsSection').then((m) => ({ default: m.EventsSection }))
 );
-const ForumSection = lazy(() =>
-  import('./components/ForumSection').then((m) => ({ default: m.ForumSection }))
-);
 const InitiativesSection = lazy(() =>
   import('./components/InitiativesSection').then((m) => ({ default: m.InitiativesSection }))
 );
 const MediaGalleryAdminSection = lazy(() =>
   import('./components/MediaGalleryAdminSection').then((m) => ({
     default: m.MediaGalleryAdminSection,
+  }))
+);
+const MediaStudioSection = lazy(() =>
+  import('./components/MediaStudioSection').then((m) => ({
+    default: m.MediaStudioSection,
   }))
 );
 const MembershipCardSection = lazy(() =>
@@ -74,7 +77,6 @@ import {
   ensureUserRoleDoc,
   fetchAllEventRsvpsForMetrics,
   fetchUserEventRsvpIds,
-  fetchUserUpvotedThreadIds,
   lookupPassesByAcademicId,
   markNotificationsRead,
   refreshCurrentAuthUser,
@@ -89,6 +91,7 @@ import {
   subscribeExecutiveAdminData,
   subscribeLostCardRequests,
   subscribeMemberDirectory,
+  subscribeMemberScopedNotifications,
   subscribeMemberWorkspaceData,
   subscribeOfficialArchive,
   subscribeProfileChangeRequests,
@@ -109,7 +112,6 @@ import type {
   CouncilTask,
   EmailNotificationRecord,
   EventRsvp,
-  ForumThread,
   Initiative,
   InitiativeApplication,
   InitiativePass,
@@ -142,9 +144,11 @@ import {
   canManageInitiatives,
   canParticipateInSafetyValveVote,
   canPrintOfficialCards,
+  type DashboardSubTab,
   filterVisibleNotifications,
   getActiveParticipantInitiativeIds,
   getRoleLabel,
+  getVisibleDashboardGroups,
   getVisibleSections,
   hasAnySupportUnitAccess,
   hasMinRole,
@@ -167,6 +171,7 @@ function ItsuPortalApp() {
   const [activeSection, setActiveSection] = useState<NavSection>(
     deepLink.section ?? 'overview'
   );
+  const [dashboardSubTab, setDashboardSubTab] = useState<DashboardSubTab>('analytics');
   const [authUser, setAuthUser] = useState<User | null>(null);
   const [emailVerifiedOverride, setEmailVerifiedOverride] = useState(false);
   const [authLoading, setAuthLoading] = useState(false);
@@ -204,8 +209,8 @@ function ItsuPortalApp() {
   const [budgetEntries, setBudgetEntries] = useState<BudgetEntry[]>([]);
   const [events, setEvents] = useState<AcademicEvent[]>([]);
   const [newsPosts, setNewsPosts] = useState<NewsPost[]>([]);
-  const [forumThreads, setForumThreads] = useState<ForumThread[]>([]);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [memberScopedNotifications, setMemberScopedNotifications] = useState<NotificationItem[]>([]);
   const [tasks, setTasks] = useState<CouncilTask[]>([]);
   const [archiveDocs, setArchiveDocs] = useState<ArchiveDocument[]>([]);
   const [allUsers, setAllUsers] = useState<UserProfile[]>([]);
@@ -214,7 +219,6 @@ function ItsuPortalApp() {
 
   const [persistedRsvps, setPersistedRsvps] = useState<EventRsvp[]>([]);
   const [userEventRsvpIds, setUserEventRsvpIds] = useState<string[]>([]);
-  const [userUpvotedThreadIds, setUserUpvotedThreadIds] = useState<string[]>([]);
 
   const [unionSettings, setUnionSettings] = useState<UnionSettings>(SEED_UNION_SETTINGS);
   const [initiatives, setInitiatives] = useState<Initiative[]>([]);
@@ -231,6 +235,27 @@ function ItsuPortalApp() {
   const previousNotifIdsRef = useRef<Set<string>>(new Set());
   const lastActivityTouchKeyRef = useRef<string>('');
   const hadSignedInUserRef = useRef<boolean>(false);
+
+  const pushIncomingAlert = useCallback((newest: NotificationItem | undefined) => {
+    if (!newest || previousNotifIdsRef.current.has(newest.id)) return;
+    previousNotifIdsRef.current.add(newest.id);
+    setLiveToast(newest);
+    if (
+      typeof window !== 'undefined' &&
+      'Notification' in window &&
+      window.Notification.permission === 'granted'
+    ) {
+      try {
+        new window.Notification(newest.title, {
+          body: newest.body,
+          dir: 'rtl',
+          lang: 'ar',
+        });
+      } catch {
+        // Ignore platform browser notification failure
+      }
+    }
+  }, []);
 
   const isApprovedAccess = useMemo(
     () =>
@@ -340,8 +365,8 @@ function ItsuPortalApp() {
         setProfileChangeRequests([]);
         setLostCardRequests([]);
         setEmailNotifications([]);
+        setMemberScopedNotifications([]);
         setUserEventRsvpIds([]);
-        setUserUpvotedThreadIds([]);
         setPersistedRsvps([]);
         lastActivityTouchKeyRef.current = '';
         if (hadSignedInUserRef.current) {
@@ -437,17 +462,12 @@ function ItsuPortalApp() {
       onInitiatives: setInitiatives,
       onCouncilProfiles: setCouncilProfiles,
       onNewsPosts: setNewsPosts,
-      onForumThreads: setForumThreads,
       onPublicNotifications: (items) => {
         const ctx = publicNotifContextRef.current;
         if (!ctx.isCouncilMember) {
           setNotifications(items);
           if (ctx.uid) {
-            const newest = items[0];
-            if (newest && !previousNotifIdsRef.current.has(newest.id)) {
-              previousNotifIdsRef.current.add(newest.id);
-              setLiveToast(newest);
-            }
+            pushIncomingAlert(items[0]);
           }
         }
       },
@@ -455,7 +475,7 @@ function ItsuPortalApp() {
     return () => {
       unsubs.forEach((u) => u());
     };
-  }, []);
+  }, [pushIncomingAlert]);
 
   useEffect(() => {
     if (!authUser) return;
@@ -525,33 +545,42 @@ function ItsuPortalApp() {
 
   useEffect(() => {
     if (authUser && isApprovedAccess && hasMinRole(userRole, 'council_member')) {
+      setMemberScopedNotifications([]);
       const unsub = subscribeCouncilNotifications((items) => {
         setNotifications(items);
-        const newest = items[0];
-        if (newest && !previousNotifIdsRef.current.has(newest.id)) {
-          previousNotifIdsRef.current.add(newest.id);
-          setLiveToast(newest);
-        }
+        pushIncomingAlert(items[0]);
       });
       return () => unsub();
     }
-    if (activeParticipantInitiativeIds.length > 0) {
-      const unsub = subscribeScopedInitiativeNotifications(
-        activeParticipantInitiativeIds,
-        (items) => {
-          setScopedInitiativeNotifications(items);
-          const newest = items[0];
-          if (newest && !previousNotifIdsRef.current.has(newest.id)) {
-            previousNotifIdsRef.current.add(newest.id);
-            setLiveToast(newest);
-          }
-        }
+
+    const unsubs: Array<() => void> = [];
+    if (authUser && isApprovedAccess) {
+      unsubs.push(
+        subscribeMemberScopedNotifications((items) => {
+          setMemberScopedNotifications(items);
+          pushIncomingAlert(items[0]);
+        })
       );
-      return () => unsub();
+    } else {
+      setMemberScopedNotifications([]);
     }
-    setScopedInitiativeNotifications([]);
-    return undefined;
-  }, [authUser, isApprovedAccess, userRole, activeParticipantInitiativeIds]);
+
+    if (activeParticipantInitiativeIds.length > 0) {
+      unsubs.push(
+        subscribeScopedInitiativeNotifications(
+          activeParticipantInitiativeIds,
+          (items) => {
+            setScopedInitiativeNotifications(items);
+            pushIncomingAlert(items[0]);
+          }
+        )
+      );
+    } else {
+      setScopedInitiativeNotifications([]);
+    }
+
+    return unsubs.length > 0 ? () => unsubs.forEach((u) => u()) : undefined;
+  }, [authUser, isApprovedAccess, userRole, activeParticipantInitiativeIds, pushIncomingAlert]);
 
   useEffect(() => {
     if (!authUser || !isApprovedAccess || !canManageInitiatives(userRole)) {
@@ -730,22 +759,6 @@ function ItsuPortalApp() {
     void refreshEventRsvpState();
   }, [refreshEventRsvpState]);
 
-  const refreshForumUpvotes = useCallback(async () => {
-    if (!authUser || !isApprovedAccess || forumThreads.length === 0) {
-      setUserUpvotedThreadIds([]);
-      return;
-    }
-    const ids = await fetchUserUpvotedThreadIds(
-      authUser.uid,
-      forumThreads.map((t) => t.id)
-    );
-    setUserUpvotedThreadIds(ids);
-  }, [authUser, isApprovedAccess, forumThreads]);
-
-  useEffect(() => {
-    void refreshForumUpvotes();
-  }, [refreshForumUpvotes]);
-
   const openAuthModal = useCallback(() => {
     setAuthNotice(null);
     setAuthInitialTab(undefined);
@@ -785,7 +798,11 @@ function ItsuPortalApp() {
 
   const visibleNotifications = useMemo(() => {
     const mergedMap = new Map<string, NotificationItem>();
-    for (const item of [...notifications, ...scopedInitiativeNotifications]) {
+    for (const item of [
+      ...notifications,
+      ...memberScopedNotifications,
+      ...scopedInitiativeNotifications,
+    ]) {
       mergedMap.set(item.id, item);
     }
     return filterVisibleNotifications({
@@ -798,6 +815,7 @@ function ItsuPortalApp() {
     });
   }, [
     notifications,
+    memberScopedNotifications,
     scopedInitiativeNotifications,
     isApprovedAccess,
     userRole,
@@ -838,8 +856,32 @@ function ItsuPortalApp() {
     [tasks, events, committees, persistedRsvps, activeMembersCount, unionSettings.activeTermLabel]
   );
 
-  const activeCommitteesCount = committees.filter((c) => c.isActive !== false).length;
   const pendingMembershipsCount = allUsers.filter((u) => u.membershipStatus === 'pending').length;
+  const canManageCommittees =
+    userRole === 'super_admin' ||
+    userRole === 'executive' ||
+    hasPermission(userRole, grantedPermissions, 'manage_committees');
+  const isElectorListed = Boolean(
+    authUser?.uid && safetyValveEvaluation.electors.some((e) => e.uid === authUser.uid)
+  );
+  const visibleDashboardGroups = useMemo(
+    () =>
+      getVisibleDashboardGroups({
+        role: userRole,
+        grantedPermissions,
+        canManageCommittees,
+        safetyValveAllowed: safetyValveEvaluation.allowed,
+        isElectorListed,
+      }),
+    [userRole, grantedPermissions, canManageCommittees, safetyValveEvaluation.allowed, isElectorListed]
+  );
+  const resolvedDashboardSubTab = useMemo<DashboardSubTab>(() => {
+    const allVisibleTabs = visibleDashboardGroups.flatMap((g) => g.items);
+    return allVisibleTabs.includes(dashboardSubTab)
+      ? dashboardSubTab
+      : allVisibleTabs[0] ?? 'analytics';
+  }, [visibleDashboardGroups, dashboardSubTab]);
+
   const activePresidentName = useMemo(
     () =>
       resolveActivePresidentName({
@@ -868,8 +910,11 @@ function ItsuPortalApp() {
     ...(visibleSections.includes('media_admin')
       ? [{ id: 'media_admin' as const, label: 'معرض فريق الإعلام', Icon: Camera }]
       : []),
+    ...(visibleSections.includes('media_studio')
+      ? [{ id: 'media_studio' as const, label: 'استوديو الإعلام والشهادات', Icon: Palette }]
+      : []),
     ...(visibleSections.includes('official_templates')
-      ? [{ id: 'official_templates' as const, label: 'الأوراق الرسمية والقوالب', Icon: FileText }]
+      ? [{ id: 'official_templates' as const, label: 'القوالب الإدارية والأرشيف', Icon: FileText }]
       : []),
     ...(visibleSections.includes('dashboard')
       ? [
@@ -909,6 +954,16 @@ function ItsuPortalApp() {
         institutionSubtitle={brandIdentity?.institutionLabel}
         brandCode={brandIdentity?.unionCode}
       />
+
+      {/* Two-Tier Admin Dashboard Ribbon — flush beneath TopBar */}
+      {activeSection === 'dashboard' && visibleSections.includes('dashboard') && (
+        <AdminDashboardRibbon
+          visibleGroups={visibleDashboardGroups}
+          activeSubTab={resolvedDashboardSubTab}
+          onSelectSubTab={setDashboardSubTab}
+          pendingMembershipsCount={pendingMembershipsCount}
+        />
+      )}
 
       {/* Academic-ID Session Bar for Initiative Applicants / Guests */}
       {!authUser && academicSessionStudentId && (
@@ -1126,11 +1181,13 @@ function ItsuPortalApp() {
             <OverviewSection
               isSignedIn={Boolean(authUser)}
               isApprovedMember={isApprovedAccess}
-              activeCommitteesCount={activeCommitteesCount}
+              committees={committees.filter((c) => c.isActive !== false)}
+              councilProfiles={councilProfiles}
               activeTermLabel={unionSettings.activeTermLabel}
               mediaPhotos={mediaPhotos}
               newsPosts={newsPosts}
               brandIdentity={brandIdentity}
+              unionSettings={unionSettings}
               report={report}
               onNavigate={navigateToSection}
               onRequireAuth={openAuthModal}
@@ -1241,21 +1298,6 @@ function ItsuPortalApp() {
             />
           )}
 
-          {activeSection === 'forum' && visibleSections.includes('forum') && (
-            <ForumSection
-              threads={forumThreads}
-              userUid={authUser?.uid ?? null}
-              userName={userProfile?.fullName ?? authUser?.displayName ?? null}
-              userRole={userRole}
-              isApprovedMember={isApprovedAccess}
-              upvotedThreadIds={userUpvotedThreadIds}
-              onUpvoteToggled={() => {
-                void refreshForumUpvotes();
-              }}
-              onRequireAuth={openAuthModal}
-            />
-          )}
-
           {activeSection === 'support' && visibleSections.includes('support') && (
             <ConfidentialSupportSection
               tickets={supportTickets}
@@ -1298,6 +1340,15 @@ function ItsuPortalApp() {
               userRole={userRole}
               grantedPermissions={grantedPermissions}
               onRequireAuth={openAuthModal}
+            />
+          )}
+
+          {activeSection === 'media_studio' && visibleSections.includes('media_studio') && (
+            <MediaStudioSection
+              userRole={userRole}
+              grantedPermissions={grantedPermissions}
+              unionSettings={unionSettings}
+              presidentName={activePresidentName}
             />
           )}
 
@@ -1346,6 +1397,8 @@ function ItsuPortalApp() {
               lostCardRequests={lostCardRequests}
               emailNotifications={emailNotifications}
               presidentName={activePresidentName}
+              activeSubTab={resolvedDashboardSubTab}
+              onSelectSubTab={setDashboardSubTab}
               onRequireAuth={openAuthModal}
             />
           )}
@@ -1372,17 +1425,16 @@ function ItsuPortalApp() {
           />
         )}
 
-        {notificationsOpen &&
-          (authUser && isApprovedAccess || hasInitiativeNotifications || visibleNotifications.length > 0) && (
-            <NotificationsDrawer
-              isOpen={notificationsOpen}
-              onClose={() => setNotificationsOpen(false)}
-              notifications={visibleNotifications}
-              readIds={readIds}
-              canMarkRead={Boolean(authUser && userProfile)}
-              onMarkAllRead={handleMarkAllRead}
-            />
-          )}
+        {notificationsOpen && (
+          <NotificationsDrawer
+            isOpen={notificationsOpen}
+            onClose={() => setNotificationsOpen(false)}
+            notifications={visibleNotifications}
+            readIds={readIds}
+            canMarkRead={Boolean(authUser && userProfile)}
+            onMarkAllRead={handleMarkAllRead}
+          />
+        )}
       </Suspense>
 
       {/* Quiet Institutional Footer */}

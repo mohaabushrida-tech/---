@@ -15,6 +15,7 @@ import {
   Plus,
   Search,
   Shield,
+  SlidersHorizontal,
   Trash2,
   UserCog,
   Users,
@@ -50,6 +51,7 @@ import {
   updateCommittee,
   updateTaskForceStatus,
   updateUnionDepartments,
+  updateUnionPublicMetricsConfig,
   updateUnionTermSettings,
   upsertCouncilProfile,
 } from '../services/itsuService';
@@ -65,6 +67,7 @@ import type {
   NotificationCategory,
   PermissionKey,
   ProfileChangeRequest,
+  PublicMetricsMode,
   RoleAssignment,
   SafetyValveGovernance,
   TaskForce,
@@ -88,9 +91,12 @@ import {
   canParticipateInSafetyValveVote,
   canPrintOfficialCards,
   canToggleMembershipRegistration,
+  DASHBOARD_TAB_META,
+  type DashboardSubTab,
   getRoleLabel,
   hasMinRole,
   hasPermission,
+  isDashboardSubTabVisible,
   PERMISSION_DEFINITIONS,
   resolveAvailableTerms,
   ROLE_PERMISSIONS_MATRIX,
@@ -133,19 +139,10 @@ interface SmartDashboardSectionProps {
   lostCardRequests: LostCardRequest[];
   emailNotifications?: EmailNotificationRecord[];
   presidentName?: string;
+  activeSubTab?: DashboardSubTab;
+  onSelectSubTab?: (tab: DashboardSubTab) => void;
   onRequireAuth: () => void;
 }
-
-type DashboardSubTab =
-  | 'analytics'
-  | 'budget'
-  | 'audit'
-  | 'committees'
-  | 'broadcast'
-  | 'memberships'
-  | 'cards_print'
-  | 'rbac'
-  | 'union_plan';
 
 interface ChartTooltipProps {
   active?: boolean;
@@ -221,10 +218,14 @@ export function SmartDashboardSection({
   lostCardRequests,
   emailNotifications = [],
   presidentName,
+  activeSubTab,
+  onSelectSubTab,
   onRequireAuth,
 }: SmartDashboardSectionProps) {
   const confirm = useConfirm();
-  const [subTab, setSubTab] = useState<DashboardSubTab>('analytics');
+  const [internalSubTab, setInternalSubTab] = useState<DashboardSubTab>('analytics');
+  const subTab = activeSubTab ?? internalSubTab;
+  const setSubTab = onSelectSubTab ?? setInternalSubTab;
   const [statusFeedback, setStatusFeedback] = useState<string | null>(null);
   const [rbacError, setRbacError] = useState<string | null>(null);
   const [rbacSearch, setRbacSearch] = useState('');
@@ -252,14 +253,50 @@ export function SmartDashboardSection({
   const [notifBody, setNotifBody] = useState('');
   const [notifCategory, setNotifCategory] = useState<NotificationCategory>('تنبيه أكاديمي');
   const [notifAudience, setNotifAudience] = useState<
-    'all_students' | 'council_only' | 'initiative_participants'
-  >('all_students');
+    'all_students' | 'members_only' | 'council_only' | 'initiative_participants'
+  >('members_only');
   const [notifInitiativeId, setNotifInitiativeId] = useState(
     initiatives.find((i) => i.status !== 'ended')?.id ?? initiatives[0]?.id ?? ''
   );
   const [notifUrgent, setNotifUrgent] = useState(false);
   const [notifError, setNotifError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  // Public Overview Metrics & Expectations Config
+  const [metricsMode, setMetricsMode] = useState<PublicMetricsMode>(
+    unionSettings.publicMetricsConfig?.mode ?? 'prep_hidden'
+  );
+  const [metricsCompletionRate, setMetricsCompletionRate] = useState<string>(
+    String(unionSettings.publicMetricsConfig?.completionRate ?? 85)
+  );
+  const [metricsBeneficiaries, setMetricsBeneficiaries] = useState<string>(
+    String(unionSettings.publicMetricsConfig?.beneficiariesCount ?? 150)
+  );
+  const [metricsSatisfaction, setMetricsSatisfaction] = useState<string>(
+    String(unionSettings.publicMetricsConfig?.satisfactionScore ?? 4.7)
+  );
+  const [metricsHeadline, setMetricsHeadline] = useState<string>(
+    unionSettings.publicMetricsConfig?.headline ?? 'مؤشرات وتوقعات البداية للاتحاد'
+  );
+  const [metricsNote, setMetricsNote] = useState<string>(
+    unionSettings.publicMetricsConfig?.note ?? ''
+  );
+  const [metricsShowCommittees, setMetricsShowCommittees] = useState<boolean>(
+    Boolean(unionSettings.publicMetricsConfig?.showCommitteeTargetsPublicly)
+  );
+  const [savingPublicMetrics, setSavingPublicMetrics] = useState(false);
+
+  useEffect(() => {
+    const cfg = unionSettings.publicMetricsConfig;
+    if (!cfg) return;
+    setMetricsMode(cfg.mode);
+    if (typeof cfg.completionRate === 'number') setMetricsCompletionRate(String(cfg.completionRate));
+    if (typeof cfg.beneficiariesCount === 'number') setMetricsBeneficiaries(String(cfg.beneficiariesCount));
+    if (typeof cfg.satisfactionScore === 'number') setMetricsSatisfaction(String(cfg.satisfactionScore));
+    if (cfg.headline !== undefined) setMetricsHeadline(cfg.headline);
+    if (cfg.note !== undefined) setMetricsNote(cfg.note);
+    setMetricsShowCommittees(Boolean(cfg.showCommitteeTargetsPublicly));
+  }, [unionSettings.publicMetricsConfig]);
 
   // Flexible Committee Add/Edit State
   const [editingCommittee, setEditingCommittee] = useState<Committee | null>(null);
@@ -358,15 +395,18 @@ export function SmartDashboardSection({
       setNotifError('يرجى تحديد المبادرة المستهدفة لإرسال الإشعار لمشاركيها.');
       return;
     }
+    const targetLabel =
+      notifAudience === 'initiative_participants' && targetInit
+        ? `مشاركي مبادرة «${targetInit.title}»`
+        : notifAudience === 'council_only'
+          ? 'أعضاء المجلس فقط'
+          : notifAudience === 'members_only'
+            ? 'أعضاء الاتحاد المعتمدين فقط'
+            : 'جميع الطلبة والزوار';
+
     const confirmed = await confirm({
       title: 'تأكيد بث التنبيه الفوري',
-      message: `هل تريد إرسال تنبيه «${notifTitle.trim()}» الآن إلى ${
-        notifAudience === 'initiative_participants' && targetInit
-          ? `مشاركي مبادرة «${targetInit.title}»`
-          : notifAudience === 'council_only'
-            ? 'أعضاء المجلس فقط'
-            : 'أعضاء الاتحاد المسجلين'
-      }؟`,
+      message: `هل تريد إرسال تنبيه «${notifTitle.trim()}» الآن إلى ${targetLabel}؟`,
       confirmLabel: 'إرسال التنبيه',
     });
     if (!confirmed) return;
@@ -391,7 +431,7 @@ export function SmartDashboardSection({
       setStatusFeedback(
         notifAudience === 'initiative_participants' && targetInit
           ? `تم إرسال الإشعار لمشاركي مبادرة «${targetInit.title}» فقط.`
-          : 'تم إرسال التنبيه الفوري وبثه لجميع المستهدفين بنجاح.'
+          : `تم إرسال التنبيه إلى ${targetLabel} بنجاح.`
       );
     } catch (err) {
       setNotifError(err instanceof Error ? err.message : 'تعذر بث التنبيه الفوري.');
@@ -445,6 +485,31 @@ export function SmartDashboardSection({
       setStatusFeedback(err instanceof Error ? err.message : 'تعذر إضافة الفصل الدراسي.');
     } finally {
       setTermSaving(false);
+    }
+  };
+
+  const handleSavePublicMetricsConfig = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!userUid || !hasMinRole(userRole, 'executive')) return;
+    setSavingPublicMetrics(true);
+    try {
+      await updateUnionPublicMetricsConfig({
+        updatedByUid: userUid,
+        config: {
+          mode: metricsMode,
+          showCommitteeTargetsPublicly: metricsShowCommittees,
+          completionRate: Number(metricsCompletionRate) || 0,
+          beneficiariesCount: Number(metricsBeneficiaries) || 0,
+          satisfactionScore: Number(metricsSatisfaction) || 0,
+          headline: metricsHeadline,
+          note: metricsNote,
+        },
+      });
+      setStatusFeedback('تم حفظ إعدادات عرض المؤشرات والتوقعات في الواجهة الرئيسية بنجاح.');
+    } catch (err) {
+      setStatusFeedback(err instanceof Error ? err.message : 'تعذر حفظ إعدادات المؤشرات.');
+    } finally {
+      setSavingPublicMetrics(false);
     }
   };
 
@@ -1047,74 +1112,147 @@ export function SmartDashboardSection({
   const allSubTabs: {
     id: DashboardSubTab;
     label: string;
+    description: string;
+    group: 'reports' | 'operations' | 'leadership';
     icon: typeof BarChart3;
     visible: boolean;
     badge?: number;
   }[] = [
     {
       id: 'analytics',
-      label: 'مؤشرات الأداء الشهري',
+      label: DASHBOARD_TAB_META.analytics.label,
+      description: DASHBOARD_TAB_META.analytics.description,
+      group: DASHBOARD_TAB_META.analytics.group,
       icon: BarChart3,
-      visible: hasMinRole(userRole, 'executive'),
+      visible: isDashboardSubTabVisible({
+        tab: 'analytics',
+        role: userRole,
+        grantedPermissions,
+        canManageCommittees,
+        safetyValveAllowed: safetyValveEval.allowed,
+        isElectorListed,
+      }),
     },
     {
       id: 'budget',
-      label: 'الميزانية والمصروفات',
+      label: DASHBOARD_TAB_META.budget.label,
+      description: DASHBOARD_TAB_META.budget.description,
+      group: DASHBOARD_TAB_META.budget.group,
       icon: Wallet,
-      visible: hasMinRole(userRole, 'executive'),
+      visible: isDashboardSubTabVisible({
+        tab: 'budget',
+        role: userRole,
+        grantedPermissions,
+        canManageCommittees,
+        safetyValveAllowed: safetyValveEval.allowed,
+        isElectorListed,
+      }),
     },
     {
       id: 'audit',
-      label: 'سجل الرقابة',
+      label: DASHBOARD_TAB_META.audit.label,
+      description: DASHBOARD_TAB_META.audit.description,
+      group: DASHBOARD_TAB_META.audit.group,
       icon: ClipboardList,
-      visible: hasMinRole(userRole, 'executive'),
-    },
-    {
-      id: 'committees',
-      label: 'اللجان والأقسام والتخصصات',
-      icon: Building2,
-      visible: canManageCommittees,
-    },
-    {
-      id: 'broadcast',
-      label: 'بث التنبيهات الفورية',
-      icon: BellPlus,
-      visible: canBroadcastNotification(userRole),
+      visible: isDashboardSubTabVisible({
+        tab: 'audit',
+        role: userRole,
+        grantedPermissions,
+        canManageCommittees,
+        safetyValveAllowed: safetyValveEval.allowed,
+        isElectorListed,
+      }),
     },
     {
       id: 'memberships',
-      label: 'العضويات وتكليف اللجان',
+      label: DASHBOARD_TAB_META.memberships.label,
+      description: DASHBOARD_TAB_META.memberships.description,
+      group: DASHBOARD_TAB_META.memberships.group,
       icon: CheckCircle2,
-      visible:
-        canApproveMembership(userRole, grantedPermissions) ||
-        canAssignMemberCommittee(userRole, grantedPermissions) ||
-        canToggleMembershipRegistration(userRole),
+      visible: isDashboardSubTabVisible({
+        tab: 'memberships',
+        role: userRole,
+        grantedPermissions,
+        canManageCommittees,
+        safetyValveAllowed: safetyValveEval.allowed,
+        isElectorListed,
+      }),
       badge: pendingMembershipsCount > 0 ? pendingMembershipsCount : undefined,
     },
     {
+      id: 'committees',
+      label: DASHBOARD_TAB_META.committees.label,
+      description: DASHBOARD_TAB_META.committees.description,
+      group: DASHBOARD_TAB_META.committees.group,
+      icon: Building2,
+      visible: isDashboardSubTabVisible({
+        tab: 'committees',
+        role: userRole,
+        grantedPermissions,
+        canManageCommittees,
+        safetyValveAllowed: safetyValveEval.allowed,
+        isElectorListed,
+      }),
+    },
+    {
+      id: 'broadcast',
+      label: DASHBOARD_TAB_META.broadcast.label,
+      description: DASHBOARD_TAB_META.broadcast.description,
+      group: DASHBOARD_TAB_META.broadcast.group,
+      icon: BellPlus,
+      visible: isDashboardSubTabVisible({
+        tab: 'broadcast',
+        role: userRole,
+        grantedPermissions,
+        canManageCommittees,
+        safetyValveAllowed: safetyValveEval.allowed,
+        isElectorListed,
+      }),
+    },
+    {
       id: 'cards_print',
-      label: 'طباعة البطاقات وبدل الفاقد',
+      label: DASHBOARD_TAB_META.cards_print.label,
+      description: DASHBOARD_TAB_META.cards_print.description,
+      group: DASHBOARD_TAB_META.cards_print.group,
       icon: CreditCard,
-      visible: canPrintOfficialCards(userRole, grantedPermissions),
+      visible: isDashboardSubTabVisible({
+        tab: 'cards_print',
+        role: userRole,
+        grantedPermissions,
+        canManageCommittees,
+        safetyValveAllowed: safetyValveEval.allowed,
+        isElectorListed,
+      }),
     },
     {
       id: 'rbac',
-      label: 'الأدوار والأذونات وصمام الأمان',
+      label: DASHBOARD_TAB_META.rbac.label,
+      description: DASHBOARD_TAB_META.rbac.description,
+      group: DASHBOARD_TAB_META.rbac.group,
       icon: Shield,
-      visible:
-        hasMinRole(userRole, 'executive') ||
-        safetyValveEval.allowed ||
+      visible: isDashboardSubTabVisible({
+        tab: 'rbac',
+        role: userRole,
+        grantedPermissions,
+        canManageCommittees,
+        safetyValveAllowed: safetyValveEval.allowed,
         isElectorListed,
+      }),
     },
     {
       id: 'union_plan',
-      label: 'خطة الاتحاد',
+      label: DASHBOARD_TAB_META.union_plan.label,
+      description: DASHBOARD_TAB_META.union_plan.description,
+      group: DASHBOARD_TAB_META.union_plan.group,
       icon: FileSpreadsheet,
-      visible:
-        hasMinRole(userRole, 'executive') ||
-        canManageCommittees ||
-        hasPermission(userRole, grantedPermissions, 'official_docs') ||
-        hasPermission(userRole, grantedPermissions, 'templates'),
+      visible: isDashboardSubTabVisible({
+        tab: 'union_plan',
+        role: userRole,
+        grantedPermissions,
+        canManageCommittees,
+        safetyValveAllowed: safetyValveEval.allowed,
+        isElectorListed,
+      }),
     },
   ];
 
@@ -1122,55 +1260,95 @@ export function SmartDashboardSection({
   const resolvedSubTab: DashboardSubTab = subTabs.some((t) => t.id === subTab)
     ? subTab
     : subTabs[0]?.id ?? 'analytics';
+  const activeTabItem =
+    subTabs.find((t) => t.id === resolvedSubTab) ?? subTabs[0];
+  const activeMembersTotal = allUsers.filter((u) => u.membershipStatus === 'active').length;
 
   return (
-    <div className="space-y-8">
-      {/* Editorial Section Header */}
-      <div className="border-b border-[#E2E8F0] pb-6 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-        <div className="space-y-1.5">
-          <div className="text-xs font-semibold text-[#0369A1]">
-            الإدارة المركزية والحوكمة المرنة · ITSU
+    <div className="space-y-6">
+      {/* Compact Header & Instant Snapshot */}
+      <div className="border-b border-[#E2E8F0] pb-5 space-y-4">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+          <div className="space-y-1.5">
+            <div className="text-xs font-semibold text-[#0369A1]">
+              الإدارة المركزية المبسطة · ITSU
+            </div>
+            <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0F172A]">
+              لوحة الإدارة واللجان
+            </h1>
+            <p className="text-sm text-[#475569] max-w-2xl">
+              استخدم الشريط العلوي للتنقل بين المتابعة والتقارير، الأعضاء واللجان، والإدارة العليا.
+            </p>
           </div>
-          <h1 className="font-display text-3xl font-extrabold text-[#0F172A]">
-            لوحة التحكم الذكية للإدارة والصلاحيات
-          </h1>
-          <p className="text-sm text-[#475569] max-w-2xl">
-            مراقبة مؤشرات الإنجاز الشهرية، إدارة اللجان، اعتماد العضويات وطلبات التعديل، وطباعة البطاقات الرسمية وتسليمها يداً بيد.
-          </p>
+
+          <div className="text-xs text-[#475569] shrink-0 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg px-3 py-2">
+            صلاحيتك الحالية: <strong className="text-[#0F172A]">{getRoleLabel(userRole)}</strong>
+          </div>
         </div>
 
-        <div className="text-xs text-[#475569] shrink-0">
-          مستوى صلاحيتك الحالي: <strong className="text-[#0F172A]">{getRoleLabel(userRole)}</strong>
+        {/* 3-Card Quick Glance Strip */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="bg-white border border-[#E2E8F0] rounded-xl px-4 py-3 flex items-center justify-between">
+            <div>
+              <div className="text-[11px] font-semibold text-[#475569]">الأعضاء المعتمدون</div>
+              <div className="font-mono-tabular text-xl font-extrabold text-[#0F172A]">
+                {activeMembersTotal}
+              </div>
+            </div>
+            <span className="w-9 h-9 rounded-lg bg-[#F0F9FF] text-[#0284C7] flex items-center justify-center">
+              <Users className="w-4 h-4" aria-hidden="true" />
+            </span>
+          </div>
+
+          <button
+            type="button"
+            disabled={!subTabs.some((t) => t.id === 'memberships')}
+            onClick={() => setSubTab('memberships')}
+            className="text-right bg-white border border-[#E2E8F0] hover:border-[#0284C7] disabled:hover:border-[#E2E8F0] rounded-xl px-4 py-3 flex items-center justify-between transition-colors"
+          >
+            <div>
+              <div className="text-[11px] font-semibold text-[#475569]">طلبات بانتظار الاعتماد</div>
+              <div
+                className={`font-mono-tabular text-xl font-extrabold ${
+                  pendingMembershipsCount > 0 ? 'text-[#0284C7]' : 'text-[#0F172A]'
+                }`}
+              >
+                {pendingMembershipsCount}
+              </div>
+            </div>
+            <span className="w-9 h-9 rounded-lg bg-[#ECFDF5] text-[#047857] flex items-center justify-center">
+              <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+            </span>
+          </button>
+
+          <div className="bg-white border border-[#E2E8F0] rounded-xl px-4 py-3 flex items-center justify-between">
+            <div>
+              <div className="text-[11px] font-semibold text-[#475569]">شكاوى واستفسارات مفتوحة</div>
+              <div
+                className={`font-mono-tabular text-xl font-extrabold ${
+                  openSupportCount > 0 ? 'text-[#B45309]' : 'text-[#0F172A]'
+                }`}
+              >
+                {openSupportCount}
+              </div>
+            </div>
+            <span className="w-9 h-9 rounded-lg bg-[#FEF3C7] text-[#B45309] flex items-center justify-center">
+              <Activity className="w-4 h-4" aria-hidden="true" />
+            </span>
+          </div>
         </div>
       </div>
 
-      {/* Underline Sub-Navigation Tabs */}
-      <div className="border-b border-[#E2E8F0] flex items-center gap-5 sm:gap-6 overflow-x-auto itsu-hide-scrollbar snap-x snap-mandatory scroll-px-4 pb-px">
-        {subTabs.map((item) => {
-          const Icon = item.icon;
-          const active = resolvedSubTab === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setSubTab(item.id)}
-              className={`min-h-[44px] inline-flex items-center gap-2 py-2.5 text-xs font-semibold whitespace-nowrap border-b-2 transition-colors snap-start ${
-                active
-                  ? 'border-[#0284C7] text-[#0F172A]'
-                  : 'border-transparent text-[#475569] hover:text-[#0F172A]'
-              }`}
-            >
-              <Icon className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>{item.label}</span>
-              {item.badge && (
-                <span className="font-mono-tabular px-1.5 py-0.5 rounded bg-[#0284C7] text-white text-[10px]">
-                  {item.badge}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
+      {/* Active Tool Helper Banner */}
+      {activeTabItem && (
+        <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-4 py-3 flex items-center gap-2.5">
+          <activeTabItem.icon className="w-4 h-4 text-[#0284C7] shrink-0" aria-hidden="true" />
+          <div className="text-xs">
+            <strong className="text-[#0F172A]">{activeTabItem.label}:</strong>{' '}
+            <span className="text-[#475569]">{activeTabItem.description}</span>
+          </div>
+        </div>
+      )}
 
       {statusFeedback && (
         <div
@@ -1261,11 +1439,142 @@ export function SmartDashboardSection({
               </button>
             </div>
           )}
+          {/* Editable Public Overview Metrics & Start-of-Term Expectations Control */}
+          <form
+            onSubmit={handleSavePublicMetricsConfig}
+            className="bg-white border border-[#E2E8F0] rounded-xl p-5 sm:p-6 space-y-4"
+          >
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#E2E8F0] pb-3">
+              <div className="flex items-start gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-[#F0F9FF] border border-[#BAE6FD] text-[#0284C7] flex items-center justify-center shrink-0">
+                  <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
+                </div>
+                <div>
+                  <h2 className="font-display text-base font-bold text-[#0F172A]">
+                    إعدادات واجهة البداية والمؤشرات العامة للطلبة
+                  </h2>
+                  <p className="text-xs text-[#475569] mt-0.5">
+                    أخفِ أرقام البداية الصفرية أو اعرض تقديرات وتوقعات معتمدة في الرئيسية.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="submit"
+                disabled={savingPublicMetrics}
+                className="min-h-[40px] px-4 py-2 rounded-lg bg-[#0F172A] text-white text-xs font-semibold hover:bg-[#1E293B] disabled:opacity-50 shrink-0"
+              >
+                {savingPublicMetrics ? 'جارٍ الحفظ...' : 'حفظ إعدادات الواجهة'}
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label htmlFor="pub-metrics-mode" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                  طريقة العرض في الصفحة الرئيسية
+                </label>
+                <select
+                  id="pub-metrics-mode"
+                  value={metricsMode}
+                  onChange={(e) => setMetricsMode(e.target.value as PublicMetricsMode)}
+                  className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs font-semibold text-[#0F172A]"
+                >
+                  <option value="prep_hidden">إخفاء أرقام الإنجاز مؤقتاً (فترة الاستعداد والبداية)</option>
+                  <option value="manual_override">أرقام تقديرية وتوقعات البداية (تعديل يدوي)</option>
+                  <option value="live_auto">عرض الإحصائيات الفعلية تلقائياً</option>
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="pub-metrics-headline" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                  عنوان قسم المؤشرات للطلبة
+                </label>
+                <input
+                  id="pub-metrics-headline"
+                  type="text"
+                  value={metricsHeadline}
+                  onChange={(e) => setMetricsHeadline(e.target.value)}
+                  placeholder="مؤشرات وتوقعات البداية للاتحاد"
+                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+                />
+              </div>
+            </div>
+
+            {metricsMode === 'manual_override' && (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0]">
+                <div>
+                  <label htmlFor="pub-rate" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                    نسبة النجاح / الإنجاز (%)
+                  </label>
+                  <input
+                    id="pub-rate"
+                    type="number"
+                    min={0}
+                    max={100}
+                    value={metricsCompletionRate}
+                    onChange={(e) => setMetricsCompletionRate(e.target.value)}
+                    className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs font-mono-tabular"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="pub-beneficiaries" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                    الطلبة المستهدفون / الحضور
+                  </label>
+                  <input
+                    id="pub-beneficiaries"
+                    type="number"
+                    min={0}
+                    value={metricsBeneficiaries}
+                    onChange={(e) => setMetricsBeneficiaries(e.target.value)}
+                    className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs font-mono-tabular"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="pub-sat" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                    متوسط التقييم (من 5)
+                  </label>
+                  <input
+                    id="pub-sat"
+                    type="number"
+                    min={0}
+                    max={5}
+                    step="0.1"
+                    value={metricsSatisfaction}
+                    onChange={(e) => setMetricsSatisfaction(e.target.value)}
+                    className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs font-mono-tabular"
+                  />
+                </div>
+                <div className="sm:col-span-3">
+                  <label htmlFor="pub-note" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                    ملاحظة توضيحية للطلبة (اختياري)
+                  </label>
+                  <input
+                    id="pub-note"
+                    type="text"
+                    value={metricsNote}
+                    onChange={(e) => setMetricsNote(e.target.value)}
+                    placeholder="أرقام متوقعة لخطة الفصل الحالي قابلة للتحديث"
+                    className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs"
+                  />
+                </div>
+              </div>
+            )}
+
+            <label className="inline-flex items-center gap-2 text-xs font-medium text-[#0F172A] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={metricsShowCommittees}
+                onChange={(e) => setMetricsShowCommittees(e.target.checked)}
+                className="rounded border-[#CBD5E1]"
+              />
+              <span>إظهار جدول نسب إنجاز اللجان التفصيلي في الواجهة الرئيسية للطلبة</span>
+            </label>
+          </form>
+
           <section className="bg-white border border-[#E2E8F0] rounded-xl shadow-[0_1px_3px_rgba(15,23,42,0.04)] grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x md:divide-x-reverse divide-[#E2E8F0]">
             <article className="p-6 space-y-2.5">
               <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0369A1]">
                 <Activity className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>أ. مؤشر النشاط والإنجاز</span>
+                <span>نسبة إنجاز المهام</span>
               </div>
               <div className="font-mono-tabular text-3xl font-extrabold text-[#0F172A]">
                 {report.activityAndCompletionRate}%
@@ -1286,7 +1595,7 @@ export function SmartDashboardSection({
             <article className="p-6 space-y-2.5">
               <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0369A1]">
                 <Users className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>ب. مؤشر حضور ومشاركة</span>
+                <span>الحضور والمشاركون</span>
               </div>
               <div className="text-3xl font-extrabold text-[#0F172A] flex items-baseline gap-2">
                 <span className="font-mono-tabular">{report.totalBeneficiaries}</span>
@@ -1299,7 +1608,7 @@ export function SmartDashboardSection({
                 />
               </div>
               <p className="text-xs text-[#475569]">
-                نسبة الوصول للفئات المستهدفة داخل الكلية:{' '}
+                نسبة الحضور المسجلة:{' '}
                 <span className="font-mono-tabular font-semibold text-[#0F172A]">{report.attendanceReachRate}%</span>
               </p>
             </article>
@@ -1307,7 +1616,7 @@ export function SmartDashboardSection({
             <article className="p-6 space-y-2.5">
               <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#047857]">
                 <Award className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>ج. مؤشر رضا المشاركين</span>
+                <span>تقييم المشاركين</span>
               </div>
               <div className="font-mono-tabular text-3xl font-extrabold text-[#0F172A]">
                 <span dir="ltr" className="inline-block">
@@ -1321,17 +1630,17 @@ export function SmartDashboardSection({
                 />
               </div>
               <p className="text-xs text-[#475569]">
-                متوسط التقييم العام (<span className="font-mono-tabular font-semibold text-[#0F172A]">{report.satisfactionPercentage}%</span>) بناءً على استبيانات الفعاليات
+                متوسط التقييم (<span className="font-mono-tabular font-semibold text-[#0F172A]">{report.satisfactionPercentage}%</span>) بناءً على تقييمات الفعاليات
               </p>
             </article>
           </section>
 
-          {/* Recharts Visual Analytics: Completion Rate & Task Status Breakdown by Committee */}
-          <section aria-label="الرسوم البيانية لنسب إنجاز المهام حسب اللجان" className="space-y-4">
+          {/* Visual Committee Progress Charts (Inside Executive Dashboard Only) */}
+          <section aria-label="ملخص تقدم اللجان" className="space-y-4">
             {!hasAnyTaskOrEventData && (
               <div className="p-3.5 rounded-lg bg-white border border-[#E2E8F0] text-xs text-[#475569] flex items-center justify-between gap-3">
                 <span>
-                  تظهر أعمدة الرسم البياني عند الصفر حالياً ريثما تُسجّل المهام والفعاليات الفعلية لكل لجنة.
+                  لم تُسجّل مهام أو فعاليات مكتملة بعد في هذا الفصل؛ ستتحدث الرسوم أدناه تلقائياً مع بدء التنفيذ.
                 </span>
                 <span className="font-mono-tabular font-semibold text-[#0369A1] shrink-0">
                   {committeeChartData.length} لجان نشطة
@@ -1344,10 +1653,10 @@ export function SmartDashboardSection({
                 <div className="flex items-start justify-between gap-3 border-b border-[#E2E8F0] pb-3">
                   <div>
                     <h2 className="font-display text-base font-bold text-[#0F172A]">
-                      نسب إنجاز المهام والخطط حسب اللجنة
+                      تقدم كل لجنة
                     </h2>
                     <p className="text-xs text-[#475569] mt-0.5">
-                      مقارنة نسبة الإنجاز الفعلية (%) مقابل الهدف المخطط لكل لجنة نشطة
+                      نسبة ما أُنجز من مهام وفعاليات كل لجنة
                     </p>
                   </div>
                   <span className="font-mono-tabular text-xs font-bold text-[#047857] shrink-0">
@@ -1412,10 +1721,10 @@ export function SmartDashboardSection({
                 <div className="flex items-start justify-between gap-3 border-b border-[#E2E8F0] pb-3">
                   <div>
                     <h2 className="font-display text-base font-bold text-[#0F172A]">
-                      توزيع حالات المهام حسب اللجان
+                      حالة المهام في كل لجنة
                     </h2>
                     <p className="text-xs text-[#475569] mt-0.5">
-                      عدد المهام المكتملة وقيد التنفيذ وقيد الإعداد في كل لجنة
+                      المهام المكتملة والجارية وقيد الإعداد
                     </p>
                   </div>
                   <span className="font-mono-tabular text-xs font-semibold text-[#0369A1] shrink-0">
@@ -2304,15 +2613,17 @@ export function SmartDashboardSection({
                       setNotifAudience(
                         e.target.value as
                           | 'all_students'
+                          | 'members_only'
                           | 'council_only'
                           | 'initiative_participants'
                       )
                     }
                     className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm bg-white focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
                   >
-                    <option value="all_students">أعضاء الاتحاد المسجلين</option>
+                    <option value="members_only">أعضاء الاتحاد المعتمدون فقط</option>
+                    <option value="initiative_participants">مشاركو مبادرة أو دورة محددة فقط</option>
                     <option value="council_only">أعضاء المجلس فقط</option>
-                    <option value="initiative_participants">مشاركو مبادرة محددة فقط</option>
+                    <option value="all_students">جميع الطلبة والزوار (عام)</option>
                   </select>
                 </div>
               </div>
@@ -2982,8 +3293,8 @@ export function SmartDashboardSection({
         </div>
       )}
 
-      {/* TAB 7: Shareable Union Plan */}
-      {resolvedSubTab === 'union_plan' && (
+      {/* TAB 7: Shareable Union Plan (President Only) */}
+      {resolvedSubTab === 'union_plan' && userRole === 'super_admin' && (
         <UnionPlanSection
           unionSettings={unionSettings}
           departments={departments}
@@ -2995,7 +3306,7 @@ export function SmartDashboardSection({
           allRoles={allRoles}
           report={report}
           presidentName={presidentName}
-          canPersistBrand={hasMinRole(userRole, 'executive')}
+          canPersistBrand={userRole === 'super_admin'}
           userUid={userUid}
         />
       )}

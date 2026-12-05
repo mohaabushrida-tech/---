@@ -54,8 +54,6 @@ import type {
   EmailNotificationDeliveryStatus,
   EmailNotificationRecord,
   EventRsvp,
-  ForumReply,
-  ForumThread,
   Initiative,
   InitiativeApplication,
   InitiativeApplicationStatus,
@@ -70,6 +68,7 @@ import type {
   NotificationItem,
   PermissionKey,
   ProfileChangeRequest,
+  PublicMetricsConfig,
   ReplacementPhotoChoice,
   RoleAssignment,
   SafetyValveGovernance,
@@ -113,7 +112,6 @@ export function subscribePublicData(callbacks: {
   onInitiatives?: (items: Initiative[]) => void;
   onCouncilProfiles?: (items: CouncilProfile[]) => void;
   onNewsPosts?: (items: NewsPost[]) => void;
-  onForumThreads?: (items: ForumThread[]) => void;
 }): Unsubscribe[] {
   const unsubs: Unsubscribe[] = [];
 
@@ -282,30 +280,6 @@ export function subscribePublicData(callbacks: {
     );
   }
 
-  if (callbacks.onForumThreads) {
-    const onForumThreads = callbacks.onForumThreads;
-    unsubs.push(
-      onSnapshot(
-        query(collection(db, 'forum_threads'), orderBy('createdAt', 'desc'), limit(80)),
-        (snap) => {
-          onForumThreads(
-            snap.docs
-              .filter((d) => !LEGACY_ID_SETS.forum_threads.has(d.id))
-              .map((d) => {
-                const raw = d.data();
-                return {
-                  ...(raw as ForumThread),
-                  createdAt: toIsoString(raw.createdAt),
-                  updatedAt: toIsoString(raw.updatedAt),
-                };
-              })
-          );
-        },
-        (err) => handleFirestoreError(err, OperationType.LIST, 'forum_threads')
-      )
-    );
-  }
-
   return unsubs;
 }
 
@@ -406,9 +380,35 @@ export function subscribeCouncilNotifications(
   );
 }
 
+export function subscribeMemberScopedNotifications(
+  onNotifications: (items: NotificationItem[]) => void
+): Unsubscribe {
+  return onSnapshot(
+    query(
+      collection(db, 'notifications'),
+      where('targetAudience', '==', 'members_only'),
+      limit(60)
+    ),
+    (snap) => {
+      onNotifications(
+        snap.docs
+          .filter((d) => !LEGACY_ID_SETS.notifications.has(d.id))
+          .map((d) => {
+            const raw = d.data();
+            return {
+              ...(raw as NotificationItem),
+              createdAt: toIsoString(raw.createdAt),
+            };
+          })
+          .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      );
+    },
+    (err) => handleFirestoreError(err, OperationType.LIST, 'notifications')
+  );
+}
+
 export function subscribeMemberWorkspaceData(params: {
   onCouncilProfiles?: (items: CouncilProfile[]) => void;
-  onForumThreads?: (items: ForumThread[]) => void;
   onTaskForces: (items: TaskForce[]) => void;
 }): Unsubscribe[] {
   const unsubs: Unsubscribe[] = [];
@@ -426,30 +426,6 @@ export function subscribeMemberWorkspaceData(params: {
           );
         },
         (err) => handleFirestoreError(err, OperationType.LIST, 'council_profiles')
-      )
-    );
-  }
-
-  if (params.onForumThreads) {
-    const onForumThreads = params.onForumThreads;
-    unsubs.push(
-      onSnapshot(
-        query(collection(db, 'forum_threads'), orderBy('createdAt', 'desc'), limit(80)),
-        (snap) => {
-          onForumThreads(
-            snap.docs
-              .filter((d) => !LEGACY_ID_SETS.forum_threads.has(d.id))
-              .map((d) => {
-                const raw = d.data();
-                return {
-                  ...(raw as ForumThread),
-                  createdAt: toIsoString(raw.createdAt),
-                  updatedAt: toIsoString(raw.updatedAt),
-                };
-              })
-          );
-        },
-        (err) => handleFirestoreError(err, OperationType.LIST, 'forum_threads')
       )
     );
   }
@@ -608,28 +584,6 @@ export function subscribeSafetyValveGovernance(
       });
     },
     (err) => handleFirestoreError(err, OperationType.GET, 'union_governance/safety_valve')
-  );
-}
-
-export function subscribeThreadReplies(
-  threadId: string,
-  onReplies: (items: ForumReply[]) => void
-): Unsubscribe {
-  const path = `forum_threads/${threadId}/replies`;
-  return onSnapshot(
-    query(collection(db, path), orderBy('createdAt', 'asc')),
-    (snap) => {
-      onReplies(
-        snap.docs.map((d) => {
-          const raw = d.data();
-          return {
-            ...(raw as ForumReply),
-            createdAt: toIsoString(raw.createdAt),
-          };
-        })
-      );
-    },
-    (err) => handleFirestoreError(err, OperationType.LIST, path)
   );
 }
 
@@ -827,24 +781,6 @@ export async function purgeLegacyDemoSeedData(uid: string): Promise<number> {
     }
   }
 
-  for (const [threadId, replyIds] of Object.entries(LEGACY_DEMO_SEED_IDS.forum_threads)) {
-    for (const repId of replyIds) {
-      try {
-        if (await deleteDocIfExists(`forum_threads/${threadId}/replies/${repId}`)) {
-          deletedCount += 1;
-        }
-      } catch {
-        // Ignore absent replies
-      }
-    }
-    try {
-      if (await deleteDocIfExists(`forum_threads/${threadId}`)) {
-        deletedCount += 1;
-      }
-    } catch {
-      // Ignore absent threads
-    }
-  }
 
   const settingsRef = doc(db, 'union_settings', 'general');
   const settingsSnap = await getDoc(settingsRef);
@@ -2176,12 +2112,14 @@ export async function createNewsPost(params: {
   category: NewsPost['category'];
   committeeId: string;
   committeeName: string;
+  imageDataUrl?: string;
   isPinned: boolean;
   authorUid: string;
   authorName: string;
   authorRoleLabel: string;
 }): Promise<void> {
   const id = `news_${Date.now()}`;
+  const cleanImage = params.imageDataUrl?.trim() ?? '';
   try {
     await setDoc(doc(db, 'news_posts', id), {
       id,
@@ -2191,6 +2129,7 @@ export async function createNewsPost(params: {
       category: params.category,
       committeeId: params.committeeId.trim() || 'presidency',
       committeeName: params.committeeName.trim(),
+      ...(cleanImage ? { imageDataUrl: cleanImage } : {}),
       isPinned: params.isPinned,
       authorUid: params.authorUid,
       authorName: params.authorName.trim(),
@@ -2211,8 +2150,10 @@ export async function updateNewsPost(params: {
   category: NewsPost['category'];
   committeeId: string;
   committeeName: string;
+  imageDataUrl?: string;
   isPinned: boolean;
 }): Promise<void> {
+  const cleanImage = params.imageDataUrl?.trim() ?? '';
   try {
     await updateDoc(doc(db, 'news_posts', params.id), {
       title: params.title.trim(),
@@ -2221,6 +2162,7 @@ export async function updateNewsPost(params: {
       category: params.category,
       committeeId: params.committeeId.trim() || 'presidency',
       committeeName: params.committeeName.trim(),
+      imageDataUrl: cleanImage,
       isPinned: params.isPinned,
       updatedAt: serverTimestamp(),
     });
@@ -2642,6 +2584,53 @@ export async function updateUnionTermSettings(params: {
   }
 }
 
+export async function updateUnionPublicMetricsConfig(params: {
+  config: PublicMetricsConfig;
+  updatedByUid: string;
+}): Promise<void> {
+  const settingsRef = doc(db, 'union_settings', 'general');
+  const cleanConfig: PublicMetricsConfig = {
+    mode: params.config.mode,
+    showCommitteeTargetsPublicly: Boolean(params.config.showCommitteeTargetsPublicly),
+    ...(typeof params.config.completionRate === 'number'
+      ? { completionRate: Math.min(100, Math.max(0, Math.round(params.config.completionRate))) }
+      : {}),
+    ...(typeof params.config.beneficiariesCount === 'number'
+      ? { beneficiariesCount: Math.max(0, Math.round(params.config.beneficiariesCount)) }
+      : {}),
+    ...(typeof params.config.satisfactionScore === 'number'
+      ? {
+          satisfactionScore: Math.min(
+            5,
+            Math.max(0, Number(params.config.satisfactionScore.toFixed(1)))
+          ),
+        }
+      : {}),
+    ...(params.config.headline?.trim()
+      ? { headline: params.config.headline.trim().slice(0, 120) }
+      : {}),
+    ...(params.config.note?.trim()
+      ? { note: params.config.note.trim().slice(0, 300) }
+      : {}),
+  };
+
+  try {
+    await updateDoc(settingsRef, {
+      publicMetricsConfig: cleanConfig,
+      updatedByUid: params.updatedByUid,
+      updatedAt: serverTimestamp(),
+    });
+    await recordAuditLog({
+      action: 'تحديث إعدادات عرض المؤشرات العامة',
+      actorUid: params.updatedByUid,
+      targetLabel: cleanConfig.mode,
+      details: cleanConfig.headline ?? undefined,
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, 'union_settings/general');
+  }
+}
+
 export async function createInitiative(params: {
   title: string;
   category: Initiative['category'];
@@ -2983,175 +2972,6 @@ export async function deleteInitiativeApplication(params: {
   }
 }
 
-export async function createForumThread(params: {
-  title: string;
-  body: string;
-  category: ForumThread['category'];
-  authorUid: string;
-  authorName: string;
-  authorRoleLabel: string;
-}): Promise<void> {
-  const id = `thr_${Date.now()}`;
-  try {
-    await setDoc(doc(db, 'forum_threads', id), {
-      id,
-      title: params.title,
-      body: params.body,
-      category: params.category,
-      authorUid: params.authorUid,
-      authorName: params.authorName,
-      authorRoleLabel: params.authorRoleLabel,
-      isPinned: false,
-      upvotesCount: 0,
-      repliesCount: 0,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-  } catch (error) {
-    handleFirestoreError(error, OperationType.CREATE, `forum_threads/${id}`);
-  }
-}
-
-export async function toggleForumThreadPin(
-  threadId: string,
-  isPinned: boolean
-): Promise<void> {
-  try {
-    await updateDoc(doc(db, 'forum_threads', threadId), {
-      isPinned,
-      updatedAt: serverTimestamp(),
-    });
-  } catch (error) {
-    handleFirestoreError(error, OperationType.UPDATE, `forum_threads/${threadId}`);
-  }
-}
-
-export async function deleteForumThread(threadId: string): Promise<void> {
-  try {
-    await deleteDoc(doc(db, 'forum_threads', threadId));
-  } catch (error) {
-    handleFirestoreError(error, OperationType.DELETE, `forum_threads/${threadId}`);
-  }
-}
-
-export async function fetchUserUpvotedThreadIds(
-  uid: string,
-  threadIds: string[]
-): Promise<string[]> {
-  if (!uid || threadIds.length === 0) return [];
-  const boundedIds = threadIds.slice(0, 30);
-  const results = await Promise.all(
-    boundedIds.map(async (threadId) => {
-      try {
-        const snap = await getDoc(doc(db, `forum_threads/${threadId}/upvotes`, uid));
-        return snap.exists() ? threadId : null;
-      } catch {
-        return null;
-      }
-    })
-  );
-  return results.filter((id): id is string => Boolean(id));
-}
-
-export async function toggleForumThreadUpvote(params: {
-  threadId: string;
-  uid: string;
-  currentUpvotes: number;
-  alreadyUpvoted: boolean;
-}): Promise<void> {
-  const upvoteRef = doc(db, `forum_threads/${params.threadId}/upvotes`, params.uid);
-  const threadRef = doc(db, 'forum_threads', params.threadId);
-  try {
-    const batch = writeBatch(db);
-    if (params.alreadyUpvoted) {
-      batch.delete(upvoteRef);
-      batch.update(threadRef, {
-        upvotesCount: Math.max(0, params.currentUpvotes - 1),
-        updatedAt: serverTimestamp(),
-      });
-    } else {
-      batch.set(upvoteRef, {
-        uid: params.uid,
-        createdAt: serverTimestamp(),
-      });
-      batch.update(threadRef, {
-        upvotesCount: params.currentUpvotes + 1,
-        updatedAt: serverTimestamp(),
-      });
-    }
-    await batch.commit();
-  } catch (error) {
-    handleFirestoreError(error, OperationType.UPDATE, `forum_threads/${params.threadId}`);
-  }
-}
-
-export async function createForumReply(params: {
-  threadId: string;
-  currentRepliesCount: number;
-  body: string;
-  authorUid: string;
-  authorName: string;
-  authorRoleLabel: string;
-  isOfficialAnswer: boolean;
-}): Promise<void> {
-  const id = `rep_${Date.now()}`;
-  try {
-    await setDoc(doc(db, `forum_threads/${params.threadId}/replies`, id), {
-      id,
-      threadId: params.threadId,
-      body: params.body,
-      authorUid: params.authorUid,
-      authorName: params.authorName,
-      authorRoleLabel: params.authorRoleLabel,
-      isOfficialAnswer: params.isOfficialAnswer,
-      createdAt: serverTimestamp(),
-    });
-    await updateDoc(doc(db, 'forum_threads', params.threadId), {
-      repliesCount: params.currentRepliesCount + 1,
-      updatedAt: serverTimestamp(),
-    });
-  } catch (error) {
-    handleFirestoreError(error, OperationType.CREATE, `forum_threads/${params.threadId}/replies/${id}`);
-  }
-}
-
-export async function toggleOfficialForumReply(params: {
-  threadId: string;
-  replyId: string;
-  isOfficialAnswer: boolean;
-}): Promise<void> {
-  try {
-    await updateDoc(doc(db, `forum_threads/${params.threadId}/replies`, params.replyId), {
-      isOfficialAnswer: params.isOfficialAnswer,
-    });
-  } catch (error) {
-    handleFirestoreError(
-      error,
-      OperationType.UPDATE,
-      `forum_threads/${params.threadId}/replies/${params.replyId}`
-    );
-  }
-}
-
-export async function deleteForumReply(params: {
-  threadId: string;
-  replyId: string;
-  currentRepliesCount: number;
-}): Promise<void> {
-  try {
-    await deleteDoc(doc(db, `forum_threads/${params.threadId}/replies`, params.replyId));
-    await updateDoc(doc(db, 'forum_threads', params.threadId), {
-      repliesCount: Math.max(0, params.currentRepliesCount - 1),
-      updatedAt: serverTimestamp(),
-    });
-  } catch (error) {
-    handleFirestoreError(
-      error,
-      OperationType.DELETE,
-      `forum_threads/${params.threadId}/replies/${params.replyId}`
-    );
-  }
-}
 
 export async function createCouncilTask(params: {
   title: string;

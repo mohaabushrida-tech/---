@@ -102,9 +102,4 @@ export const LEGACY_DEMO_SEED_IDS = {
   ],
   initiatives: ['ini_web_dev_2026', 'ini_cyber_lab_2026', 'ini_python_bootcamp_2026'],
   card_verifications: ['ITSU-2026-001', 'ITSU-2026-002', 'ITSU-2026-003'],
-  forum_threads: {
-    thr_01: ['rep_01', 'rep_02'],
-    thr_02: ['rep_03'],
-    thr_03: ['rep_04'],
-  } as Record<string, string[]>,
 };

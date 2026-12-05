@@ -1,7 +1,12 @@
 import type { LucideIcon } from 'lucide-react';
+import {
+  EmptyStateIllustration,
+  type EmptyIllustrationVariant,
+} from './ExplanatoryVisuals';
 
 interface EmptyStateProps {
   icon: LucideIcon;
+  illustration?: EmptyIllustrationVariant;
   title: string;
   description: string;
   actionLabel?: string;
@@ -13,6 +18,7 @@ interface EmptyStateProps {
 
 export function EmptyState({
   icon: Icon,
+  illustration = 'default',
   title,
   description,
   actionLabel,
@@ -24,16 +30,22 @@ export function EmptyState({
   return (
     <div
       className={`relative overflow-hidden bg-white border border-[#E2E8F0] rounded-xl text-center ${
-        compact ? 'p-6 sm:p-8' : 'p-10 sm:p-12'
+        compact ? 'p-6 sm:p-8' : 'p-8 sm:p-11'
       }`}
     >
       <div
-        className="pointer-events-none absolute top-0 left-0 w-24 h-24 itsu-dot-grid-dark opacity-60"
+        className="pointer-events-none absolute top-0 left-0 w-24 h-24 itsu-dot-grid-dark opacity-50"
         aria-hidden="true"
       />
       <div className="relative max-w-md mx-auto space-y-3">
-        <div className="w-12 h-12 rounded-xl bg-[#F0F9FF] border border-[#BAE6FD] text-[#0284C7] flex items-center justify-center mx-auto">
-          <Icon className="w-6 h-6" aria-hidden="true" />
+        <div className="relative inline-flex items-center justify-center">
+          <EmptyStateIllustration variant={illustration} />
+          <div
+            className="w-8 h-8 rounded-lg bg-white border border-[#BAE6FD] text-[#0284C7] flex items-center justify-center shadow-xs -mr-4 -mb-14"
+            aria-hidden="true"
+          >
+            <Icon className="w-4 h-4" />
+          </div>
         </div>
         <h3 className="font-display text-base sm:text-lg font-bold text-[#0F172A]">{title}</h3>
         <p className="text-[13px] sm:text-sm text-[#475569] leading-relaxed">{description}</p>

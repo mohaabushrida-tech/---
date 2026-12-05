@@ -4,7 +4,9 @@ import type {
   Committee,
   CouncilTask,
   EventRsvp,
+  PublicMetricsMode,
   TaskStatus,
+  UnionSettings,
 } from '../types/itsu';
 
 export interface CommitteePerformanceRow {
@@ -226,6 +228,89 @@ export function buildCommitteeChartData(
       plannedGoal: row.plannedGoal,
     };
   });
+}
+
+export interface ResolvedPublicMetricsDisplay {
+  mode: PublicMetricsMode;
+  isVisibleOnOverview: boolean;
+  showCommitteeTargetsPublicly: boolean;
+  headline: string;
+  note: string;
+  completionRate: number;
+  beneficiariesCount: number;
+  satisfactionScore: number;
+  satisfactionPercentage: number;
+  completedTasksCount: number;
+  totalTasksCount: number;
+  executedEventsCount: number;
+}
+
+export function resolvePublicMetricsDisplay(
+  report: MonthlyPerformanceReport,
+  unionSettings?: Pick<UnionSettings, 'publicMetricsConfig'> | null
+): ResolvedPublicMetricsDisplay {
+  const cfg = unionSettings?.publicMetricsConfig;
+  const hasLiveWork =
+    report.totalTasksCount > 0 ||
+    report.executedEventsCount > 0 ||
+    report.totalBeneficiaries > 0 ||
+    report.ratingsCount > 0;
+  const mode: PublicMetricsMode = cfg?.mode ?? (hasLiveWork ? 'live_auto' : 'prep_hidden');
+
+  if (mode === 'manual_override') {
+    const completionRate = Math.min(100, Math.max(0, Math.round(Number(cfg?.completionRate ?? 0))));
+    const beneficiariesCount = Math.max(0, Math.round(Number(cfg?.beneficiariesCount ?? 0)));
+    const satisfactionScore = Math.min(
+      5,
+      Math.max(0, Number(Number(cfg?.satisfactionScore ?? 0).toFixed(1)))
+    );
+    return {
+      mode,
+      isVisibleOnOverview: true,
+      showCommitteeTargetsPublicly: Boolean(cfg?.showCommitteeTargetsPublicly),
+      headline: cfg?.headline?.trim() || 'مؤشرات وتوقعات البداية للاتحاد',
+      note: cfg?.note?.trim() || 'أرقام تقديرية معتمدة من رئاسة الاتحاد لفترة الانطلاق.',
+      completionRate,
+      beneficiariesCount,
+      satisfactionScore,
+      satisfactionPercentage: Math.round((satisfactionScore / 5) * 100),
+      completedTasksCount: report.completedTasksCount,
+      totalTasksCount: report.totalTasksCount,
+      executedEventsCount: report.executedEventsCount,
+    };
+  }
+
+  if (mode === 'live_auto') {
+    return {
+      mode,
+      isVisibleOnOverview: true,
+      showCommitteeTargetsPublicly: cfg?.showCommitteeTargetsPublicly ?? hasLiveWork,
+      headline: cfg?.headline?.trim() || 'مؤشرات الأداء المباشرة',
+      note: cfg?.note?.trim() || 'إحصائيات محدثة تلقائياً من المهام والفعاليات المنفذة.',
+      completionRate: report.activityAndCompletionRate,
+      beneficiariesCount: report.totalBeneficiaries,
+      satisfactionScore: report.averageSatisfactionScore,
+      satisfactionPercentage: report.satisfactionPercentage,
+      completedTasksCount: report.completedTasksCount,
+      totalTasksCount: report.totalTasksCount,
+      executedEventsCount: report.executedEventsCount,
+    };
+  }
+
+  return {
+    mode: 'prep_hidden',
+    isVisibleOnOverview: false,
+    showCommitteeTargetsPublicly: false,
+    headline: cfg?.headline?.trim() || 'فترة الاستعداد والانطلاق',
+    note: cfg?.note?.trim() || '',
+    completionRate: report.activityAndCompletionRate,
+    beneficiariesCount: report.totalBeneficiaries,
+    satisfactionScore: report.averageSatisfactionScore,
+    satisfactionPercentage: report.satisfactionPercentage,
+    completedTasksCount: report.completedTasksCount,
+    totalTasksCount: report.totalTasksCount,
+    executedEventsCount: report.executedEventsCount,
+  };
 }
 
 export function generateMembershipCardNumber(studentId: string, year = '2026'): string {

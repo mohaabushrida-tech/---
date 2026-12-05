@@ -1,4 +1,4 @@
-import { Calendar, CheckCircle2, ClipboardCheck, Edit3, MapPin, Plus, Search, Star, Trash2, Users, X, XCircle } from 'lucide-react';
+import { BookOpen, Calendar, CheckCircle2, ClipboardCheck, Edit3, LayoutGrid, MapPin, Megaphone, Plus, Search, SlidersHorizontal, Star, Trash2, Trophy, Users, Wrench, X, XCircle } from 'lucide-react';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   cancelEventRsvp,
@@ -9,6 +9,7 @@ import {
   toggleEventAttendance,
   updateAcademicEvent,
   updateAcademicEventStatus,
+  verifyMembershipCard,
 } from '../services/itsuService';
 import type {
   AcademicEvent,
@@ -17,10 +18,13 @@ import type {
   EventRsvp,
   UserRole,
 } from '../types/itsu';
+import { extractCardCodeFromQrPayload } from '../utils/cardVerification';
+import { findMatchingEventRsvp } from '../utils/qrAttendance';
 import { canPublishEvent, getEffectiveScopedCommitteeId, hasMinRole } from '../utils/rbac';
 import { CommitteeMarker } from './CommitteeMarker';
 import { useConfirm } from './ConfirmDialog';
 import { EmptyState } from './EmptyState';
+import { QrAttendanceScanner, type QrScanOutcome } from './QrAttendanceScanner';
 import { useToast } from './ToastProvider';
 
 interface EventsSectionProps {
@@ -44,6 +48,21 @@ const CATEGORIES: ('الكل' | EventCategory)[] = [
   'إعلان رسمي',
 ];
 
+function getEventCategoryIcon(cat: 'الكل' | EventCategory) {
+  switch (cat) {
+    case 'ورشة تقنية':
+      return Wrench;
+    case 'ندوة أكاديمية':
+      return BookOpen;
+    case 'مسابقة برمجية':
+      return Trophy;
+    case 'إعلان رسمي':
+      return Megaphone;
+    default:
+      return LayoutGrid;
+  }
+}
+
 export function EventsSection({
   events,
   committees,
@@ -62,6 +81,7 @@ export function EventsSection({
   const [searchQuery, setSearchQuery] = useState('');
   const [committeeFilter, setCommitteeFilter] = useState('all');
   const [termFilter, setTermFilter] = useState('all');
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [optimisticJoinedIds, setOptimisticJoinedIds] = useState<string[]>([]);
   const [cancelledIds, setCancelledIds] = useState<string[]>([]);
   const [ratingTarget, setRatingTarget] = useState<AcademicEvent | null>(null);
@@ -262,6 +282,71 @@ export function EventsSection({
     }
   };
 
+  const handleQrAttendanceScan = async (rawPayload: string): Promise<QrScanOutcome> => {
+    if (!attendanceTarget) {
+      return { ok: false, message: 'لم يتم تحديد فعالية مفتوحة للتحضير.' };
+    }
+
+    let cardVerification = null;
+    const extractedCode = extractCardCodeFromQrPayload(rawPayload);
+    if (extractedCode.length >= 4) {
+      try {
+        cardVerification = await verifyMembershipCard(extractedCode);
+      } catch {
+        cardVerification = null;
+      }
+    }
+
+    const match = findMatchingEventRsvp({
+      rawPayload,
+      rsvps: attendanceRsvps,
+      cardVerification,
+    });
+
+    if (match.status === 'invalid') {
+      return { ok: false, message: 'صيغة الرمز غير واضحة؛ جرّب توجيه الكاميرا نحو رمز QR أو أدخل الكود كاملاً.' };
+    }
+    if (match.status === 'card_inactive') {
+      return {
+        ok: false,
+        message: `البطاقة باسم «${match.holderName}» غير مفعّلة حالياً (${match.cardStatus}).`,
+      };
+    }
+    if (match.status === 'not_registered') {
+      return {
+        ok: false,
+        message: match.holderName
+          ? `تم التعرف على «${match.holderName}»، لكنه غير مسجل في قائمة هذه الفعالية.`
+          : 'لم يُعثر على مشارك مسجل في هذه الفعالية مطابق لهذا الرمز.',
+      };
+    }
+    if (match.status === 'already_attended') {
+      return {
+        ok: true,
+        message: `تم تسجيل حضور «${match.holderLabel}» مسبقاً في هذه الفعالية.`,
+      };
+    }
+
+    try {
+      await toggleEventAttendance(attendanceTarget.id, match.rsvp.uid, true);
+      setAttendanceRsvps((prev) =>
+        prev.map((item) =>
+          item.uid === match.rsvp.uid ? { ...item, attended: true } : item
+        )
+      );
+      toast.success(`تم تحضير «${match.holderLabel}» بالمسح الضوئي.`);
+      return {
+        ok: true,
+        message: `تم تأكيد حضور «${match.holderLabel}» بنجاح.`,
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        message: err instanceof Error ? err.message : 'تعذر حفظ حالة الحضور.',
+      };
+    }
+  };
+
   const handleRatingSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!ratingTarget) return;
@@ -426,7 +511,7 @@ export function EventsSection({
             الأنشطة والفعاليات الأكاديمية
           </h1>
           <p className="text-sm text-[#475569] max-w-2xl">
-            استعرض جدول الورش التقنية والندوات والمسابقات المعتمدة وسجّل حضورك أو قيّم جودة التنفيذ.
+            تصفّح الورش والندوات القادمة، واحجز مقعدك أو قيّم الفعالية بضغطة واحدة.
           </p>
         </div>
 
@@ -442,33 +527,38 @@ export function EventsSection({
         )}
       </div>
 
-      {/* Search + Filters */}
-      <div className="space-y-3">
+      {/* Simplified Search + Category Filters + Optional Advanced Drawer */}
+      <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 space-y-3">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            {CATEGORIES.map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setSelectedCategory(cat)}
-                className={`px-3.5 py-2 rounded-lg text-[13px] font-semibold border transition-colors whitespace-nowrap ${
-                  selectedCategory === cat
-                    ? 'bg-[#F0F9FF] text-[#0369A1] border-[#0284C7]'
-                    : 'bg-white text-[#475569] border-[#E2E8F0] hover:text-[#0F172A]'
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
+            {CATEGORIES.map((cat) => {
+              const Icon = getEventCategoryIcon(cat);
+              const active = selectedCategory === cat;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setSelectedCategory(cat)}
+                  className={`min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-[13px] font-semibold border transition-colors whitespace-nowrap ${
+                    active
+                      ? 'bg-[#F0F9FF] text-[#0369A1] border-[#0284C7]'
+                      : 'bg-[#F8FAFC] text-[#475569] border-[#E2E8F0] hover:text-[#0F172A]'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>{cat}</span>
+                </button>
+              );
+            })}
           </div>
 
           <div className="text-xs font-mono-tabular text-[#475569]">
-            عدد الفعاليات المعروضة: {filteredEvents.length}
+            عدد الفعاليات: {filteredEvents.length}
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div className="relative">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+          <div className="relative flex-1">
             <Search
               className="w-4 h-4 text-[#475569] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
@@ -479,38 +569,60 @@ export function EventsSection({
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="ابحث بالعنوان أو المكان أو اللجنة..."
               aria-label="بحث في الفعاليات"
-              className="w-full rounded-lg border border-[#CBD5E1] bg-white pr-9 pl-3 py-2 text-xs focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+              className="w-full min-h-[42px] rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] pr-9 pl-3 py-2 text-xs focus:bg-white focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
             />
           </div>
 
-          <select
-            aria-label="تصفية حسب اللجنة"
-            value={committeeFilter}
-            onChange={(e) => setCommitteeFilter(e.target.value)}
-            className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs font-medium text-[#0F172A]"
+          <button
+            type="button"
+            onClick={() => setShowAdvancedFilters((prev) => !prev)}
+            className={`min-h-[42px] inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg border text-xs font-semibold transition-colors whitespace-nowrap ${
+              showAdvancedFilters || committeeFilter !== 'all' || termFilter !== 'all'
+                ? 'bg-[#F0F9FF] border-[#0284C7] text-[#0369A1]'
+                : 'bg-[#F8FAFC] border-[#CBD5E1] text-[#0F172A] hover:bg-white'
+            }`}
           >
-            <option value="all">جميع اللجان المنظمة</option>
-            {committees.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-
-          <select
-            aria-label="تصفية حسب الفصل الدراسي"
-            value={termFilter}
-            onChange={(e) => setTermFilter(e.target.value)}
-            className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs font-medium text-[#0F172A]"
-          >
-            <option value="all">جميع الفصول / الدورات</option>
-            {availableTerms.map((term) => (
-              <option key={term} value={term}>
-                {term}
-              </option>
-            ))}
-          </select>
+            <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>خيارات التصفية</span>
+            {(committeeFilter !== 'all' || termFilter !== 'all') && (
+              <span className="px-1.5 py-0.5 rounded bg-[#0284C7] text-white text-[10px] font-mono-tabular">
+                {(committeeFilter !== 'all' ? 1 : 0) + (termFilter !== 'all' ? 1 : 0)}
+              </span>
+            )}
+          </button>
         </div>
+
+        {showAdvancedFilters && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[#E2E8F0]">
+            <select
+              aria-label="تصفية حسب اللجنة"
+              value={committeeFilter}
+              onChange={(e) => setCommitteeFilter(e.target.value)}
+              className="rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#0F172A]"
+            >
+              <option value="all">جميع اللجان المنظمة</option>
+              {committees.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+
+            <select
+              aria-label="تصفية حسب الفصل الدراسي"
+              value={termFilter}
+              onChange={(e) => setTermFilter(e.target.value)}
+              className="rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#0F172A]"
+            >
+              <option value="all">جميع الفصول / الدورات</option>
+              {availableTerms.map((term) => (
+                <option key={term} value={term}>
+                  {term}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
       </div>
 
       {errorMessage && (
@@ -541,8 +653,9 @@ export function EventsSection({
       {filteredEvents.length === 0 ? (
         <EmptyState
           icon={Calendar}
-          title="لا توجد فعاليات مطابقة في الجدول حالياً"
-          description="جرّب تغيير التصنيف أو مسح كلمات البحث، كما يمكنك متابعة المبادرات والدورات الجارية بالرقم الأكاديمي."
+          illustration="events"
+          title="لا توجد فعاليات مطابقة حالياً"
+          description="جرّب اختيار «الكل» أو مسح كلمات البحث، كما يمكنك التسجيل في الدورات عبر قسم المبادرات."
           actionLabel="إعادة ضبط التصفية"
           onAction={() => {
             setSelectedCategory('الكل');
@@ -654,19 +767,29 @@ export function EventsSection({
                       <MapPin className="w-4 h-4 text-[#0284C7] shrink-0" aria-hidden="true" />
                       <span>{evt.location}</span>
                     </div>
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-2">
-                        <Users className="w-4 h-4 text-[#047857] shrink-0" aria-hidden="true" />
-                        <span>
-                          الحضور:{' '}
-                          <span dir="ltr" className="inline-block font-mono-tabular font-semibold text-[#0F172A]">
-                            {evt.attendeesCount} / {evt.capacity}
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-2">
+                          <Users className="w-4 h-4 text-[#047857] shrink-0" aria-hidden="true" />
+                          <span>
+                            المقاعد المحجوزة:{' '}
+                            <span dir="ltr" className="inline-block font-mono-tabular font-semibold text-[#0F172A]">
+                              {evt.attendeesCount} / {evt.capacity}
+                            </span>
                           </span>
+                        </div>
+                        <span className="font-mono-tabular text-[#0369A1] font-semibold">
+                          {occupancy}%
                         </span>
                       </div>
-                      <span className="font-mono-tabular text-[#0369A1] font-semibold">
-                        {occupancy}%
-                      </span>
+                      <div className="w-full h-1.5 rounded-full bg-[#E2E8F0] overflow-hidden">
+                        <div
+                          className={`h-full rounded-full transition-all duration-300 ${
+                            occupancy >= 90 ? 'bg-[#B91C1C]' : 'bg-[#0284C7]'
+                          }`}
+                          style={{ width: `${occupancy}%` }}
+                        />
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -1064,6 +1187,17 @@ export function EventsSection({
                 <X className="w-4 h-4" />
               </button>
             </div>
+
+            {!attendanceLoading && (
+              <div className="shrink-0">
+                <QrAttendanceScanner
+                  title="تحضير الحضور بالكاميرا (QR)"
+                  subtitle="امسح رمز QR على بطاقة العضوية لتسجيل حضور الطالب في هذه الفعالية فوراً."
+                  placeholder="ITSU-2026-0001 أو اسم الطالب"
+                  onScanCode={handleQrAttendanceScan}
+                />
+              </div>
+            )}
 
             {attendanceLoading ? (
               <div className="py-10 text-center text-xs text-[#475569]">

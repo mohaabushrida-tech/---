@@ -12,8 +12,8 @@ import {
   LogIn,
   LogOut,
   Menu,
-  MessageSquare,
   Newspaper,
+  Palette,
   ShieldAlert,
   X,
 } from 'lucide-react';
@@ -52,7 +52,6 @@ const PUBLIC_NAV_ITEMS: { id: NavSection; label: string; Icon: typeof Home }[] =
   { id: 'events', label: 'الفعاليات', Icon: Calendar },
   { id: 'initiatives', label: 'المبادرات', Icon: BookOpen },
   { id: 'guide', label: 'دليل الاتحاد', Icon: Compass },
-  { id: 'forum', label: 'المنتدى', Icon: MessageSquare },
   { id: 'membership', label: 'طلب العضوية', Icon: IdCard },
 ];
 
@@ -65,7 +64,6 @@ const APPROVED_MEMBER_TOP_NAV_ITEMS: {
   { id: 'news', label: 'الأخبار', Icon: Newspaper },
   { id: 'events', label: 'الفعاليات', Icon: Calendar },
   { id: 'guide', label: 'دليل الاتحاد', Icon: Compass },
-  { id: 'forum', label: 'المنتدى', Icon: MessageSquare },
   { id: 'membership', label: 'بطاقتي', Icon: IdCard },
 ];
 
@@ -75,11 +73,11 @@ const MOBILE_SECTION_ICONS: Record<NavSection, typeof Home> = {
   events: Calendar,
   initiatives: BookOpen,
   guide: Compass,
-  forum: MessageSquare,
   membership: IdCard,
   support: ShieldAlert,
   tasks: CheckSquare,
   media_admin: Camera,
+  media_studio: Palette,
   official_templates: FileText,
   dashboard: LayoutDashboard,
 };
@@ -98,14 +96,15 @@ const WORKSPACE_NAV_ITEMS: {
   { id: 'initiatives', label: 'المبادرات والدورات', Icon: BookOpen },
   { id: 'tasks', label: 'مهام المجلس', Icon: CheckSquare },
   { id: 'media_admin', label: 'معرض الإعلام', Icon: Camera },
-  { id: 'official_templates', label: 'الأوراق والقوالب', Icon: FileText },
+  { id: 'media_studio', label: 'استوديو الإعلام والشهادات', Icon: Palette },
+  { id: 'official_templates', label: 'القوالب الإدارية', Icon: FileText },
   { id: 'dashboard', label: 'لوحة الإدارة', Icon: LayoutDashboard },
 ];
 
 export function TopBar({
   activeSection,
   onNavigate,
-  isSignedIn,
+  isSignedIn: _isSignedIn,
   isApprovedMember,
   hasInitiativeNotifications = false,
   visibleSections,
@@ -130,25 +129,29 @@ export function TopBar({
     ? APPROVED_MEMBER_TOP_NAV_ITEMS.filter((item) => visibleSections.includes(item.id))
     : PUBLIC_NAV_ITEMS.filter((item) => visibleSections.includes(item.id));
 
-  const mobileMainItems = visibleSections.includes('support')
-    ? [...navItems, SUPPORT_MOBILE_ITEM]
-    : navItems;
+  const bottomNavItems = getMobileBottomNavSections(visibleSections, isApprovedMember);
+  const bottomNavIds = new Set(bottomNavItems.map((item) => item.id));
+
+  const mobileMainItems = (
+    visibleSections.includes('support') ? [...navItems, SUPPORT_MOBILE_ITEM] : navItems
+  ).filter((item) => !bottomNavIds.has(item.id));
 
   const mobileWorkspaceItems = isApprovedMember
-    ? WORKSPACE_NAV_ITEMS.filter((item) => visibleSections.includes(item.id))
+    ? WORKSPACE_NAV_ITEMS.filter(
+        (item) => visibleSections.includes(item.id) && !bottomNavIds.has(item.id)
+      )
     : [];
-
-  const bottomNavItems = getMobileBottomNavSections(visibleSections, isApprovedMember);
-
-  const canOpenNotificationsDrawer =
-    isApprovedMember ||
-    (isSignedIn && hasInitiativeNotifications) ||
-    visibleNotificationsCount > 0;
 
   const notificationBadgeCount =
     isApprovedMember || hasInitiativeNotifications
       ? unreadNotificationsCount
       : visibleNotificationsCount;
+
+  const notificationButtonLabel = isApprovedMember
+    ? 'التنبيهات'
+    : hasInitiativeNotifications
+      ? 'إشعارات المبادرة'
+      : 'الإعلانات';
 
   const handleNav = (id: NavSection) => {
     onNavigate(id);
@@ -215,41 +218,32 @@ export function TopBar({
             })}
           </nav>
 
-          {/* Zone 3: Primary Actions + Slide-Over Menu Trigger */}
+          {/* Zone 3: Primary Actions + Always-Visible Notification Bell + Single Mobile Hamburger */}
           <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
             <div className="hidden sm:inline-flex">
               <PWAInstallButton />
             </div>
 
-            {canOpenNotificationsDrawer && (
-              <button
-                type="button"
-                onClick={onOpenNotifications}
-                className="relative lg:hidden min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] text-[#0369A1] hover:border-[#0284C7] transition-colors shrink-0"
-                aria-label={`التنبيهات (${notificationBadgeCount})`}
-              >
-                <Bell className="w-4 h-4" aria-hidden="true" />
-                {notificationBadgeCount > 0 && (
+            <button
+              type="button"
+              onClick={onOpenNotifications}
+              className="relative min-h-[44px] min-w-[44px] lg:min-w-0 inline-flex items-center justify-center gap-1.5 px-2.5 lg:px-3 py-2 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] text-xs font-semibold text-[#0369A1] hover:border-[#0284C7] transition-colors whitespace-nowrap shrink-0"
+              aria-label={`${notificationButtonLabel} (${notificationBadgeCount})`}
+            >
+              <Bell className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span className="hidden lg:inline">{notificationButtonLabel}</span>
+              {notificationBadgeCount > 0 && (
+                <>
                   <span
-                    className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#0284C7]"
+                    className="lg:hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#0284C7]"
                     aria-hidden="true"
                   />
-                )}
-              </button>
-            )}
-
-            {!isApprovedMember && canOpenNotificationsDrawer && (
-              <button
-                type="button"
-                onClick={onOpenNotifications}
-                className="hidden lg:inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] text-xs font-semibold text-[#0369A1] hover:border-[#0284C7] transition-colors whitespace-nowrap shrink-0"
-                aria-label="عرض الإعلانات والتنبيهات"
-              >
-                <Bell className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>{hasInitiativeNotifications ? 'إشعارات المبادرة' : 'الإعلانات'}</span>
-                <span className="font-mono-tabular">({notificationBadgeCount})</span>
-              </button>
-            )}
+                  <span className="hidden lg:inline font-mono-tabular">
+                    ({notificationBadgeCount})
+                  </span>
+                </>
+              )}
+            </button>
 
             {userEmail ? (
               <button
@@ -280,23 +274,29 @@ export function TopBar({
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="lg:hidden min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-[#0F172A] bg-[#F8FAFC] hover:bg-[#F1F5F9] border border-[#E2E8F0] transition-colors"
+              className="relative lg:hidden min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-[#0F172A] bg-[#F8FAFC] hover:bg-[#F1F5F9] border border-[#E2E8F0] transition-colors"
               aria-label={mobileOpen ? 'إغلاق القائمة' : 'فتح القائمة'}
               aria-expanded={mobileOpen}
               aria-controls="itsu-mobile-slideover"
             >
               <Menu className="w-4 h-4" aria-hidden="true" />
+              {pendingMembershipsCount > 0 && isApprovedMember && (
+                <span
+                  className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#0284C7]"
+                  aria-hidden="true"
+                />
+              )}
             </button>
           </div>
         </div>
       </header>
 
-      {/* Fixed Mobile Bottom Thumb Navigation Bar */}
+      {/* Fixed Mobile Bottom Thumb Navigation Bar (Strictly 4 direct sections — zero drawer duplication) */}
       <nav
         aria-label="شريط التنقل السريع للهاتف"
         className="fixed bottom-0 left-0 right-0 z-40 lg:hidden bg-white/95 backdrop-blur-md border-t border-[#E2E8F0] shadow-[0_-2px_10px_rgba(15,23,42,0.05)] pb-[env(safe-area-inset-bottom)] print:hidden"
       >
-        <div className="grid grid-cols-5 h-[58px] max-w-lg mx-auto">
+        <div className="grid grid-cols-4 h-[58px] max-w-lg mx-auto">
           {bottomNavItems.map(({ id, label }) => {
             const Icon = MOBILE_SECTION_ICONS[id];
             const isActive = activeSection === id;
@@ -321,38 +321,15 @@ export function TopBar({
               </button>
             );
           })}
-
-          <button
-            type="button"
-            onClick={() => setMobileOpen(true)}
-            className={`relative min-h-[44px] flex flex-col items-center justify-center gap-0.5 px-1 transition-colors whitespace-nowrap ${
-              mobileOpen ||
-              (!bottomNavItems.some((item) => item.id === activeSection) && activeSection !== 'overview')
-                ? 'text-[#0284C7] font-bold'
-                : 'text-[#475569] font-medium hover:text-[#0F172A]'
-            }`}
-            aria-label="المزيد من الأقسام ولوحة المجلس"
-            aria-expanded={mobileOpen}
-            aria-controls="itsu-mobile-slideover"
-          >
-            {pendingMembershipsCount > 0 && isApprovedMember && (
-              <span
-                className="absolute top-1.5 right-3.5 w-2 h-2 rounded-full bg-[#0284C7]"
-                aria-hidden="true"
-              />
-            )}
-            <Menu className="w-5 h-5" strokeWidth={1.9} aria-hidden="true" />
-            <span className="text-[11px] leading-none tracking-tight">المزيد</span>
-          </button>
         </div>
       </nav>
 
-      {/* Right-Anchored Mobile Slide-Over Navigation Drawer */}
+      {/* Right-Anchored Mobile Slide-Over Navigation Drawer (Non-duplicated secondary & council links) */}
       <div
         id="itsu-mobile-slideover"
         role="dialog"
         aria-modal="true"
-        aria-label="قائمة التنقل الرئيسية"
+        aria-label="قائمة الأقسام الإضافية"
         aria-hidden={!mobileOpen}
         className={`fixed inset-0 z-50 lg:hidden transition-opacity duration-200 ${
           mobileOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
@@ -412,36 +389,38 @@ export function TopBar({
               </div>
             )}
 
-            <nav className="space-y-1" aria-label="روابط البوابة">
-              <div className="px-2 pb-1.5 text-xs font-semibold text-[#475569]">
-                التنقل الرئيسي
-              </div>
-              {mobileMainItems.map(({ id, label, Icon }) => {
-                const isActive = activeSection === id;
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => handleNav(id)}
-                    className={`w-full min-h-[46px] flex items-center justify-between px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-                      isActive
-                        ? 'bg-[#F0F9FF] text-[#0369A1] border border-[#BAE6FD] font-bold'
-                        : 'text-[#334155] hover:bg-[#F8FAFC] hover:text-[#0F172A] border border-transparent'
-                    }`}
-                  >
-                    <span className="inline-flex items-center gap-2.5">
-                      <Icon
-                        className={`w-4 h-4 shrink-0 ${
-                          isActive ? 'text-[#0284C7]' : 'text-[#475569]'
-                        }`}
-                        aria-hidden="true"
-                      />
-                      <span>{label}</span>
-                    </span>
-                  </button>
-                );
-              })}
-            </nav>
+            {mobileMainItems.length > 0 && (
+              <nav className="space-y-1" aria-label="الأقسام والخدمات">
+                <div className="px-2 pb-1.5 text-xs font-semibold text-[#475569]">
+                  الأقسام والخدمات الإضافية
+                </div>
+                {mobileMainItems.map(({ id, label, Icon }) => {
+                  const isActive = activeSection === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => handleNav(id)}
+                      className={`w-full min-h-[46px] flex items-center justify-between px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                        isActive
+                          ? 'bg-[#F0F9FF] text-[#0369A1] border border-[#BAE6FD] font-bold'
+                          : 'text-[#334155] hover:bg-[#F8FAFC] hover:text-[#0F172A] border border-transparent'
+                      }`}
+                    >
+                      <span className="inline-flex items-center gap-2.5">
+                        <Icon
+                          className={`w-4 h-4 shrink-0 ${
+                            isActive ? 'text-[#0284C7]' : 'text-[#475569]'
+                          }`}
+                          aria-hidden="true"
+                        />
+                        <span>{label}</span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </nav>
+            )}
 
             {mobileWorkspaceItems.length > 0 && (
               <nav className="space-y-1 pt-4 border-t border-[#E2E8F0]" aria-label="مساحة المجلس">
@@ -483,32 +462,22 @@ export function TopBar({
               </nav>
             )}
 
-            {canOpenNotificationsDrawer && (
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileOpen(false);
-                  onOpenNotifications();
-                }}
-                className="w-full min-h-[46px] flex items-center justify-between px-3.5 py-2.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] hover:border-[#0284C7] text-sm font-medium text-[#0F172A] transition-colors"
-              >
-                <span className="inline-flex items-center gap-2.5">
-                  <Bell className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
-                  <span>
-                    {isApprovedMember
-                      ? 'التنبيهات الفورية'
-                      : hasInitiativeNotifications
-                        ? 'إشعارات المبادرة'
-                        : 'الإعلانات الطلابية'}
-                  </span>
-                </span>
-                <span className="font-mono-tabular text-xs font-bold text-[#0369A1]">
-                  {isApprovedMember || hasInitiativeNotifications
-                    ? unreadNotificationsCount
-                    : visibleNotificationsCount}
-                </span>
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => {
+                setMobileOpen(false);
+                onOpenNotifications();
+              }}
+              className="w-full min-h-[46px] flex items-center justify-between px-3.5 py-2.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] hover:border-[#0284C7] text-sm font-medium text-[#0F172A] transition-colors"
+            >
+              <span className="inline-flex items-center gap-2.5">
+                <Bell className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
+                <span>{notificationButtonLabel}</span>
+              </span>
+              <span className="font-mono-tabular text-xs font-bold text-[#0369A1]">
+                {notificationBadgeCount}
+              </span>
+            </button>
           </div>
 
           {/* Drawer Footer */}

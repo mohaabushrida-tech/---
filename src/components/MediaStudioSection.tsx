@@ -1,0 +1,542 @@
+import {
+  Award,
+  Lock,
+  MonitorPlay,
+  Palette,
+  QrCode,
+  Shirt,
+  Signpost,
+  X,
+} from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { SEED_UNION_SETTINGS } from '../data/seedData';
+import type { PermissionKey, UnionSettings, UserRole } from '../types/itsu';
+import { OFFICIAL_PORTAL_URL } from '../utils/cardVerification';
+import {
+  PRINT_FORMAT_SPECS,
+  resolvePrintSettings,
+  triggerIsolatedPrint,
+  type CustomPrintDimensions,
+  type PrintFormatId,
+} from '../utils/printSystem';
+import { hasPermission } from '../utils/rbac';
+import { ApparelShowcase } from './ApparelShowcase';
+import { useConfirm } from './ConfirmDialog';
+import { DigitalAndSignageStudio } from './DigitalAndSignageStudio';
+import { ItsuLogo, QrCodeSvg } from './ItsuBrand';
+import { SignageStudioSection } from './SignageStudioSection';
+import { SocialAndSlidesStudio } from './SocialAndSlidesStudio';
+import {
+  DocumentDimensionFrame,
+  TemplatePrintToolbar,
+  type PaperPresetState,
+} from './TemplatePrintToolbar';
+
+interface MediaStudioSectionProps {
+  userRole: UserRole;
+  grantedPermissions: PermissionKey[];
+  unionSettings?: UnionSettings;
+  presidentName?: string;
+}
+
+type MediaStudioTab =
+  | 'certificates'
+  | 'apparel'
+  | 'signage'
+  | 'social_slides'
+  | 'identity_kit';
+
+const MEDIA_STUDIO_CATEGORIES: {
+  id: MediaStudioTab;
+  label: string;
+  description: string;
+  Icon: typeof Award;
+}[] = [
+  {
+    id: 'certificates',
+    label: 'شهادات الشكر والتكريم',
+    description: 'تصميم وطباعة شهادات التقدير المعتمدة بمقاس A4 أفقياً',
+    Icon: Award,
+  },
+  {
+    id: 'apparel',
+    label: 'الملابس والأزياء الإعلامية',
+    description: 'السترات والقمصان والقبعات وشارات الفريق الميداني للفعاليات',
+    Icon: Shirt,
+  },
+  {
+    id: 'signage',
+    label: 'اللافتات والبنرات الميدانية',
+    description: 'بنرات المسرح والقاعات والرول أب وبطاقات المنصة بمقاسات الطباعة',
+    Icon: Signpost,
+  },
+  {
+    id: 'social_slides',
+    label: 'منشورات العرض والشرائح',
+    description: 'قوالب منصات التواصل والستوري وشرائح العروض الرسمية',
+    Icon: MonitorPlay,
+  },
+  {
+    id: 'identity_kit',
+    label: 'الشعار والختم والبطاقات',
+    description: 'الشعارات، الختم الرسمي، بطاقات التعريف CR80، والمظاريف',
+    Icon: Palette,
+  },
+];
+
+function makeDefaultCertificatePaper(): PaperPresetState {
+  const spec = PRINT_FORMAT_SPECS['a4-landscape'];
+  return {
+    format: 'a4-landscape',
+    custom: {
+      widthMm: spec.widthMm,
+      heightMm: spec.heightMm,
+      marginMm: spec.defaultMarginMm,
+      scalePercent: 100,
+    },
+  };
+}
+
+export function MediaStudioSection({
+  userRole,
+  grantedPermissions,
+  unionSettings = SEED_UNION_SETTINGS,
+  presidentName = 'رئيس اتحاد الطلبة',
+}: MediaStudioSectionProps) {
+  const confirm = useConfirm();
+  const canAccessMediaStudio =
+    hasPermission(userRole, grantedPermissions, 'templates') ||
+    hasPermission(userRole, grantedPermissions, 'media_gallery');
+
+  const brandIdentity = unionSettings.brandIdentity;
+  const resolvedUnionName =
+    brandIdentity?.unionName?.trim() || 'اتحاد طلبة كلية تقنية المعلومات';
+  const resolvedUnionCode = brandIdentity?.unionCode?.trim() || 'ITSU';
+  const resolvedInstitution =
+    brandIdentity?.institutionLabel?.trim() || 'كلية تقنية المعلومات';
+  const resolvedUniversity =
+    brandIdentity?.universityLabel?.trim() || 'جامعة سبها';
+
+  const [activeTab, setActiveTab] = useState<MediaStudioTab>('certificates');
+  const [feedback, setFeedback] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const certificateRef = useRef<HTMLDivElement>(null);
+  const [certPaper, setCertPaper] = useState<PaperPresetState>(makeDefaultCertificatePaper);
+  const [certQrPayload, setCertQrPayload] = useState('');
+  const [certRecipient, setCertRecipient] = useState('طارق الغرياني');
+  const [certRole, setCertRole] = useState(
+    'تقديراً لجهوده المتميزة في دعم الأنشطة الطلابية والتقنية'
+  );
+  const [certEvent, setCertEvent] = useState('منظومة التحول الرقمي ITSU 2026');
+  const [certPresidentName, setCertPresidentName] = useState(presidentName);
+  const [certPresidentEdited, setCertPresidentEdited] = useState(false);
+  const [certCommitteeHead, setCertCommitteeHead] = useState('رئيس اللجنة المختصة');
+  const [certDate, setCertDate] = useState(() =>
+    new Date().toLocaleDateString('ar-LY', { year: 'numeric', month: 'long' })
+  );
+
+  useEffect(() => {
+    if (!certPresidentEdited && presidentName) {
+      setCertPresidentName(presidentName);
+    }
+  }, [presidentName, certPresidentEdited]);
+
+  if (!canAccessMediaStudio) {
+    return (
+      <div className="bg-white border border-[#E2E8F0] rounded-xl p-8 text-center space-y-3">
+        <Lock className="w-8 h-8 text-[#475569] mx-auto" aria-hidden="true" />
+        <h1 className="font-display text-xl font-bold text-[#0F172A]">
+          استوديو الإعلام وشهادات الشكر
+        </h1>
+        <p className="text-sm text-[#475569] max-w-md mx-auto">
+          هذا القسم مخصص لفريق الإعلام والجهات المخوّلة بصلاحية القوالب والهوية البصرية.
+        </p>
+      </div>
+    );
+  }
+
+  const autoCertQrPayload = `ITSU-CERT:${certDate}:${certRecipient}`;
+
+  const handlePrintCertificate = async () => {
+    setErrorMsg(null);
+    if (!certificateRef.current) {
+      setErrorMsg('تعذر تجهيز قالب الشهادة للطباعة حالياً.');
+      return;
+    }
+    const resolved = resolvePrintSettings(certPaper.format, certPaper.custom);
+    const confirmed = await confirm({
+      title: `تأكيد طباعة شهادة الشكر (${resolved.shortName})`,
+      message: `سيتم طباعة شهادة «${certRecipient}» على ${resolved.paperName} بمقاس ${resolved.dimensionsLabel} وهامش ${resolved.marginMm} مم.`,
+      confirmLabel: `طباعة ${resolved.shortName}`,
+    });
+    if (!confirmed) return;
+    triggerIsolatedPrint(certificateRef.current, certPaper.format, certPaper.custom);
+  };
+
+  const handleStudioPrintElement = async (
+    el: HTMLElement | null,
+    format: PrintFormatId,
+    title: string,
+    message: string,
+    custom?: CustomPrintDimensions
+  ) => {
+    setErrorMsg(null);
+    if (!el) {
+      setErrorMsg('تعذر تجهيز العنصر للطباعة حالياً.');
+      return;
+    }
+    const resolved = resolvePrintSettings(format, custom);
+    const confirmed = await confirm({
+      title: `${title} (${resolved.shortName})`,
+      message: `${message} · المقاس: ${resolved.dimensionsLabel} · الهامش: ${resolved.marginMm} مم`,
+      confirmLabel: `طباعة ${resolved.shortName}`,
+    });
+    if (!confirmed) return;
+    triggerIsolatedPrint(el, format, custom);
+  };
+
+  const currentCategory =
+    MEDIA_STUDIO_CATEGORIES.find((cat) => cat.id === activeTab) ??
+    MEDIA_STUDIO_CATEGORIES[0];
+
+  return (
+    <div className="space-y-6">
+      {/* Clear Editorial Section Header */}
+      <div className="border-b border-[#E2E8F0] pb-5 space-y-2">
+        <div className="text-xs font-semibold text-[#0369A1]">
+          مركز الإنتاج الإعلامي والهوية البصرية · {resolvedUniversity}
+        </div>
+        <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0F172A]">
+          استوديو الإعلام وشهادات الشكر
+        </h1>
+        <p className="text-sm text-[#475569] max-w-3xl">
+          قوالب الإعلام والهوية البصرية مفصولة بالكامل عن المحاضر والقرارات الإدارية لتسهيل العمل:
+          اختر الفئة المطلوبة أدناه للوصول المباشر إليها.
+        </p>
+      </div>
+
+      {/* 5 Clear Category Cards (Uncluttered Navigation) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        {MEDIA_STUDIO_CATEGORIES.map((category) => {
+          const Icon = category.Icon;
+          const active = activeTab === category.id;
+          return (
+            <button
+              key={category.id}
+              type="button"
+              onClick={() => {
+                setActiveTab(category.id);
+                setFeedback(null);
+                setErrorMsg(null);
+              }}
+              aria-pressed={active}
+              className={`text-right rounded-xl border p-3.5 transition-colors flex flex-col gap-2 min-h-[92px] ${
+                active
+                  ? 'border-[#0284C7] bg-[#F0F9FF] shadow-xs'
+                  : 'border-[#E2E8F0] bg-white hover:border-[#94A3B8]'
+              }`}
+            >
+              <div className="flex items-center gap-2">
+                <span
+                  className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                    active
+                      ? 'bg-[#0284C7] text-white'
+                      : 'bg-[#F1F5F9] text-[#0F172A]'
+                  }`}
+                >
+                  <Icon className="w-4 h-4" aria-hidden="true" />
+                </span>
+                <span className="text-xs font-bold text-[#0F172A] leading-snug">
+                  {category.label}
+                </span>
+              </div>
+              <p className="text-[11px] text-[#475569] leading-relaxed">
+                {category.description}
+              </p>
+            </button>
+          );
+        })}
+      </div>
+
+      {errorMsg && (
+        <div
+          role="alert"
+          className="p-3.5 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-xs font-medium text-[#B91C1C] flex items-center justify-between"
+        >
+          <span>{errorMsg}</span>
+          <button type="button" onClick={() => setErrorMsg(null)} aria-label="إغلاق">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
+      {feedback && (
+        <div
+          role="status"
+          className="p-3.5 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-xs font-medium text-[#047857] flex items-center justify-between"
+        >
+          <span>{feedback}</span>
+          <button type="button" onClick={() => setFeedback(null)} aria-label="إغلاق">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
+      {/* Active Category Banner */}
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-4 py-3">
+        <div className="flex items-center gap-2.5">
+          <currentCategory.Icon className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
+          <div>
+            <div className="text-xs font-bold text-[#0F172A]">{currentCategory.label}</div>
+            <div className="text-[11px] text-[#475569]">{currentCategory.description}</div>
+          </div>
+        </div>
+      </div>
+
+      {/* Category 1: Appreciation Certificates A4 */}
+      {activeTab === 'certificates' && (
+        <div className="space-y-4">
+          <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div className="flex items-start gap-2.5">
+              <div className="w-8 h-8 rounded-lg bg-[#F0F9FF] border border-[#BAE6FD] flex items-center justify-center shrink-0">
+                <QrCode className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
+              </div>
+              <div>
+                <div className="text-xs font-bold text-[#0F172A]">
+                  رمز التحقق QR للشهادة التقديرية
+                </div>
+                <div className="text-[11px] text-[#475569]">
+                  يُدرج الرمز في أعلى الشهادة للتحقق السريع أو ربطه ببوابة الاتحاد.
+                </div>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 flex-1 lg:max-w-xl">
+              <input
+                type="text"
+                dir="ltr"
+                value={certQrPayload}
+                aria-label="بيانات رمز QR للشهادة"
+                onChange={(e) => setCertQrPayload(e.target.value)}
+                placeholder={`أدخل نص أو رابط التوثيق (${autoCertQrPayload})`}
+                className="flex-1 min-w-[200px] rounded-lg border border-[#CBD5E1] px-3 py-1.5 text-xs font-mono-tabular text-left"
+              />
+              <button
+                type="button"
+                onClick={() => setCertQrPayload(autoCertQrPayload)}
+                className="px-3 py-1.5 rounded-lg bg-[#0284C7] text-white text-xs font-semibold hover:bg-[#0369A1] whitespace-nowrap"
+              >
+                صناعة من بيانات الشهادة
+              </button>
+              <button
+                type="button"
+                onClick={() => setCertQrPayload(OFFICIAL_PORTAL_URL)}
+                className="px-3 py-1.5 rounded-lg border border-[#047857] bg-[#ECFDF5] text-[#047857] text-xs font-semibold hover:bg-[#D1FAE5] whitespace-nowrap"
+              >
+                رابط موقع الاتحاد
+              </button>
+              {certQrPayload.trim() && (
+                <button
+                  type="button"
+                  onClick={() => setCertQrPayload('')}
+                  className="px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#475569] hover:text-[#0F172A]"
+                >
+                  تفريغ
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <div className="lg:col-span-4 bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-4">
+              <h2 className="font-display text-base font-bold text-[#0F172A] pb-3 border-b border-[#E2E8F0]">
+                بيانات الشهادة التقديرية
+              </h2>
+
+              <div>
+                <label htmlFor="media-cert-name" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                  اسم المكرم / المشارك
+                </label>
+                <input
+                  id="media-cert-name"
+                  type="text"
+                  value={certRecipient}
+                  onChange={(e) => setCertRecipient(e.target.value)}
+                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                />
+              </div>
+              <div>
+                <label htmlFor="media-cert-role" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                  سبب التكريم / الصفة
+                </label>
+                <input
+                  id="media-cert-role"
+                  type="text"
+                  value={certRole}
+                  onChange={(e) => setCertRole(e.target.value)}
+                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                />
+              </div>
+              <div>
+                <label htmlFor="media-cert-evt" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                  الفعالية أو المشروع
+                </label>
+                <input
+                  id="media-cert-evt"
+                  type="text"
+                  value={certEvent}
+                  onChange={(e) => setCertEvent(e.target.value)}
+                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                />
+              </div>
+              <div>
+                <label htmlFor="media-cert-president" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                  اسم رئيس اتحاد الطلبة
+                </label>
+                <input
+                  id="media-cert-president"
+                  type="text"
+                  value={certPresidentName}
+                  onChange={(e) => {
+                    setCertPresidentEdited(true);
+                    setCertPresidentName(e.target.value);
+                  }}
+                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                />
+              </div>
+              <div>
+                <label htmlFor="media-cert-head" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                  التوقيع الثاني
+                </label>
+                <input
+                  id="media-cert-head"
+                  type="text"
+                  value={certCommitteeHead}
+                  onChange={(e) => setCertCommitteeHead(e.target.value)}
+                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                />
+              </div>
+              <div>
+                <label htmlFor="media-cert-date" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                  تاريخ الإصدار
+                </label>
+                <input
+                  id="media-cert-date"
+                  type="text"
+                  value={certDate}
+                  onChange={(e) => setCertDate(e.target.value)}
+                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                />
+              </div>
+              <TemplatePrintToolbar
+                value={certPaper}
+                defaultFormat="a4-landscape"
+                compact
+                onChange={setCertPaper}
+                onPrint={() => void handlePrintCertificate()}
+              />
+            </div>
+
+            <div className="lg:col-span-8">
+              <DocumentDimensionFrame paperState={certPaper}>
+                <div
+                  ref={certificateRef}
+                  className="relative overflow-hidden bg-white border-4 border-double border-[#0F172A] rounded-xl text-center space-y-6"
+                  style={{ padding: 'var(--itsu-preview-pad, 32px)' }}
+                >
+                  <div
+                    className="pointer-events-none absolute top-0 left-0 w-36 h-36 itsu-dot-grid-sky opacity-70"
+                    aria-hidden="true"
+                  />
+                  <div
+                    className="pointer-events-none absolute bottom-0 right-0 w-36 h-36 itsu-dot-grid-dark opacity-50"
+                    aria-hidden="true"
+                  />
+
+                  <div className="relative flex items-center justify-between border-b-2 border-[#0284C7]/40 pb-4">
+                    <ItsuLogo
+                      variant="horizontal"
+                      theme="dark"
+                      brandName={resolvedUnionName}
+                      institutionSubtitle={resolvedInstitution}
+                      brandCode={resolvedUnionCode}
+                    />
+                    <div className="flex items-center gap-3">
+                      <div className="text-left text-xs font-mono-tabular text-[#0369A1]">
+                        <div className="font-bold">CERT · {resolvedUnionCode} · 2026</div>
+                        <div className="text-[11px] text-[#475569]">{certDate}</div>
+                      </div>
+                      <QrCodeSvg value={certQrPayload} size={48} />
+                    </div>
+                  </div>
+
+                  <div className="relative space-y-2.5 py-3">
+                    <div className="text-xs font-bold tracking-widest text-[#0369A1]">
+                      شهادة شكر وتقدير
+                    </div>
+                    <p className="text-sm text-[#475569]">
+                      يتقدم {resolvedUnionName} بخالص الشكر والتقدير إلى:
+                    </p>
+                    <div className="font-display text-3xl font-extrabold text-[#0F172A] py-2">
+                      {certRecipient}
+                    </div>
+                    <p className="text-sm text-[#0F172A] max-w-xl mx-auto leading-relaxed">
+                      {certRole} ضمن فعاليات <strong>{certEvent}</strong>، متمنين له دوام التوفيق
+                      والتميز الأكاديمي.
+                    </p>
+                  </div>
+
+                  <div className="relative grid grid-cols-3 items-end gap-4 pt-6 border-t border-[#E2E8F0] text-xs">
+                    <div className="text-right space-y-1">
+                      <div className="font-bold text-[#0F172A]">رئيس اتحاد الطلبة</div>
+                      <div className="text-[#475569]">{certPresidentName}</div>
+                      <div className="h-8 border-b border-dashed border-[#CBD5E1] w-36" />
+                    </div>
+
+                    <div className="flex justify-center">
+                      <div className="w-32 h-16 rounded-lg border border-dashed border-[#CBD5E1] bg-[#F8FAFC] flex flex-col items-center justify-center text-[10px] text-[#64748B] px-2">
+                        <span className="font-semibold text-[#475569]">موضع الختم الرسمي</span>
+                        <span>يُختم يدوياً</span>
+                      </div>
+                    </div>
+
+                    <div className="text-left space-y-1">
+                      <div className="font-bold text-[#0F172A]">{certCommitteeHead}</div>
+                      <div className="text-[#475569]">{certDate}</div>
+                      <div className="h-8 border-b border-dashed border-[#CBD5E1] w-36 mr-auto" />
+                    </div>
+                  </div>
+                </div>
+              </DocumentDimensionFrame>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Category 2: Apparel & Field Uniforms */}
+      {activeTab === 'apparel' && <ApparelShowcase />}
+
+      {/* Category 3: Event Signage & Banners */}
+      {activeTab === 'signage' && (
+        <SignageStudioSection onPrintElement={handleStudioPrintElement} />
+      )}
+
+      {/* Category 4: Social Posts & Presentation Slides */}
+      {activeTab === 'social_slides' && (
+        <SocialAndSlidesStudio
+          onPrintElement={handleStudioPrintElement}
+          onFeedback={(msg) => setFeedback(msg)}
+        />
+      )}
+
+      {/* Category 5: Core Identity Assets (Logo, Seal, CR80 Card, Envelope, Email Sig) */}
+      {activeTab === 'identity_kit' && (
+        <DigitalAndSignageStudio
+          presidentName={presidentName}
+          onFeedback={(msg) => setFeedback(msg)}
+          onlyIdentityTools
+        />
+      )}
+    </div>
+  );
+}

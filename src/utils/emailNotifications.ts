@@ -74,7 +74,7 @@ export function buildMembershipStatusEmailPayload(
       `رقم القيد: ${studentId}`,
       cardLine,
       '',
-      'يمكنكم الآن تسجيل الدخول إلى بوابة الاتحاد لرفع صورتكم الشخصية لمرة واحدة واستعراض بطاقتكم الرقمية والمشاركة في الفعاليات والمنتدى.',
+      'يمكنكم الآن تسجيل الدخول إلى بوابة الاتحاد لرفع صورتكم الشخصية لمرة واحدة واستعراض بطاقتكم الرقمية والمشاركة في الفعاليات والمبادرات.',
       '',
       'مع تحيات الأمانة العامة — اتحاد طلبة كلية تقنية المعلومات (ITSU)',
     ].join('\n');
@@ -98,7 +98,7 @@ export function buildMembershipStatusEmailPayload(
         <div><strong>رقم القيد:</strong> <span dir="ltr">${safeStudentId}</span></div>
         <div><strong>رقم البطاقة الرقمية:</strong> <span dir="ltr">${safeCardNumber}</span></div>
       </div>
-      <p style="margin:0 0 16px;color:#475569;font-size:13px;">يمكنكم الآن الدخول إلى البوابة لرفع صورتكم الشخصية لإصدار البطاقة الرقمية والانضمام إلى الأنشطة واللجان والمنتدى الطلابي.</p>
+      <p style="margin:0 0 16px;color:#475569;font-size:13px;">يمكنكم الآن الدخول إلى البوابة لرفع صورتكم الشخصية لإصدار البطاقة الرقمية والانضمام إلى الأنشطة واللجان الطلابية.</p>
       <div style="border-top:1px solid #E2E8F0;padding-top:12px;font-size:12px;color:#475569;">
         الأمانة العامة — اتحاد طلبة كلية تقنية المعلومات (ITSU)
       </div>
