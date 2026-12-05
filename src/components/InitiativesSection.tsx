@@ -47,6 +47,7 @@ import type {
   UserProfile,
   UserRole,
 } from '../types/itsu';
+import { getInitiativeApplicationActions } from '../utils/actionStates';
 import { findMatchingInitiativeApplication } from '../utils/qrAttendance';
 import {
   canManageInitiatives,
@@ -1941,6 +1942,15 @@ export function InitiativesSection({
                     {filteredApplications.map((app) => {
                       const ini = initiatives.find((i) => i.id === app.initiativeId);
                       const ended = ini?.status === 'ended';
+                      const appActions = getInitiativeApplicationActions(app.status, {
+                        initiativeEnded: ended,
+                        canDeleteInitiative,
+                      });
+                      const hasAnyAppButton =
+                        appActions.showApprove ||
+                        appActions.showReject ||
+                        appActions.showAttendanceToggle ||
+                        appActions.showDelete;
                       return (
                         <tr key={app.id} className="hover:bg-[#F8FAFC]">
                           <td className="py-3.5 px-4">
@@ -1979,17 +1989,19 @@ export function InitiativesSection({
                                   : 'قيد المراجعة'}
                           </td>
                           <td className="py-3.5 px-4">
-                            <div className="flex flex-wrap items-center gap-2">
-                              {!ended && (
-                                <>
+                            {hasAnyAppButton ? (
+                              <div className="flex flex-wrap items-center gap-2">
+                                {appActions.showApprove && (
                                   <button
                                     type="button"
                                     onClick={() => void handleReviewApplication(app, 'active')}
                                     className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#047857] text-white font-semibold hover:bg-[#065F46] whitespace-nowrap"
                                   >
                                     <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
-                                    <span>{app.status === 'active' ? 'مفعل' : 'قبول وإصدار البطاقة'}</span>
+                                    <span>قبول وإصدار البطاقة</span>
                                   </button>
+                                )}
+                                {appActions.showReject && (
                                   <button
                                     type="button"
                                     onClick={() => void handleReviewApplication(app, 'rejected')}
@@ -1997,33 +2009,37 @@ export function InitiativesSection({
                                   >
                                     رفض
                                   </button>
-                                  {app.status === 'active' && (
-                                    <button
-                                      type="button"
-                                      onClick={() => void handleToggleAttendance(app)}
-                                      className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border font-semibold whitespace-nowrap ${
-                                        app.attended
-                                          ? 'bg-[#F0F9FF] text-[#0369A1] border-[#BAE6FD]'
-                                          : 'bg-white text-[#475569] border-[#E2E8F0] hover:text-[#0F172A]'
-                                      }`}
-                                    >
-                                      <ClipboardCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                                      <span>{app.attended ? 'تم التحضير' : 'تحضير'}</span>
-                                    </button>
-                                  )}
-                                </>
-                              )}
-                              {(canDeleteInitiative || app.status !== 'active') && (
-                                <button
-                                  type="button"
-                                  onClick={() => void handleDeleteApplication(app)}
-                                  className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg border border-[#FECACA] text-[#B91C1C] font-medium hover:bg-[#FEF2F2]"
-                                  aria-label={`حذف طلب ${app.applicantName}`}
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                                </button>
-                              )}
-                            </div>
+                                )}
+                                {appActions.showAttendanceToggle && (
+                                  <button
+                                    type="button"
+                                    onClick={() => void handleToggleAttendance(app)}
+                                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border font-semibold whitespace-nowrap ${
+                                      app.attended
+                                        ? 'bg-[#F0F9FF] text-[#0369A1] border-[#BAE6FD]'
+                                        : 'bg-white text-[#475569] border-[#E2E8F0] hover:text-[#0F172A]'
+                                    }`}
+                                  >
+                                    <ClipboardCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                                    <span>{app.attended ? 'تم التحضير' : 'تحضير'}</span>
+                                  </button>
+                                )}
+                                {appActions.showDelete && (
+                                  <button
+                                    type="button"
+                                    onClick={() => void handleDeleteApplication(app)}
+                                    className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg border border-[#FECACA] text-[#B91C1C] font-medium hover:bg-[#FEF2F2]"
+                                    aria-label={`حذف طلب ${app.applicantName}`}
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                                  </button>
+                                )}
+                              </div>
+                            ) : (
+                              <span className="text-[11px] font-medium text-[#64748B]">
+                                {ended ? 'منتهية' : 'تمت المراجعة'}
+                              </span>
+                            )}
                           </td>
                         </tr>
                       );

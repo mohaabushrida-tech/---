@@ -104,6 +104,7 @@ export function AdminDashboardRibbon({
             const GroupIcon = GROUP_ICONS[group.id];
             const isExpanded = resolvedOpenGroup === group.id;
             const containsActive = activeGroupId === group.id;
+            const activeSubMeta = containsActive ? DASHBOARD_TAB_META[activeSubTab] : null;
             const showGroupBadge =
               group.id === 'operations' && pendingMembershipsCount > 0;
 
@@ -125,7 +126,15 @@ export function AdminDashboardRibbon({
                 }`}
               >
                 <GroupIcon className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span className="truncate">{group.label}</span>
+                <span className="truncate">
+                  {group.label}
+                  {activeSubMeta && !isExpanded ? (
+                    <span className="hidden md:inline font-medium opacity-80">
+                      {' · '}
+                      {activeSubMeta.label}
+                    </span>
+                  ) : null}
+                </span>
                 {showGroupBadge && (
                   <span
                     className={`font-mono-tabular px-1.5 py-0.5 rounded text-[10px] leading-none shrink-0 ${

@@ -190,17 +190,6 @@ export function OverviewSection({
                 </strong>{' '}
                 لجان
               </span>
-              {councilProfiles.length > 0 && (
-                <>
-                  <span aria-hidden="true" className="hidden sm:inline text-[#CBD5E1]">|</span>
-                  <span>
-                    أعضاء الدليل:{' '}
-                    <strong className="font-mono-tabular text-[#0F172A]">
-                      {councilProfiles.length}
-                    </strong>
-                  </span>
-                </>
-              )}
             </div>
 
             <button

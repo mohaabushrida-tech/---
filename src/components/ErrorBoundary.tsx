@@ -29,13 +29,22 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   render() {
     if (this.state.hasError) {
       let friendlyMessage = this.state.errorMessage;
-      try {
-        const parsed = JSON.parse(this.state.errorMessage) as { error?: string };
-        if (parsed?.error) {
-          friendlyMessage = `تعذر إتمام العملية في قاعدة البيانات: ${parsed.error}`;
+      if (
+        /Failed to fetch dynamically imported module|Importing a module script failed|Loading chunk/i.test(
+          this.state.errorMessage
+        )
+      ) {
+        friendlyMessage =
+          'تم تحديث ملفات المنصة أو تعذر تحميل أحد الأقسام مؤقتاً. يرجى الضغط على إعادة التحميل لفتح القسم بنسخته المحدّثة.';
+      } else {
+        try {
+          const parsed = JSON.parse(this.state.errorMessage) as { error?: string };
+          if (parsed?.error) {
+            friendlyMessage = `تعذر إتمام العملية في قاعدة البيانات: ${parsed.error}`;
+          }
+        } catch {
+          // Use plain message
         }
-      } catch {
-        // Use plain message
       }
 
       return (

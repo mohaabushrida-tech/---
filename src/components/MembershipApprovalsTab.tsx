@@ -19,6 +19,7 @@ import type {
   UserProfile,
   UserRole,
 } from '../types/itsu';
+import { getMembershipRowActions } from '../utils/actionStates';
 import { getEmailDeliveryStatusLabel } from '../utils/emailNotifications';
 import {
   canApproveMembership,
@@ -114,15 +115,20 @@ export function MembershipApprovalsTab({
 
   const handleApprovalChange = async (user: UserProfile, status: MembershipStatus) => {
     if (!userUid) return;
+    const isReactivation = status === 'active' && user.membershipStatus === 'suspended';
     const actionTitle =
       status === 'active'
-        ? 'تأكيد قبول العضوية'
+        ? isReactivation
+          ? 'تأكيد إعادة تفعيل العضوية'
+          : 'تأكيد قبول العضوية'
         : status === 'rejected'
           ? 'تأكيد رفض الطلب'
           : 'تأكيد إيقاف العضوية';
     const actionMessage =
       status === 'active'
-        ? `هل تؤكد قبول عضوية «${user.fullName}» وإصدار رمز بطاقته وتفعيل حسابه لرفع الصورة الشخصية؟`
+        ? isReactivation
+          ? `هل تؤكد إعادة تفعيل عضوية «${user.fullName}» وإعادة صلاحياتها وبطاقتها الرقمية؟`
+          : `هل تؤكد قبول عضوية «${user.fullName}» وإصدار رمز بطاقته وتفعيل حسابه لرفع الصورة الشخصية؟`
         : status === 'rejected'
           ? `هل أنت متأكد من رفض طلب عضوية «${user.fullName}»؟`
           : `هل أنت متأكد من إيقاف عضوية «${user.fullName}» وتعليق صلاحياته؟`;
@@ -131,7 +137,13 @@ export function MembershipApprovalsTab({
       title: actionTitle,
       message: actionMessage,
       confirmLabel:
-        status === 'active' ? 'قبول وتفعيل' : status === 'rejected' ? 'تأكيد الرفض' : 'تأكيد الإيقاف',
+        status === 'active'
+          ? isReactivation
+            ? 'إعادة التفعيل'
+            : 'قبول وتفعيل'
+          : status === 'rejected'
+            ? 'تأكيد الرفض'
+            : 'تأكيد الإيقاف',
       tone: status === 'active' ? 'primary' : 'danger',
     });
     if (!confirmed) return;
@@ -633,6 +645,18 @@ export function MembershipApprovalsTab({
                         targetRole,
                         allRoles: allRoles.map((r) => ({ uid: r.uid, role: r.role })),
                       });
+                      const rowActions = getMembershipRowActions(u.membershipStatus, {
+                        isSuperAdmin,
+                        isSelf: u.uid === userUid,
+                        targetIsSuperAdmin: targetRole === 'super_admin',
+                        canDelete: deleteCheck.allowed,
+                      });
+                      const hasAnyActionButton =
+                        rowActions.showApprove ||
+                        rowActions.showReject ||
+                        rowActions.showReactivate ||
+                        rowActions.showSuspend ||
+                        rowActions.showDelete;
 
                       return (
                         <tr key={u.uid} className="hover:bg-[#F8FAFC] align-top">
@@ -695,64 +719,95 @@ export function MembershipApprovalsTab({
                           </td>
                           <td className="py-3.5 px-4">{renderCommitteeCell(u)}</td>
                           <td className="py-3.5 px-4">
-                            <input
-                              type="text"
-                              aria-label={`سبب رفض طلب ${u.fullName}`}
-                              value={rejectionReasons[u.uid] ?? u.rejectionReason ?? ''}
-                              onChange={(e) =>
-                                setRejectionReasons((prev) => ({
-                                  ...prev,
-                                  [u.uid]: e.target.value,
-                                }))
-                              }
-                              placeholder="سبب اختياري عند الرفض..."
-                              className="w-36 rounded-lg border border-[#CBD5E1] px-2.5 py-1.5 text-xs bg-white"
-                            />
+                            {rowActions.showRejectionInput ? (
+                              <input
+                                type="text"
+                                aria-label={`سبب رفض طلب ${u.fullName}`}
+                                value={rejectionReasons[u.uid] ?? u.rejectionReason ?? ''}
+                                onChange={(e) =>
+                                  setRejectionReasons((prev) => ({
+                                    ...prev,
+                                    [u.uid]: e.target.value,
+                                  }))
+                                }
+                                placeholder="سبب اختياري عند الرفض..."
+                                className="w-36 rounded-lg border border-[#CBD5E1] px-2.5 py-1.5 text-xs bg-white"
+                              />
+                            ) : u.rejectionReason ? (
+                              <span className="text-xs text-[#B91C1C]">{u.rejectionReason}</span>
+                            ) : (
+                              <span className="text-xs text-[#94A3B8]">—</span>
+                            )}
                           </td>
                           <td className="py-3.5 px-4">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <button
-                                type="button"
-                                disabled={busyId === u.uid}
-                                onClick={() => void handleApprovalChange(u, 'active')}
-                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#047857] text-white text-xs font-semibold hover:bg-[#065F46] disabled:opacity-50 whitespace-nowrap"
-                              >
-                                <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
-                                <span>{u.membershipStatus === 'active' ? 'مفعل' : 'قبول العضوية'}</span>
-                              </button>
-                              <button
-                                type="button"
-                                disabled={busyId === u.uid}
-                                onClick={() => void handleApprovalChange(u, 'rejected')}
-                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#FECACA] text-xs font-semibold text-[#B91C1C] hover:bg-[#FEF2F2] disabled:opacity-50 whitespace-nowrap"
-                              >
-                                <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
-                                <span>رفض</span>
-                              </button>
-                              {u.membershipStatus === 'active' && (
-                                <button
-                                  type="button"
-                                  disabled={busyId === u.uid}
-                                  onClick={() => void handleApprovalChange(u, 'suspended')}
-                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] text-xs font-medium text-[#475569] hover:bg-[#F8FAFC] disabled:opacity-50 whitespace-nowrap"
-                                >
-                                  <ShieldAlert className="w-3.5 h-3.5" aria-hidden="true" />
-                                  <span>إيقاف</span>
-                                </button>
-                              )}
-                              {isSuperAdmin && (
-                                <button
-                                  type="button"
-                                  disabled={busyId === u.uid || !deleteCheck.allowed}
-                                  title={deleteCheck.reason ?? `حذف حساب ${u.fullName}`}
-                                  onClick={() => void handleDeleteAccount(u)}
-                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#FECACA] bg-[#FEF2F2] text-xs font-semibold text-[#B91C1C] hover:bg-[#FEE2E2] disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                                  <span>حذف الحساب</span>
-                                </button>
-                              )}
-                            </div>
+                            {hasAnyActionButton ? (
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                {rowActions.showApprove && (
+                                  <button
+                                    type="button"
+                                    disabled={busyId === u.uid}
+                                    onClick={() => void handleApprovalChange(u, 'active')}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#047857] text-white text-xs font-semibold hover:bg-[#065F46] disabled:opacity-50 whitespace-nowrap"
+                                  >
+                                    <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                                    <span>قبول العضوية</span>
+                                  </button>
+                                )}
+                                {rowActions.showReject && (
+                                  <button
+                                    type="button"
+                                    disabled={busyId === u.uid}
+                                    onClick={() => void handleApprovalChange(u, 'rejected')}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#FECACA] text-xs font-semibold text-[#B91C1C] hover:bg-[#FEF2F2] disabled:opacity-50 whitespace-nowrap"
+                                  >
+                                    <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                                    <span>رفض</span>
+                                  </button>
+                                )}
+                                {rowActions.showReactivate && (
+                                  <button
+                                    type="button"
+                                    disabled={busyId === u.uid}
+                                    onClick={() => void handleApprovalChange(u, 'active')}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#047857] text-white text-xs font-semibold hover:bg-[#065F46] disabled:opacity-50 whitespace-nowrap"
+                                  >
+                                    <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+                                    <span>إعادة التفعيل</span>
+                                  </button>
+                                )}
+                                {rowActions.showSuspend && (
+                                  <button
+                                    type="button"
+                                    disabled={busyId === u.uid}
+                                    onClick={() => void handleApprovalChange(u, 'suspended')}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] text-xs font-medium text-[#475569] hover:bg-[#F8FAFC] disabled:opacity-50 whitespace-nowrap"
+                                  >
+                                    <ShieldAlert className="w-3.5 h-3.5" aria-hidden="true" />
+                                    <span>إيقاف</span>
+                                  </button>
+                                )}
+                                {rowActions.showDelete && (
+                                  <button
+                                    type="button"
+                                    disabled={busyId === u.uid}
+                                    title={`حذف حساب ${u.fullName}`}
+                                    onClick={() => void handleDeleteAccount(u)}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#FECACA] bg-[#FEF2F2] text-xs font-semibold text-[#B91C1C] hover:bg-[#FEE2E2] disabled:opacity-40 whitespace-nowrap"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                                    <span>حذف الحساب</span>
+                                  </button>
+                                )}
+                              </div>
+                            ) : (
+                              <span className="text-xs font-medium text-[#64748B]">
+                                {u.membershipStatus === 'active'
+                                  ? 'عضوية مفعّلة'
+                                  : u.membershipStatus === 'rejected'
+                                    ? 'تم الرفض'
+                                    : 'موقوف'}
+                              </span>
+                            )}
                           </td>
                         </tr>
                       );

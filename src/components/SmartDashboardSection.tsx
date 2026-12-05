@@ -2949,39 +2949,45 @@ export function SmartDashboardSection({
                         </div>
                       </div>
                     )}
-                    <div className="flex flex-col sm:flex-row gap-2">
-                      <select
-                        aria-label="اختيار المرشح لرئاسة الاتحاد"
-                        value={
-                          voteCandidateUid ||
-                          safetyValveGovernance?.activeVote?.proposedPresidentUid ||
-                          ''
-                        }
-                        onChange={(e) => setVoteCandidateUid(e.target.value)}
-                        className="flex-1 rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs"
-                      >
-                        <option value="">اختر المرشح لتنصيبه رئيساً...</option>
-                        {allUsers
-                          .filter(
-                            (u) =>
-                              u.membershipStatus === 'active' &&
-                              allRoles.find((r) => r.uid === u.uid)?.role !== 'super_admin'
-                          )
-                          .map((u) => (
-                            <option key={u.uid} value={u.uid}>
-                              {u.fullName}
-                            </option>
-                          ))}
-                      </select>
-                      <button
-                        type="button"
-                        disabled={castingVote}
-                        onClick={() => void handleCastSafetyValveVoteAction()}
-                        className="px-4 py-2 rounded-lg bg-[#0F172A] text-white text-xs font-semibold hover:bg-[#1E293B] whitespace-nowrap"
-                      >
-                        {castingVote ? 'جارٍ التصويت...' : 'تصويت لتنصيب الرئيس'}
-                      </button>
-                    </div>
+                    {userUid && safetyValveEval.quorum.voterUids.includes(userUid) ? (
+                      <div className="p-3 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-xs font-semibold text-[#047857]">
+                        تم تسجيل صوتك في صمام الأمان بنجاح — بانتظار استكمال النصاب من بقية الأعضاء.
+                      </div>
+                    ) : (
+                      <div className="flex flex-col sm:flex-row gap-2">
+                        <select
+                          aria-label="اختيار المرشح لرئاسة الاتحاد"
+                          value={
+                            voteCandidateUid ||
+                            safetyValveGovernance?.activeVote?.proposedPresidentUid ||
+                            ''
+                          }
+                          onChange={(e) => setVoteCandidateUid(e.target.value)}
+                          className="flex-1 rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs"
+                        >
+                          <option value="">اختر المرشح لتنصيبه رئيساً...</option>
+                          {allUsers
+                            .filter(
+                              (u) =>
+                                u.membershipStatus === 'active' &&
+                                allRoles.find((r) => r.uid === u.uid)?.role !== 'super_admin'
+                            )
+                            .map((u) => (
+                              <option key={u.uid} value={u.uid}>
+                                {u.fullName}
+                              </option>
+                            ))}
+                        </select>
+                        <button
+                          type="button"
+                          disabled={castingVote}
+                          onClick={() => void handleCastSafetyValveVoteAction()}
+                          className="px-4 py-2 rounded-lg bg-[#0F172A] text-white text-xs font-semibold hover:bg-[#1E293B] whitespace-nowrap"
+                        >
+                          {castingVote ? 'جارٍ التصويت...' : 'تصويت لتنصيب الرئيس'}
+                        </button>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>

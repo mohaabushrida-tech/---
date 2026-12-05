@@ -18,6 +18,7 @@ import type {
   EventRsvp,
   UserRole,
 } from '../types/itsu';
+import { getEventStatusTransitionOptions } from '../utils/actionStates';
 import { extractCardCodeFromQrPayload } from '../utils/cardVerification';
 import { findMatchingEventRsvp } from '../utils/qrAttendance';
 import { canPublishEvent, getEffectiveScopedCommitteeId, hasMinRole } from '../utils/rbac';
@@ -797,26 +798,25 @@ export function EventsSection({
                 <div className="pt-4 border-t border-[#E2E8F0] space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        disabled={isJoined || submitting || evt.status === 'completed' || isFull}
-                        onClick={() => void handleRsvp(evt)}
-                        className={`px-4 py-2 rounded-lg text-[13px] font-semibold transition-colors whitespace-nowrap ${
-                          isJoined
-                            ? 'bg-[#ECFDF5] text-[#047857] border border-[#A7F3D0]'
-                            : evt.status === 'completed' || isFull
-                              ? 'bg-[#F8FAFC] text-[#475569] border border-[#E2E8F0] cursor-not-allowed'
-                              : 'bg-[#0284C7] text-white hover:bg-[#0369A1]'
-                        }`}
-                      >
-                        {isJoined
-                          ? 'تم تأكيد التسجيل'
-                          : evt.status === 'completed'
-                            ? 'انتهت الفعالية'
-                            : isFull
-                              ? 'اكتمل العدد'
-                              : 'تسجيل الحضور'}
-                      </button>
+                      {isJoined ? (
+                        <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-[13px] font-semibold bg-[#ECFDF5] text-[#047857] border border-[#A7F3D0] whitespace-nowrap">
+                          <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>تم تأكيد التسجيل</span>
+                        </span>
+                      ) : evt.status === 'completed' || isFull ? (
+                        <span className="px-3.5 py-2 rounded-lg text-[13px] font-semibold bg-[#F8FAFC] text-[#475569] border border-[#E2E8F0] whitespace-nowrap">
+                          {evt.status === 'completed' ? 'انتهت الفعالية' : 'اكتمل العدد'}
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={submitting}
+                          onClick={() => void handleRsvp(evt)}
+                          className="px-4 py-2 rounded-lg text-[13px] font-semibold transition-colors whitespace-nowrap bg-[#0284C7] text-white hover:bg-[#0369A1] disabled:opacity-50"
+                        >
+                          تسجيل الحضور
+                        </button>
+                      )}
 
                       {isJoined && evt.status !== 'completed' && userUid && (
                         <button
@@ -845,26 +845,35 @@ export function EventsSection({
                     </button>
                   </div>
 
-                  {canManageThis && (
-                    <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#E2E8F0] text-[11px]">
-                      <span className="text-[#475569]">حالة التنفيذ:</span>
-                      {(['upcoming', 'ongoing', 'completed'] as const).map((st) => (
-                        <button
-                          key={st}
-                          type="button"
-                          disabled={evt.status === st}
-                          onClick={() => void handleQuickStatusUpdate(evt, st)}
-                          className={`px-2 py-1 rounded border transition-colors ${
-                            evt.status === st
-                              ? 'bg-[#0F172A] text-white border-[#0F172A]'
-                              : 'bg-white text-[#475569] border-[#E2E8F0] hover:text-[#0F172A]'
-                          }`}
-                        >
-                          {st === 'upcoming' ? 'قادمة' : st === 'ongoing' ? 'جارية الآن' : 'مكتملة'}
-                        </button>
-                      ))}
-                    </div>
-                  )}
+                  {canManageThis && (() => {
+                    const nextTransitions = getEventStatusTransitionOptions(evt.status);
+                    return (
+                      <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#E2E8F0] text-[11px]">
+                        <span className="text-[#475569]">حالة التنفيذ:</span>
+                        <span className="px-2 py-1 rounded bg-[#0F172A] text-white font-semibold">
+                          {evt.status === 'upcoming'
+                            ? 'قادمة'
+                            : evt.status === 'ongoing'
+                              ? 'جارية الآن'
+                              : 'مكتملة ومنتهية'}
+                        </span>
+                        {nextTransitions.map((st) => (
+                          <button
+                            key={st}
+                            type="button"
+                            onClick={() => void handleQuickStatusUpdate(evt, st)}
+                            className="px-2 py-1 rounded border bg-white text-[#475569] border-[#E2E8F0] hover:text-[#0F172A] hover:border-[#CBD5E1] transition-colors"
+                          >
+                            {st === 'upcoming'
+                              ? 'تعيين كقادمة'
+                              : st === 'ongoing'
+                                ? 'تعيين كجارية الآن'
+                                : 'إنهاء ووضعها مكتملة'}
+                          </button>
+                        ))}
+                      </div>
+                    );
+                  })()}
                 </div>
               </article>
             );

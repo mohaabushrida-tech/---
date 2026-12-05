@@ -360,3 +360,48 @@ export function appendScannedAttendanceRow(params: {
     rowNumber: nextRows.length,
   };
 }
+
+function escapeCsvCell(value: string): string {
+  const safe = /^[=+\-@]/.test(value) ? `'${value}` : value;
+  const escaped = safe.replace(/"/g, '""');
+  return `"${escaped}"`;
+}
+
+export function formatAttendanceSheetCsv(
+  rows: AttendanceSheetRow[],
+  meta?: { title?: string; refNumber?: string; dateLabel?: string; supervisor?: string }
+): string {
+  const lines: string[] = [];
+  if (meta?.title || meta?.refNumber) {
+    lines.push(
+      [
+        escapeCsvCell(meta?.title ?? 'كشف حضور رسمي'),
+        escapeCsvCell(meta?.refNumber ?? ''),
+        escapeCsvCell(meta?.dateLabel ?? ''),
+        escapeCsvCell(meta?.supervisor ?? ''),
+      ].join(',')
+    );
+  }
+  lines.push(
+    ['#', 'الاسم الكامل', 'الرقم الجامعي', 'الصفة / اللجنة', 'الحالة', 'رمز البطاقة', 'وقت المسح']
+      .map(escapeCsvCell)
+      .join(',')
+  );
+  rows.forEach((row, index) => {
+    lines.push(
+      [
+        String(index + 1),
+        row.name,
+        row.academicId,
+        row.unit,
+        row.status,
+        row.cardCode ?? '',
+        row.scannedAt ?? '',
+      ]
+        .map(escapeCsvCell)
+        .join(',')
+    );
+  });
+  return `\uFEFF${lines.join('\r\n')}`;
+}
+

@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { Initiative, InitiativeApplication, NotificationItem } from '../types/itsu';
 import {
+  canAccessCommitteeTemplates,
+  canAccessExecutiveTemplates,
   canAccessTasks,
   canApproveMembership,
   canAssignMemberCommittee,
@@ -15,11 +17,14 @@ import {
   canPrintOfficialCards,
   canToggleMembershipRegistration,
   canUpdateTaskStatus,
+  COMMITTEE_TEMPLATE_TABS,
   evaluatePresidentInactivity,
   evaluateSafetyValveVoteQuorum,
+  EXECUTIVE_TEMPLATE_TABS,
   filterVisibleNotifications,
   getActiveParticipantInitiativeIds,
   getTopPermissionDelegate,
+  getVisibleOfficialTemplateTabs,
   getVisibleSections,
   hasPermission,
   isBootstrappedAdminEmail,
@@ -1068,6 +1073,38 @@ test('union_plan dashboard tab is visible strictly to super_admin (Union Preside
   );
 });
 
+test('two-tier template separation grants committee heads operational templates while keeping sovereign documents locked', () => {
+  // Committee head without official_docs sees official_templates section, limited strictly to operational templates
+  const headSections = getVisibleSections({
+    isSignedIn: true,
+    role: 'committee_head',
+    membershipStatus: 'active',
+    grantedPermissions: [],
+  });
+  assert.equal(headSections.includes('official_templates'), true);
+  assert.equal(canAccessCommitteeTemplates('committee_head', []), true);
+  assert.equal(canAccessExecutiveTemplates('committee_head', []), false);
+  assert.deepEqual(getVisibleOfficialTemplateTabs('committee_head', []), [...COMMITTEE_TEMPLATE_TABS]);
 
+  // Sovereign documents remain strictly inaccessible to committee_head and executive without official_docs
+  for (const sovereignTab of EXECUTIVE_TEMPLATE_TABS) {
+    assert.equal(getVisibleOfficialTemplateTabs('committee_head', []).includes(sovereignTab), false);
+    assert.equal(getVisibleOfficialTemplateTabs('executive', []).includes(sovereignTab), false);
+  }
 
+  // Council member / student without official_docs get zero template tabs
+  assert.equal(canAccessCommitteeTemplates('council_member', []), false);
+  assert.deepEqual(getVisibleOfficialTemplateTabs('council_member', []), []);
+  assert.deepEqual(getVisibleOfficialTemplateTabs('student', []), []);
 
+  // Super admin and delegates with official_docs receive full executive + operational suite
+  const adminTabs = getVisibleOfficialTemplateTabs('super_admin', []);
+  assert.equal(canAccessExecutiveTemplates('super_admin', []), true);
+  for (const tab of [...EXECUTIVE_TEMPLATE_TABS, ...COMMITTEE_TEMPLATE_TABS]) {
+    assert.equal(adminTabs.includes(tab), true);
+  }
+
+  const delegateTabs = getVisibleOfficialTemplateTabs('council_member', ['official_docs']);
+  assert.equal(canAccessExecutiveTemplates('council_member', ['official_docs']), true);
+  assert.equal(delegateTabs.length, EXECUTIVE_TEMPLATE_TABS.length + COMMITTEE_TEMPLATE_TABS.length);
+});

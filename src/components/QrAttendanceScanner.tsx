@@ -1,6 +1,11 @@
-import jsQR from 'jsqr';
 import { Camera, CheckCircle2, QrCode, Upload, X } from 'lucide-react';
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import {
+  createNativeQrDetector,
+  decodeQrFromImageFile,
+  decodeQrFromVideoFrame,
+  openEnvironmentCameraStream,
+} from '../utils/qrDecoder';
 
 export interface QrScanOutcome {
   ok: boolean;
@@ -72,32 +77,6 @@ export function QrAttendanceScanner({
     };
   }, []);
 
-  const decodeWithJsQr = (
-    source: HTMLVideoElement | ImageBitmap,
-    width: number,
-    height: number
-  ): string | null => {
-    if (width <= 0 || height <= 0) return null;
-    if (!canvasRef.current) {
-      canvasRef.current = document.createElement('canvas');
-    }
-    const canvas = canvasRef.current;
-    const scale = width > MAX_CANVAS_WIDTH ? MAX_CANVAS_WIDTH / width : 1;
-    const targetW = Math.max(1, Math.round(width * scale));
-    const targetH = Math.max(1, Math.round(height * scale));
-    if (canvas.width !== targetW) canvas.width = targetW;
-    if (canvas.height !== targetH) canvas.height = targetH;
-
-    const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    if (!ctx) return null;
-    ctx.drawImage(source, 0, 0, targetW, targetH);
-    const imgData = ctx.getImageData(0, 0, targetW, targetH);
-    const decoded = jsQR(imgData.data, targetW, targetH, {
-      inversionAttempts: 'attemptBoth',
-    });
-    return decoded?.data?.trim() || null;
-  };
-
   const processScannedValue = async (rawValue: string, fromCamera = false) => {
     const cleaned = rawValue.trim();
     if (!cleaned || processingRef.current) return;
@@ -145,23 +124,8 @@ export function QrAttendanceScanner({
       return;
     }
 
-    const BarcodeDetectorCtor = (
-      window as unknown as {
-        BarcodeDetector?: new (opts?: { formats?: string[] }) => {
-          detect: (source: ImageBitmapSource) => Promise<{ rawValue?: string }[]>;
-        };
-      }
-    ).BarcodeDetector;
-
     try {
-      let stream: MediaStream;
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: 'environment' } },
-        });
-      } catch {
-        stream = await navigator.mediaDevices.getUserMedia({ video: true });
-      }
+      const stream = await openEnvironmentCameraStream();
       streamRef.current = stream;
       setCameraOpen(true);
 
@@ -172,9 +136,7 @@ export function QrAttendanceScanner({
         }
       });
 
-      const detector = BarcodeDetectorCtor
-        ? new BarcodeDetectorCtor({ formats: ['qr_code'] })
-        : null;
+      const detector = createNativeQrDetector();
 
       const scanFrame = async () => {
         if (!videoRef.current || !streamRef.current) return;
@@ -188,14 +150,10 @@ export function QrAttendanceScanner({
         ) {
           lastFrameScanAtRef.current = now;
           try {
-            let raw: string | null = null;
-            if (detector) {
-              const codes = await detector.detect(video);
-              raw = codes[0]?.rawValue?.trim() || null;
+            if (!canvasRef.current) {
+              canvasRef.current = document.createElement('canvas');
             }
-            if (!raw) {
-              raw = decodeWithJsQr(video, video.videoWidth, video.videoHeight);
-            }
+            const raw = await decodeQrFromVideoFrame(video, canvasRef.current, detector);
             if (raw) {
               await processScannedValue(raw, true);
             }
@@ -227,31 +185,11 @@ export function QrAttendanceScanner({
     setInfoMsg(null);
     setLastOutcome(null);
 
-    const BarcodeDetectorCtor = (
-      window as unknown as {
-        BarcodeDetector?: new (opts?: { formats?: string[] }) => {
-          detect: (source: ImageBitmapSource) => Promise<{ rawValue?: string }[]>;
-        };
-      }
-    ).BarcodeDetector;
-
     try {
-      const bitmap = await createImageBitmap(file);
-      let raw: string | null = null;
-      if (BarcodeDetectorCtor) {
-        try {
-          const detector = new BarcodeDetectorCtor({ formats: ['qr_code'] });
-          const detected = await detector.detect(bitmap);
-          raw = detected[0]?.rawValue?.trim() || null;
-        } catch {
-          raw = null;
-        }
+      if (!canvasRef.current) {
+        canvasRef.current = document.createElement('canvas');
       }
-      if (!raw) {
-        raw = decodeWithJsQr(bitmap, bitmap.width, bitmap.height);
-      }
-      bitmap.close?.();
-
+      const raw = await decodeQrFromImageFile(file, canvasRef.current);
       if (!raw) {
         setInfoMsg('لم يُعثر على رمز QR واضح في هذه الصورة.');
         return;

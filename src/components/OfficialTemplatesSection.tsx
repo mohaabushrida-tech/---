@@ -3,13 +3,14 @@ import {
   CalendarCheck,
   ClipboardList,
   Clock3,
+  Download,
   FileCheck2,
   FileText,
   Lock,
   Plus,
-  Printer,
   QrCode,
   RotateCcw,
+  ShieldCheck,
   Trash2,
   UserCheck,
   Wallet,
@@ -41,6 +42,7 @@ import type {
 import {
   appendScannedAttendanceRow,
   DEFAULT_SAMPLE_ATTENDANCE_ROWS,
+  formatAttendanceSheetCsv,
   resolveAttendanceCandidateFromCardData,
   type AttendanceSheetRow,
 } from '../utils/attendanceSheet';
@@ -57,7 +59,12 @@ import {
   triggerIsolatedPrint,
   type PrintFormatId,
 } from '../utils/printSystem';
-import { hasPermission } from '../utils/rbac';
+import {
+  canAccessCommitteeTemplates,
+  canAccessExecutiveTemplates,
+  getVisibleOfficialTemplateTabs,
+  type OfficialTemplateTabId,
+} from '../utils/rbac';
 import { CommitteeMarker } from './CommitteeMarker';
 import { useConfirm } from './ConfirmDialog';
 import { EmptyState } from './EmptyState';
@@ -72,6 +79,7 @@ import {
 interface OfficialTemplatesSectionProps {
   userUid: string | null;
   userRole: UserRole;
+  userCommitteeId?: string | null;
   grantedPermissions: PermissionKey[];
   committees: Committee[];
   archiveDocs: ArchiveDocument[];
@@ -89,15 +97,7 @@ interface OfficialTemplatesSectionProps {
   onRequireAuth: () => void;
 }
 
-type OfficialTab =
-  | 'letterhead'
-  | 'minutes'
-  | 'decision'
-  | 'invitation'
-  | 'attendance'
-  | 'budget_request'
-  | 'quick_doc'
-  | 'archive';
+type OfficialTab = OfficialTemplateTabId;
 
 function makeDefaultPaper(format: PrintFormatId): PaperPresetState {
   const spec = PRINT_FORMAT_SPECS[format];
@@ -115,6 +115,7 @@ function makeDefaultPaper(format: PrintFormatId): PaperPresetState {
 export function OfficialTemplatesSection({
   userUid,
   userRole,
+  userCommitteeId = null,
   grantedPermissions,
   committees,
   archiveDocs,
@@ -132,7 +133,14 @@ export function OfficialTemplatesSection({
   onRequireAuth,
 }: OfficialTemplatesSectionProps) {
   const confirm = useConfirm();
-  const canOfficialDocs = hasPermission(userRole, grantedPermissions, 'official_docs');
+  const canCommitteeDocs = canAccessCommitteeTemplates(userRole, grantedPermissions);
+  const canOfficialDocs = canAccessExecutiveTemplates(userRole, grantedPermissions);
+  const visibleTemplateTabs = getVisibleOfficialTemplateTabs(userRole, grantedPermissions);
+
+  const scopedCommitteeName =
+    userCommitteeId
+      ? committees.find((c) => c.id === userCommitteeId)?.name ?? null
+      : null;
 
   const brandIdentity = unionSettings.brandIdentity;
   const resolvedUnionName =
@@ -144,7 +152,9 @@ export function OfficialTemplatesSection({
     brandIdentity?.universityLabel?.trim() || 'جامعة سبها';
   const resolvedEmail = brandIdentity?.officialEmail?.trim() || 'itsu@it.edu.ly';
 
-  const [activeTab, setActiveTab] = useState<OfficialTab>('letterhead');
+  const [activeTab, setActiveTab] = useState<OfficialTab>(() =>
+    canOfficialDocs ? 'letterhead' : 'attendance'
+  );
   const [docQrPayload, setDocQrPayload] = useState('');
   const [feedback, setFeedback] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -156,6 +166,7 @@ export function OfficialTemplatesSection({
   const invitationRef = useRef<HTMLDivElement>(null);
   const attendanceRef = useRef<HTMLDivElement>(null);
   const budgetRef = useRef<HTMLDivElement>(null);
+  const quickDocRef = useRef<HTMLDivElement>(null);
   const archivePreviewRef = useRef<HTMLDivElement>(null);
 
   // Per-template flexible paper format & custom mm dimensions
@@ -165,6 +176,7 @@ export function OfficialTemplatesSection({
   const [invPaper, setInvPaper] = useState<PaperPresetState>(() => makeDefaultPaper('a5-portrait'));
   const [attPaper, setAttPaper] = useState<PaperPresetState>(() => makeDefaultPaper('a4-portrait'));
   const [bgPaper, setBgPaper] = useState<PaperPresetState>(() => makeDefaultPaper('a4-portrait'));
+  const [qdPaper, setQdPaper] = useState<PaperPresetState>(() => makeDefaultPaper('a4-portrait'));
   const [archivePaper, setArchivePaper] = useState<PaperPresetState>(() => makeDefaultPaper('a4-portrait'));
 
   // 1. Letterhead A4 State
@@ -242,15 +254,19 @@ export function OfficialTemplatesSection({
   const [invDetails, setInvDetails] = useState(
     'يتضمن الملتقى عرضاً لأبرز المشاريع التطبيقية، جلسة حوارية حول فرص التدريب الميداني، وتكريم الفرق البحثية المتميزة.'
   );
-  const [invOrganizers, setInvOrganizers] = useState('اللجنة العلمية بالتعاون مع لجنة الأنشطة الطلابية');
+  const [invOrganizers, setInvOrganizers] = useState(
+    () => scopedCommitteeName || 'اللجنة العلمية بالتعاون مع لجنة الأنشطة الطلابية'
+  );
 
-  // 7. NEW: Field Attendance & Participation Roster State
+  // 7. Field Attendance & Participation Roster State
   const [attRef, setAttRef] = useState('ITSU-ATT-2026/014');
   const [attTitle, setAttTitle] = useState('كشف الحضور الرسمي — ورشة تطوير الويب والذكاء الاصطناعي');
   const [attDate, setAttDate] = useState(() =>
     new Date().toLocaleDateString('ar-LY', { year: 'numeric', month: 'long', day: 'numeric' })
   );
-  const [attSupervisor, setAttSupervisor] = useState('منسق الورشة / أمين اللجنة التقنية');
+  const [attSupervisor, setAttSupervisor] = useState(
+    () => (scopedCommitteeName ? `رئيس / منسق ${scopedCommitteeName}` : 'منسق الورشة / أمين اللجنة التقنية')
+  );
   const [attRows, setAttRows] = useState<AttendanceSheetRow[]>(DEFAULT_SAMPLE_ATTENDANCE_ROWS);
   const [attIsSample, setAttIsSample] = useState(true);
   const attRowsRef = useRef(attRows);
@@ -263,7 +279,10 @@ export function OfficialTemplatesSection({
   const [qdRefEdited, setQdRefEdited] = useState(false);
   const [qdTitle, setQdTitle] = useState('');
   const [qdCommittee, setQdCommittee] = useState(
-    committees.find((c) => c.isActive)?.name ?? 'لجنة الأنشطة والفعاليات الطلابية'
+    () =>
+      scopedCommitteeName ??
+      committees.find((c) => c.isActive)?.name ??
+      'لجنة الأنشطة والفعاليات الطلابية'
   );
   const [qdDate, setQdDate] = useState(() =>
     new Date().toLocaleDateString('ar-LY', { year: 'numeric', month: 'long', day: 'numeric' })
@@ -274,6 +293,21 @@ export function OfficialTemplatesSection({
 
   // Archive Modal & Preview
   const [previewDoc, setPreviewDoc] = useState<ArchiveDocument | null>(null);
+
+  // Keep activeTab always aligned with user permissions
+  useEffect(() => {
+    if (visibleTemplateTabs.length > 0 && !visibleTemplateTabs.includes(activeTab)) {
+      setActiveTab(visibleTemplateTabs[0]);
+    }
+  }, [activeTab, visibleTemplateTabs]);
+
+  useEffect(() => {
+    if (scopedCommitteeName && userRole === 'committee_head') {
+      setQdCommittee(scopedCommitteeName);
+      setInvOrganizers(scopedCommitteeName);
+      setAttSupervisor(`منسق ${scopedCommitteeName}`);
+    }
+  }, [scopedCommitteeName, userRole]);
 
   useEffect(() => {
     if (!minChairEdited && presidentName) {
@@ -297,15 +331,15 @@ export function OfficialTemplatesSection({
     }
   }, [committees, qdCommittee, bgCommittee]);
 
-  if (!canOfficialDocs) {
+  if (!canCommitteeDocs) {
     return (
       <div className="bg-white border border-[#E2E8F0] rounded-xl p-8 text-center space-y-3">
         <Lock className="w-8 h-8 text-[#475569] mx-auto" aria-hidden="true" />
         <h1 className="font-display text-xl font-bold text-[#0F172A]">
-          القوالب والوثائق الإدارية للرئاسة
+          القوالب والوثائق الإدارية
         </h1>
         <p className="text-sm text-[#475569] max-w-md mx-auto">
-          هذا القسم مقيد الصلاحية؛ يقتصر الوصول إليه على رئيس الاتحاد ومن يمنحه الرئيس إذناً مباشراً بالوثائق الإدارية.
+          هذا القسم مخصص لرؤساء اللجان للوصول إلى قوالب الأنشطة وكشوف الحضور، ولرئاسة الاتحاد والمخوّلين لإصدار الوثائق السيادية والأرشيف.
         </p>
       </div>
     );
@@ -326,7 +360,9 @@ export function OfficialTemplatesSection({
               ? `ITSU-ATT:${attRef}:${attDate}`
               : activeTab === 'budget_request'
                 ? `ITSU-FIN:${bgRef}:${budgetTotal.toFixed(2)}`
-                : '';
+                : activeTab === 'quick_doc'
+                  ? `ITSU-EVT:${qdRef}:${qdDate}`
+                  : '';
 
   const isDocQrTab =
     activeTab === 'letterhead' ||
@@ -334,12 +370,17 @@ export function OfficialTemplatesSection({
     activeTab === 'decision' ||
     activeTab === 'invitation' ||
     activeTab === 'attendance' ||
-    activeTab === 'budget_request';
+    activeTab === 'budget_request' ||
+    activeTab === 'quick_doc';
 
   const handleQuickDocSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setFeedback(null);
     setErrorMsg(null);
+    if (!canOfficialDocs) {
+      setErrorMsg('الحفظ في الأرشيف الرسمي السحابي يقتصر على رئيس الاتحاد والمخوّل له؛ يمكنك طباعة النموذج بصيغة A4 مباشرة.');
+      return;
+    }
     if (!userUid) {
       onRequireAuth();
       return;
@@ -579,6 +620,10 @@ export function OfficialTemplatesSection({
   const handleSaveAttendanceToArchive = async () => {
     setFeedback(null);
     setErrorMsg(null);
+    if (!canOfficialDocs) {
+      setErrorMsg('الحفظ في الأرشيف السحابي يقتصر على رئيس الاتحاد والمخوّل له؛ يمكنك طباعة الكشف أو تصديره بصيغة CSV.');
+      return;
+    }
     if (!userUid) {
       onRequireAuth();
       return;
@@ -608,7 +653,7 @@ export function OfficialTemplatesSection({
         docType: 'تقرير فعالية',
         dateLabel: attDate.trim(),
         summary: summary.slice(0, 790),
-        committeeName: 'المكتب التنفيذي والرئاسة',
+        committeeName: scopedCommitteeName || 'المكتب التنفيذي والرئاسة',
         authorUid: userUid,
       });
       setFeedback(`تم حفظ كشف الحضور (${attRows.length} مشارك) في الأرشيف الرسمي بنجاح.`);
@@ -617,6 +662,30 @@ export function OfficialTemplatesSection({
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleDownloadAttendanceCsv = () => {
+    if (attRows.length === 0) {
+      setErrorMsg('الكشف فارغ حالياً — أضف مشاركاً واحداً على الأقل قبل التصدير.');
+      return;
+    }
+    const csvContent = formatAttendanceSheetCsv(attRows, {
+      title: attTitle.trim(),
+      refNumber: attRef.trim(),
+      dateLabel: attDate.trim(),
+      supervisor: attSupervisor.trim(),
+    });
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    const safeRef = (attRef.trim() || 'attendance').replace(/[^a-zA-Z0-9_-]/g, '-');
+    link.href = url;
+    link.download = `attendance-${safeRef}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    setFeedback(`تم تصدير كشف الحضور (${attRows.length} مشارك) إلى ملف CSV بنجاح.`);
   };
 
   const handlePrintOfficialTemplate = async (
@@ -667,118 +736,180 @@ export function OfficialTemplatesSection({
 
   return (
     <div className="space-y-8">
-      {/* Editorial Section Header */}
-      <div className="border-b border-[#E2E8F0] pb-6 space-y-5">
-        <div className="space-y-1.5">
-          <div className="text-xs font-semibold text-[#0369A1]">
-            حصري لرئاسة الاتحاد والمخوّل له إدارياً · {resolvedUniversity}
+      {/* Editorial Section Header with Explicit Two-Tier Hierarchy */}
+      <div className="border-b border-[#E2E8F0] pb-5 space-y-5">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+          <div className="space-y-1.5">
+            <div className="text-xs font-semibold text-[#0369A1] inline-flex items-center gap-1.5">
+              {canOfficialDocs ? (
+                <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
+              ) : (
+                <UserCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
+              )}
+              <span>
+                {canOfficialDocs
+                  ? `إدارة الوثائق السيادية وقوالب اللجان · ${resolvedUniversity}`
+                  : `قوالب اللجان والأنشطة التشغيلية${scopedCommitteeName ? ` — ${scopedCommitteeName}` : ''} · ${resolvedUniversity}`}
+              </span>
+            </div>
+            <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0F172A]">
+              {canOfficialDocs
+                ? 'القوالب الإدارية والوثائق الرسمية والأرشيف'
+                : 'قوالب اللجان وكشوف الحضور والتوثيق'}
+            </h1>
+            <p className="text-sm text-[#475569] max-w-3xl">
+              {canOfficialDocs
+                ? 'فصل تنظيمي واضح بين قوالب اللجان والأنشطة اليومية وبين الوثائق السيادية للإدارة العليا (الترويسة، القرار الإداري، محضر الاجتماع، طلب الميزانية، والأرشيف).'
+                : 'إعداد وطباعة كشوف الحضور بالكاميرا، بطاقات الدعوة والتعميم للأنشطة، وتوثيق الفعاليات بصيغة A4 جاهزة للطباعة والتصدير.'}
+            </p>
           </div>
-          <h1 className="font-display text-3xl font-extrabold text-[#0F172A]">
-            القوالب والوثائق الإدارية للرئاسة والأرشيف
-          </h1>
-          <p className="text-sm text-[#475569] max-w-3xl">
-            تحرير وطباعة الترويسة الرسمية، القرارات الإدارية، محاضر الاجتماعات، طلبات الميزانية، وكشوف الحضور مع حفظها في الأرشيف الرسمي السحابي.
-          </p>
         </div>
 
-        {/* Unified Underline Sub-Tabs */}
-        <div className="border-b border-[#E2E8F0] -mb-6 flex flex-wrap items-center gap-x-5 gap-y-1">
-          <button
-            type="button"
-            onClick={() => setActiveTab('letterhead')}
-            className={`inline-flex items-center gap-1.5 py-3 text-[13px] font-semibold border-b-2 whitespace-nowrap transition-colors ${
-              activeTab === 'letterhead'
-                ? 'border-[#0284C7] text-[#0F172A]'
-                : 'border-transparent text-[#475569] hover:text-[#0F172A]'
-            }`}
+        {/* Clean Two-Tier Grouped Template Switcher */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
+          {/* Group 1: Operational Committee & Activity Templates */}
+          <div
+            className={`${
+              canOfficialDocs ? 'lg:col-span-5' : 'lg:col-span-12'
+            } bg-white border border-[#E2E8F0] rounded-xl p-3 space-y-2`}
           >
-            <FileText className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>الترويسة الرسمية A4</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('decision')}
-            className={`inline-flex items-center gap-1.5 py-3 text-[13px] font-semibold border-b-2 whitespace-nowrap transition-colors ${
-              activeTab === 'decision'
-                ? 'border-[#0284C7] text-[#0F172A]'
-                : 'border-transparent text-[#475569] hover:text-[#0F172A]'
-            }`}
-          >
-            <FileCheck2 className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>قرار إداري</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('minutes')}
-            className={`inline-flex items-center gap-1.5 py-3 text-[13px] font-semibold border-b-2 whitespace-nowrap transition-colors ${
-              activeTab === 'minutes'
-                ? 'border-[#0284C7] text-[#0F172A]'
-                : 'border-transparent text-[#475569] hover:text-[#0F172A]'
-            }`}
-          >
-            <ClipboardList className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>محضر اجتماع</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('invitation')}
-            className={`inline-flex items-center gap-1.5 py-3 text-[13px] font-semibold border-b-2 whitespace-nowrap transition-colors ${
-              activeTab === 'invitation'
-                ? 'border-[#0284C7] text-[#0F172A]'
-                : 'border-transparent text-[#475569] hover:text-[#0F172A]'
-            }`}
-          >
-            <CalendarCheck className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>دعوة وتعميم</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('attendance')}
-            className={`inline-flex items-center gap-1.5 py-3 text-[13px] font-semibold border-b-2 whitespace-nowrap transition-colors ${
-              activeTab === 'attendance'
-                ? 'border-[#0284C7] text-[#0F172A]'
-                : 'border-transparent text-[#475569] hover:text-[#0F172A]'
-            }`}
-          >
-            <UserCheck className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>كشف حضور</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('budget_request')}
-            className={`inline-flex items-center gap-1.5 py-3 text-[13px] font-semibold border-b-2 whitespace-nowrap transition-colors ${
-              activeTab === 'budget_request'
-                ? 'border-[#0284C7] text-[#0F172A]'
-                : 'border-transparent text-[#475569] hover:text-[#0F172A]'
-            }`}
-          >
-            <Wallet className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>طلب ميزانية</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('quick_doc')}
-            className={`inline-flex items-center gap-1.5 py-3 text-[13px] font-semibold border-b-2 whitespace-nowrap transition-colors ${
-              activeTab === 'quick_doc'
-                ? 'border-[#0284C7] text-[#0F172A]'
-                : 'border-transparent text-[#475569] hover:text-[#0F172A]'
-            }`}
-          >
-            <Clock3 className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>توثيق الـ 3 دقائق</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('archive')}
-            className={`inline-flex items-center gap-1.5 py-3 text-[13px] font-semibold border-b-2 whitespace-nowrap transition-colors ${
-              activeTab === 'archive'
-                ? 'border-[#0284C7] text-[#0F172A]'
-                : 'border-transparent text-[#475569] hover:text-[#0F172A]'
-            }`}
-          >
-            <Archive className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>الأرشيف الرسمي ({archiveDocs.length})</span>
-          </button>
+            <div className="flex items-center justify-between px-1">
+              <span className="text-[11px] font-bold text-[#047857]">
+                قوالب اللجان والأنشطة التشغيلية
+              </span>
+              <span className="text-[11px] text-[#64748B]">لرؤساء اللجان والإدارة</span>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setActiveTab('attendance')}
+                aria-pressed={activeTab === 'attendance'}
+                className={`min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors border ${
+                  activeTab === 'attendance'
+                    ? 'bg-[#047857] text-white border-[#047857]'
+                    : 'bg-[#F8FAFC] text-[#334155] border-[#E2E8F0] hover:border-[#047857] hover:text-[#0F172A]'
+                }`}
+              >
+                <UserCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>كشف حضور (QR)</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('invitation')}
+                aria-pressed={activeTab === 'invitation'}
+                className={`min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors border ${
+                  activeTab === 'invitation'
+                    ? 'bg-[#047857] text-white border-[#047857]'
+                    : 'bg-[#F8FAFC] text-[#334155] border-[#E2E8F0] hover:border-[#047857] hover:text-[#0F172A]'
+                }`}
+              >
+                <CalendarCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>دعوة وتعميم</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('quick_doc')}
+                aria-pressed={activeTab === 'quick_doc'}
+                className={`min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors border ${
+                  activeTab === 'quick_doc'
+                    ? 'bg-[#047857] text-white border-[#047857]'
+                    : 'bg-[#F8FAFC] text-[#334155] border-[#E2E8F0] hover:border-[#047857] hover:text-[#0F172A]'
+                }`}
+              >
+                <Clock3 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>توثيق الـ 3 دقائق</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Group 2: Sovereign Executive Documents — Strictly Visible ONLY to Super Admin / Official Docs Delegates */}
+          {canOfficialDocs ? (
+            <div className="lg:col-span-7 bg-[#F8FAFC] border border-[#CBD5E1] rounded-xl p-3 space-y-2">
+              <div className="flex items-center justify-between px-1">
+                <span className="text-[11px] font-bold text-[#0F172A] inline-flex items-center gap-1">
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
+                  <span>الوثائق السيادية للإدارة العليا</span>
+                </span>
+                <span className="text-[11px] text-[#0369A1] font-medium">
+                  حصرية لرئيس الاتحاد والمخوّل له
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('letterhead')}
+                  aria-pressed={activeTab === 'letterhead'}
+                  className={`min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors border ${
+                    activeTab === 'letterhead'
+                      ? 'bg-[#0F172A] text-white border-[#0F172A]'
+                      : 'bg-white text-[#334155] border-[#CBD5E1] hover:border-[#0284C7] hover:text-[#0F172A]'
+                  }`}
+                >
+                  <FileText className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>الترويسة الرسمية A4</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('decision')}
+                  aria-pressed={activeTab === 'decision'}
+                  className={`min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors border ${
+                    activeTab === 'decision'
+                      ? 'bg-[#0F172A] text-white border-[#0F172A]'
+                      : 'bg-white text-[#334155] border-[#CBD5E1] hover:border-[#0284C7] hover:text-[#0F172A]'
+                  }`}
+                >
+                  <FileCheck2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>قرار إداري</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('minutes')}
+                  aria-pressed={activeTab === 'minutes'}
+                  className={`min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors border ${
+                    activeTab === 'minutes'
+                      ? 'bg-[#0F172A] text-white border-[#0F172A]'
+                      : 'bg-white text-[#334155] border-[#CBD5E1] hover:border-[#0284C7] hover:text-[#0F172A]'
+                  }`}
+                >
+                  <ClipboardList className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>محضر اجتماع</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('budget_request')}
+                  aria-pressed={activeTab === 'budget_request'}
+                  className={`min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors border ${
+                    activeTab === 'budget_request'
+                      ? 'bg-[#0F172A] text-white border-[#0F172A]'
+                      : 'bg-white text-[#334155] border-[#CBD5E1] hover:border-[#0284C7] hover:text-[#0F172A]'
+                  }`}
+                >
+                  <Wallet className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>طلب ميزانية</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('archive')}
+                  aria-pressed={activeTab === 'archive'}
+                  className={`min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors border ${
+                    activeTab === 'archive'
+                      ? 'bg-[#0F172A] text-white border-[#0F172A]'
+                      : 'bg-white text-[#334155] border-[#CBD5E1] hover:border-[#0284C7] hover:text-[#0F172A]'
+                  }`}
+                >
+                  <Archive className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>الأرشيف الرسمي ({archiveDocs.length})</span>
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="lg:col-span-12 flex items-center gap-2 text-xs text-[#64748B] px-1">
+              <Lock className="w-3.5 h-3.5 text-[#94A3B8] shrink-0" aria-hidden="true" />
+              <span>
+                الوثائق السيادية (الترويسة الرسمية، القرار الإداري، محضر الاجتماع، طلب الميزانية، والأرشيف) مخصصة لرئيس الاتحاد والمخوّل له.
+              </span>
+            </div>
+          )}
         </div>
       </div>
 
@@ -859,7 +990,7 @@ export function OfficialTemplatesSection({
       )}
 
       {/* TAB 1: Official Letterhead Builder */}
-      {activeTab === 'letterhead' && (
+      {activeTab === 'letterhead' && canOfficialDocs && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           <div className="lg:col-span-5 bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-4">
             <h2 className="font-display text-base font-bold text-[#0F172A] pb-3 border-b border-[#E2E8F0]">
@@ -1011,7 +1142,7 @@ export function OfficialTemplatesSection({
       )}
 
       {/* TAB 2: Official Meeting Minutes A4 */}
-      {activeTab === 'minutes' && (
+      {activeTab === 'minutes' && canOfficialDocs && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           <div className="lg:col-span-5 bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-4">
             <h2 className="font-display text-base font-bold text-[#0F172A] pb-3 border-b border-[#E2E8F0]">
@@ -1443,8 +1574,8 @@ export function OfficialTemplatesSection({
         </div>
       )}
 
-      {/* TAB 3C (NEW): Event Invitation / Official Circular (Default A5 or A4) */}
-      {activeTab === 'invitation' && canOfficialDocs && (
+      {/* TAB 3C: Event Invitation / Official Circular (Default A5 or A4) */}
+      {activeTab === 'invitation' && canCommitteeDocs && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           <div className="lg:col-span-5 bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-4">
             <h2 className="font-display text-base font-bold text-[#0F172A] pb-3 border-b border-[#E2E8F0]">
@@ -1612,7 +1743,7 @@ export function OfficialTemplatesSection({
       )}
 
       {/* TAB 3D: Signable Official Attendance & Participation Sheet with Continuous Camera QR Fill */}
-      {activeTab === 'attendance' && canOfficialDocs && (
+      {activeTab === 'attendance' && canCommitteeDocs && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           <div className="lg:col-span-5 bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-4">
             <h2 className="font-display text-base font-bold text-[#0F172A] pb-3 border-b border-[#E2E8F0]">
@@ -1759,15 +1890,35 @@ export function OfficialTemplatesSection({
               )}
             </div>
 
-            <button
-              type="button"
-              disabled={submitting || attRows.length === 0}
-              onClick={() => void handleSaveAttendanceToArchive()}
-              className="w-full min-h-[42px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-[#047857] text-white text-xs font-semibold hover:bg-[#065F46] disabled:opacity-50 transition-colors"
-            >
-              <Archive className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>حفظ كشف الحضور في الأرشيف الرسمي</span>
-            </button>
+            <div className="flex flex-col sm:flex-row gap-2">
+              <button
+                type="button"
+                disabled={attRows.length === 0}
+                onClick={handleDownloadAttendanceCsv}
+                className="flex-1 min-h-[42px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg border border-[#CBD5E1] bg-white text-[#0F172A] text-xs font-semibold hover:border-[#0284C7] hover:text-[#0369A1] disabled:opacity-50 transition-colors whitespace-nowrap"
+              >
+                <Download className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
+                <span>تصدير CSV ({attRows.length})</span>
+              </button>
+
+              {canOfficialDocs && (
+                <button
+                  type="button"
+                  disabled={submitting || attRows.length === 0}
+                  onClick={() => void handleSaveAttendanceToArchive()}
+                  className="flex-1 min-h-[42px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-[#047857] text-white text-xs font-semibold hover:bg-[#065F46] disabled:opacity-50 transition-colors whitespace-nowrap"
+                >
+                  <Archive className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>حفظ كشف الحضور في الأرشيف الرسمي</span>
+                </button>
+              )}
+            </div>
+
+            {!canOfficialDocs && (
+              <p className="text-[11px] text-[#64748B]">
+                يمكنك طباعة كشف الحضور بصيغة A4 أو تصديره مباشرة كملف CSV؛ الحفظ في الأرشيف السحابي مخصص للرئاسة والمخوّل له.
+              </p>
+            )}
 
             <TemplatePrintToolbar
               value={attPaper}
@@ -2140,126 +2291,224 @@ export function OfficialTemplatesSection({
         </div>
       )}
 
-      {/* TAB 7: 3-Minute Rapid Event Documentation */}
-      {activeTab === 'quick_doc' && (
-        <section className="bg-white border border-[#E2E8F0] rounded-xl p-6 sm:p-8 max-w-3xl">
-          <form onSubmit={handleQuickDocSubmit} className="space-y-5">
-            <div className="border-b border-[#E2E8F0] pb-4">
-              <h2 className="font-display text-xl font-bold text-[#0F172A]">
-                نموذج التوثيق السريع للفعاليات (قاعدة الـ 3 دقائق)
-              </h2>
-              <p className="text-sm text-[#475569] mt-1">
-                توثيق فوري بعد انتهاء النشاط يتضمن كشف الحضور الرقمي وبطاقة الخطة والتقييم المختصر لحفظه في الأرشيف السحابي.
-              </p>
-            </div>
+      {/* TAB 7: 3-Minute Rapid Event Documentation with Live A4 Preview */}
+      {activeTab === 'quick_doc' && canCommitteeDocs && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <section className="lg:col-span-5 bg-white border border-[#E2E8F0] rounded-xl p-6">
+            <form onSubmit={handleQuickDocSubmit} className="space-y-4">
+              <div className="border-b border-[#E2E8F0] pb-3">
+                <h2 className="font-display text-base font-bold text-[#0F172A]">
+                  نموذج التوثيق السريع للفعاليات (قاعدة الـ 3 دقائق)
+                </h2>
+                <p className="text-xs text-[#475569] mt-1">
+                  توثيق فوري بعد انتهاء النشاط يتضمن عدد الحضور وملخص الخطة للطباعة A4 أو الحفظ السحابي.
+                </p>
+              </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label htmlFor="qd-title" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
-                  اسم الفعالية / النشاط
-                </label>
-                <input
-                  id="qd-title"
-                  type="text"
-                  value={qdTitle}
-                  onChange={(e) => setQdTitle(e.target.value)}
-                  placeholder="مثال: ورشة عمل Git & GitHub"
-                  className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="sm:col-span-2">
+                  <label htmlFor="qd-title" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                    اسم الفعالية / النشاط
+                  </label>
+                  <input
+                    id="qd-title"
+                    type="text"
+                    value={qdTitle}
+                    onChange={(e) => setQdTitle(e.target.value)}
+                    placeholder="مثال: ورشة عمل Git & GitHub"
+                    className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="qd-ref" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                    الرقم الإشاري
+                  </label>
+                  <input
+                    id="qd-ref"
+                    type="text"
+                    value={qdRef}
+                    onChange={(e) => {
+                      setQdRefEdited(true);
+                      setQdRef(e.target.value);
+                    }}
+                    className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs font-mono-tabular focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="qd-date" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                    تاريخ التنفيذ
+                  </label>
+                  <input
+                    id="qd-date"
+                    type="text"
+                    value={qdDate}
+                    onChange={(e) => setQdDate(e.target.value)}
+                    className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label htmlFor="qd-comm" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                    اللجنة المنفذة
+                  </label>
+                  <select
+                    id="qd-comm"
+                    value={qdCommittee}
+                    onChange={(e) => setQdCommittee(e.target.value)}
+                    className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm bg-white focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                  >
+                    {committees.map((c) => (
+                      <option key={c.id} value={c.name}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="qd-att" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                    عدد الحضور الرقمي
+                  </label>
+                  <input
+                    id="qd-att"
+                    type="number"
+                    min={1}
+                    value={qdAttendance}
+                    onChange={(e) => setQdAttendance(e.target.value)}
+                    className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs font-mono-tabular focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="qd-rat" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                    متوسط التقييم (من 5)
+                  </label>
+                  <input
+                    id="qd-rat"
+                    type="text"
+                    value={qdRating}
+                    onChange={(e) => setQdRating(e.target.value)}
+                    className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs font-mono-tabular focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label htmlFor="qd-notes" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                    ملخص بطاقة الخطة والتنفيذ
+                  </label>
+                  <textarea
+                    id="qd-notes"
+                    rows={4}
+                    value={qdPlanNotes}
+                    onChange={(e) => setQdPlanNotes(e.target.value)}
+                    placeholder="أبرز المخرجات، التوصيات، والمشاركون الرئيسيون..."
+                    className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                  />
+                </div>
               </div>
-              <div>
-                <label htmlFor="qd-ref" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
-                  الرقم الإشاري
-                </label>
-                <input
-                  id="qd-ref"
-                  type="text"
-                  value={qdRef}
-                  onChange={(e) => {
-                    setQdRefEdited(true);
-                    setQdRef(e.target.value);
-                  }}
-                  className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2 text-sm font-mono-tabular focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
-                />
-              </div>
-              <div>
-                <label htmlFor="qd-comm" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
-                  اللجنة المنفذة
-                </label>
-                <select
-                  id="qd-comm"
-                  value={qdCommittee}
-                  onChange={(e) => setQdCommittee(e.target.value)}
-                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm bg-white focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+
+              {canOfficialDocs ? (
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="w-full min-h-[42px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#047857] text-white text-xs font-semibold hover:bg-[#065F46] disabled:opacity-50 transition-colors"
                 >
-                  {committees.map((c) => (
-                    <option key={c.id} value={c.name}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label htmlFor="qd-date" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
-                  تاريخ التنفيذ
-                </label>
-                <input
-                  id="qd-date"
-                  type="text"
-                  value={qdDate}
-                  onChange={(e) => setQdDate(e.target.value)}
-                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
-                />
-              </div>
-              <div>
-                <label htmlFor="qd-att" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
-                  عدد الحضور الرقمي
-                </label>
-                <input
-                  id="qd-att"
-                  type="number"
-                  min={1}
-                  value={qdAttendance}
-                  onChange={(e) => setQdAttendance(e.target.value)}
-                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm font-mono-tabular focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
-                />
-              </div>
-              <div>
-                <label htmlFor="qd-rat" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
-                  متوسط التقييم (من 5)
-                </label>
-                <input
-                  id="qd-rat"
-                  type="text"
-                  value={qdRating}
-                  onChange={(e) => setQdRating(e.target.value)}
-                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm font-mono-tabular focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
-                />
-              </div>
-              <div className="sm:col-span-2">
-                <label htmlFor="qd-notes" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
-                  ملخص بطاقة الخطة والتنفيذ
-                </label>
-                <textarea
-                  id="qd-notes"
-                  rows={3}
-                  value={qdPlanNotes}
-                  onChange={(e) => setQdPlanNotes(e.target.value)}
-                  placeholder="أبرز المخرجات، التوصيات، والمشاركون الرئيسيون..."
-                  className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
-                />
-              </div>
-            </div>
+                  <Archive className="w-4 h-4" aria-hidden="true" />
+                  <span>{submitting ? 'جارٍ الحفظ...' : 'حفظ التوثيق في الأرشيف الرسمي'}</span>
+                </button>
+              ) : (
+                <p className="text-[11px] text-[#64748B]">
+                  الطباعة المباشرة متاحة للجنة عبر شريط الطباعة أدناه؛ الأرشفة السحابية النهائية تقتصر على رئيس الاتحاد والمخوّل له.
+                </p>
+              )}
 
-            <button
-              type="submit"
-              disabled={submitting}
-              className="px-6 py-2.5 rounded-lg bg-[#047857] text-white text-sm font-semibold hover:bg-[#065F46] transition-colors"
-            >
-              {submitting ? 'جارٍ الحفظ...' : 'حفظ التوثيق في الأرشيف الرسمي'}
-            </button>
-          </form>
-        </section>
+              <TemplatePrintToolbar
+                value={qdPaper}
+                defaultFormat="a4-portrait"
+                compact
+                onChange={setQdPaper}
+                onPrint={() =>
+                  void handlePrintOfficialTemplate(
+                    `بطاقة توثيق فعالية (${qdRef})`,
+                    quickDocRef.current,
+                    qdPaper
+                  )
+                }
+              />
+            </form>
+          </section>
+
+          <div className="lg:col-span-7">
+            <DocumentDimensionFrame paperState={qdPaper}>
+              <div
+                ref={quickDocRef}
+                className="bg-white border border-[#CBD5E1] rounded-xl space-y-6"
+                style={{ padding: 'var(--itsu-preview-pad, 32px)' }}
+              >
+                <div className="flex items-start justify-between border-b-2 border-[#0284C7] pb-4">
+                  <ItsuLogo
+                    variant="horizontal"
+                    theme="dark"
+                    brandName={resolvedUnionName}
+                    institutionSubtitle={resolvedInstitution}
+                    brandCode={resolvedUnionCode}
+                    committeeSubtitle="توثيق فعالية — نموذج الـ 3 دقائق"
+                  />
+                  <div className="flex items-center gap-3 text-left">
+                    <div className="text-xs text-[#475569] space-y-0.5">
+                      <div className="font-mono-tabular font-bold text-[#0F172A]">{qdRef}</div>
+                      <div>{qdDate}</div>
+                    </div>
+                    <QrCodeSvg value={docQrPayload || `ITSU-EVT:${qdRef}:${qdDate}`} size={46} />
+                  </div>
+                </div>
+
+                <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-4 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <CommitteeMarker committeeName={qdCommittee} compact />
+                    <span className="text-xs font-semibold text-[#047857]">{qdDate}</span>
+                  </div>
+                  <h3 className="font-display text-xl font-extrabold text-[#0F172A]">
+                    {qdTitle.trim() || 'عنوان الفعالية / الورشة التدريبية'}
+                  </h3>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 text-xs">
+                  <div className="p-3.5 rounded-lg border border-[#E2E8F0] bg-white">
+                    <div className="text-[#475569] mb-1">عدد الحضور الرقمي الموثق</div>
+                    <div className="font-mono-tabular text-xl font-extrabold text-[#0F172A]">
+                      {qdAttendance || '0'} طالب وطالبة
+                    </div>
+                  </div>
+                  <div className="p-3.5 rounded-lg border border-[#E2E8F0] bg-white">
+                    <div className="text-[#475569] mb-1">متوسط رضا وتقييم المشاركين</div>
+                    <div className="font-mono-tabular text-xl font-extrabold text-[#047857]">
+                      {qdRating || '—'} / 5
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <div className="text-xs font-bold text-[#0369A1]">ملخص التنفيذ والمخرجات</div>
+                  <div className="min-h-[110px] rounded-lg border border-[#E2E8F0] bg-white p-4 text-sm text-[#1E293B] whitespace-pre-line leading-loose">
+                    {qdPlanNotes.trim() ||
+                      'أبرز محاور التنفيذ، المخرجات العلمية، ونتائج التقييم تُعرض هنا جاهزة للاعتماد والطباعة.'}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 items-end gap-4 pt-6 border-t border-[#E2E8F0] text-xs">
+                  <div className="space-y-1">
+                    <div className="font-bold text-[#0F172A]">توقيع منسق / رئيس اللجنة</div>
+                    <div className="text-[#475569]">{qdCommittee}</div>
+                    <div className="h-9 border-b border-dashed border-[#CBD5E1] w-48" />
+                  </div>
+                  <div className="flex justify-end">
+                    <div className="w-36 h-16 rounded-lg border border-dashed border-[#CBD5E1] bg-[#F8FAFC] flex flex-col items-center justify-center text-[10px] text-[#64748B] px-2 text-center">
+                      <span className="font-semibold text-[#475569]">اعتماد اللجنة والاتحاد</span>
+                      <span>{resolvedUnionCode} · {resolvedUniversity}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </DocumentDimensionFrame>
+          </div>
+        </div>
       )}
 
       {/* TAB 6: Official Archive */}

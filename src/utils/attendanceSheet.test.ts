@@ -4,6 +4,7 @@ import type { CardVerification, InitiativePass, UserProfile } from '../types/its
 import {
   appendScannedAttendanceRow,
   DEFAULT_SAMPLE_ATTENDANCE_ROWS,
+  formatAttendanceSheetCsv,
   resolveAttendanceCandidateFromCardData,
 } from './attendanceSheet';
 
@@ -151,3 +152,32 @@ test('appendScannedAttendanceRow replaces initial sample rows on first scan, app
   assert.equal(duplicateScan.rows.length, 2);
   assert.equal(duplicateScan.rowNumber, 1);
 });
+
+test('formatAttendanceSheetCsv outputs UTF-8 BOM, headers, and neutralizes CSV formula prefixes and quotes', () => {
+  const csv = formatAttendanceSheetCsv(
+    [
+      {
+        id: 'r1',
+        name: 'سالمة "علي" الزوي',
+        academicId: '20240219',
+        unit: '=SUM(A1)',
+        status: 'حاضر',
+        cardCode: 'ITSU-2026-0219',
+        scannedAt: '10:30',
+      },
+    ],
+    {
+      title: 'كشف ورشة الويب',
+      refNumber: 'ITSU-ATT-2026/014',
+      dateLabel: '2026-12-05',
+      supervisor: 'أمين اللجنة',
+    }
+  );
+
+  assert.equal(csv.startsWith('\uFEFF'), true);
+  assert.match(csv, /"سالمة ""علي"" الزوي"/);
+  assert.match(csv, /"'=SUM\(A1\)"/);
+  assert.match(csv, /"ITSU-2026-0219"/);
+  assert.match(csv, /"10:30"/);
+});
+

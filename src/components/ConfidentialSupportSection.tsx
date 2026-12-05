@@ -14,6 +14,7 @@ import type {
   SupportTracker,
   UserRole,
 } from '../types/itsu';
+import { getSupportTicketAvailableActions } from '../utils/actionStates';
 import {
   hasAnySupportUnitAccess,
   hasSupportChannelAccess,
@@ -734,6 +735,7 @@ export function ConfidentialSupportSection({
                   grantedPermissions,
                   t.channelType
                 );
+                const ticketActions = getSupportTicketAvailableActions(t.status);
 
                 return (
                   <article key={t.id} className="p-6 space-y-3">
@@ -852,35 +854,47 @@ export function ConfidentialSupportSection({
                     )}
 
                     {isOfficerForTicket && (
-                      <div className="pt-3 border-t border-[#E2E8F0] space-y-2">
-                        <input
-                          type="text"
-                          placeholder="ملاحظة المعالجة السرية (اختياري)..."
-                          value={resolutionNotes[t.id] ?? t.resolutionNote ?? ''}
-                          onChange={(e) =>
-                            setResolutionNotes((prev) => ({ ...prev, [t.id]: e.target.value }))
-                          }
-                          className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5 text-xs"
-                        />
-                        <div className="flex flex-wrap items-center gap-2">
-                          <button
-                            type="button"
-                            disabled={busyTicketId === t.id}
-                            onClick={() => void handleUpdateTicketStatus(t, 'in_review')}
-                            className="px-3 py-1.5 rounded-lg border border-[#E2E8F0] bg-white text-xs text-[#0369A1] font-medium hover:bg-[#F8FAFC] disabled:opacity-50"
-                          >
-                            قيد المراجعة
-                          </button>
-                          <button
-                            type="button"
-                            disabled={busyTicketId === t.id}
-                            onClick={() => void handleUpdateTicketStatus(t, 'resolved')}
-                            className="px-3 py-1.5 rounded-lg bg-[#047857] text-white text-xs font-medium hover:bg-[#065F46] disabled:opacity-50"
-                          >
-                            اعتماد المعالجة
-                          </button>
+                      ticketActions.isClosed ? (
+                        <div className="pt-3 border-t border-[#E2E8F0] text-[11px] font-semibold text-[#047857]">
+                          تم اعتماد المعالجة وإغلاق هذه الشكوى.
                         </div>
-                      </div>
+                      ) : (
+                        <div className="pt-3 border-t border-[#E2E8F0] space-y-2">
+                          {ticketActions.showResolutionInput && (
+                            <input
+                              type="text"
+                              placeholder="ملاحظة المعالجة السرية (اختياري)..."
+                              value={resolutionNotes[t.id] ?? t.resolutionNote ?? ''}
+                              onChange={(e) =>
+                                setResolutionNotes((prev) => ({ ...prev, [t.id]: e.target.value }))
+                              }
+                              className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5 text-xs"
+                            />
+                          )}
+                          <div className="flex flex-wrap items-center gap-2">
+                            {ticketActions.showInReviewButton && (
+                              <button
+                                type="button"
+                                disabled={busyTicketId === t.id}
+                                onClick={() => void handleUpdateTicketStatus(t, 'in_review')}
+                                className="px-3 py-1.5 rounded-lg border border-[#E2E8F0] bg-white text-xs text-[#0369A1] font-medium hover:bg-[#F8FAFC] disabled:opacity-50"
+                              >
+                                قيد المراجعة
+                              </button>
+                            )}
+                            {ticketActions.showResolveButton && (
+                              <button
+                                type="button"
+                                disabled={busyTicketId === t.id}
+                                onClick={() => void handleUpdateTicketStatus(t, 'resolved')}
+                                className="px-3 py-1.5 rounded-lg bg-[#047857] text-white text-xs font-medium hover:bg-[#065F46] disabled:opacity-50"
+                              >
+                                اعتماد المعالجة
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      )
                     )}
                   </article>
                 );

@@ -43,6 +43,12 @@ import {
 } from '../utils/cardVerification';
 import { triggerIsolatedPrint } from '../utils/printSystem';
 import {
+  createNativeQrDetector,
+  decodeQrFromImageFile,
+  decodeQrFromVideoFrame,
+  openEnvironmentCameraStream,
+} from '../utils/qrDecoder';
+import {
   normalizeStudentId,
   UNION_BYLAWS_ITEMS,
   VOLUNTEER_PROGRESSION_STEPS,
@@ -102,6 +108,7 @@ export function UnionGuideSection({
   const [scannerOpen, setScannerOpen] = useState(false);
   const [scannerInfo, setScannerInfo] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const qrCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const rafRef = useRef<number | null>(null);
 
@@ -180,18 +187,9 @@ export function UnionGuideSection({
       setScannerInfo('المتصفح لا يدعم الوصول للكاميرا هنا؛ يمكنك رفع صورة لرمز QR أو إدخال الكود مباشرة.');
       return;
     }
-    const BarcodeDetectorCtor = (
-      window as unknown as {
-        BarcodeDetector?: new (opts?: { formats?: string[] }) => {
-          detect: (source: ImageBitmapSource) => Promise<{ rawValue?: string }[]>;
-        };
-      }
-    ).BarcodeDetector;
 
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'environment' },
-      });
+      const stream = await openEnvironmentCameraStream();
       streamRef.current = stream;
       setScannerOpen(true);
       requestAnimationFrame(() => {
@@ -201,18 +199,16 @@ export function UnionGuideSection({
         }
       });
 
-      if (!BarcodeDetectorCtor) {
-        setScannerInfo('الكاميرا مفتوحة للمعاينة، لكن قراءة QR التلقائية تتطلب متصفحاً حديثاً أو يمكنك رفع صورة QR.');
-        return;
-      }
-
-      const detector = new BarcodeDetectorCtor({ formats: ['qr_code'] });
+      const detector = createNativeQrDetector();
       const scanFrame = async () => {
         if (!videoRef.current || !streamRef.current) return;
-        if (videoRef.current.readyState >= 2) {
+        const video = videoRef.current;
+        if (video.readyState >= 2) {
           try {
-            const codes = await detector.detect(videoRef.current);
-            const raw = codes[0]?.rawValue?.trim();
+            if (!qrCanvasRef.current) {
+              qrCanvasRef.current = document.createElement('canvas');
+            }
+            const raw = await decodeQrFromVideoFrame(video, qrCanvasRef.current, detector);
             if (raw) {
               const extracted = extractCardCodeFromQrPayload(raw);
               setCardInput(extracted || raw);
@@ -224,9 +220,11 @@ export function UnionGuideSection({
             // Continue next frame
           }
         }
-        rafRef.current = requestAnimationFrame(() => {
-          void scanFrame();
-        });
+        if (streamRef.current) {
+          rafRef.current = requestAnimationFrame(() => {
+            void scanFrame();
+          });
+        }
       };
       rafRef.current = requestAnimationFrame(() => {
         void scanFrame();
@@ -243,23 +241,11 @@ export function UnionGuideSection({
     if (!file) return;
     setScannerInfo(null);
     setCardError(null);
-    const BarcodeDetectorCtor = (
-      window as unknown as {
-        BarcodeDetector?: new (opts?: { formats?: string[] }) => {
-          detect: (source: ImageBitmapSource) => Promise<{ rawValue?: string }[]>;
-        };
-      }
-    ).BarcodeDetector;
-
-    if (!BarcodeDetectorCtor) {
-      setScannerInfo('قراءة صور QR تلقائياً غير مدعومة في هذا المتصفح؛ أدخل الكود نصياً أو استخدم التحقق بالكمية.');
-      return;
-    }
     try {
-      const bitmap = await createImageBitmap(file);
-      const detector = new BarcodeDetectorCtor({ formats: ['qr_code'] });
-      const detected = await detector.detect(bitmap);
-      const raw = detected[0]?.rawValue?.trim();
+      if (!qrCanvasRef.current) {
+        qrCanvasRef.current = document.createElement('canvas');
+      }
+      const raw = await decodeQrFromImageFile(file, qrCanvasRef.current);
       if (!raw) {
         setScannerInfo('لم يتم العثور على رمز QR واضح داخل الصورة المرفوعة.');
         return;

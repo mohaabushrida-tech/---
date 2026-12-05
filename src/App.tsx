@@ -1,7 +1,16 @@
 import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { Bell, BookOpen, Camera, CheckSquare, Clock3, FileText, IdCard, LayoutDashboard, Palette, X } from 'lucide-react';
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentType,
+} from 'react';
 import { AdminDashboardRibbon } from './components/AdminDashboardRibbon';
 import { ConfirmDialogProvider, useConfirm } from './components/ConfirmDialog';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -10,57 +19,78 @@ import { OfflineIndicator } from './components/PWAInstallButton';
 import { ToastProvider } from './components/ToastProvider';
 import { TopBar } from './components/TopBar';
 
-const AuthModal = lazy(() =>
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function lazyWithRetry<T extends ComponentType<any>>(
+  importer: () => Promise<{ default: T }>,
+  retries = 2
+) {
+  return lazy(async () => {
+    let lastError: unknown;
+    for (let attempt = 0; attempt <= retries; attempt += 1) {
+      try {
+        return await importer();
+      } catch (err) {
+        lastError = err;
+        if (attempt < retries) {
+          await new Promise((resolve) => setTimeout(resolve, 400 * (attempt + 1)));
+        }
+      }
+    }
+    throw lastError;
+  });
+}
+
+const AuthModal = lazyWithRetry(() =>
   import('./components/AuthModal').then((m) => ({ default: m.AuthModal }))
 );
-const ConfidentialSupportSection = lazy(() =>
+const ConfidentialSupportSection = lazyWithRetry(() =>
   import('./components/ConfidentialSupportSection').then((m) => ({
     default: m.ConfidentialSupportSection,
   }))
 );
-const EventsSection = lazy(() =>
+const EventsSection = lazyWithRetry(() =>
   import('./components/EventsSection').then((m) => ({ default: m.EventsSection }))
 );
-const InitiativesSection = lazy(() =>
+const InitiativesSection = lazyWithRetry(() =>
   import('./components/InitiativesSection').then((m) => ({ default: m.InitiativesSection }))
 );
-const MediaGalleryAdminSection = lazy(() =>
+const MediaGalleryAdminSection = lazyWithRetry(() =>
   import('./components/MediaGalleryAdminSection').then((m) => ({
     default: m.MediaGalleryAdminSection,
   }))
 );
-const MediaStudioSection = lazy(() =>
+const MediaStudioSection = lazyWithRetry(() =>
   import('./components/MediaStudioSection').then((m) => ({
     default: m.MediaStudioSection,
   }))
 );
-const MembershipCardSection = lazy(() =>
+const MembershipCardSection = lazyWithRetry(() =>
   import('./components/MembershipCardSection').then((m) => ({
     default: m.MembershipCardSection,
   }))
 );
-const NewsSection = lazy(() =>
+const NewsSection = lazyWithRetry(() =>
   import('./components/NewsSection').then((m) => ({ default: m.NewsSection }))
 );
-const NotificationsDrawer = lazy(() =>
+const NotificationsDrawer = lazyWithRetry(() =>
   import('./components/NotificationsDrawer').then((m) => ({
     default: m.NotificationsDrawer,
   }))
 );
-const OfficialTemplatesSection = lazy(() =>
+const OfficialTemplatesSection = lazyWithRetry(() =>
   import('./components/OfficialTemplatesSection').then((m) => ({
     default: m.OfficialTemplatesSection,
   }))
 );
-const SmartDashboardSection = lazy(() =>
+const SmartDashboardSection = lazyWithRetry(() =>
   import('./components/SmartDashboardSection').then((m) => ({
     default: m.SmartDashboardSection,
   }))
 );
-const TasksSection = lazy(() =>
+const TasksSection = lazyWithRetry(() =>
   import('./components/TasksSection').then((m) => ({ default: m.TasksSection }))
 );
-const UnionGuideSection = lazy(() =>
+const UnionGuideSection = lazyWithRetry(() =>
   import('./components/UnionGuideSection').then((m) => ({
     default: m.UnionGuideSection,
   }))
@@ -1099,21 +1129,10 @@ function ItsuPortalApp() {
               )}
             </div>
 
-            <div className="flex items-center gap-4 text-xs text-[#475569] shrink-0">
+            <div className="flex items-center gap-3 text-xs text-[#475569] shrink-0">
               <span className="whitespace-nowrap">
                 الصلاحية: <strong className="text-[#0F172A]">{getRoleLabel(userRole)}</strong>
               </span>
-              <span className="h-4 w-px bg-[#E2E8F0]" aria-hidden="true" />
-              <button
-                type="button"
-                onClick={() => setNotificationsOpen(true)}
-                className="inline-flex items-center gap-1.5 text-[#0F172A] hover:text-[#0369A1] transition-colors whitespace-nowrap font-medium"
-                aria-label={`عرض التنبيهات الفورية (${unreadCount} غير مقروءة)`}
-              >
-                <Bell className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
-                <span>التنبيهات</span>
-                <span className="font-mono-tabular text-[#0369A1]">({visibleNotifications.length})</span>
-              </button>
             </div>
           </div>
         </div>
@@ -1357,6 +1376,7 @@ function ItsuPortalApp() {
               <OfficialTemplatesSection
                 userUid={authUser?.uid ?? null}
                 userRole={userRole}
+                userCommitteeId={userCommitteeId}
                 grantedPermissions={grantedPermissions}
                 committees={committees}
                 archiveDocs={archiveDocs}

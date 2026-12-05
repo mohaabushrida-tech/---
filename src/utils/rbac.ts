@@ -305,6 +305,62 @@ export function isApprovedMemberAccess(params: {
   return params.role === 'super_admin' || params.membershipStatus === 'active';
 }
 
+export type OfficialTemplateTabId =
+  | 'letterhead'
+  | 'decision'
+  | 'minutes'
+  | 'invitation'
+  | 'attendance'
+  | 'budget_request'
+  | 'quick_doc'
+  | 'archive';
+
+export const COMMITTEE_TEMPLATE_TABS: readonly OfficialTemplateTabId[] = [
+  'attendance',
+  'invitation',
+  'quick_doc',
+];
+
+export const EXECUTIVE_TEMPLATE_TABS: readonly OfficialTemplateTabId[] = [
+  'letterhead',
+  'decision',
+  'minutes',
+  'budget_request',
+  'archive',
+];
+
+export function canAccessCommitteeTemplates(
+  role: UserRole,
+  grantedPermissions?: PermissionKey[]
+): boolean {
+  return (
+    hasMinRole(role, 'committee_head') ||
+    hasPermission(role, grantedPermissions, 'official_docs')
+  );
+}
+
+export function canAccessExecutiveTemplates(
+  role: UserRole,
+  grantedPermissions?: PermissionKey[]
+): boolean {
+  return hasPermission(role, grantedPermissions, 'official_docs');
+}
+
+export function getVisibleOfficialTemplateTabs(
+  role: UserRole,
+  grantedPermissions?: PermissionKey[]
+): OfficialTemplateTabId[] {
+  const hasExecutive = canAccessExecutiveTemplates(role, grantedPermissions);
+  const hasCommittee = canAccessCommitteeTemplates(role, grantedPermissions);
+  if (!hasExecutive && !hasCommittee) {
+    return [];
+  }
+  if (hasExecutive) {
+    return [...EXECUTIVE_TEMPLATE_TABS, ...COMMITTEE_TEMPLATE_TABS];
+  }
+  return [...COMMITTEE_TEMPLATE_TABS];
+}
+
 export function getVisibleSections(params: {
   isSignedIn: boolean;
   role: UserRole;
@@ -338,7 +394,7 @@ export function getVisibleSections(params: {
   ) {
     sections.push('media_studio');
   }
-  if (hasPermission(params.role, params.grantedPermissions, 'official_docs')) {
+  if (canAccessCommitteeTemplates(params.role, params.grantedPermissions)) {
     sections.push('official_templates');
   }
   if (
