@@ -1367,6 +1367,8 @@ function ItsuPortalApp() {
                 safetyValveGovernance={safetyValveGovernance}
                 allUsers={allUsers}
                 allRoles={allRoles}
+                memberDirectory={memberDirectory}
+                initiativeApplications={allInitiativeApplications}
                 report={report}
                 presidentName={activePresidentName}
                 onRequireAuth={openAuthModal}

@@ -1,8 +1,10 @@
+import jsQR from 'jsqr';
 import { Camera, CheckCircle2, QrCode, Upload, X } from 'lucide-react';
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 
 export interface QrScanOutcome {
   ok: boolean;
+  duplicate?: boolean;
   message: string;
 }
 
@@ -10,13 +12,23 @@ interface QrAttendanceScannerProps {
   title?: string;
   subtitle?: string;
   placeholder?: string;
+  submitLabel?: string;
+  cameraHint?: string;
+  continuousMode?: boolean;
   onScanCode: (rawPayload: string) => Promise<QrScanOutcome>;
 }
+
+const FRAME_SCAN_INTERVAL_MS = 160;
+const PER_CODE_COOLDOWN_MS = 3200;
+const MAX_CANVAS_WIDTH = 640;
 
 export function QrAttendanceScanner({
   title = 'تسجيل الحضور بمسح رمز QR',
   subtitle = 'وجّه كاميرا الهاتف أو الحاسوب نحو رمز QR بالبطاقة، أو ارفع صورة للرمز أو أدخله يدوياً.',
   placeholder = 'أدخل كود البطاقة أو محتوى QR (ITSU-2026-... أو رقم القيد)',
+  submitLabel = 'تحضير بالرمز',
+  cameraHint = 'الكاميرا تعمل بشكل متواصل — مرّر البطاقات تباعاً ولن تُغلق الكاميرا إلا عند الضغط على إيقاف.',
+  continuousMode = true,
   onScanCode,
 }: QrAttendanceScannerProps) {
   const [cameraOpen, setCameraOpen] = useState(false);
@@ -24,12 +36,20 @@ export function QrAttendanceScanner({
   const [manualInput, setManualInput] = useState('');
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
   const [lastOutcome, setLastOutcome] = useState<QrScanOutcome | null>(null);
+  const [sessionScanCount, setSessionScanCount] = useState(0);
 
   const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const rafRef = useRef<number | null>(null);
-  const lastScannedRef = useRef<{ code: string; at: number }>({ code: '', at: 0 });
+  const recentCodesRef = useRef<Map<string, number>>(new Map());
   const processingRef = useRef(false);
+  const lastFrameScanAtRef = useRef(0);
+  const onScanCodeRef = useRef(onScanCode);
+
+  useEffect(() => {
+    onScanCodeRef.current = onScanCode;
+  }, [onScanCode]);
 
   const stopCamera = () => {
     if (rafRef.current !== null) {
@@ -52,27 +72,64 @@ export function QrAttendanceScanner({
     };
   }, []);
 
+  const decodeWithJsQr = (
+    source: HTMLVideoElement | ImageBitmap,
+    width: number,
+    height: number
+  ): string | null => {
+    if (width <= 0 || height <= 0) return null;
+    if (!canvasRef.current) {
+      canvasRef.current = document.createElement('canvas');
+    }
+    const canvas = canvasRef.current;
+    const scale = width > MAX_CANVAS_WIDTH ? MAX_CANVAS_WIDTH / width : 1;
+    const targetW = Math.max(1, Math.round(width * scale));
+    const targetH = Math.max(1, Math.round(height * scale));
+    if (canvas.width !== targetW) canvas.width = targetW;
+    if (canvas.height !== targetH) canvas.height = targetH;
+
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return null;
+    ctx.drawImage(source, 0, 0, targetW, targetH);
+    const imgData = ctx.getImageData(0, 0, targetW, targetH);
+    const decoded = jsQR(imgData.data, targetW, targetH, {
+      inversionAttempts: 'attemptBoth',
+    });
+    return decoded?.data?.trim() || null;
+  };
+
   const processScannedValue = async (rawValue: string, fromCamera = false) => {
     const cleaned = rawValue.trim();
     if (!cleaned || processingRef.current) return;
 
     const now = Date.now();
-    if (
-      fromCamera &&
-      lastScannedRef.current.code === cleaned &&
-      now - lastScannedRef.current.at < 2000
-    ) {
-      return;
+    if (fromCamera) {
+      const normalizedKey = cleaned.toUpperCase();
+      const lastAt = recentCodesRef.current.get(normalizedKey) ?? 0;
+      if (now - lastAt < PER_CODE_COOLDOWN_MS) {
+        return;
+      }
+      recentCodesRef.current.set(normalizedKey, now);
+      if (recentCodesRef.current.size > 60) {
+        for (const [k, ts] of recentCodesRef.current.entries()) {
+          if (now - ts > PER_CODE_COOLDOWN_MS * 4) {
+            recentCodesRef.current.delete(k);
+          }
+        }
+      }
     }
-    lastScannedRef.current = { code: cleaned, at: now };
+
     processingRef.current = true;
     setBusy(true);
     setInfoMsg(null);
     try {
-      const outcome = await onScanCode(cleaned);
+      const outcome = await onScanCodeRef.current(cleaned);
       setLastOutcome(outcome);
-      if (outcome.ok && !fromCamera) {
-        setManualInput('');
+      if (outcome.ok && !outcome.duplicate) {
+        setSessionScanCount((c) => c + 1);
+      }
+      if (outcome.ok) {
+        setManualInput(continuousMode && fromCamera ? '' : fromCamera ? cleaned : '');
       }
     } finally {
       processingRef.current = false;
@@ -97,9 +154,14 @@ export function QrAttendanceScanner({
     ).BarcodeDetector;
 
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'environment' },
-      });
+      let stream: MediaStream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' } },
+        });
+      } catch {
+        stream = await navigator.mediaDevices.getUserMedia({ video: true });
+      }
       streamRef.current = stream;
       setCameraOpen(true);
 
@@ -110,31 +172,43 @@ export function QrAttendanceScanner({
         }
       });
 
-      if (!BarcodeDetectorCtor) {
-        setInfoMsg(
-          'الكاميرا تعمل الآن، لكن قراءة QR التلقائية غير مدعومة في هذا المتصفح؛ استخدم رفع صورة QR أو الإدخال اليدوي.'
-        );
-        return;
-      }
+      const detector = BarcodeDetectorCtor
+        ? new BarcodeDetectorCtor({ formats: ['qr_code'] })
+        : null;
 
-      const detector = new BarcodeDetectorCtor({ formats: ['qr_code'] });
       const scanFrame = async () => {
         if (!videoRef.current || !streamRef.current) return;
-        if (videoRef.current.readyState >= 2 && !processingRef.current) {
+        const video = videoRef.current;
+        const now = performance.now();
+
+        if (
+          video.readyState >= 2 &&
+          !processingRef.current &&
+          now - lastFrameScanAtRef.current >= FRAME_SCAN_INTERVAL_MS
+        ) {
+          lastFrameScanAtRef.current = now;
           try {
-            const codes = await detector.detect(videoRef.current);
-            const raw = codes[0]?.rawValue?.trim();
+            let raw: string | null = null;
+            if (detector) {
+              const codes = await detector.detect(video);
+              raw = codes[0]?.rawValue?.trim() || null;
+            }
+            if (!raw) {
+              raw = decodeWithJsQr(video, video.videoWidth, video.videoHeight);
+            }
             if (raw) {
-              setManualInput(raw);
               await processScannedValue(raw, true);
             }
           } catch {
-            // Continue scanning next frame
+            // Continue continuous scanning on subsequent frames
           }
         }
-        rafRef.current = requestAnimationFrame(() => {
-          void scanFrame();
-        });
+
+        if (streamRef.current) {
+          rafRef.current = requestAnimationFrame(() => {
+            void scanFrame();
+          });
+        }
       };
 
       rafRef.current = requestAnimationFrame(() => {
@@ -161,21 +235,27 @@ export function QrAttendanceScanner({
       }
     ).BarcodeDetector;
 
-    if (!BarcodeDetectorCtor) {
-      setInfoMsg('قراءة QR من الصور غير مدعومة في هذا المتصفح؛ أدخل الرمز يدوياً أدناه.');
-      return;
-    }
-
     try {
       const bitmap = await createImageBitmap(file);
-      const detector = new BarcodeDetectorCtor({ formats: ['qr_code'] });
-      const detected = await detector.detect(bitmap);
-      const raw = detected[0]?.rawValue?.trim();
+      let raw: string | null = null;
+      if (BarcodeDetectorCtor) {
+        try {
+          const detector = new BarcodeDetectorCtor({ formats: ['qr_code'] });
+          const detected = await detector.detect(bitmap);
+          raw = detected[0]?.rawValue?.trim() || null;
+        } catch {
+          raw = null;
+        }
+      }
+      if (!raw) {
+        raw = decodeWithJsQr(bitmap, bitmap.width, bitmap.height);
+      }
+      bitmap.close?.();
+
       if (!raw) {
         setInfoMsg('لم يُعثر على رمز QR واضح في هذه الصورة.');
         return;
       }
-      setManualInput(raw);
       await processScannedValue(raw, false);
     } catch {
       setInfoMsg('تعذر قراءة الصورة المرفوعة كرمز QR.');
@@ -190,7 +270,7 @@ export function QrAttendanceScanner({
 
   return (
     <div className="rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] p-4 space-y-3">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div className="flex items-start gap-2.5">
           <div className="w-8 h-8 rounded-lg bg-white border border-[#BAE6FD] text-[#0284C7] flex items-center justify-center shrink-0">
             <QrCode className="w-4 h-4" aria-hidden="true" />
@@ -206,23 +286,23 @@ export function QrAttendanceScanner({
             <button
               type="button"
               onClick={() => void startCamera()}
-              className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0284C7] text-white text-xs font-semibold hover:bg-[#0369A1] transition-colors whitespace-nowrap"
+              className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0284C7] text-white text-xs font-semibold hover:bg-[#0369A1] transition-colors whitespace-nowrap shrink-0"
             >
               <Camera className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>مسح بالكاميرا</span>
+              <span>{continuousMode ? 'تشغيل الكاميرا المتواصل' : 'مسح بالكاميرا'}</span>
             </button>
           ) : (
             <button
               type="button"
               onClick={stopCamera}
-              className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#B91C1C] text-white text-xs font-semibold whitespace-nowrap"
+              className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#B91C1C] text-white text-xs font-semibold hover:bg-[#991B1B] transition-colors whitespace-nowrap shrink-0"
             >
               <X className="w-3.5 h-3.5" aria-hidden="true" />
               <span>إيقاف الكاميرا</span>
             </button>
           )}
 
-          <label className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#CBD5E1] bg-white text-[#0F172A] text-xs font-semibold hover:border-[#0284C7] cursor-pointer whitespace-nowrap">
+          <label className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#CBD5E1] bg-white text-[#0F172A] text-xs font-semibold hover:border-[#0284C7] cursor-pointer whitespace-nowrap shrink-0">
             <Upload className="w-3.5 h-3.5 text-[#047857]" aria-hidden="true" />
             <span>من صورة QR</span>
             <input
@@ -236,16 +316,22 @@ export function QrAttendanceScanner({
       </div>
 
       {cameraOpen && (
-        <div className="rounded-xl overflow-hidden border border-[#0284C7] bg-[#0F172A] p-2 space-y-1.5">
+        <div className="rounded-xl overflow-hidden border border-[#0284C7] bg-[#0F172A] p-2.5 space-y-2">
+          <div className="flex items-center justify-between text-[11px] text-[#E2E8F0] px-1">
+            <span className="font-semibold text-[#38BDF8]">
+              الكاميرا قيد التشغيل المتواصل
+            </span>
+            <span className="font-mono-tabular text-[#CBD5E1]">
+              مقروء بهذه الجلسة: {sessionScanCount}
+            </span>
+          </div>
           <video
             ref={videoRef}
             playsInline
             muted
-            className="w-full max-h-52 rounded-lg object-cover"
+            className="w-full max-h-56 rounded-lg object-cover bg-black"
           />
-          <div className="text-[11px] text-[#CBD5E1] text-center">
-            وجّه رمز QR على بطاقة الطالب أو المشارك نحو الكاميرا للتحضير الفوري.
-          </div>
+          <div className="text-[11px] text-[#CBD5E1] text-center">{cameraHint}</div>
         </div>
       )}
 
@@ -257,15 +343,15 @@ export function QrAttendanceScanner({
           onChange={(e) => setManualInput(e.target.value)}
           placeholder={placeholder}
           aria-label={title}
-          className="flex-1 rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs font-mono-tabular text-left focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+          className="flex-1 min-h-[40px] rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs font-mono-tabular text-left focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
         />
         <button
           type="submit"
           disabled={busy || !manualInput.trim()}
-          className="min-h-[38px] inline-flex items-center justify-center gap-1.5 px-4 py-1.5 rounded-lg bg-[#0F172A] text-white text-xs font-semibold hover:bg-[#1E293B] disabled:opacity-50 whitespace-nowrap"
+          className="min-h-[40px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#0F172A] text-white text-xs font-semibold hover:bg-[#1E293B] disabled:opacity-50 whitespace-nowrap shrink-0"
         >
           <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>{busy ? 'جارٍ التحقق...' : 'تحضير بالرمز'}</span>
+          <span>{busy ? 'جارٍ التحقق...' : submitLabel}</span>
         </button>
       </form>
 
@@ -279,9 +365,11 @@ export function QrAttendanceScanner({
         <div
           role="status"
           className={`p-2.5 rounded-lg border text-xs font-semibold ${
-            lastOutcome.ok
-              ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#047857]'
-              : 'bg-[#FEF2F2] border-[#FECACA] text-[#B91C1C]'
+            !lastOutcome.ok
+              ? 'bg-[#FEF2F2] border-[#FECACA] text-[#B91C1C]'
+              : lastOutcome.duplicate
+                ? 'bg-[#FFFBEB] border-[#FDE68A] text-[#92400E]'
+                : 'bg-[#ECFDF5] border-[#A7F3D0] text-[#047857]'
           }`}
         >
           {lastOutcome.message}

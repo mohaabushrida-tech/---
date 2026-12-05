@@ -9,6 +9,7 @@ import {
   Plus,
   Printer,
   QrCode,
+  RotateCcw,
   Trash2,
   UserCheck,
   Wallet,
@@ -16,11 +17,19 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { SEED_UNION_SETTINGS } from '../data/seedData';
-import { createArchiveDocument } from '../services/itsuService';
+import {
+  createArchiveDocument,
+  lookupInitiativePassByCardNumber,
+  verifyMembershipCard,
+} from '../services/itsuService';
 import type {
   ArchiveDocument,
+  CardVerification,
   Committee,
   Initiative,
+  InitiativeApplication,
+  InitiativePass,
+  MemberDirectoryEntry,
   PermissionKey,
   RoleAssignment,
   SafetyValveGovernance,
@@ -29,7 +38,14 @@ import type {
   UserProfile,
   UserRole,
 } from '../types/itsu';
-import { OFFICIAL_PORTAL_URL } from '../utils/cardVerification';
+import {
+  appendScannedAttendanceRow,
+  DEFAULT_SAMPLE_ATTENDANCE_ROWS,
+  resolveAttendanceCandidateFromCardData,
+  type AttendanceSheetRow,
+} from '../utils/attendanceSheet';
+import { extractCardCodeFromQrPayload, OFFICIAL_PORTAL_URL } from '../utils/cardVerification';
+import { parseAttendanceQrPayload } from '../utils/qrAttendance';
 import {
   calculateBudgetRequestTotal,
   type BudgetTemplateItem,
@@ -46,6 +62,7 @@ import { CommitteeMarker } from './CommitteeMarker';
 import { useConfirm } from './ConfirmDialog';
 import { EmptyState } from './EmptyState';
 import { ItsuLogo, QrCodeSvg } from './ItsuBrand';
+import { QrAttendanceScanner, type QrScanOutcome } from './QrAttendanceScanner';
 import {
   DocumentDimensionFrame,
   TemplatePrintToolbar,
@@ -65,6 +82,8 @@ interface OfficialTemplatesSectionProps {
   safetyValveGovernance?: SafetyValveGovernance | null;
   allUsers?: UserProfile[];
   allRoles?: RoleAssignment[];
+  memberDirectory?: MemberDirectoryEntry[];
+  initiativeApplications?: InitiativeApplication[];
   report?: MonthlyPerformanceReport | null;
   presidentName?: string;
   onRequireAuth: () => void;
@@ -93,14 +112,6 @@ function makeDefaultPaper(format: PrintFormatId): PaperPresetState {
   };
 }
 
-interface AttendanceRow {
-  id: string;
-  name: string;
-  academicId: string;
-  unit: string;
-  status: string;
-}
-
 export function OfficialTemplatesSection({
   userUid,
   userRole,
@@ -114,6 +125,8 @@ export function OfficialTemplatesSection({
   safetyValveGovernance = null,
   allUsers = [],
   allRoles = [],
+  memberDirectory = [],
+  initiativeApplications = [],
   report = null,
   presidentName = 'رئيس اتحاد الطلبة',
   onRequireAuth,
@@ -238,12 +251,12 @@ export function OfficialTemplatesSection({
     new Date().toLocaleDateString('ar-LY', { year: 'numeric', month: 'long', day: 'numeric' })
   );
   const [attSupervisor, setAttSupervisor] = useState('منسق الورشة / أمين اللجنة التقنية');
-  const [attRows, setAttRows] = useState<AttendanceRow[]>([
-    { id: 'att-1', name: 'طارق مفتاح الغرياني', academicId: '20231048', unit: 'سنة ثالثة', status: 'حاضر' },
-    { id: 'att-2', name: 'سالمة علي الزوي', academicId: '20240219', unit: 'سنة ثانية', status: 'حاضر' },
-    { id: 'att-3', name: 'أحمد بشير السنوسي', academicId: '20220981', unit: 'سنة رابعة', status: 'حاضر' },
-    { id: 'att-4', name: 'هدى فرج المهدي', academicId: '20231170', unit: 'سنة ثالثة', status: 'حاضر' },
-  ]);
+  const [attRows, setAttRows] = useState<AttendanceSheetRow[]>(DEFAULT_SAMPLE_ATTENDANCE_ROWS);
+  const [attIsSample, setAttIsSample] = useState(true);
+  const attRowsRef = useRef(attRows);
+  const attIsSampleRef = useRef(attIsSample);
+  attRowsRef.current = attRows;
+  attIsSampleRef.current = attIsSample;
 
   // 8. 3-Minute Quick Event Doc State
   const [qdRef, setQdRef] = useState(`ITSU-EVT-2026/00${archiveDocs.length + 1}`);
@@ -446,29 +459,164 @@ export function OfficialTemplatesSection({
   };
 
   const handleAddAttendanceRow = () => {
-    if (attRows.length >= 24) return;
-    setAttRows((prev) => [
-      ...prev,
+    if (attRowsRef.current.length >= 500) return;
+    const base = attIsSampleRef.current ? [] : attRowsRef.current;
+    const nextRows = [
+      ...base,
       {
-        id: `att-${Date.now()}-${prev.length + 1}`,
+        id: `att-${Date.now()}-${base.length + 1}`,
         name: 'اسم مشارك جديد',
         academicId: '20250000',
         unit: 'طالب / مشارك',
         status: 'حاضر',
       },
-    ]);
+    ];
+    attIsSampleRef.current = false;
+    attRowsRef.current = nextRows;
+    setAttIsSample(false);
+    setAttRows(nextRows);
   };
 
   const updateAttendanceRow = (
     id: string,
-    patch: Partial<Pick<AttendanceRow, 'name' | 'academicId' | 'unit' | 'status'>>
+    patch: Partial<Pick<AttendanceSheetRow, 'name' | 'academicId' | 'unit' | 'status'>>
   ) => {
-    setAttRows((prev) => prev.map((row) => (row.id === id ? { ...row, ...patch } : row)));
+    attIsSampleRef.current = false;
+    setAttIsSample(false);
+    setAttRows((prev) => {
+      const next = prev.map((row) => (row.id === id ? { ...row, ...patch } : row));
+      attRowsRef.current = next;
+      return next;
+    });
   };
 
   const removeAttendanceRow = (id: string) => {
-    if (attRows.length <= 1) return;
-    setAttRows((prev) => prev.filter((row) => row.id !== id));
+    attIsSampleRef.current = false;
+    setAttIsSample(false);
+    setAttRows((prev) => {
+      const next = prev.filter((row) => row.id !== id);
+      attRowsRef.current = next;
+      return next;
+    });
+  };
+
+  const handleResetAttendanceRows = () => {
+    attRowsRef.current = [];
+    attIsSampleRef.current = false;
+    setAttRows([]);
+    setAttIsSample(false);
+    setFeedback('تم تفريغ كشف الحضور — شغّل الكاميرا ومرّر البطاقات لإضافتها تلقائياً.');
+    setErrorMsg(null);
+  };
+
+  const handleAttendanceQrScan = async (rawPayload: string): Promise<QrScanOutcome> => {
+    const parsed = parseAttendanceQrPayload(rawPayload);
+    const extractedCode = extractCardCodeFromQrPayload(rawPayload);
+
+    let cardVerification: CardVerification | null = null;
+    let initiativePass: InitiativePass | null = null;
+
+    if (parsed?.kind === 'initiative_pass') {
+      initiativePass = await lookupInitiativePassByCardNumber(
+        parsed.cardNumber,
+        parsed.initiativeId
+      );
+    } else if (extractedCode.length >= 4) {
+      try {
+        cardVerification = await verifyMembershipCard(extractedCode);
+      } catch {
+        cardVerification = null;
+      }
+    }
+
+    const resolved = resolveAttendanceCandidateFromCardData({
+      rawPayload,
+      cardVerification,
+      initiativePass,
+      allUsers,
+      allRoles,
+      memberDirectory,
+      initiativeApplications,
+    });
+
+    if (!resolved.ok) {
+      return { ok: false, message: resolved.message };
+    }
+
+    const nowTimeLabel = new Date().toLocaleTimeString('ar-LY', {
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+
+    const outcome = appendScannedAttendanceRow({
+      currentRows: attRowsRef.current,
+      isSampleList: attIsSampleRef.current,
+      candidate: resolved.candidate,
+      nowTimeLabel,
+    });
+
+    attRowsRef.current = outcome.rows;
+    attIsSampleRef.current = false;
+    setAttRows(outcome.rows);
+    setAttIsSample(false);
+
+    if (outcome.duplicate) {
+      return {
+        ok: true,
+        duplicate: true,
+        message: `البطاقة مسجلة مسبقاً في الكشف (صف #${outcome.rowNumber}): ${outcome.row.name} — الكاميرا مستمرة للبطاقة التالية.`,
+      };
+    }
+
+    return {
+      ok: true,
+      message: `تمت إضافة «${outcome.row.name}» (${outcome.row.academicId}) في الصف #${outcome.rowNumber} تلقائياً${
+        outcome.replacedSampleRows ? ' بعد تفريغ بيانات المعاينة' : ''
+      }.`,
+    };
+  };
+
+  const handleSaveAttendanceToArchive = async () => {
+    setFeedback(null);
+    setErrorMsg(null);
+    if (!userUid) {
+      onRequireAuth();
+      return;
+    }
+    if (!attTitle.trim() || attRows.length === 0) {
+      setErrorMsg('يرجى كتابة عنوان الكشف وإدراج مشارك واحد على الأقل قبل الحفظ في الأرشيف.');
+      return;
+    }
+    const confirmed = await confirm({
+      title: 'حفظ كشف الحضور في الأرشيف الرسمي',
+      message: `سيتم توثيق «${attTitle.trim()}» بعدد (${attRows.length}) مشارك بالرقم الإشاري (${attRef.trim()}).`,
+      confirmLabel: 'حفظ الكشف في الأرشيف',
+    });
+    if (!confirmed) return;
+
+    setSubmitting(true);
+    try {
+      const namesPreview = attRows
+        .slice(0, 8)
+        .map((r, i) => `${i + 1}. ${r.name} (${r.academicId})`)
+        .join(' | ');
+      const extraNote = attRows.length > 8 ? ` ... (+${attRows.length - 8} آخرين)` : '';
+      const summary = `عدد الحضور: ${attRows.length} · الإشراف: ${attSupervisor.trim()} · المشاركون: ${namesPreview}${extraNote}`;
+      await createArchiveDocument({
+        refNumber: attRef.trim(),
+        title: attTitle.trim(),
+        docType: 'تقرير فعالية',
+        dateLabel: attDate.trim(),
+        summary: summary.slice(0, 790),
+        committeeName: 'المكتب التنفيذي والرئاسة',
+        authorUid: userUid,
+      });
+      setFeedback(`تم حفظ كشف الحضور (${attRows.length} مشارك) في الأرشيف الرسمي بنجاح.`);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'تعذر حفظ كشف الحضور في الأرشيف.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handlePrintOfficialTemplate = async (
@@ -1463,13 +1611,25 @@ export function OfficialTemplatesSection({
         </div>
       )}
 
-      {/* TAB 3D (NEW): Signable Official Attendance & Participation Sheet */}
+      {/* TAB 3D: Signable Official Attendance & Participation Sheet with Continuous Camera QR Fill */}
       {activeTab === 'attendance' && canOfficialDocs && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           <div className="lg:col-span-5 bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-4">
             <h2 className="font-display text-base font-bold text-[#0F172A] pb-3 border-b border-[#E2E8F0]">
-              إعداد كشف الحضور وتوثيق المشاركين
+              إعداد كشف الحضور وتوثيق المشاركين بالكاميرا
             </h2>
+
+            {/* Continuous Camera QR Attendance Scanner */}
+            <QrAttendanceScanner
+              title="ملء كشف الحضور بالكاميرا (تشغيل متواصل)"
+              subtitle="شغّل الكاميرا ومرّر البطاقات تباعاً؛ كل رمز QR يُقرأ يرجع تلقائياً لبيانات البطاقة ويزيد صفاً جديداً في الكشف دون إطفاء الكاميرا."
+              placeholder="ITSU-2026-... أو ITSU-INI:... أو رقم القيد"
+              submitLabel="إضافة للكشف"
+              cameraHint="الكاميرا تبقى شغّالة بشكل متواصل — مرّر البطاقة التالية مباشرة لإضافتها تلقائياً."
+              continuousMode
+              onScanCode={handleAttendanceQrScan}
+            />
+
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label htmlFor="att-ref" className="block text-xs font-semibold text-[#0F172A] mb-1">
@@ -1522,59 +1682,92 @@ export function OfficialTemplatesSection({
             </div>
 
             <div className="space-y-2 pt-2 border-t border-[#E2E8F0]">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-[#0F172A]">
-                  قائمة الأسماء ({attRows.length})
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-bold text-[#0F172A] font-mono-tabular">
+                  {attIsSample
+                    ? `معاينة مبدئية (${attRows.length} أمثلة)`
+                    : `قائمة الحضور المسجلة (${attRows.length})`}
                 </span>
-                <button
-                  type="button"
-                  onClick={handleAddAttendanceRow}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#0369A1] hover:underline"
-                >
-                  <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>إضافة اسم</span>
-                </button>
-              </div>
-              <div className="space-y-2 max-h-60 overflow-y-auto pr-0.5">
-                {attRows.map((row) => (
-                  <div
-                    key={row.id}
-                    className="p-2 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] grid grid-cols-12 gap-1.5 items-center text-xs"
-                  >
-                    <input
-                      type="text"
-                      value={row.name}
-                      aria-label="اسم المشارك"
-                      onChange={(e) => updateAttendanceRow(row.id, { name: e.target.value })}
-                      className="col-span-5 rounded border border-[#CBD5E1] bg-white px-2 py-1"
-                    />
-                    <input
-                      type="text"
-                      value={row.academicId}
-                      aria-label="الرقم الأكاديمي"
-                      onChange={(e) => updateAttendanceRow(row.id, { academicId: e.target.value })}
-                      className="col-span-3 rounded border border-[#CBD5E1] bg-white px-2 py-1 font-mono-tabular text-center"
-                    />
-                    <input
-                      type="text"
-                      value={row.unit}
-                      aria-label="الصفة أو المرحلة"
-                      onChange={(e) => updateAttendanceRow(row.id, { unit: e.target.value })}
-                      className="col-span-3 rounded border border-[#CBD5E1] bg-white px-2 py-1"
-                    />
+                <div className="flex items-center gap-3">
+                  {attRows.length > 0 && (
                     <button
                       type="button"
-                      disabled={attRows.length <= 1}
-                      onClick={() => removeAttendanceRow(row.id)}
-                      aria-label={`حذف ${row.name}`}
-                      className="col-span-1 flex justify-center text-[#B91C1C] disabled:opacity-30"
+                      onClick={handleResetAttendanceRows}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#B91C1C] hover:underline whitespace-nowrap"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
+                      <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>{attIsSample ? 'تفريغ الأمثلة' : 'تصفير الكشف'}</span>
                     </button>
-                  </div>
-                ))}
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleAddAttendanceRow}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#0369A1] hover:underline whitespace-nowrap"
+                  >
+                    <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>إضافة يدوية</span>
+                  </button>
+                </div>
               </div>
+
+              {attRows.length === 0 ? (
+                <div className="p-4 rounded-lg border border-dashed border-[#CBD5E1] bg-[#F8FAFC] text-center text-xs text-[#475569]">
+                  الكشف فارغ حالياً — شغّل الكاميرا بالأعلى ومرّر بطاقات الطلبة لإضافة كل بطاقة في صف جديد تلقائياً.
+                </div>
+              ) : (
+                <div className="space-y-2 max-h-64 overflow-y-auto pr-0.5">
+                  {attRows.map((row, index) => (
+                    <div
+                      key={row.id}
+                      className="p-2 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] grid grid-cols-12 gap-1.5 items-center text-xs"
+                    >
+                      <span className="col-span-1 text-center font-mono-tabular text-[11px] font-bold text-[#64748B]">
+                        {index + 1}
+                      </span>
+                      <input
+                        type="text"
+                        value={row.name}
+                        aria-label="اسم المشارك"
+                        onChange={(e) => updateAttendanceRow(row.id, { name: e.target.value })}
+                        className="col-span-4 rounded border border-[#CBD5E1] bg-white px-2 py-1"
+                      />
+                      <input
+                        type="text"
+                        value={row.academicId}
+                        aria-label="الرقم الأكاديمي"
+                        onChange={(e) => updateAttendanceRow(row.id, { academicId: e.target.value })}
+                        className="col-span-3 rounded border border-[#CBD5E1] bg-white px-2 py-1 font-mono-tabular text-center"
+                      />
+                      <input
+                        type="text"
+                        value={row.unit}
+                        aria-label="الصفة أو المرحلة"
+                        onChange={(e) => updateAttendanceRow(row.id, { unit: e.target.value })}
+                        className="col-span-3 rounded border border-[#CBD5E1] bg-white px-2 py-1"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => removeAttendanceRow(row.id)}
+                        aria-label={`حذف ${row.name}`}
+                        className="col-span-1 flex justify-center text-[#B91C1C] hover:text-[#991B1B]"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
+
+            <button
+              type="button"
+              disabled={submitting || attRows.length === 0}
+              onClick={() => void handleSaveAttendanceToArchive()}
+              className="w-full min-h-[42px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-[#047857] text-white text-xs font-semibold hover:bg-[#065F46] disabled:opacity-50 transition-colors"
+            >
+              <Archive className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>حفظ كشف الحضور في الأرشيف الرسمي</span>
+            </button>
 
             <TemplatePrintToolbar
               value={attPaper}
@@ -1611,7 +1804,13 @@ export function OfficialTemplatesSection({
 
                 <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg px-4 py-3 flex flex-wrap items-center justify-between gap-2">
                   <h3 className="font-display text-base font-extrabold text-[#0F172A]">{attTitle}</h3>
-                  <span className="text-xs text-[#0369A1] font-semibold">الإشراف: {attSupervisor}</span>
+                  <div className="flex items-center gap-3 text-xs">
+                    <span className="font-mono-tabular text-[#475569]">
+                      الإجمالي: <strong className="text-[#0F172A]">{attRows.length}</strong>
+                    </span>
+                    <span className="text-[#CBD5E1]" aria-hidden="true">·</span>
+                    <span className="text-[#0369A1] font-semibold">الإشراف: {attSupervisor}</span>
+                  </div>
                 </div>
 
                 <div className="overflow-x-auto border border-[#E2E8F0] rounded-lg">
@@ -1621,22 +1820,37 @@ export function OfficialTemplatesSection({
                         <th className="py-2 px-2.5 font-semibold w-8">#</th>
                         <th className="py-2 px-3 font-semibold">الاسم الكامل</th>
                         <th className="py-2 px-3 font-semibold">الرقم الجامعي</th>
-                        <th className="py-2 px-3 font-semibold">الصفة / المرحلة</th>
+                        <th className="py-2 px-3 font-semibold">الصفة / اللجنة</th>
                         <th className="py-2 px-3 font-semibold">الحالة</th>
                         <th className="py-2 px-3 font-semibold w-28">التوقيع</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#E2E8F0]">
-                      {attRows.map((row, idx) => (
-                        <tr key={row.id}>
-                          <td className="py-2.5 px-2.5 font-mono-tabular text-[#475569]">{idx + 1}</td>
-                          <td className="py-2.5 px-3 font-semibold text-[#0F172A]">{row.name}</td>
-                          <td className="py-2.5 px-3 font-mono-tabular text-[#475569]">{row.academicId}</td>
-                          <td className="py-2.5 px-3 text-[#475569]">{row.unit}</td>
-                          <td className="py-2.5 px-3 font-semibold text-[#047857]">{row.status}</td>
-                          <td className="py-2.5 px-3 border-r border-[#E2E8F0]" />
+                      {attRows.length === 0 ? (
+                        <tr>
+                          <td colSpan={6} className="py-8 px-4 text-center text-xs text-[#64748B]">
+                            لا توجد أسماء مسجلة بعد — مرّر بطاقات QR أمام الكاميرا لتعبئة الجدول تلقائياً.
+                          </td>
                         </tr>
-                      ))}
+                      ) : (
+                        attRows.map((row, idx) => (
+                          <tr key={row.id}>
+                            <td className="py-2.5 px-2.5 font-mono-tabular text-[#475569]">{idx + 1}</td>
+                            <td className="py-2.5 px-3 font-semibold text-[#0F172A]">{row.name}</td>
+                            <td className="py-2.5 px-3 font-mono-tabular text-[#475569]">{row.academicId}</td>
+                            <td className="py-2.5 px-3 text-[#475569]">{row.unit}</td>
+                            <td className="py-2.5 px-3 font-semibold text-[#047857]">
+                              {row.status}
+                              {row.scannedAt ? (
+                                <span className="block text-[10px] font-mono-tabular font-normal text-[#64748B]">
+                                  {row.scannedAt}
+                                </span>
+                              ) : null}
+                            </td>
+                            <td className="py-2.5 px-3 border-r border-[#E2E8F0]" />
+                          </tr>
+                        ))
+                      )}
                     </tbody>
                   </table>
                 </div>

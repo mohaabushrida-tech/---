@@ -1421,6 +1421,38 @@ export async function verifyInitiativePassDirect(
   }
 }
 
+export async function lookupInitiativePassByCardNumber(
+  cardNumber: string,
+  initiativeId?: string
+): Promise<InitiativePass | null> {
+  const normalized = cardNumber.trim().toUpperCase();
+  if (!normalized || normalized.length < 4) return null;
+  try {
+    const q = initiativeId
+      ? query(
+          collection(db, 'initiative_passes'),
+          where('participantCardNumber', '==', normalized),
+          where('initiativeId', '==', initiativeId),
+          limit(1)
+        )
+      : query(
+          collection(db, 'initiative_passes'),
+          where('participantCardNumber', '==', normalized),
+          limit(1)
+        );
+    const snap = await getDocs(q);
+    if (snap.empty) return null;
+    const raw = snap.docs[0].data();
+    return {
+      ...(raw as InitiativePass),
+      createdAt: toIsoString(raw.createdAt),
+      updatedAt: toIsoString(raw.updatedAt),
+    };
+  } catch {
+    return null;
+  }
+}
+
 export interface MembershipEmailDispatchResult {
   deliveryStatus: EmailNotificationDeliveryStatus;
   provider: string;
