@@ -1,17 +1,27 @@
-import { Camera, Eye, EyeOff, ImagePlus, Search, Trash2 } from 'lucide-react';
+import { Camera, Eye, EyeOff, ImagePlus, Paintbrush, Search, Trash2 } from 'lucide-react';
 import { useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
+import { SEED_UNION_SETTINGS } from '../data/seedData';
 import {
   deleteMediaPhoto,
   updateMediaPhotoVisibility,
   uploadMediaPhoto,
 } from '../services/itsuService';
-import type { Committee, MediaPhoto, PermissionKey, UserRole } from '../types/itsu';
+import type {
+  Committee,
+  MediaPhoto,
+  PermissionKey,
+  UnionSettings,
+  UserRole,
+} from '../types/itsu';
+import { formatFirestoreUiError } from '../utils/errorMessages';
 import { hasPermission, validateMediaPhotoInput } from '../utils/rbac';
 import { useConfirm } from './ConfirmDialog';
+import { HomeCustomizerPanel } from './HomeCustomizerPanel';
 
 interface MediaGalleryAdminSectionProps {
   mediaPhotos: MediaPhoto[];
   committees?: Committee[];
+  unionSettings?: UnionSettings;
   userUid: string | null;
   userName: string | null;
   userRole: UserRole;
@@ -59,6 +69,7 @@ async function compressImageFileToDataUrl(file: File): Promise<string> {
 export function MediaGalleryAdminSection({
   mediaPhotos,
   committees = [],
+  unionSettings = SEED_UNION_SETTINGS,
   userUid,
   userName,
   userRole,
@@ -68,6 +79,7 @@ export function MediaGalleryAdminSection({
   const confirm = useConfirm();
   const canManageMedia = hasPermission(userRole, grantedPermissions, 'media_gallery');
 
+  const [mediaTab, setMediaTab] = useState<'gallery' | 'home_customizer'>('gallery');
   const [title, setTitle] = useState('');
   const [projectTag, setProjectTag] = useState('لجنة الإعلام والهوية البصرية');
   const [caption, setCaption] = useState('');
@@ -135,7 +147,7 @@ export function MediaGalleryAdminSection({
       const compressed = await compressImageFileToDataUrl(file);
       setImageDataUrl(compressed);
     } catch (err) {
-      setFileError(err instanceof Error ? err.message : 'حدث خطأ أثناء معالجة الصورة.');
+      setFileError(formatFirestoreUiError(err, 'حدث خطأ أثناء معالجة الصورة.'));
     }
   };
 
@@ -183,7 +195,7 @@ export function MediaGalleryAdminSection({
       setImageDataUrl('');
       setFeedback('تم رفع الصورة وتحديث معرض المشاريع بنجاح.');
     } catch (err) {
-      setFileError(err instanceof Error ? err.message : 'تعذر رفع الصورة إلى المعرض.');
+      setFileError(formatFirestoreUiError(err, 'تعذر رفع الصورة إلى المعرض.'));
     } finally {
       setSubmitting(false);
     }
@@ -204,7 +216,7 @@ export function MediaGalleryAdminSection({
       await updateMediaPhotoVisibility(photo, nextPublic);
       setFeedback(nextPublic ? 'تم إظهار الصورة في الواجهة العامة.' : 'تم إخفاء الصورة من الواجهة العامة.');
     } catch (err) {
-      setFileError(err instanceof Error ? err.message : 'تعذر تحديث حالة عرض الصورة.');
+      setFileError(formatFirestoreUiError(err, 'تعذر تحديث حالة عرض الصورة.'));
     }
   };
 
@@ -221,30 +233,73 @@ export function MediaGalleryAdminSection({
       await deleteMediaPhoto(photo.id);
       setFeedback('تم حذف الصورة من المعرض بنجاح.');
     } catch (err) {
-      setFileError(err instanceof Error ? err.message : 'تعذر حذف الصورة من المعرض.');
+      setFileError(formatFirestoreUiError(err, 'تعذر حذف الصورة من المعرض.'));
     }
   };
 
   return (
-    <div className="space-y-8">
-      {/* Editorial Header */}
-      <div className="border-b border-[#E2E8F0] pb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div className="space-y-1.5">
-          <div className="text-xs font-semibold text-[#0369A1]">
-            لوحة فريق الإعلام · إدارة المعرض العام
+    <div className="space-y-7">
+      {/* Editorial Header + Media/Customizer Switcher */}
+      <div className="border-b border-[#E2E8F0] pb-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div className="space-y-1.5">
+            <div className="text-xs font-semibold itsu-accent-text">
+              لوحة فريق الإعلام · إدارة المعرض وتخصيص الواجهة
+            </div>
+            <h1 className="font-display text-2xl sm:text-3xl font-extrabold itsu-primary-text">
+              معرض الإعلام وتخصيص الواجهة الرئيسية
+            </h1>
+            <p className="text-sm text-[#475569] max-w-2xl">
+              ارفع صور الفعاليات للمعرض العام أو خصّص ألوان ونصوص وترتيب أقسام الصفحة الرئيسية للطلبة.
+            </p>
           </div>
-          <h1 className="font-display text-3xl font-extrabold text-[#0F172A]">
-            رفع وإدارة صور المشاريع والأنشطة
-          </h1>
-          <p className="text-sm text-[#475569] max-w-2xl">
-            يتم ضغط الصور تلقائياً قبل الرفع، وتظهر الصور المحددة كـ «ظاهرة للزوار» في الواجهة الرئيسية للموقع.
-          </p>
+          <div className="text-xs font-mono-tabular text-[#475569] shrink-0">
+            إجمالي المعرض: {mediaPhotos.length}
+          </div>
         </div>
-        <div className="text-xs font-mono-tabular text-[#475569] shrink-0">
-          إجمالي المعرض: {mediaPhotos.length}
+
+        <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="أقسام معرض الإعلام">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mediaTab === 'gallery'}
+            onClick={() => setMediaTab('gallery')}
+            className={`min-h-[42px] inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-bold border transition-colors ${
+              mediaTab === 'gallery'
+                ? 'itsu-btn-theme border-transparent'
+                : 'bg-white border-[#CBD5E1] text-[#334155] hover:border-[#0284C7]'
+            }`}
+          >
+            <Camera className="w-4 h-4" aria-hidden="true" />
+            <span>معرض الصور والتوثيق ({mediaPhotos.length})</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mediaTab === 'home_customizer'}
+            onClick={() => setMediaTab('home_customizer')}
+            className={`min-h-[42px] inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-bold border transition-colors ${
+              mediaTab === 'home_customizer'
+                ? 'itsu-btn-theme border-transparent'
+                : 'bg-white border-[#CBD5E1] text-[#334155] hover:border-[#0284C7]'
+            }`}
+          >
+            <Paintbrush className="w-4 h-4" aria-hidden="true" />
+            <span>تخصيص الواجهة الرئيسية والألوان</span>
+          </button>
         </div>
       </div>
 
+      {mediaTab === 'home_customizer' ? (
+        <HomeCustomizerPanel
+          unionSettings={unionSettings}
+          mediaPhotos={mediaPhotos}
+          userUid={userUid}
+          onFeedback={(msg) => setFeedback(msg)}
+        />
+      ) : (
+        <>
       {/* Upload Form Sheet */}
       <section className="bg-white border border-[#E2E8F0] rounded-xl p-6 sm:p-8 space-y-6">
         {fileError && (
@@ -477,6 +532,8 @@ export function MediaGalleryAdminSection({
         </div>
         )}
       </section>
+        </>
+      )}
     </div>
   );
 }

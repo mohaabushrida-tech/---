@@ -39,6 +39,7 @@ import {
   VISUAL_IDENTITY_COLOR_PRESETS,
   type UnionBlueprintOverrides,
 } from '../utils/unionPlan';
+import { formatFirestoreUiError } from '../utils/errorMessages';
 import { useConfirm } from './ConfirmDialog';
 import { useToast } from './ToastProvider';
 
@@ -164,7 +165,7 @@ export function UnionPlanSection({
       setFeedback('تم اعتماد وحفظ الهوية البصرية والمؤسسية على مستوى المنصة بنجاح.');
       toast.success('تم اعتماد وحفظ الهوية البصرية والمؤسسية وتحديث المنصة فوراً.');
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'تعذر حفظ الهوية البصرية في قاعدة البيانات.';
+      const msg = formatFirestoreUiError(err, 'تعذر حفظ الهوية البصرية في قاعدة البيانات.');
       setFeedback(msg);
       toast.error(msg);
     } finally {
@@ -851,7 +852,7 @@ export function UnionPlanSection({
       {feedback && (
         <div
           role="status"
-          className="print:hidden p-3.5 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-xs font-medium text-[#047857]"
+          className="print:hidden p-3.5 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-xs font-medium text-[#047857] break-words overflow-hidden"
         >
           {feedback}
         </div>

@@ -67,7 +67,12 @@ service cloud.firestore {
     }
 
     function isBootstrappedAdmin() {
-      return isVerifiedUser() && request.auth.token.email == 'moha.abushrida@fit.sebhau.edu.ly';
+      return isVerifiedUser()
+        && request.auth.token.email is string
+        && (
+          request.auth.token.email == 'moha.abushrida@fit.sebhau.edu.ly'
+          || request.auth.token.email.lower() == 'moha.abushrida@fit.sebhau.edu.ly'
+        );
     }
 
     function hasRoleDoc() {
@@ -525,9 +530,105 @@ service cloud.firestore {
         && (!('showCommitteeTargetsPublicly' in cfg) || cfg.showCommitteeTargetsPublicly is bool);
     }
 
+    function isValidHomeCtaTarget(target) {
+      return target is string && target in ['membership', 'initiatives', 'events', 'news', 'guide', 'support'];
+    }
+
+    function isValidHomeSpotlightBanner(b) {
+      return b is map
+        && b.keys().hasAll(['enabled', 'text'])
+        && b.keys().hasOnly(['enabled', 'text', 'linkLabel', 'target'])
+        && b.enabled is bool
+        && b.text is string && b.text.size() <= 200 && (!b.enabled || b.text.size() >= 1)
+        && (!('linkLabel' in b) || (b.linkLabel is string && b.linkLabel.size() <= 64))
+        && (!('target' in b) || isValidHomeCtaTarget(b.target));
+    }
+
+    function isValidHomeServiceCard(c) {
+      return c is map
+        && c.keys().hasAll(['id', 'title', 'description', 'target', 'visible'])
+        && c.keys().hasOnly(['id', 'title', 'description', 'target', 'visible'])
+        && c.id in ['news_events', 'initiatives', 'membership', 'support']
+        && c.title is string && c.title.size() >= 1 && c.title.size() <= 80
+        && c.description is string && c.description.size() >= 1 && c.description.size() <= 160
+        && isValidHomeCtaTarget(c.target)
+        && c.visible is bool;
+    }
+
+    function isValidHomeHeadingEntry(h) {
+      return h is map
+        && h.keys().hasOnly(['kicker', 'title'])
+        && (!('kicker' in h) || (h.kicker is string && h.kicker.size() <= 100))
+        && (!('title' in h) || (h.title is string && h.title.size() <= 140));
+    }
+
+    function isValidHomeSectionHeadings(sh) {
+      return sh is map
+        && sh.keys().hasOnly(['services', 'news_events', 'committees', 'metrics', 'media'])
+        && (!('services' in sh) || isValidHomeHeadingEntry(sh.services))
+        && (!('news_events' in sh) || isValidHomeHeadingEntry(sh.news_events))
+        && (!('committees' in sh) || isValidHomeHeadingEntry(sh.committees))
+        && (!('metrics' in sh) || isValidHomeHeadingEntry(sh.metrics))
+        && (!('media' in sh) || isValidHomeHeadingEntry(sh.media));
+    }
+
+    function isValidHomeConfig(cfg) {
+      return cfg is map
+        && cfg.keys().hasOnly([
+          'heroBadge', 'heroTitle', 'heroSubtitle',
+          'heroPrimaryCtaLabel', 'heroPrimaryCtaTarget',
+          'heroSecondaryCtaLabel', 'heroSecondaryCtaTarget',
+          'heroImageUrl', 'heroImageCaption',
+          'heroLayout', 'heroSurfaceStyle', 'showHeroStatsBar',
+          'spotlightBanner', 'footerSummary', 'themePresetId',
+          'chromeStyle', 'cardRadius', 'mediaLayout',
+          'newsLimit', 'eventsLimit', 'committeesLimit', 'mediaLimit',
+          'showCommitteeSupervisor', 'servicesGridColumns',
+          'serviceCards', 'sectionHeadings',
+          'hideEmptyPublicSections', 'visibleSections', 'sectionOrder'
+        ])
+        && (!('heroBadge' in cfg) || (cfg.heroBadge is string && cfg.heroBadge.size() <= 120))
+        && (!('heroTitle' in cfg) || (cfg.heroTitle is string && cfg.heroTitle.size() <= 160))
+        && (!('heroSubtitle' in cfg) || (cfg.heroSubtitle is string && cfg.heroSubtitle.size() <= 320))
+        && (!('heroPrimaryCtaLabel' in cfg) || (cfg.heroPrimaryCtaLabel is string && cfg.heroPrimaryCtaLabel.size() <= 64))
+        && (!('heroPrimaryCtaTarget' in cfg) || isValidHomeCtaTarget(cfg.heroPrimaryCtaTarget))
+        && (!('heroSecondaryCtaLabel' in cfg) || (cfg.heroSecondaryCtaLabel is string && cfg.heroSecondaryCtaLabel.size() <= 64))
+        && (!('heroSecondaryCtaTarget' in cfg) || (cfg.heroSecondaryCtaTarget == 'auth' || isValidHomeCtaTarget(cfg.heroSecondaryCtaTarget)))
+        && (!('heroImageUrl' in cfg) || (cfg.heroImageUrl is string && cfg.heroImageUrl.size() <= 400000))
+        && (!('heroImageCaption' in cfg) || (cfg.heroImageCaption is string && cfg.heroImageCaption.size() <= 160))
+        && (!('heroLayout' in cfg) || cfg.heroLayout in ['split', 'banner', 'compact'])
+        && (!('heroSurfaceStyle' in cfg) || cfg.heroSurfaceStyle in ['surface', 'primary_band', 'tinted'])
+        && (!('showHeroStatsBar' in cfg) || cfg.showHeroStatsBar is bool)
+        && (!('spotlightBanner' in cfg) || isValidHomeSpotlightBanner(cfg.spotlightBanner))
+        && (!('footerSummary' in cfg) || (cfg.footerSummary is string && cfg.footerSummary.size() <= 260))
+        && (!('themePresetId' in cfg) || cfg.themePresetId in ['academic_sky', 'campus_emerald', 'executive_navy', 'sandstone_classic', 'royal_burgundy', 'indigo_modern', 'custom'])
+        && (!('chromeStyle' in cfg) || cfg.chromeStyle in ['primary_footer', 'dual_primary', 'light_clean'])
+        && (!('cardRadius' in cfg) || cfg.cardRadius in ['sharp', 'balanced', 'soft'])
+        && (!('mediaLayout' in cfg) || cfg.mediaLayout in ['editorial', 'grid', 'compact'])
+        && (!('newsLimit' in cfg) || (cfg.newsLimit is number && cfg.newsLimit >= 1 && cfg.newsLimit <= 6))
+        && (!('eventsLimit' in cfg) || (cfg.eventsLimit is number && cfg.eventsLimit >= 1 && cfg.eventsLimit <= 6))
+        && (!('committeesLimit' in cfg) || (cfg.committeesLimit is number && cfg.committeesLimit >= 2 && cfg.committeesLimit <= 12))
+        && (!('mediaLimit' in cfg) || (cfg.mediaLimit is number && cfg.mediaLimit >= 1 && cfg.mediaLimit <= 9))
+        && (!('showCommitteeSupervisor' in cfg) || cfg.showCommitteeSupervisor is bool)
+        && (!('servicesGridColumns' in cfg) || (cfg.servicesGridColumns is number && (cfg.servicesGridColumns == 2 || cfg.servicesGridColumns == 4)))
+        && (!('serviceCards' in cfg) || (cfg.serviceCards is list && cfg.serviceCards.size() >= 1 && cfg.serviceCards.size() <= 4 && isValidHomeServiceCard(cfg.serviceCards[0])))
+        && (!('sectionHeadings' in cfg) || isValidHomeSectionHeadings(cfg.sectionHeadings))
+        && (!('hideEmptyPublicSections' in cfg) || cfg.hideEmptyPublicSections is bool)
+        && (!('visibleSections' in cfg) || (
+          cfg.visibleSections is map
+          && cfg.visibleSections.keys().hasOnly(['services', 'news_events', 'committees', 'metrics', 'media'])
+          && (!('services' in cfg.visibleSections) || cfg.visibleSections.services is bool)
+          && (!('news_events' in cfg.visibleSections) || cfg.visibleSections.news_events is bool)
+          && (!('committees' in cfg.visibleSections) || cfg.visibleSections.committees is bool)
+          && (!('metrics' in cfg.visibleSections) || cfg.visibleSections.metrics is bool)
+          && (!('media' in cfg.visibleSections) || cfg.visibleSections.media is bool)
+        ))
+        && (!('sectionOrder' in cfg) || (cfg.sectionOrder is list && cfg.sectionOrder.size() >= 1 && cfg.sectionOrder.size() <= 10 && cfg.sectionOrder[0] is string));
+    }
+
     function isValidUnionSettings(data) {
       return data.keys().hasAll(['id', 'membershipRegistrationOpen', 'updatedByUid', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'membershipRegistrationOpen', 'membershipClosedReason', 'departments', 'demoDataPurged', 'primaryPresidentUid', 'topDelegateUid', 'activeTermLabel', 'availableTerms', 'brandIdentity', 'publicMetricsConfig', 'updatedByUid', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'membershipRegistrationOpen', 'membershipClosedReason', 'departments', 'demoDataPurged', 'primaryPresidentUid', 'topDelegateUid', 'activeTermLabel', 'availableTerms', 'brandIdentity', 'homeConfig', 'publicMetricsConfig', 'updatedByUid', 'updatedAt'])
         && data.id == 'general'
         && data.membershipRegistrationOpen is bool
         && (!('membershipClosedReason' in data) || (data.membershipClosedReason is string && data.membershipClosedReason.size() <= 300))
@@ -538,6 +639,7 @@ service cloud.firestore {
         && (!('activeTermLabel' in data) || (data.activeTermLabel is string && data.activeTermLabel.size() <= 40))
         && (!('availableTerms' in data) || (data.availableTerms is list && data.availableTerms.size() >= 1 && data.availableTerms.size() <= 20 && data.availableTerms[0] is string))
         && (!('brandIdentity' in data) || isValidBrandIdentity(data.brandIdentity))
+        && (!('homeConfig' in data) || isValidHomeConfig(data.homeConfig))
         && (!('publicMetricsConfig' in data) || isValidPublicMetricsConfig(data.publicMetricsConfig))
         && isValidId(data.updatedByUid)
         && data.updatedAt is timestamp;
@@ -1268,10 +1370,13 @@ service cloud.firestore {
         && incoming().updatedByUid == request.auth.uid
         && incoming().updatedAt == request.time
         && (
-          isSuperAdmin()
+          isBootstrappedAdmin()
+          || isSuperAdmin()
           || (hasPermission('manage_committees') && incoming().diff(existing()).affectedKeys().hasOnly(['departments', 'updatedByUid', 'updatedAt']))
           || (isExecutiveOrAbove() && incoming().diff(existing()).affectedKeys().hasOnly(['activeTermLabel', 'availableTerms', 'updatedByUid', 'updatedAt']))
-          || (isExecutiveOrAbove() && incoming().diff(existing()).affectedKeys().hasOnly(['brandIdentity', 'updatedByUid', 'updatedAt']))
+          || ((isExecutiveOrAbove() || hasPermission('media_gallery')) && incoming().diff(existing()).affectedKeys().hasOnly(['brandIdentity', 'updatedByUid', 'updatedAt']))
+          || ((isExecutiveOrAbove() || hasPermission('media_gallery')) && incoming().diff(existing()).affectedKeys().hasOnly(['homeConfig', 'updatedByUid', 'updatedAt']))
+          || ((isExecutiveOrAbove() || hasPermission('media_gallery')) && incoming().diff(existing()).affectedKeys().hasOnly(['brandIdentity', 'homeConfig', 'updatedByUid', 'updatedAt']))
           || (isExecutiveOrAbove() && incoming().diff(existing()).affectedKeys().hasOnly(['publicMetricsConfig', 'updatedByUid', 'updatedAt']))
         );
       allow delete: if false;

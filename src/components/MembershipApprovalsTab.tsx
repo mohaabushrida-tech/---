@@ -21,6 +21,7 @@ import type {
 } from '../types/itsu';
 import { getMembershipRowActions } from '../utils/actionStates';
 import { getEmailDeliveryStatusLabel } from '../utils/emailNotifications';
+import { formatFirestoreUiError } from '../utils/errorMessages';
 import {
   canApproveMembership,
   canAssignMemberCommittee,
@@ -107,7 +108,7 @@ export function MembershipApprovalsTab({
           : 'تم إغلاق باب التقديم لعضوية الاتحاد بقرار رئيس الاتحاد.'
       );
     } catch (err) {
-      onFeedback(err instanceof Error ? err.message : 'تعذر تحديث حالة باب التسجيل.');
+      onFeedback(formatFirestoreUiError(err, 'تعذر تحديث حالة باب التسجيل.'));
     } finally {
       setSubmittingToggle(false);
     }
@@ -187,7 +188,7 @@ export function MembershipApprovalsTab({
             : `تم تحديث حالة عضوية ${user.fullName}.`
       );
     } catch (err) {
-      onFeedback(err instanceof Error ? err.message : 'تعذر تحديث حالة العضوية.');
+      onFeedback(formatFirestoreUiError(err, 'تعذر تحديث حالة العضوية.'));
     } finally {
       setBusyId(null);
     }
@@ -222,7 +223,7 @@ export function MembershipApprovalsTab({
           : `تم تحديث حالة تكليف اللجنة للعضو ${user.fullName} (غير مكلّف).`
       );
     } catch (err) {
-      onFeedback(err instanceof Error ? err.message : 'تعذر حفظ اللجنة المكلفة.');
+      onFeedback(formatFirestoreUiError(err, 'تعذر حفظ اللجنة المكلفة.'));
     } finally {
       setBusyId(null);
     }
@@ -242,7 +243,7 @@ export function MembershipApprovalsTab({
       const count = await backfillMemberDirectory(allUsers, allRoles);
       onFeedback(`تمت مزامنة دليل الأعضاء بنجاح (${count} سجل مفعّل/محدّث).`);
     } catch (err) {
-      onFeedback(err instanceof Error ? err.message : 'تعذر مزامنة دليل الأعضاء.');
+      onFeedback(formatFirestoreUiError(err, 'تعذر مزامنة دليل الأعضاء.'));
     } finally {
       setSyncingDirectory(false);
     }
@@ -283,7 +284,7 @@ export function MembershipApprovalsTab({
       });
       onFeedback(`تم حذف حساب «${user.fullName}» وسجلاته المرتبطة من البوابة بنجاح.`);
     } catch (err) {
-      onFeedback(err instanceof Error ? err.message : 'تعذر حذف الحساب.');
+      onFeedback(formatFirestoreUiError(err, 'تعذر حذف الحساب.'));
     } finally {
       setBusyId(null);
     }
@@ -315,7 +316,7 @@ export function MembershipApprovalsTab({
           : `تم رفض طلب تعديل بيانات ${req.applicantName}.`
       );
     } catch (err) {
-      onFeedback(err instanceof Error ? err.message : 'تعذر مراجعة طلب تعديل البيانات.');
+      onFeedback(formatFirestoreUiError(err, 'تعذر مراجعة طلب تعديل البيانات.'));
     } finally {
       setBusyId(null);
     }

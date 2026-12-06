@@ -39,6 +39,7 @@ import type {
   UserProfile,
   UserRole,
 } from '../types/itsu';
+import { formatFirestoreUiError } from '../utils/errorMessages';
 import { getTaskStatusLabel, isTaskOverdue, normalizeDateInputValue } from '../utils/metrics';
 import {
   canAccessTasks,
@@ -369,7 +370,7 @@ export function TasksSection({
       setDescription('');
       setDueDate('');
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'تعذر حفظ بيانات المهمة.');
+      setFormError(formatFirestoreUiError(err, 'تعذر حفظ بيانات المهمة.'));
     } finally {
       setSubmitting(false);
     }
@@ -408,7 +409,7 @@ export function TasksSection({
       setDeliverableSuccess('تم حفظ مخرجات المهمة وتحديث حالة التنفيذ بنجاح.');
     } catch (submitErr) {
       setDeliverableError(
-        submitErr instanceof Error ? submitErr.message : 'تعذر حفظ مخرجات المهمة.'
+        formatFirestoreUiError(submitErr, 'تعذر حفظ مخرجات المهمة.')
       );
     } finally {
       setDeliverableBusy(false);
@@ -438,7 +439,7 @@ export function TasksSection({
       setCommentBody('');
     } catch (submitErr) {
       setCommentError(
-        submitErr instanceof Error ? submitErr.message : 'تعذر إرسال التعليق.'
+        formatFirestoreUiError(submitErr, 'تعذر إرسال التعليق.')
       );
     } finally {
       setCommentBusy(false);
@@ -461,7 +462,7 @@ export function TasksSection({
     try {
       await deleteCouncilTask(task.id);
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'تعذر حذف المهمة.');
+      setActionError(formatFirestoreUiError(err, 'تعذر حذف المهمة.'));
     }
   };
 
@@ -486,7 +487,7 @@ export function TasksSection({
       await updateCouncilTaskStatus(task.id, nextStatus);
       toast.success(`تم تحديث حالة «${task.title}» إلى «${getTaskStatusLabel(nextStatus)}».`);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'تعذر تحديث حالة المهمة.';
+      const msg = formatFirestoreUiError(err, 'تعذر تحديث حالة المهمة.');
       setActionError(msg);
       toast.error(msg);
     }

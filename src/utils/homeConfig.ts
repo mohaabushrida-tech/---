@@ -1,0 +1,768 @@
+import type {
+  BrandIdentityConfig,
+  HomeCardRadiusStyle,
+  HomeChromeStyle,
+  HomeCtaTarget,
+  HomeCustomizationConfig,
+  HomeHeroLayout,
+  HomeHeroSurfaceStyle,
+  HomeMediaLayout,
+  HomeSectionHeadingOverride,
+  HomeSectionKey,
+  HomeServiceCardConfig,
+  HomeSpotlightBannerConfig,
+  HomeThemePresetId,
+  UnionSettings,
+} from '../types/itsu';
+import { OFFICIAL_PORTAL_DISPLAY } from './cardVerification';
+
+export const DEFAULT_HOME_SECTION_ORDER: HomeSectionKey[] = [
+  'services',
+  'news_events',
+  'committees',
+  'metrics',
+  'media',
+];
+
+export const HOME_SECTION_META: Record<
+  HomeSectionKey,
+  { label: string; defaultKicker: string; defaultTitle: string; description: string }
+> = {
+  services: {
+    label: 'شريط الخدمات السريعة (4 بطاقات)',
+    defaultKicker: 'بوابة الخدمات المباشرة',
+    defaultTitle: 'الخدمات الرئيسية السريعة',
+    description: 'اختصارات مباشرة للأخبار والمبادرات والعضوية والشكاوى السرية.',
+  },
+  news_events: {
+    label: 'الأخبار والفعاليات القادمة',
+    defaultKicker: 'النشاط الطلابي المستمر',
+    defaultTitle: 'الأخبار والفعاليات القادمة',
+    description: 'عرض متجاور لآخر البيانات والفعاليات النشطة للطلبة.',
+  },
+  committees: {
+    label: 'لجان الاتحاد ومجالاتها',
+    defaultKicker: 'هيكل العمل التطوعي',
+    defaultTitle: 'لجان الاتحاد ومجالاتها',
+    description: 'بطاقات اللجان النشطة ودورها التطوعي للطلبة.',
+  },
+  metrics: {
+    label: 'مؤشرات الأداء والأرقام العامة',
+    defaultKicker: 'مؤشرات الإنجاز المعتمدة',
+    defaultTitle: 'حصيلة وإنجازات الفصل',
+    description: 'تظهر عند تفعيلها من إعدادات المؤشرات في التقارير.',
+  },
+  media: {
+    label: 'معرض صور الاتحاد',
+    defaultKicker: 'توثيق الأنشطة والفعاليات',
+    defaultTitle: 'معرض صور الاتحاد',
+    description: 'التغطيات المصورة والأنشطة الطلابية المختارة.',
+  },
+};
+
+export const HOME_CTA_TARGETS: { id: HomeCtaTarget; label: string }[] = [
+  { id: 'membership', label: 'صفحة العضوية والبطاقات' },
+  { id: 'initiatives', label: 'المبادرات والدورات برقم القيد' },
+  { id: 'events', label: 'بوابة الفعاليات والأنشطة' },
+  { id: 'news', label: 'مركز الأخبار والبيانات' },
+  { id: 'guide', label: 'دليل الاتحاد والتحقق' },
+  { id: 'support', label: 'صندوق الشكاوى والدعم السري' },
+];
+
+export const DEFAULT_HOME_SERVICE_CARDS: HomeServiceCardConfig[] = [
+  {
+    id: 'news_events',
+    title: 'الأخبار والفعاليات',
+    description: 'أحدث البيانات والإعلانات والندوات المفتوحة بالكلية.',
+    target: 'news',
+    visible: true,
+  },
+  {
+    id: 'initiatives',
+    title: 'المبادرات برقم القيد',
+    description: 'سجّل في الدورات والورش واحصل على بطاقتك بدون كلمة مرور.',
+    target: 'initiatives',
+    visible: true,
+  },
+  {
+    id: 'membership',
+    title: 'العضوية ودخول الأعضاء',
+    description: 'قدّم طلب انتساب جديد أو تابع حالة بطاقتك الرقمية.',
+    target: 'membership',
+    visible: true,
+  },
+  {
+    id: 'support',
+    title: 'الشكاوى والمقترحات السرية',
+    description: 'أرسل رسالتك بسرية تامة وتابع الرد المباشر برقم الإيصال.',
+    target: 'support',
+    visible: true,
+  },
+];
+
+export interface HomeThemePreset {
+  id: Exclude<HomeThemePresetId, 'custom'>;
+  label: string;
+  description: string;
+  neutralColorHex: string;
+  primaryColorHex: string;
+  secondaryColorHex: string;
+}
+
+export const HOME_THEME_PRESETS: HomeThemePreset[] = [
+  {
+    id: 'academic_sky',
+    label: 'الهوية الرسمية المعتمدة (ITSU)',
+    description: '60% خلفية فاتحة (#F8FAFC) · 30% كحلي داكن (#0F172A) · 10% أزرق تقني (#0284C7)',
+    neutralColorHex: '#F8FAFC',
+    primaryColorHex: '#0F172A',
+    secondaryColorHex: '#0284C7',
+  },
+  {
+    id: 'executive_navy',
+    label: 'النسق القيادي العميق (ITSU)',
+    description: '60% خلفية نقية (#F8FAFC) · 30% كحلي ليلي (#1E293B) · 10% أزرق تقني (#0284C7)',
+    neutralColorHex: '#F8FAFC',
+    primaryColorHex: '#1E293B',
+    secondaryColorHex: '#0284C7',
+  },
+  {
+    id: 'campus_emerald',
+    label: 'نسق التطوير والابتكار (سهم الشعار)',
+    description: '60% خلفية نقية (#F8FAFC) · 30% كحلي داكن (#0F172A) · 10% زمردي التطوير (#059669)',
+    neutralColorHex: '#F8FAFC',
+    primaryColorHex: '#0F172A',
+    secondaryColorHex: '#059669',
+  },
+  {
+    id: 'sandstone_classic',
+    label: 'النسق الأكاديمي الهادئ (ITSU)',
+    description: '60% خلفية نقية (#F8FAFC) · 30% كحلي داكن (#0F172A) · 10% أزرق داكن هادئ (#0369A1)',
+    neutralColorHex: '#F8FAFC',
+    primaryColorHex: '#0F172A',
+    secondaryColorHex: '#0369A1',
+  },
+];
+
+const VALID_THEME_PRESET_IDS = new Set<HomeThemePresetId>([
+  'academic_sky',
+  'executive_navy',
+  'campus_emerald',
+  'sandstone_classic',
+  'custom',
+]);
+
+export function normalizeHomeThemePresetId(presetId?: string | null): HomeThemePresetId {
+  if (presetId && VALID_THEME_PRESET_IDS.has(presetId as HomeThemePresetId)) {
+    return presetId as HomeThemePresetId;
+  }
+  return 'academic_sky';
+}
+
+export const DEFAULT_HERO_COPY = {
+  badgePrefix: 'بوابة الطلبة',
+  subtitle:
+    'أخبار الكلية وفعالياتها، الدورات برقم القيد، وطلبات العضوية والشكاوى السرية في مكان واحد.',
+  primaryCtaLabelGuest: 'طلب عضوية الاتحاد',
+  primaryCtaLabelMember: 'بطاقتي الرقمية',
+  secondaryCtaLabelGuest: 'دخول الأعضاء أو برقم القيد',
+  secondaryCtaLabelMember: 'المبادرات والدورات',
+  heroImageCaption: 'الحرم الجامعي · خدمات وأنشطة الطلبة',
+};
+
+export interface ResolvedHomeCustomization {
+  heroBadge: string;
+  heroTitle: string;
+  heroSubtitle: string;
+  heroPrimaryCtaLabel: string;
+  heroPrimaryCtaTarget: HomeCtaTarget;
+  heroSecondaryCtaLabel: string;
+  heroSecondaryCtaTarget: HomeCtaTarget | 'auth';
+  heroImageUrl: string;
+  heroImageCaption: string;
+  heroLayout: HomeHeroLayout;
+  heroSurfaceStyle: HomeHeroSurfaceStyle;
+  showHeroStatsBar: boolean;
+  spotlightBanner: HomeSpotlightBannerConfig;
+  footerSummary: string;
+  themePresetId: HomeThemePresetId;
+  chromeStyle: HomeChromeStyle;
+  cardRadius: HomeCardRadiusStyle;
+  mediaLayout: HomeMediaLayout;
+  newsLimit: number;
+  eventsLimit: number;
+  committeesLimit: number;
+  mediaLimit: number;
+  showCommitteeSupervisor: boolean;
+  servicesGridColumns: 2 | 4;
+  serviceCards: HomeServiceCardConfig[];
+  sectionHeadings: Record<HomeSectionKey, { kicker: string; title: string }>;
+  hideEmptyPublicSections: boolean;
+  visibleSections: Record<HomeSectionKey, boolean>;
+  sectionOrder: HomeSectionKey[];
+}
+
+export function normalizeSectionOrder(
+  order?: HomeSectionKey[]
+): HomeSectionKey[] {
+  const validSet = new Set<HomeSectionKey>(DEFAULT_HOME_SECTION_ORDER);
+  const seen = new Set<HomeSectionKey>();
+  const normalized: HomeSectionKey[] = [];
+
+  if (Array.isArray(order)) {
+    for (const item of order) {
+      if (validSet.has(item) && !seen.has(item)) {
+        seen.add(item);
+        normalized.push(item);
+      }
+    }
+  }
+
+  for (const fallbackItem of DEFAULT_HOME_SECTION_ORDER) {
+    if (!seen.has(fallbackItem)) {
+      seen.add(fallbackItem);
+      normalized.push(fallbackItem);
+    }
+  }
+
+  return normalized;
+}
+
+export function moveHomeSectionOrder(
+  order: HomeSectionKey[],
+  key: HomeSectionKey,
+  direction: 'up' | 'down'
+): HomeSectionKey[] {
+  const normalized = normalizeSectionOrder(order);
+  const idx = normalized.indexOf(key);
+  if (idx === -1) return normalized;
+
+  const targetIdx = direction === 'up' ? idx - 1 : idx + 1;
+  if (targetIdx < 0 || targetIdx >= normalized.length) {
+    return normalized;
+  }
+
+  const next = [...normalized];
+  const [moved] = next.splice(idx, 1);
+  next.splice(targetIdx, 0, moved);
+  return next;
+}
+
+function clampDisplayLimit(value: unknown, fallback: number, min: number, max: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
+  return Math.max(min, Math.min(max, Math.round(value)));
+}
+
+const VALID_CTA_TARGETS = new Set<HomeCtaTarget>([
+  'membership',
+  'initiatives',
+  'events',
+  'news',
+  'guide',
+  'support',
+]);
+
+export function resolveHomeServiceCards(
+  custom?: HomeServiceCardConfig[]
+): HomeServiceCardConfig[] {
+  const incomingMap = new Map<string, HomeServiceCardConfig>();
+  if (Array.isArray(custom)) {
+    for (const card of custom) {
+      if (card && card.id) {
+        incomingMap.set(card.id, card);
+      }
+    }
+  }
+
+  return DEFAULT_HOME_SERVICE_CARDS.map((def) => {
+    const match = incomingMap.get(def.id);
+    if (!match) return { ...def };
+    return {
+      id: def.id,
+      title: match.title?.trim() ? match.title.trim().slice(0, 60) : def.title,
+      description: match.description?.trim()
+        ? match.description.trim().slice(0, 140)
+        : def.description,
+      target: VALID_CTA_TARGETS.has(match.target) ? match.target : def.target,
+      visible: typeof match.visible === 'boolean' ? match.visible : def.visible,
+    };
+  });
+}
+
+export function resolveHomeCustomization(
+  unionSettings?: UnionSettings | null,
+  options?: { isApprovedMember?: boolean; isSignedIn?: boolean }
+): ResolvedHomeCustomization {
+  const cfg = unionSettings?.homeConfig;
+  const brand = unionSettings?.brandIdentity;
+  const term = unionSettings?.activeTermLabel?.trim() || '2026 / 2027';
+  const institutionLabel =
+    brand?.institutionLabel?.trim() || 'كلية تقنية المعلومات';
+  const unionName =
+    brand?.unionName?.trim() || 'اتحاد طلبة كلية تقنية المعلومات';
+  const unionCode = brand?.unionCode?.trim() || 'ITSU';
+  const universityLabel = brand?.universityLabel?.trim() || 'جامعة سبها';
+
+  const defaultBadge = `${institutionLabel} · ${term}`;
+  const defaultCta = options?.isApprovedMember
+    ? DEFAULT_HERO_COPY.primaryCtaLabelMember
+    : DEFAULT_HERO_COPY.primaryCtaLabelGuest;
+  const defaultSecondaryCta = options?.isSignedIn
+    ? DEFAULT_HERO_COPY.secondaryCtaLabelMember
+    : DEFAULT_HERO_COPY.secondaryCtaLabelGuest;
+  const defaultFooter = `${unionName} — ${institutionLabel} (${unionCode}) · ${universityLabel} · مبنى الأنشطة الطلابية`;
+
+  const resolvedVisibility: Record<HomeSectionKey, boolean> = {
+    services: cfg?.visibleSections?.services ?? true,
+    news_events: cfg?.visibleSections?.news_events ?? true,
+    committees: cfg?.visibleSections?.committees ?? true,
+    metrics: cfg?.visibleSections?.metrics ?? true,
+    media: cfg?.visibleSections?.media ?? true,
+  };
+
+  const resolvedHeadings = {} as Record<HomeSectionKey, { kicker: string; title: string }>;
+  for (const key of DEFAULT_HOME_SECTION_ORDER) {
+    const ov = cfg?.sectionHeadings?.[key];
+    const meta = HOME_SECTION_META[key];
+    resolvedHeadings[key] = {
+      kicker: ov?.kicker?.trim() || meta.defaultKicker,
+      title: ov?.title?.trim() || meta.defaultTitle,
+    };
+  }
+
+  const spotlightEnabled = Boolean(cfg?.spotlightBanner?.enabled && cfg?.spotlightBanner?.text?.trim());
+  const spotlightTarget =
+    cfg?.spotlightBanner?.target && VALID_CTA_TARGETS.has(cfg.spotlightBanner.target)
+      ? cfg.spotlightBanner.target
+      : 'initiatives';
+
+  const primaryTarget =
+    cfg?.heroPrimaryCtaTarget && VALID_CTA_TARGETS.has(cfg.heroPrimaryCtaTarget)
+      ? cfg.heroPrimaryCtaTarget
+      : 'membership';
+
+  const secondaryTarget: HomeCtaTarget | 'auth' =
+    options?.isSignedIn
+      ? cfg?.heroSecondaryCtaTarget &&
+        cfg.heroSecondaryCtaTarget !== 'auth' &&
+        VALID_CTA_TARGETS.has(cfg.heroSecondaryCtaTarget)
+        ? cfg.heroSecondaryCtaTarget
+        : 'initiatives'
+      : cfg?.heroSecondaryCtaTarget === 'auth' ||
+          (cfg?.heroSecondaryCtaTarget && VALID_CTA_TARGETS.has(cfg.heroSecondaryCtaTarget))
+        ? cfg.heroSecondaryCtaTarget
+        : 'auth';
+
+  return {
+    heroBadge: cfg?.heroBadge?.trim() || defaultBadge,
+    heroTitle: cfg?.heroTitle?.trim() || unionName,
+    heroSubtitle: cfg?.heroSubtitle?.trim() || DEFAULT_HERO_COPY.subtitle,
+    heroPrimaryCtaLabel: options?.isApprovedMember
+      ? DEFAULT_HERO_COPY.primaryCtaLabelMember
+      : cfg?.heroPrimaryCtaLabel?.trim() || defaultCta,
+    heroPrimaryCtaTarget: primaryTarget,
+    heroSecondaryCtaLabel: options?.isSignedIn
+      ? DEFAULT_HERO_COPY.secondaryCtaLabelMember
+      : cfg?.heroSecondaryCtaLabel?.trim() || defaultSecondaryCta,
+    heroSecondaryCtaTarget: secondaryTarget,
+    heroImageUrl: cfg?.heroImageUrl?.trim() || '',
+    heroImageCaption:
+      cfg?.heroImageCaption?.trim() || DEFAULT_HERO_COPY.heroImageCaption,
+    heroLayout: cfg?.heroLayout ?? 'split',
+    heroSurfaceStyle: cfg?.heroSurfaceStyle ?? 'surface',
+    showHeroStatsBar: cfg?.showHeroStatsBar ?? true,
+    spotlightBanner: {
+      enabled: spotlightEnabled,
+      text: cfg?.spotlightBanner?.text?.trim() || '',
+      linkLabel: cfg?.spotlightBanner?.linkLabel?.trim() || 'التفاصيل والتسجيل',
+      target: spotlightTarget,
+    },
+    footerSummary: cfg?.footerSummary?.trim() || defaultFooter,
+    themePresetId: normalizeHomeThemePresetId(cfg?.themePresetId),
+    chromeStyle: cfg?.chromeStyle ?? 'primary_footer',
+    cardRadius: cfg?.cardRadius ?? 'balanced',
+    mediaLayout: cfg?.mediaLayout ?? 'editorial',
+    newsLimit: clampDisplayLimit(cfg?.newsLimit, 2, 1, 6),
+    eventsLimit: clampDisplayLimit(cfg?.eventsLimit, 3, 1, 6),
+    committeesLimit: clampDisplayLimit(cfg?.committeesLimit, 12, 2, 12),
+    mediaLimit: clampDisplayLimit(cfg?.mediaLimit, 5, 1, 9),
+    showCommitteeSupervisor: cfg?.showCommitteeSupervisor ?? true,
+    servicesGridColumns: cfg?.servicesGridColumns === 2 ? 2 : 4,
+    serviceCards: resolveHomeServiceCards(cfg?.serviceCards),
+    sectionHeadings: resolvedHeadings,
+    hideEmptyPublicSections: cfg?.hideEmptyPublicSections ?? true,
+    visibleSections: resolvedVisibility,
+    sectionOrder: normalizeSectionOrder(cfg?.sectionOrder),
+  };
+}
+
+const COORDINATOR_PLACEHOLDER_PATTERNS = [
+  'إدخال منسق',
+  'أدخل اسم المنسق',
+  'غير محدد',
+  'قيد التكليف',
+  'لا يوجد',
+  '-',
+  '--',
+];
+
+export function formatCommitteePublicCoordinator(
+  headName?: string | null
+): string {
+  const cleaned = (headName ?? '').trim();
+  if (!cleaned) {
+    return 'بإشراف المكتب التنفيذي';
+  }
+  const normalized = cleaned.replace(/\s+/g, ' ');
+  if (
+    COORDINATOR_PLACEHOLDER_PATTERNS.some(
+      (placeholder) =>
+        normalized === placeholder || normalized.startsWith('إدخال ')
+    )
+  ) {
+    return 'بإشراف المكتب التنفيذي';
+  }
+  return cleaned;
+}
+
+export function isValidHexColor(hex: string): boolean {
+  return /^#[0-9A-Fa-f]{6}$/.test(hex.trim());
+}
+
+function parseHexRgb(hex: string): { r: number; g: number; b: number } {
+  const clean = hex.trim().replace('#', '');
+  if (!/^[0-9A-Fa-f]{6}$/.test(clean)) {
+    return { r: 2, g: 132, b: 199 };
+  }
+  return {
+    r: parseInt(clean.slice(0, 2), 16),
+    g: parseInt(clean.slice(2, 4), 16),
+    b: parseInt(clean.slice(4, 6), 16),
+  };
+}
+
+function getRelativeLuminance(hex: string): number {
+  const { r, g, b } = parseHexRgb(hex);
+  const toLinear = (c: number) => {
+    const srgb = c / 255;
+    return srgb <= 0.03928 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+}
+
+export function getContrastRatio(hexA: string, hexB: string): number {
+  const lumA = getRelativeLuminance(hexA);
+  const lumB = getRelativeLuminance(hexB);
+  const bright = Math.max(lumA, lumB);
+  const dark = Math.min(lumA, lumB);
+  return (bright + 0.05) / (dark + 0.05);
+}
+
+export function computeReadableContrastColor(hex: string): '#FFFFFF' | '#0F172A' {
+  return getRelativeLuminance(hex) > 0.34 ? '#0F172A' : '#FFFFFF';
+}
+
+export function computeDarkerShadeHex(hex: string, factor = 0.16): string {
+  const { r, g, b } = parseHexRgb(hex);
+  const clamp = (n: number) => Math.max(0, Math.min(255, Math.round(n)));
+  const nr = clamp(r * (1 - factor));
+  const ng = clamp(g * (1 - factor));
+  const nb = clamp(b * (1 - factor));
+  return `#${[nr, ng, nb].map((v) => v.toString(16).padStart(2, '0')).join('').toUpperCase()}`;
+}
+
+export function computeSoftTintHex(hex: string, blendWhite = 0.91): string {
+  const { r, g, b } = parseHexRgb(hex);
+  const clamp = (n: number) => Math.max(0, Math.min(255, Math.round(n)));
+  const nr = clamp(r + (255 - r) * blendWhite);
+  const ng = clamp(g + (255 - g) * blendWhite);
+  const nb = clamp(b + (255 - b) * blendWhite);
+  return `#${[nr, ng, nb].map((v) => v.toString(16).padStart(2, '0')).join('').toUpperCase()}`;
+}
+
+/**
+ * Mixes two hex colors linearly where ratioA is the weight of colorA (0..1).
+ */
+export function mixHexColors(hexA: string, hexB: string, ratioA = 0.5): string {
+  const a = parseHexRgb(hexA);
+  const b = parseHexRgb(hexB);
+  const w = Math.max(0, Math.min(1, ratioA));
+  const clamp = (n: number) => Math.max(0, Math.min(255, Math.round(n)));
+  const nr = clamp(a.r * w + b.r * (1 - w));
+  const ng = clamp(a.g * w + b.g * (1 - w));
+  const nb = clamp(a.b * w + b.b * (1 - w));
+  return `#${[nr, ng, nb].map((v) => v.toString(16).padStart(2, '0')).join('').toUpperCase()}`;
+}
+
+/**
+ * Guarantees WCAG AA (4.5:1) contrast for text rendered over a given background
+ * by iteratively darkening light accents while preserving hue character.
+ */
+export function ensureAccessibleTextHex(colorHex: string, bgHex = '#FFFFFF', minRatio = 4.5): string {
+  let candidate = colorHex.trim().toUpperCase();
+  if (!isValidHexColor(candidate)) return '#0F172A';
+  if (getContrastRatio(candidate, bgHex) >= minRatio) return candidate;
+  for (let step = 1; step <= 14; step += 1) {
+    const shaded = computeDarkerShadeHex(colorHex, Math.min(0.92, step * 0.065));
+    if (getContrastRatio(shaded, bgHex) >= minRatio) {
+      return shaded;
+    }
+    candidate = shaded;
+  }
+  return candidate;
+}
+
+export function resolveAccessibleThemeTokens(
+  brand?: Partial<BrandIdentityConfig> | null
+): {
+  bgHex: string;
+  surfaceHex: string;
+  borderHex: string;
+  primaryHex: string;
+  primaryHoverHex: string;
+  primarySoftHex: string;
+  primaryContrastTextHex: '#FFFFFF' | '#0F172A';
+  primaryMutedOnContrastHex: string;
+  mutedTextHex: string;
+  interactiveHex: string;
+  interactiveHoverHex: string;
+  interactiveSoftHex: string;
+  interactiveBorderHex: string;
+  interactiveOnBgTextHex: string;
+  interactiveContrastTextHex: '#FFFFFF' | '#0F172A';
+} {
+  const bgHex =
+    brand?.neutralColorHex && isValidHexColor(brand.neutralColorHex)
+      ? brand.neutralColorHex.trim().toUpperCase()
+      : '#F8FAFC';
+  const primaryHex =
+    brand?.primaryColorHex && isValidHexColor(brand.primaryColorHex)
+      ? brand.primaryColorHex.trim().toUpperCase()
+      : '#0F172A';
+  const interactiveHex =
+    brand?.secondaryColorHex && isValidHexColor(brand.secondaryColorHex)
+      ? brand.secondaryColorHex.trim().toUpperCase()
+      : '#0284C7';
+
+  const surfaceHex = getRelativeLuminance(bgHex) > 0.96 ? '#FFFFFF' : mixHexColors('#FFFFFF', bgHex, 0.88);
+  const borderHex = mixHexColors(primaryHex, '#FFFFFF', 0.14);
+  const primaryContrastTextHex = computeReadableContrastColor(primaryHex);
+  const primaryHoverHex =
+    primaryContrastTextHex === '#FFFFFF'
+      ? mixHexColors(primaryHex, '#FFFFFF', 0.86)
+      : computeDarkerShadeHex(primaryHex, 0.1);
+  const primarySoftHex = mixHexColors(primaryHex, '#FFFFFF', 0.07);
+  const primaryMutedOnContrastHex =
+    primaryContrastTextHex === '#FFFFFF'
+      ? mixHexColors('#FFFFFF', primaryHex, 0.72)
+      : mixHexColors('#0F172A', primaryHex, 0.72);
+  const mutedTextHex = mixHexColors(primaryHex, '#64748B', 0.35);
+
+  const interactiveOnBgTextHex = ensureAccessibleTextHex(interactiveHex, surfaceHex, 4.5);
+  const interactiveSoftHex = computeSoftTintHex(interactiveHex, 0.9);
+  const interactiveBorderHex = mixHexColors(interactiveHex, '#FFFFFF', 0.28);
+
+  return {
+    bgHex,
+    surfaceHex,
+    borderHex,
+    primaryHex,
+    primaryHoverHex,
+    primarySoftHex,
+    primaryContrastTextHex,
+    primaryMutedOnContrastHex,
+    mutedTextHex,
+    interactiveHex,
+    interactiveHoverHex: computeDarkerShadeHex(interactiveHex, 0.16),
+    interactiveSoftHex,
+    interactiveBorderHex,
+    interactiveOnBgTextHex,
+    interactiveContrastTextHex: computeReadableContrastColor(interactiveHex),
+  };
+}
+
+export function isAllowedHeroImageUrl(url: string): boolean {
+  const trimmed = url.trim();
+  if (!trimmed) return true;
+  if (trimmed.length > 400000) return false;
+  return (
+    trimmed.startsWith('https://') ||
+    trimmed.startsWith('data:image/') ||
+    trimmed.startsWith('/')
+  );
+}
+
+function clampTextWithFallback(
+  raw: string | undefined,
+  fallback: string,
+  minLen: number,
+  maxLen: number
+): string {
+  const cleaned = (raw ?? '').trim().slice(0, maxLen);
+  if (cleaned.length >= minLen) {
+    return cleaned;
+  }
+  return fallback.trim().slice(0, maxLen);
+}
+
+export function sanitizeBrandIdentityConfig(
+  brand: Partial<BrandIdentityConfig>
+): BrandIdentityConfig {
+  const academicYear = brand.academicYear?.trim().slice(0, 60);
+  const neutralRaw = (brand.neutralColorHex ?? '').trim().toUpperCase();
+  const primaryRaw = (brand.primaryColorHex ?? '').trim().toUpperCase();
+  const secondaryRaw = (brand.secondaryColorHex ?? '').trim().toUpperCase();
+  const unionCodeRaw = (brand.unionCode ?? '').trim().toUpperCase();
+
+  return {
+    unionName: clampTextWithFallback(
+      brand.unionName,
+      'اتحاد طلبة كلية تقنية المعلومات',
+      2,
+      140
+    ),
+    unionCode: clampTextWithFallback(unionCodeRaw, 'ITSU', 2, 24),
+    institutionLabel: clampTextWithFallback(
+      brand.institutionLabel,
+      'كلية تقنية المعلومات',
+      2,
+      140
+    ),
+    universityLabel: clampTextWithFallback(brand.universityLabel, 'جامعة سبها', 2, 140),
+    ...(academicYear ? { academicYear } : {}),
+    officialEmail: clampTextWithFallback(brand.officialEmail, 'itsu@it.edu.ly', 3, 160),
+    officialDomain: clampTextWithFallback(
+      brand.officialDomain,
+      OFFICIAL_PORTAL_DISPLAY,
+      3,
+      120
+    ),
+    neutralColorHex: isValidHexColor(neutralRaw) ? neutralRaw : '#F8FAFC',
+    primaryColorHex: isValidHexColor(primaryRaw) ? primaryRaw : '#0F172A',
+    secondaryColorHex: isValidHexColor(secondaryRaw) ? secondaryRaw : '#0284C7',
+  };
+}
+
+const VALID_HERO_LAYOUTS = new Set<HomeHeroLayout>(['split', 'banner', 'compact']);
+const VALID_HERO_SURFACES = new Set<HomeHeroSurfaceStyle>(['surface', 'primary_band', 'tinted']);
+const VALID_CHROME_STYLES = new Set<HomeChromeStyle>(['primary_footer', 'dual_primary', 'light_clean']);
+const VALID_CARD_RADIUS = new Set<HomeCardRadiusStyle>(['sharp', 'balanced', 'soft']);
+const VALID_MEDIA_LAYOUTS = new Set<HomeMediaLayout>(['editorial', 'grid', 'compact']);
+
+export function sanitizeHomeCustomizationConfig(
+  cfg: HomeCustomizationConfig
+): HomeCustomizationConfig {
+  const visibleSections: Record<HomeSectionKey, boolean> = {
+    services: cfg.visibleSections?.services ?? true,
+    news_events: cfg.visibleSections?.news_events ?? true,
+    committees: cfg.visibleSections?.committees ?? true,
+    metrics: cfg.visibleSections?.metrics ?? true,
+    media: cfg.visibleSections?.media ?? true,
+  };
+
+  const heroImageUrl = (cfg.heroImageUrl ?? '').trim();
+  if (!isAllowedHeroImageUrl(heroImageUrl)) {
+    throw new Error(
+      'رابط أو حجم صورة الواجهة غير صالح؛ استخدم رابط https أو صورة مرفوعة بحجم مناسب.'
+    );
+  }
+
+  const sectionHeadings: Partial<Record<HomeSectionKey, HomeSectionHeadingOverride>> = {};
+  if (cfg.sectionHeadings) {
+    for (const key of DEFAULT_HOME_SECTION_ORDER) {
+      const ov = cfg.sectionHeadings[key];
+      const kicker = ov?.kicker?.trim().slice(0, 80);
+      const title = ov?.title?.trim().slice(0, 120);
+      if (kicker || title) {
+        sectionHeadings[key] = {
+          ...(kicker ? { kicker } : {}),
+          ...(title ? { title } : {}),
+        };
+      }
+    }
+  }
+
+  const spotlightText = cfg.spotlightBanner?.text?.trim().slice(0, 180) || '';
+  const spotlightLink = cfg.spotlightBanner?.linkLabel?.trim().slice(0, 48) || '';
+  const spotlightTarget =
+    cfg.spotlightBanner?.target && VALID_CTA_TARGETS.has(cfg.spotlightBanner.target)
+      ? cfg.spotlightBanner.target
+      : 'initiatives';
+
+  const spotlightBanner: HomeSpotlightBannerConfig | undefined = spotlightText
+    ? {
+        enabled: Boolean(cfg.spotlightBanner?.enabled),
+        text: spotlightText,
+        ...(spotlightLink ? { linkLabel: spotlightLink } : {}),
+        target: spotlightTarget,
+      }
+    : undefined;
+
+  const serviceCards = Array.isArray(cfg.serviceCards)
+    ? resolveHomeServiceCards(cfg.serviceCards)
+    : undefined;
+
+  return {
+    ...(cfg.heroBadge?.trim()
+      ? { heroBadge: cfg.heroBadge.trim().slice(0, 100) }
+      : {}),
+    ...(cfg.heroTitle?.trim()
+      ? { heroTitle: cfg.heroTitle.trim().slice(0, 140) }
+      : {}),
+    ...(cfg.heroSubtitle?.trim()
+      ? { heroSubtitle: cfg.heroSubtitle.trim().slice(0, 280) }
+      : {}),
+    ...(cfg.heroPrimaryCtaLabel?.trim()
+      ? { heroPrimaryCtaLabel: cfg.heroPrimaryCtaLabel.trim().slice(0, 48) }
+      : {}),
+    ...(cfg.heroPrimaryCtaTarget && VALID_CTA_TARGETS.has(cfg.heroPrimaryCtaTarget)
+      ? { heroPrimaryCtaTarget: cfg.heroPrimaryCtaTarget }
+      : {}),
+    ...(cfg.heroSecondaryCtaLabel?.trim()
+      ? { heroSecondaryCtaLabel: cfg.heroSecondaryCtaLabel.trim().slice(0, 48) }
+      : {}),
+    ...(cfg.heroSecondaryCtaTarget === 'auth' ||
+    (cfg.heroSecondaryCtaTarget && VALID_CTA_TARGETS.has(cfg.heroSecondaryCtaTarget))
+      ? { heroSecondaryCtaTarget: cfg.heroSecondaryCtaTarget }
+      : {}),
+    ...(heroImageUrl ? { heroImageUrl } : {}),
+    ...(cfg.heroImageCaption?.trim()
+      ? { heroImageCaption: cfg.heroImageCaption.trim().slice(0, 120) }
+      : {}),
+    ...(cfg.heroLayout && VALID_HERO_LAYOUTS.has(cfg.heroLayout)
+      ? { heroLayout: cfg.heroLayout }
+      : { heroLayout: 'split' }),
+    ...(cfg.heroSurfaceStyle && VALID_HERO_SURFACES.has(cfg.heroSurfaceStyle)
+      ? { heroSurfaceStyle: cfg.heroSurfaceStyle }
+      : { heroSurfaceStyle: 'surface' }),
+    showHeroStatsBar: cfg.showHeroStatsBar ?? true,
+    ...(spotlightBanner ? { spotlightBanner } : {}),
+    ...(cfg.footerSummary?.trim()
+      ? { footerSummary: cfg.footerSummary.trim().slice(0, 220) }
+      : {}),
+    themePresetId: normalizeHomeThemePresetId(cfg.themePresetId),
+    chromeStyle:
+      cfg.chromeStyle && VALID_CHROME_STYLES.has(cfg.chromeStyle)
+        ? cfg.chromeStyle
+        : 'primary_footer',
+    cardRadius:
+      cfg.cardRadius && VALID_CARD_RADIUS.has(cfg.cardRadius)
+        ? cfg.cardRadius
+        : 'balanced',
+    mediaLayout:
+      cfg.mediaLayout && VALID_MEDIA_LAYOUTS.has(cfg.mediaLayout)
+        ? cfg.mediaLayout
+        : 'editorial',
+    newsLimit: clampDisplayLimit(cfg.newsLimit, 2, 1, 6),
+    eventsLimit: clampDisplayLimit(cfg.eventsLimit, 3, 1, 6),
+    committeesLimit: clampDisplayLimit(cfg.committeesLimit, 12, 2, 12),
+    mediaLimit: clampDisplayLimit(cfg.mediaLimit, 5, 1, 9),
+    showCommitteeSupervisor: cfg.showCommitteeSupervisor ?? true,
+    servicesGridColumns: cfg.servicesGridColumns === 2 ? 2 : 4,
+    ...(serviceCards ? { serviceCards } : {}),
+    ...(Object.keys(sectionHeadings).length > 0 ? { sectionHeadings } : {}),
+    hideEmptyPublicSections: cfg.hideEmptyPublicSections ?? true,
+    visibleSections,
+    sectionOrder: normalizeSectionOrder(cfg.sectionOrder),
+  };
+}

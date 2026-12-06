@@ -1071,6 +1071,24 @@ test('union_plan dashboard tab is visible strictly to super_admin (Union Preside
     execGroups.find((g) => g.id === 'leadership')?.items,
     ['rbac']
   );
+  assert.equal(
+    getVisibleSections({
+      isSignedIn: true,
+      role: 'committee_head',
+      membershipStatus: 'active',
+      grantedPermissions: ['media_gallery'],
+    }).includes('media_admin'),
+    true
+  );
+  assert.equal(
+    getVisibleSections({
+      isSignedIn: true,
+      role: 'committee_head',
+      membershipStatus: 'active',
+      grantedPermissions: ['templates'],
+    }).includes('media_admin'),
+    false
+  );
 });
 
 test('two-tier template separation grants committee heads operational templates while keeping sovereign documents locked', () => {

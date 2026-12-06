@@ -20,6 +20,7 @@ import {
   hasSupportChannelAccess,
   validateSupportMessageInput,
 } from '../utils/rbac';
+import { formatFirestoreUiError } from '../utils/errorMessages';
 import { checkSupportCooldown } from '../utils/supportSecurity';
 import { useConfirm } from './ConfirmDialog';
 import { SupportPrivacyIllustration } from './ExplanatoryVisuals';
@@ -212,7 +213,7 @@ export function ConfidentialSupportSection({
       setSuccess(okMsg);
       toast.success('تم إرسال الشكوى وحفظ رمز المتابعة بنجاح.');
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'تعذر إرسال الشكوى.';
+      const msg = formatFirestoreUiError(err, 'تعذر إرسال الشكوى.');
       setError(msg);
       toast.error(msg);
     } finally {
@@ -232,7 +233,7 @@ export function ConfidentialSupportSection({
       const res = await lookupSupportTracker(id, code);
       setTrackerResult(res);
     } catch (err) {
-      setTrackerError(err instanceof Error ? err.message : 'تعذر التحقق من حالة الشكوى.');
+      setTrackerError(formatFirestoreUiError(err, 'تعذر التحقق من حالة الشكوى.'));
     } finally {
       setTrackerBusy(false);
     }
@@ -267,7 +268,7 @@ export function ConfidentialSupportSection({
       toast.success('تم إرسال تعقيبك للوحدة المختصة.');
       await runTrackerLookup(cleanId, cleanCode);
     } catch (sendErr) {
-      const msg = sendErr instanceof Error ? sendErr.message : 'تعذر إرسال التعقيب.';
+      const msg = formatFirestoreUiError(sendErr, 'تعذر إرسال التعقيب.');
       setTrackerError(msg);
       toast.error(msg);
     } finally {
@@ -305,7 +306,7 @@ export function ConfidentialSupportSection({
           : `تم تحويل شكوى «${ticket.subject}» إلى قيد المراجعة.`
       );
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'تعذر تحديث حالة الشكوى.');
+      toast.error(formatFirestoreUiError(err, 'تعذر تحديث حالة الشكوى.'));
     } finally {
       setBusyTicketId(null);
     }
@@ -337,7 +338,7 @@ export function ConfidentialSupportSection({
       setTicketReplyText('');
       toast.success('تم إرسال الرسالة ضمن سجل الشكوى السري.');
     } catch (sendErr) {
-      toast.error(sendErr instanceof Error ? sendErr.message : 'تعذر إرسال الرسالة.');
+      toast.error(formatFirestoreUiError(sendErr, 'تعذر إرسال الرسالة.'));
     } finally {
       setTicketReplyBusy(false);
     }

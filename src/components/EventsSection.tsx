@@ -20,6 +20,7 @@ import type {
 } from '../types/itsu';
 import { getEventStatusTransitionOptions } from '../utils/actionStates';
 import { extractCardCodeFromQrPayload } from '../utils/cardVerification';
+import { formatFirestoreUiError } from '../utils/errorMessages';
 import { findMatchingEventRsvp } from '../utils/qrAttendance';
 import { canPublishEvent, getEffectiveScopedCommitteeId, hasMinRole } from '../utils/rbac';
 import { CommitteeMarker } from './CommitteeMarker';
@@ -221,7 +222,7 @@ export function EventsSection({
       setStatusMessage(okMsg);
       toast.success(okMsg);
     } catch (err) {
-      const errMsg = err instanceof Error ? err.message : 'تعذر تسجيل حضورك في الفعالية.';
+      const errMsg = formatFirestoreUiError(err, 'تعذر تسجيل حضورك في الفعالية.');
       setErrorMessage(errMsg);
       toast.error(errMsg);
     } finally {
@@ -248,7 +249,7 @@ export function EventsSection({
       onRsvpChanged();
       setStatusMessage(`تم إلغاء تسجيلك في «${evt.title}» وتحرير المقعد بنجاح.`);
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : 'تعذر إلغاء التسجيل.');
+      setErrorMessage(formatFirestoreUiError(err, 'تعذر إلغاء التسجيل.'));
     } finally {
       setSubmitting(false);
     }
@@ -262,7 +263,7 @@ export function EventsSection({
       const list = await fetchEventRsvpsForAttendance(evt.id);
       setAttendanceRsvps(list);
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : 'تعذر جلب كشف المسجلين.');
+      setErrorMessage(formatFirestoreUiError(err, 'تعذر جلب كشف المسجلين.'));
     } finally {
       setAttendanceLoading(false);
     }
@@ -279,7 +280,7 @@ export function EventsSection({
         )
       );
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : 'تعذر تحديث حالة الحضور.');
+      setErrorMessage(formatFirestoreUiError(err, 'تعذر تحديث حالة الحضور.'));
     }
   };
 
@@ -343,7 +344,7 @@ export function EventsSection({
     } catch (err) {
       return {
         ok: false,
-        message: err instanceof Error ? err.message : 'تعذر حفظ حالة الحضور.',
+        message: formatFirestoreUiError(err, 'تعذر حفظ حالة الحضور.'),
       };
     }
   };
@@ -376,7 +377,7 @@ export function EventsSection({
       setRatingValue(5);
       setFeedbackText('');
     } catch (err) {
-      const errMsg = err instanceof Error ? err.message : 'تعذر إرسال التقييم.';
+      const errMsg = formatFirestoreUiError(err, 'تعذر إرسال التقييم.');
       setErrorMessage(errMsg);
       toast.error(errMsg);
     } finally {
@@ -455,7 +456,7 @@ export function EventsSection({
       setNewDateLabel('');
       setNewLocation('');
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'تعذر حفظ بيانات الفعالية.');
+      setFormError(formatFirestoreUiError(err, 'تعذر حفظ بيانات الفعالية.'));
     } finally {
       setSubmitting(false);
     }
@@ -477,7 +478,7 @@ export function EventsSection({
       setStatusMessage(msg);
       toast.success(msg);
     } catch (err) {
-      const errMsg = err instanceof Error ? err.message : 'تعذر تحديث حالة الفعالية.';
+      const errMsg = formatFirestoreUiError(err, 'تعذر تحديث حالة الفعالية.');
       setErrorMessage(errMsg);
       toast.error(errMsg);
     }
@@ -496,7 +497,7 @@ export function EventsSection({
       await deleteAcademicEvent(evt.id);
       setStatusMessage(`تم حذف فعالية «${evt.title}» بنجاح.`);
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : 'تعذر حذف الفعالية.');
+      setErrorMessage(formatFirestoreUiError(err, 'تعذر حذف الفعالية.'));
     }
   };
 

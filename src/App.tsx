@@ -18,6 +18,11 @@ import { OverviewSection } from './components/OverviewSection';
 import { OfflineIndicator } from './components/PWAInstallButton';
 import { ToastProvider } from './components/ToastProvider';
 import { TopBar } from './components/TopBar';
+import { formatFirestoreUiError } from './utils/errorMessages';
+import {
+  resolveAccessibleThemeTokens,
+  resolveHomeCustomization,
+} from './utils/homeConfig';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function lazyWithRetry<T extends ComponentType<any>>(
@@ -357,21 +362,23 @@ function ItsuPortalApp() {
   }, [activeSection]);
 
   useEffect(() => {
-    const brand = unionSettings.brandIdentity;
+    const tokens = resolveAccessibleThemeTokens(unionSettings.brandIdentity);
     const root = document.documentElement.style;
-    if (!brand) {
-      root.removeProperty('--itsu-bg');
-      root.removeProperty('--itsu-primary');
-      root.removeProperty('--itsu-interactive');
-      root.removeProperty('--itsu-interactive-text');
-      return;
-    }
-    if (brand.neutralColorHex) root.setProperty('--itsu-bg', brand.neutralColorHex);
-    if (brand.primaryColorHex) root.setProperty('--itsu-primary', brand.primaryColorHex);
-    if (brand.secondaryColorHex) {
-      root.setProperty('--itsu-interactive', brand.secondaryColorHex);
-      root.setProperty('--itsu-interactive-text', brand.secondaryColorHex);
-    }
+    root.setProperty('--itsu-bg', tokens.bgHex);
+    root.setProperty('--itsu-surface', tokens.surfaceHex);
+    root.setProperty('--itsu-border', tokens.borderHex);
+    root.setProperty('--itsu-primary', tokens.primaryHex);
+    root.setProperty('--itsu-primary-hover', tokens.primaryHoverHex);
+    root.setProperty('--itsu-primary-soft', tokens.primarySoftHex);
+    root.setProperty('--itsu-primary-contrast', tokens.primaryContrastTextHex);
+    root.setProperty('--itsu-primary-muted', tokens.primaryMutedOnContrastHex);
+    root.setProperty('--itsu-neutral', tokens.mutedTextHex);
+    root.setProperty('--itsu-interactive', tokens.interactiveHex);
+    root.setProperty('--itsu-interactive-hover', tokens.interactiveHoverHex);
+    root.setProperty('--itsu-interactive-soft', tokens.interactiveSoftHex);
+    root.setProperty('--itsu-interactive-border', tokens.interactiveBorderHex);
+    root.setProperty('--itsu-interactive-text', tokens.interactiveOnBgTextHex);
+    root.setProperty('--itsu-interactive-contrast', tokens.interactiveContrastTextHex);
   }, [unionSettings.brandIdentity]);
 
   useEffect(() => {
@@ -807,7 +814,7 @@ function ItsuPortalApp() {
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (error) {
-      const msg = error instanceof Error ? error.message : 'تعذر إتمام تسجيل الدخول.';
+      const msg = formatFirestoreUiError(error, 'تعذر إتمام تسجيل الدخول.');
       setAuthNotice(`ملاحظة تسجيل الدخول: ${msg}`);
       throw error;
     } finally {
@@ -959,9 +966,12 @@ function ItsuPortalApp() {
   ];
 
   const brandIdentity = unionSettings.brandIdentity;
+  const resolvedHomeChrome = resolveHomeCustomization(unionSettings);
+  const resolvedHomeFooter = resolvedHomeChrome.footerSummary;
+  const usePrimaryFooter = resolvedHomeChrome.chromeStyle !== 'light_clean';
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] flex flex-col overflow-x-clip pb-[calc(3.75rem+env(safe-area-inset-bottom))] lg:pb-0">
+    <div className="min-h-screen itsu-theme-bg flex flex-col overflow-x-clip pb-[calc(3.75rem+env(safe-area-inset-bottom))] lg:pb-0">
       <TopBar
         activeSection={activeSection}
         onNavigate={navigateToSection}
@@ -983,6 +993,7 @@ function ItsuPortalApp() {
         brandName={brandIdentity?.unionName}
         institutionSubtitle={brandIdentity?.institutionLabel}
         brandCode={brandIdentity?.unionCode}
+        chromeStyle={resolvedHomeChrome.chromeStyle}
       />
 
       {/* Two-Tier Admin Dashboard Ribbon — flush beneath TopBar */}
@@ -1205,6 +1216,7 @@ function ItsuPortalApp() {
               activeTermLabel={unionSettings.activeTermLabel}
               mediaPhotos={mediaPhotos}
               newsPosts={newsPosts}
+              events={events}
               brandIdentity={brandIdentity}
               unionSettings={unionSettings}
               report={report}
@@ -1354,6 +1366,7 @@ function ItsuPortalApp() {
             <MediaGalleryAdminSection
               mediaPhotos={mediaPhotos}
               committees={committees.filter((c) => c.isActive !== false)}
+              unionSettings={unionSettings}
               userUid={authUser?.uid ?? null}
               userName={userProfile?.fullName ?? authUser?.displayName ?? null}
               userRole={userRole}
@@ -1459,15 +1472,26 @@ function ItsuPortalApp() {
         )}
       </Suspense>
 
-      {/* Quiet Institutional Footer */}
-      <footer className="bg-white border-t border-[#E2E8F0] mt-14">
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-8 py-6 flex flex-col gap-3 text-xs text-[#475569]">
+      {/* Institutional Footer aligned with 60/30/10 Visual Identity */}
+      <footer
+        className={`mt-14 border-t ${
+          usePrimaryFooter
+            ? 'itsu-primary-bg border-white/15'
+            : 'itsu-surface-card itsu-border-theme itsu-neutral-text'
+        }`}
+      >
+        <div
+          className={`h-[3px] w-full ${usePrimaryFooter ? 'itsu-accent-bar opacity-85' : 'itsu-identity-ribbon'}`}
+          aria-hidden="true"
+        />
+        <div
+          className={`max-w-[1280px] mx-auto px-4 sm:px-8 py-7 flex flex-col gap-3 text-xs ${
+            usePrimaryFooter ? 'itsu-primary-muted' : 'itsu-neutral-text'
+          }`}
+        >
           <div className="flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-right">
-            <div>
-              {brandIdentity?.unionName || 'اتحاد الطلبة'} —{' '}
-              {brandIdentity?.institutionLabel || 'كلية تقنية المعلومات'} (
-              {brandIdentity?.unionCode || 'ITSU'}) ·{' '}
-              {brandIdentity?.universityLabel || 'جامعة سبها'} · مبنى الأنشطة الطلابية
+            <div className={usePrimaryFooter ? 'font-medium text-inherit' : 'itsu-primary-text font-medium'}>
+              {resolvedHomeFooter}
             </div>
             <div className="font-mono-tabular flex flex-wrap items-center justify-center gap-2">
               <span dir="ltr" className="inline-block">
@@ -1475,11 +1499,20 @@ function ItsuPortalApp() {
               </span>
               <span aria-hidden="true">·</span>
               <span dir="ltr" className="inline-block">
-                {brandIdentity?.officialDomain || OFFICIAL_PORTAL_DISPLAY}
+                {brandIdentity?.officialDomain &&
+                !['it.sebhau.edu.ly/itsu', 'union.institution.edu'].includes(
+                  brandIdentity.officialDomain.trim()
+                )
+                  ? brandIdentity.officialDomain
+                  : OFFICIAL_PORTAL_DISPLAY}
               </span>
             </div>
           </div>
-          <div className="pt-3 border-t border-[#F1F5F9] text-center text-[11px] font-medium text-[#64748B]">
+          <div
+            className={`pt-3 border-t text-center text-[11px] font-medium ${
+              usePrimaryFooter ? 'border-white/15 opacity-80' : 'itsu-border-theme itsu-neutral-text'
+            }`}
+          >
             جميع الحقوق محفوظة © {new Date().getFullYear()} · محمد ابوشريده
           </div>
         </div>

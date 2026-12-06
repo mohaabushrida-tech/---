@@ -53,6 +53,7 @@ import {
   type BudgetTemplateItem,
 } from '../utils/committeeIdentity';
 import type { MonthlyPerformanceReport } from '../utils/metrics';
+import { formatFirestoreUiError } from '../utils/errorMessages';
 import {
   PRINT_FORMAT_SPECS,
   resolvePrintSettings,
@@ -413,7 +414,7 @@ export function OfficialTemplatesSection({
       setQdRefEdited(false);
       setFeedback('تم حفظ ملف توثيق الـ 3 دقائق في الأرشيف الرسمي بنجاح.');
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'تعذر حفظ التوثيق في الأرشيف الرسمي.');
+      setErrorMsg(formatFirestoreUiError(err, 'تعذر حفظ التوثيق في الأرشيف الرسمي.'));
     } finally {
       setSubmitting(false);
     }
@@ -453,7 +454,7 @@ export function OfficialTemplatesSection({
       });
       setFeedback('تم حفظ محضر الاجتماع الرسمي في الأرشيف السحابي بنجاح.');
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'تعذر حفظ محضر الاجتماع في الأرشيف.');
+      setErrorMsg(formatFirestoreUiError(err, 'تعذر حفظ محضر الاجتماع في الأرشيف.'));
     } finally {
       setSubmitting(false);
     }
@@ -493,7 +494,7 @@ export function OfficialTemplatesSection({
       });
       setFeedback('تم حفظ القرار الإداري في الأرشيف السحابي بنجاح.');
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'تعذر حفظ القرار الإداري.');
+      setErrorMsg(formatFirestoreUiError(err, 'تعذر حفظ القرار الإداري.'));
     } finally {
       setSubmitting(false);
     }
@@ -658,7 +659,7 @@ export function OfficialTemplatesSection({
       });
       setFeedback(`تم حفظ كشف الحضور (${attRows.length} مشارك) في الأرشيف الرسمي بنجاح.`);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'تعذر حفظ كشف الحضور في الأرشيف.');
+      setErrorMsg(formatFirestoreUiError(err, 'تعذر حفظ كشف الحضور في الأرشيف.'));
     } finally {
       setSubmitting(false);
     }

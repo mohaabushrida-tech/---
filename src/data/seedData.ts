@@ -1,4 +1,5 @@
 import type { Committee, UnionSettings } from '../types/itsu';
+import { OFFICIAL_PORTAL_DISPLAY } from '../utils/cardVerification';
 import { DEFAULT_DEPARTMENTS } from '../utils/rbac';
 
 export const SEED_COMMITTEES: Committee[] = [
@@ -76,6 +77,18 @@ export const SEED_UNION_SETTINGS: UnionSettings = {
   membershipClosedReason: '',
   departments: DEFAULT_DEPARTMENTS,
   demoDataPurged: false,
+  brandIdentity: {
+    unionName: 'اتحاد طلبة كلية تقنية المعلومات',
+    unionCode: 'ITSU',
+    institutionLabel: 'كلية تقنية المعلومات',
+    universityLabel: 'جامعة سبها',
+    academicYear: '2026 / 2027',
+    officialEmail: 'itsu@it.edu.ly',
+    officialDomain: OFFICIAL_PORTAL_DISPLAY,
+    neutralColorHex: '#F8FAFC',
+    primaryColorHex: '#0F172A',
+    secondaryColorHex: '#0284C7',
+  },
   updatedByUid: 'seed_admin',
   updatedAt: '2026-11-26T00:00:00Z',
 };

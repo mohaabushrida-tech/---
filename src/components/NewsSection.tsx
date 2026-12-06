@@ -25,6 +25,7 @@ import type {
   NewsPost,
   UserRole,
 } from '../types/itsu';
+import { formatFirestoreUiError } from '../utils/errorMessages';
 import { compressImageFileToDataUrl } from '../utils/imageCompression';
 import {
   getEffectiveScopedCommitteeId,
@@ -201,7 +202,7 @@ export function NewsSection({
       });
       setImageDataUrl(compressed);
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'تعذر تجهيز صورة الخبر.');
+      setFormError(formatFirestoreUiError(err, 'تعذر تجهيز صورة الخبر.'));
     } finally {
       setImageCompressing(false);
     }
@@ -265,7 +266,7 @@ export function NewsSection({
       setEditorOpen(false);
       setEditingPost(null);
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'تعذر حفظ الخبر؛ تحقق من صلاحياتك.');
+      setFormError(formatFirestoreUiError(err, 'تعذر حفظ الخبر؛ تحقق من صلاحياتك.'));
     } finally {
       setSubmitting(false);
     }
@@ -288,7 +289,7 @@ export function NewsSection({
     } catch (err) {
       toast.error(
         'تعذر حذف الخبر',
-        err instanceof Error ? err.message : 'تحقق من اتصالك بالشبكة.'
+        formatFirestoreUiError(err, 'تحقق من اتصالك بالشبكة.')
       );
     }
   };

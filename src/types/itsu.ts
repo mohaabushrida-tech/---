@@ -121,6 +121,85 @@ export interface BrandIdentityConfig {
   secondaryColorHex: string;
 }
 
+export type HomeSectionKey =
+  | 'services'
+  | 'news_events'
+  | 'committees'
+  | 'metrics'
+  | 'media';
+
+export type HomeThemePresetId =
+  | 'academic_sky'
+  | 'campus_emerald'
+  | 'executive_navy'
+  | 'sandstone_classic'
+  | 'custom';
+
+export type HomeHeroLayout = 'split' | 'banner' | 'compact';
+export type HomeHeroSurfaceStyle = 'surface' | 'primary_band' | 'tinted';
+export type HomeChromeStyle = 'primary_footer' | 'dual_primary' | 'light_clean';
+export type HomeCardRadiusStyle = 'sharp' | 'balanced' | 'soft';
+export type HomeMediaLayout = 'editorial' | 'grid' | 'compact';
+export type HomeCtaTarget =
+  | 'membership'
+  | 'initiatives'
+  | 'events'
+  | 'news'
+  | 'guide'
+  | 'support';
+
+export interface HomeSpotlightBannerConfig {
+  enabled: boolean;
+  text: string;
+  linkLabel?: string;
+  target?: HomeCtaTarget;
+}
+
+export interface HomeServiceCardConfig {
+  id: 'news_events' | 'initiatives' | 'membership' | 'support';
+  title: string;
+  description: string;
+  target: HomeCtaTarget;
+  visible: boolean;
+}
+
+export interface HomeSectionHeadingOverride {
+  kicker?: string;
+  title?: string;
+}
+
+export interface HomeCustomizationConfig {
+  heroBadge?: string;
+  heroTitle?: string;
+  heroSubtitle?: string;
+  heroPrimaryCtaLabel?: string;
+  heroPrimaryCtaTarget?: HomeCtaTarget;
+  heroSecondaryCtaLabel?: string;
+  heroSecondaryCtaTarget?: HomeCtaTarget | 'auth';
+  heroImageUrl?: string;
+  heroImageCaption?: string;
+  heroLayout?: HomeHeroLayout;
+  heroSurfaceStyle?: HomeHeroSurfaceStyle;
+  showHeroStatsBar?: boolean;
+  spotlightBanner?: HomeSpotlightBannerConfig;
+  footerSummary?: string;
+  themePresetId?: HomeThemePresetId;
+  chromeStyle?: HomeChromeStyle;
+  cardRadius?: HomeCardRadiusStyle;
+  mediaLayout?: HomeMediaLayout;
+  newsLimit?: number;
+  eventsLimit?: number;
+  committeesLimit?: number;
+  mediaLimit?: number;
+  showCommitteeSupervisor?: boolean;
+  servicesGridColumns?: 2 | 4;
+  serviceCards?: HomeServiceCardConfig[];
+  sectionHeadings?: Partial<Record<HomeSectionKey, HomeSectionHeadingOverride>>;
+  hideEmptyPublicSections?: boolean;
+  visibleSections?: Partial<Record<HomeSectionKey, boolean>>;
+  sectionOrder?: HomeSectionKey[];
+}
+
 export interface UnionSettings {
   id: string;
   membershipRegistrationOpen: boolean;
@@ -132,6 +211,7 @@ export interface UnionSettings {
   activeTermLabel?: string;
   availableTerms?: string[];
   brandIdentity?: BrandIdentityConfig;
+  homeConfig?: HomeCustomizationConfig;
   publicMetricsConfig?: PublicMetricsConfig;
   updatedByUid: string;
   updatedAt: string;

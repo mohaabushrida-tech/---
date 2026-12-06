@@ -3,8 +3,16 @@
 @layer base {
   :root {
     --itsu-primary: #0F172A;
+    --itsu-primary-hover: #1E293B;
+    --itsu-primary-soft: #F1F5F9;
+    --itsu-primary-contrast: #FFFFFF;
+    --itsu-primary-muted: #CBD5E1;
     --itsu-interactive: #0284C7;
+    --itsu-interactive-hover: #0369A1;
+    --itsu-interactive-soft: #F0F9FF;
+    --itsu-interactive-border: #BAE6FD;
     --itsu-interactive-text: #0369A1;
+    --itsu-interactive-contrast: #FFFFFF;
     --itsu-success: #047857;
     --itsu-success-bright: #10B981;
     --itsu-bg: #F8FAFC;
@@ -19,6 +27,106 @@
     background-color: var(--itsu-bg, #F8FAFC);
     color: var(--itsu-primary, #0F172A);
     -webkit-tap-highlight-color: transparent;
+  }
+
+  .itsu-theme-bg {
+    background-color: var(--itsu-bg, #F8FAFC);
+    color: var(--itsu-primary, #0F172A);
+  }
+
+  .itsu-surface-card {
+    background-color: var(--itsu-surface, #FFFFFF);
+    border-color: var(--itsu-border, #E2E8F0);
+    color: var(--itsu-primary, #0F172A);
+  }
+
+  .itsu-primary-bg {
+    background-color: var(--itsu-primary, #0F172A);
+    color: var(--itsu-primary-contrast, #FFFFFF);
+  }
+
+  .itsu-btn-primary {
+    background-color: var(--itsu-primary, #0F172A);
+    color: var(--itsu-primary-contrast, #FFFFFF);
+  }
+  .itsu-btn-primary:hover {
+    background-color: var(--itsu-primary-hover, #1E293B);
+  }
+
+  .itsu-primary-soft {
+    background-color: var(--itsu-primary-soft, #F1F5F9);
+    color: var(--itsu-primary, #0F172A);
+    border-color: var(--itsu-border, #E2E8F0);
+  }
+
+  .itsu-primary-bar {
+    background-color: var(--itsu-primary, #0F172A);
+  }
+
+  .itsu-primary-muted {
+    color: var(--itsu-primary-muted, #CBD5E1);
+  }
+
+  .itsu-neutral-text {
+    color: var(--itsu-neutral, #475569);
+  }
+
+  .itsu-border-theme {
+    border-color: var(--itsu-border, #E2E8F0);
+  }
+
+  .itsu-identity-ribbon {
+    background: linear-gradient(
+      90deg,
+      var(--itsu-interactive, #0284C7) 0%,
+      var(--itsu-interactive, #0284C7) 18%,
+      var(--itsu-primary, #0F172A) 18%,
+      var(--itsu-primary, #0F172A) 100%
+    );
+  }
+
+  .itsu-btn-theme {
+    background-color: var(--itsu-interactive, #0284C7);
+    color: var(--itsu-interactive-contrast, #FFFFFF);
+  }
+  .itsu-btn-theme:hover {
+    background-color: var(--itsu-interactive-hover, #0369A1);
+  }
+
+  .itsu-accent-text {
+    color: var(--itsu-interactive-text, #0369A1);
+  }
+
+  .itsu-accent-bar {
+    background-color: var(--itsu-interactive, #0284C7);
+  }
+
+  .itsu-accent-soft {
+    background-color: var(--itsu-interactive-soft, #F0F9FF);
+    color: var(--itsu-interactive-text, #0369A1);
+    border-color: var(--itsu-interactive-border, #BAE6FD);
+  }
+
+  .itsu-card-hover:hover {
+    border-color: var(--itsu-interactive, #0284C7);
+  }
+
+  .itsu-primary-text {
+    color: var(--itsu-primary, #0F172A);
+  }
+
+  .itsu-dot-grid-theme {
+    background-image: radial-gradient(color-mix(in srgb, var(--itsu-interactive, #0284C7) 18%, transparent) 1.25px, transparent 1.25px);
+    background-size: 16px 16px;
+  }
+
+  .itsu-hero-scrim {
+    background: linear-gradient(
+      to top,
+      color-mix(in srgb, var(--itsu-primary, #0F172A) 92%, #000000) 0%,
+      color-mix(in srgb, var(--itsu-primary, #0F172A) 34%, transparent) 55%,
+      transparent 100%
+    );
   }
 
   button, a, [role="button"], select {

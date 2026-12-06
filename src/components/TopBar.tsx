@@ -18,7 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import type { NavSection } from '../types/itsu';
+import type { HomeChromeStyle, NavSection } from '../types/itsu';
 import { getMobileBottomNavSections } from '../utils/rbac';
 import { ItsuMark } from './ItsuBrand';
 import { PWAInstallButton } from './PWAInstallButton';
@@ -44,6 +44,7 @@ interface TopBarProps {
   brandName?: string;
   institutionSubtitle?: string;
   brandCode?: string;
+  chromeStyle?: HomeChromeStyle;
 }
 
 const PUBLIC_NAV_ITEMS: { id: NavSection; label: string; Icon: typeof Home }[] = [
@@ -122,8 +123,10 @@ export function TopBar({
   brandName = 'اتحاد الطلبة',
   institutionSubtitle = 'كلية تقنية المعلومات',
   brandCode = 'ITSU',
+  chromeStyle = 'primary_footer',
 }: TopBarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const isPrimaryHeader = chromeStyle === 'dual_primary';
 
   const navItems = isApprovedMember
     ? APPROVED_MEMBER_TOP_NAV_ITEMS.filter((item) => visibleSections.includes(item.id))
@@ -176,16 +179,25 @@ export function TopBar({
 
   return (
     <>
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#E2E8F0] shadow-[0_1px_2px_rgba(15,23,42,0.04)] print:hidden">
-        <div className="max-w-[1280px] mx-auto px-3 sm:px-8 h-[56px] lg:h-[70px] flex items-center justify-between gap-3 sm:gap-6">
+      <header
+        className={`sticky top-0 z-40 border-b itsu-border-theme shadow-[0_1px_2px_rgba(15,23,42,0.04)] print:hidden ${
+          isPrimaryHeader
+            ? 'itsu-primary-bg'
+            : 'bg-white/95 backdrop-blur-md itsu-primary-text'
+        }`}
+      >
+        <div className="h-[3px] w-full itsu-identity-ribbon" aria-hidden="true" />
+        <div className="max-w-[1280px] mx-auto px-3 sm:px-8 h-[54px] lg:h-[68px] flex items-center justify-between gap-3 sm:gap-6">
           {/* Zone 1: Single-Line Brand Wordmark */}
           <button
             type="button"
             onClick={() => handleNav('overview')}
-            className="min-h-[44px] py-1 flex items-center gap-2 sm:gap-2.5 text-[#0F172A] hover:opacity-85 transition-opacity whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#0284C7] rounded-md"
+            className={`min-h-[44px] py-1 flex items-center gap-2 sm:gap-2.5 hover:opacity-85 transition-opacity whitespace-nowrap shrink-0 rounded-md ${
+              isPrimaryHeader ? 'text-inherit' : 'itsu-primary-text'
+            }`}
             aria-label="العودة إلى الصفحة الرئيسية لاتحاد طلبة كلية تقنية المعلومات"
           >
-            <ItsuMark theme="dark" size={28} />
+            <ItsuMark theme={isPrimaryHeader ? 'light' : 'dark'} size={28} />
             <span className="font-display text-base sm:text-lg font-extrabold tracking-tight whitespace-nowrap">
               {brandName}
             </span>
@@ -200,16 +212,20 @@ export function TopBar({
                   key={item.id}
                   type="button"
                   onClick={() => handleNav(item.id)}
-                  className={`relative h-[70px] inline-flex items-center text-sm whitespace-nowrap shrink-0 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-[#0284C7] ${
-                    isActive
-                      ? 'text-[#0F172A] font-bold'
-                      : 'text-[#475569] font-medium hover:text-[#0F172A]'
+                  className={`relative h-[68px] inline-flex items-center text-sm whitespace-nowrap shrink-0 transition-colors duration-150 ${
+                    isPrimaryHeader
+                      ? isActive
+                        ? 'text-white font-bold'
+                        : 'text-white/80 font-medium hover:text-white'
+                      : isActive
+                        ? 'itsu-primary-text font-bold'
+                        : 'itsu-neutral-text font-medium hover:text-[var(--itsu-primary,#0F172A)]'
                   }`}
                 >
                   <span>{item.label}</span>
                   {isActive && (
                     <span
-                      className="absolute bottom-0 right-0 left-0 h-[2px] bg-[#0284C7]"
+                      className="absolute bottom-0 right-0 left-0 h-[2.5px] itsu-accent-bar"
                       aria-hidden="true"
                     />
                   )}
@@ -227,7 +243,11 @@ export function TopBar({
             <button
               type="button"
               onClick={onOpenNotifications}
-              className="relative min-h-[44px] min-w-[44px] lg:min-w-0 inline-flex items-center justify-center gap-1.5 px-2.5 lg:px-3 py-2 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] text-xs font-semibold text-[#0369A1] hover:border-[#0284C7] transition-colors whitespace-nowrap shrink-0"
+              className={`relative min-h-[44px] min-w-[44px] lg:min-w-0 inline-flex items-center justify-center gap-1.5 px-2.5 lg:px-3 py-2 rounded-lg border text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                isPrimaryHeader
+                  ? 'border-white/25 bg-white/10 text-white hover:bg-white/20'
+                  : 'itsu-border-theme bg-[#F8FAFC] itsu-accent-text itsu-card-hover'
+              }`}
               aria-label={`${notificationButtonLabel} (${notificationBadgeCount})`}
             >
               <Bell className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -235,7 +255,7 @@ export function TopBar({
               {notificationBadgeCount > 0 && (
                 <>
                   <span
-                    className="lg:hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#0284C7]"
+                    className="lg:hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full itsu-accent-bar"
                     aria-hidden="true"
                   />
                   <span className="hidden lg:inline font-mono-tabular">
@@ -250,7 +270,11 @@ export function TopBar({
                 type="button"
                 onClick={onSignOut}
                 disabled={authLoading}
-                className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0F172A] text-white text-sm font-medium hover:bg-[#1E293B] transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
+                className={`hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 disabled:opacity-60 ${
+                  isPrimaryHeader
+                    ? 'bg-white/15 text-white border border-white/25 hover:bg-white/25'
+                    : 'itsu-btn-primary'
+                }`}
                 aria-label={`تسجيل الخروج من حساب ${userName || userEmail}`}
               >
                 <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
@@ -261,7 +285,7 @@ export function TopBar({
                 type="button"
                 onClick={onSignIn}
                 disabled={authLoading}
-                className="min-h-[44px] inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg bg-[#0284C7] text-white text-xs sm:text-sm font-semibold hover:bg-[#0369A1] transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
+                className="min-h-[44px] inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg itsu-btn-theme text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
               >
                 <LogIn className="w-3.5 h-3.5" aria-hidden="true" />
                 <span className="sm:hidden">{authLoading ? '...' : 'دخول'}</span>
@@ -274,7 +298,11 @@ export function TopBar({
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="relative lg:hidden min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-[#0F172A] bg-[#F8FAFC] hover:bg-[#F1F5F9] border border-[#E2E8F0] transition-colors"
+              className={`relative lg:hidden min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border transition-colors ${
+                isPrimaryHeader
+                  ? 'border-white/25 bg-white/10 text-white hover:bg-white/20'
+                  : 'itsu-primary-text bg-[#F8FAFC] hover:bg-[#F1F5F9] itsu-border-theme'
+              }`}
               aria-label={mobileOpen ? 'إغلاق القائمة' : 'فتح القائمة'}
               aria-expanded={mobileOpen}
               aria-controls="itsu-mobile-slideover"
@@ -282,7 +310,7 @@ export function TopBar({
               <Menu className="w-4 h-4" aria-hidden="true" />
               {pendingMembershipsCount > 0 && isApprovedMember && (
                 <span
-                  className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#0284C7]"
+                  className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full itsu-accent-bar"
                   aria-hidden="true"
                 />
               )}
@@ -306,13 +334,13 @@ export function TopBar({
                 type="button"
                 onClick={() => handleNav(id)}
                 className={`relative min-h-[44px] flex flex-col items-center justify-center gap-0.5 px-1 transition-colors whitespace-nowrap ${
-                  isActive ? 'text-[#0284C7] font-bold' : 'text-[#475569] font-medium hover:text-[#0F172A]'
+                  isActive ? 'itsu-accent-text font-bold' : 'text-[#475569] font-medium hover:text-[#0F172A]'
                 }`}
                 aria-current={isActive ? 'page' : undefined}
               >
                 {isActive && (
                   <span
-                    className="absolute top-0 w-7 h-[2.5px] rounded-b-full bg-[#0284C7]"
+                    className="absolute top-0 w-7 h-[2.5px] rounded-b-full itsu-accent-bar"
                     aria-hidden="true"
                   />
                 )}
@@ -351,10 +379,10 @@ export function TopBar({
             <div className="flex items-center gap-2.5">
               <ItsuMark theme="dark" size={30} />
               <div>
-                <div className="font-display text-sm font-extrabold text-[#0F172A]">
+                <div className="font-display text-sm font-extrabold itsu-primary-text">
                   {brandName}
                 </div>
-                <div className="text-[11px] text-[#475569]">
+                <div className="text-[11px] itsu-neutral-text">
                   {institutionSubtitle} · {brandCode}
                 </div>
               </div>
@@ -362,7 +390,7 @@ export function TopBar({
             <button
               type="button"
               onClick={() => setMobileOpen(false)}
-              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A] border border-[#E2E8F0] transition-colors"
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg itsu-neutral-text hover:bg-[#F8FAFC] hover:text-[var(--itsu-primary,#0F172A)] border itsu-border-theme transition-colors"
               aria-label="إغلاق القائمة"
             >
               <X className="w-4 h-4" />
@@ -372,17 +400,17 @@ export function TopBar({
           {/* Drawer Body */}
           <div className="flex-1 overflow-y-auto px-4 py-5 space-y-5">
             {(userEmail || academicSessionStudentId) && (
-              <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-1">
-                <div className="text-[13px] font-bold text-[#0F172A] truncate">
+              <div className="p-3.5 rounded-xl bg-[#F8FAFC] border itsu-border-theme space-y-1">
+                <div className="text-[13px] font-bold itsu-primary-text truncate">
                   {userEmail ? userName || userEmail : `رقم القيد: ${academicSessionStudentId}`}
                 </div>
-                <div className="text-xs text-[#0369A1] font-semibold">
+                <div className="text-xs itsu-accent-text font-semibold">
                   {userEmail
                     ? userRoleLabel || (isApprovedMember ? 'عضو معتمد' : 'طلب قيد المتابعة')
                     : 'جلسة دخول بالرقم الأكاديمي'}
                 </div>
                 {userEmail && (
-                  <div className="font-mono-tabular text-[11px] text-[#475569] truncate" dir="ltr">
+                  <div className="font-mono-tabular text-[11px] itsu-neutral-text truncate" dir="ltr">
                     {userEmail}
                   </div>
                 )}
@@ -391,7 +419,7 @@ export function TopBar({
 
             {mobileMainItems.length > 0 && (
               <nav className="space-y-1" aria-label="الأقسام والخدمات">
-                <div className="px-2 pb-1.5 text-xs font-semibold text-[#475569]">
+                <div className="px-2 pb-1.5 text-xs font-semibold itsu-neutral-text">
                   الأقسام والخدمات الإضافية
                 </div>
                 {mobileMainItems.map(({ id, label, Icon }) => {
@@ -403,14 +431,14 @@ export function TopBar({
                       onClick={() => handleNav(id)}
                       className={`w-full min-h-[46px] flex items-center justify-between px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
                         isActive
-                          ? 'bg-[#F0F9FF] text-[#0369A1] border border-[#BAE6FD] font-bold'
-                          : 'text-[#334155] hover:bg-[#F8FAFC] hover:text-[#0F172A] border border-transparent'
+                          ? 'itsu-accent-soft border font-bold'
+                          : 'itsu-neutral-text hover:bg-[#F8FAFC] hover:text-[var(--itsu-primary,#0F172A)] border border-transparent'
                       }`}
                     >
                       <span className="inline-flex items-center gap-2.5">
                         <Icon
                           className={`w-4 h-4 shrink-0 ${
-                            isActive ? 'text-[#0284C7]' : 'text-[#475569]'
+                            isActive ? 'itsu-accent-text' : 'itsu-neutral-text'
                           }`}
                           aria-hidden="true"
                         />
@@ -423,8 +451,8 @@ export function TopBar({
             )}
 
             {mobileWorkspaceItems.length > 0 && (
-              <nav className="space-y-1 pt-4 border-t border-[#E2E8F0]" aria-label="مساحة المجلس">
-                <div className="px-2 pb-1.5 text-xs font-semibold text-[#0369A1]">
+              <nav className="space-y-1 pt-4 border-t itsu-border-theme" aria-label="مساحة المجلس">
+                <div className="px-2 pb-1.5 text-xs font-semibold itsu-accent-text">
                   مساحة المجلس والإدارة
                 </div>
                 {mobileWorkspaceItems.map(({ id, label, Icon }) => {
@@ -437,8 +465,8 @@ export function TopBar({
                       onClick={() => handleNav(id)}
                       className={`w-full min-h-[46px] flex items-center justify-between px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
                         isActive
-                          ? 'bg-[#0284C7] text-white font-semibold'
-                          : 'text-[#0F172A] hover:bg-[#F8FAFC]'
+                          ? 'itsu-btn-theme font-semibold'
+                          : 'itsu-primary-text hover:bg-[#F8FAFC]'
                       }`}
                     >
                       <span className="inline-flex items-center gap-2.5">
@@ -450,7 +478,7 @@ export function TopBar({
                           className={`font-mono-tabular px-1.5 py-0.5 rounded text-[11px] font-bold ${
                             isActive
                               ? 'bg-white/20 text-white'
-                              : 'bg-[#0284C7] text-white'
+                              : 'itsu-btn-theme'
                           }`}
                         >
                           {pendingMembershipsCount}
@@ -468,20 +496,20 @@ export function TopBar({
                 setMobileOpen(false);
                 onOpenNotifications();
               }}
-              className="w-full min-h-[46px] flex items-center justify-between px-3.5 py-2.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] hover:border-[#0284C7] text-sm font-medium text-[#0F172A] transition-colors"
+              className="w-full min-h-[46px] flex items-center justify-between px-3.5 py-2.5 rounded-lg border itsu-border-theme bg-[#F8FAFC] itsu-card-hover text-sm font-medium itsu-primary-text transition-colors"
             >
               <span className="inline-flex items-center gap-2.5">
-                <Bell className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
+                <Bell className="w-4 h-4 itsu-accent-text" aria-hidden="true" />
                 <span>{notificationButtonLabel}</span>
               </span>
-              <span className="font-mono-tabular text-xs font-bold text-[#0369A1]">
+              <span className="font-mono-tabular text-xs font-bold itsu-accent-text">
                 {notificationBadgeCount}
               </span>
             </button>
           </div>
 
           {/* Drawer Footer */}
-          <div className="p-4 border-t border-[#E2E8F0] bg-[#F8FAFC] shrink-0 space-y-2.5">
+          <div className="p-4 border-t itsu-border-theme bg-[#F8FAFC] shrink-0 space-y-2.5">
             <PWAInstallButton compact />
             <button
               type="button"
@@ -491,10 +519,10 @@ export function TopBar({
                 if (userEmail) onSignOut();
                 else onSignIn();
               }}
-              className={`w-full min-h-[46px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-white text-sm font-semibold transition-colors disabled:opacity-60 ${
+              className={`w-full min-h-[46px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition-colors disabled:opacity-60 ${
                 userEmail
-                  ? 'bg-[#0F172A] hover:bg-[#1E293B]'
-                  : 'bg-[#0284C7] hover:bg-[#0369A1]'
+                  ? 'itsu-btn-primary'
+                  : 'itsu-btn-theme'
               }`}
             >
               {userEmail ? (

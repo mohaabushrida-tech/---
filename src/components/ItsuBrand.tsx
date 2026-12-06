@@ -35,13 +35,17 @@ export function ItsuMark({
   const isMonoLight = resolvedAppearance === 'mono-light';
   const isMonoDark = resolvedAppearance === 'mono-dark';
 
-  const outerHexFill = isMonoLight ? '#0F172A' : '#FFFFFF';
-  const outerHexStroke = isMonoLight ? '#FFFFFF' : '#0F172A';
-  const nodeColor = isMonoLight ? '#FFFFFF' : isMonoDark ? '#0F172A' : '#0284C7';
-  const circuitColor = isMonoLight ? '#FFFFFF' : '#0F172A';
+  const outerHexFill = isMonoLight ? 'var(--itsu-primary, #0F172A)' : '#FFFFFF';
+  const outerHexStroke = isMonoLight ? '#FFFFFF' : 'var(--itsu-primary, #0F172A)';
+  const nodeColor = isMonoLight
+    ? '#FFFFFF'
+    : isMonoDark
+      ? '#0F172A'
+      : 'var(--itsu-interactive, #0284C7)';
+  const circuitColor = isMonoLight ? '#FFFFFF' : 'var(--itsu-primary, #0F172A)';
   const chevronPrimary = isMonoLight ? '#FFFFFF' : isMonoDark ? '#0F172A' : '#10B981';
   const chevronBevel = isMonoLight ? '#E2E8F0' : isMonoDark ? '#0F172A' : '#059669';
-  const chevronHalo = isMonoLight ? '#0F172A' : '#FFFFFF';
+  const chevronHalo = isMonoLight ? 'var(--itsu-primary, #0F172A)' : '#FFFFFF';
 
   return (
     <svg
@@ -128,17 +132,17 @@ export function ItsuLogo({
   const isMonoDark = appearance === 'mono-dark';
 
   const resolvedSubtitle = committeeSubtitle || institutionSubtitle;
-  const titleColor = isLightText ? 'text-white' : 'text-[#0F172A]';
+  const titleColor = isLightText ? 'text-white' : 'itsu-primary-text';
   const subColor = isLightText
     ? 'text-slate-200'
     : isMonoDark
       ? 'text-[#0F172A]'
-      : 'text-[#475569]';
+      : 'itsu-neutral-text';
   const codeColor = isLightText
     ? 'text-white'
     : isMonoDark
       ? 'text-[#0F172A]'
-      : 'text-[#0284C7]';
+      : 'itsu-accent-text';
 
   if (variant === 'icon') {
     return <ItsuMark theme={theme} appearance={appearance} size={compact ? 28 : 36} svgId={svgId} />;

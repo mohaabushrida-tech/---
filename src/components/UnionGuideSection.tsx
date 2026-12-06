@@ -41,6 +41,7 @@ import {
   summarizeBatchResults,
   type BulkCardVerificationItem,
 } from '../utils/cardVerification';
+import { formatFirestoreUiError } from '../utils/errorMessages';
 import { triggerIsolatedPrint } from '../utils/printSystem';
 import {
   createNativeQrDetector,
@@ -48,6 +49,7 @@ import {
   decodeQrFromVideoFrame,
   openEnvironmentCameraStream,
 } from '../utils/qrDecoder';
+import { formatCommitteePublicCoordinator } from '../utils/homeConfig';
 import {
   normalizeStudentId,
   UNION_BYLAWS_ITEMS,
@@ -158,7 +160,7 @@ export function UnionGuideSection({
       const res = await verifyMembershipCard(extracted);
       setCardResult(res);
     } catch (err) {
-      setCardError(err instanceof Error ? err.message : 'تعذر التحقق من رمز البطاقة.');
+      setCardError(formatFirestoreUiError(err, 'تعذر التحقق من رمز البطاقة.'));
     } finally {
       setCardLoading(false);
     }
@@ -272,7 +274,7 @@ export function UnionGuideSection({
       setBatchResults(res);
       setBatchFilter('all');
     } catch (err) {
-      setBatchError(err instanceof Error ? err.message : 'تعذر فحص دفعة البطاقات.');
+      setBatchError(formatFirestoreUiError(err, 'تعذر فحص دفعة البطاقات.'));
     } finally {
       setBatchLoading(false);
     }
@@ -327,7 +329,7 @@ export function UnionGuideSection({
       const res = await verifyInitiativePassDirect(selectedIniId, normSid);
       setPassResult(res);
     } catch (err) {
-      setPassError(err instanceof Error ? err.message : 'تعذر التحقق من بطاقة المشارك.');
+      setPassError(formatFirestoreUiError(err, 'تعذر التحقق من بطاقة المشارك.'));
     } finally {
       setPassLoading(false);
     }
@@ -526,7 +528,9 @@ export function UnionGuideSection({
                   <p className="text-[13px] text-[#475569] leading-relaxed">{comm.description}</p>
                   <div className="pt-3 border-t border-[#E2E8F0] text-xs text-[#475569]">
                     المنسق / المسؤول:{' '}
-                    <strong className="text-[#0F172A]">{comm.headName}</strong>
+                    <strong className="text-[#0F172A]">
+                      {formatCommitteePublicCoordinator(comm.headName)}
+                    </strong>
                   </div>
                 </article>
               ))}

@@ -33,6 +33,7 @@ import {
   validateBudgetEntryInput,
 } from '../utils/budget';
 import type { MonthlyPerformanceReport } from '../utils/metrics';
+import { formatFirestoreUiError } from '../utils/errorMessages';
 import { triggerIsolatedPrint } from '../utils/printSystem';
 import { hasMinRole } from '../utils/rbac';
 import { useConfirm } from './ConfirmDialog';
@@ -150,7 +151,7 @@ export function BudgetLedgerPanel({
       setRefNumber('');
       onFeedback('تم تسجيل القيد المالي وتحديث ميزانية اللجان بنجاح.');
     } catch (saveErr) {
-      setFormError(saveErr instanceof Error ? saveErr.message : 'تعذر تسجيل القيد المالي.');
+      setFormError(formatFirestoreUiError(saveErr, 'تعذر تسجيل القيد المالي.'));
     } finally {
       setSubmitting(false);
     }
@@ -169,7 +170,7 @@ export function BudgetLedgerPanel({
       await deleteBudgetEntry(entry.id, entry.title, userUid);
       onFeedback(`تم حذف القيد المالي «${entry.title}».`);
     } catch (delErr) {
-      setFormError(delErr instanceof Error ? delErr.message : 'تعذر حذف القيد المالي.');
+      setFormError(formatFirestoreUiError(delErr, 'تعذر حذف القيد المالي.'));
     }
   };
 

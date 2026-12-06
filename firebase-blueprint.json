@@ -267,7 +267,7 @@
     },
     "UnionSettings": {
       "title": "UnionSettings",
-      "description": "Global union configuration including President toggle to open or close membership registration, public metrics visibility, and brand identity configuration.",
+      "description": "Global union configuration including President toggle to open or close membership registration, public metrics visibility, home page customization (homeConfig), and brand identity configuration.",
       "type": "object",
       "properties": {
         "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
@@ -280,6 +280,7 @@
         "activeTermLabel": { "type": "string", "maxLength": 40 },
         "availableTerms": { "type": "array" },
         "brandIdentity": { "type": "object" },
+        "homeConfig": { "type": "object" },
         "publicMetricsConfig": { "type": "object" },
         "updatedByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
         "updatedAt": { "type": "string", "format": "date-time" }

@@ -54,6 +54,7 @@ import type {
   EmailNotificationDeliveryStatus,
   EmailNotificationRecord,
   EventRsvp,
+  HomeCustomizationConfig,
   Initiative,
   InitiativeApplication,
   InitiativeApplicationStatus,
@@ -91,6 +92,10 @@ import {
   parseBulkCardCodes,
   type BulkCardVerificationItem,
 } from '../utils/cardVerification';
+import {
+  sanitizeBrandIdentityConfig,
+  sanitizeHomeCustomizationConfig,
+} from '../utils/homeConfig';
 import {
   DEFAULT_DEPARTMENTS,
   evaluateSafetyValveVoteQuorum,
@@ -2520,24 +2525,25 @@ export async function updateMembershipRegistrationStatus(params: {
   closedReason?: string;
   updatedByUid: string;
 }): Promise<void> {
+  const actorUid = auth.currentUser?.uid || params.updatedByUid;
   const settingsRef = doc(db, 'union_settings', 'general');
   try {
     const existing = await getDoc(settingsRef);
     if (existing.exists()) {
       await updateDoc(settingsRef, {
         membershipRegistrationOpen: params.isOpen,
-        membershipClosedReason: (params.closedReason ?? '').trim(),
-        updatedByUid: params.updatedByUid,
+        membershipClosedReason: (params.closedReason ?? '').trim().slice(0, 300),
+        updatedByUid: actorUid,
         updatedAt: serverTimestamp(),
       });
     } else {
       await setDoc(settingsRef, {
         id: 'general',
         membershipRegistrationOpen: params.isOpen,
-        membershipClosedReason: (params.closedReason ?? '').trim(),
+        membershipClosedReason: (params.closedReason ?? '').trim().slice(0, 300),
         departments: DEFAULT_DEPARTMENTS,
         demoDataPurged: true,
-        updatedByUid: params.updatedByUid,
+        updatedByUid: actorUid,
         updatedAt: serverTimestamp(),
       });
     }
@@ -2550,6 +2556,7 @@ export async function updateUnionDepartments(params: {
   departments: string[];
   updatedByUid: string;
 }): Promise<void> {
+  const actorUid = auth.currentUser?.uid || params.updatedByUid;
   const cleaned = params.departments
     .map((d) => d.trim())
     .filter((d) => d.length >= 2 && d.length <= 80);
@@ -2562,7 +2569,7 @@ export async function updateUnionDepartments(params: {
     if (existing.exists()) {
       await updateDoc(settingsRef, {
         departments: cleaned,
-        updatedByUid: params.updatedByUid,
+        updatedByUid: actorUid,
         updatedAt: serverTimestamp(),
       });
     } else {
@@ -2572,7 +2579,7 @@ export async function updateUnionDepartments(params: {
         membershipClosedReason: '',
         departments: cleaned,
         demoDataPurged: true,
-        updatedByUid: params.updatedByUid,
+        updatedByUid: actorUid,
         updatedAt: serverTimestamp(),
       });
     }
@@ -2586,6 +2593,7 @@ export async function updateUnionTermSettings(params: {
   availableTerms: string[];
   updatedByUid: string;
 }): Promise<void> {
+  const actorUid = auth.currentUser?.uid || params.updatedByUid;
   const cleanActive = params.activeTermLabel.trim().slice(0, 40);
   const cleanTerms = Array.from(
     new Set(
@@ -2599,15 +2607,30 @@ export async function updateUnionTermSettings(params: {
   }
   const settingsRef = doc(db, 'union_settings', 'general');
   try {
-    await updateDoc(settingsRef, {
-      activeTermLabel: cleanActive,
-      availableTerms: cleanTerms,
-      updatedByUid: params.updatedByUid,
-      updatedAt: serverTimestamp(),
-    });
+    const existing = await getDoc(settingsRef);
+    if (existing.exists()) {
+      await updateDoc(settingsRef, {
+        activeTermLabel: cleanActive,
+        availableTerms: cleanTerms,
+        updatedByUid: actorUid,
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await setDoc(settingsRef, {
+        id: 'general',
+        membershipRegistrationOpen: SEED_UNION_SETTINGS.membershipRegistrationOpen,
+        membershipClosedReason: SEED_UNION_SETTINGS.membershipClosedReason ?? '',
+        departments: DEFAULT_DEPARTMENTS,
+        demoDataPurged: true,
+        activeTermLabel: cleanActive,
+        availableTerms: cleanTerms,
+        updatedByUid: actorUid,
+        updatedAt: serverTimestamp(),
+      });
+    }
     await recordAuditLog({
       action: 'تحديث الفصل الدراسي النشط',
-      actorUid: params.updatedByUid,
+      actorUid,
       targetLabel: cleanActive,
       details: `الفصول المتاحة: ${cleanTerms.join('، ')}`,
     });
@@ -2620,6 +2643,7 @@ export async function updateUnionPublicMetricsConfig(params: {
   config: PublicMetricsConfig;
   updatedByUid: string;
 }): Promise<void> {
+  const actorUid = auth.currentUser?.uid || params.updatedByUid;
   const settingsRef = doc(db, 'union_settings', 'general');
   const cleanConfig: PublicMetricsConfig = {
     mode: params.config.mode,
@@ -2647,14 +2671,28 @@ export async function updateUnionPublicMetricsConfig(params: {
   };
 
   try {
-    await updateDoc(settingsRef, {
-      publicMetricsConfig: cleanConfig,
-      updatedByUid: params.updatedByUid,
-      updatedAt: serverTimestamp(),
-    });
+    const existing = await getDoc(settingsRef);
+    if (existing.exists()) {
+      await updateDoc(settingsRef, {
+        publicMetricsConfig: cleanConfig,
+        updatedByUid: actorUid,
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await setDoc(settingsRef, {
+        id: 'general',
+        membershipRegistrationOpen: SEED_UNION_SETTINGS.membershipRegistrationOpen,
+        membershipClosedReason: SEED_UNION_SETTINGS.membershipClosedReason ?? '',
+        departments: DEFAULT_DEPARTMENTS,
+        demoDataPurged: true,
+        publicMetricsConfig: cleanConfig,
+        updatedByUid: actorUid,
+        updatedAt: serverTimestamp(),
+      });
+    }
     await recordAuditLog({
       action: 'تحديث إعدادات عرض المؤشرات العامة',
-      actorUid: params.updatedByUid,
+      actorUid,
       targetLabel: cleanConfig.mode,
       details: cleanConfig.headline ?? undefined,
     });
@@ -3776,28 +3814,20 @@ export async function updateUnionBrandIdentity(params: {
   brandIdentity: BrandIdentityConfig;
   updatedByUid: string;
 }): Promise<void> {
+  const activeUser = auth.currentUser;
+  if (!activeUser) {
+    throw new Error('انتهت جلسة الدخول؛ يرجى إعادة تسجيل الدخول والمحاولة مرة أخرى.');
+  }
+  const actorUid = activeUser.uid;
   const ref = doc(db, 'union_settings', 'general');
-  const cleanBrand: BrandIdentityConfig = {
-    unionName: params.brandIdentity.unionName.trim(),
-    unionCode: params.brandIdentity.unionCode.trim().toUpperCase(),
-    institutionLabel: params.brandIdentity.institutionLabel.trim(),
-    universityLabel: params.brandIdentity.universityLabel.trim(),
-    ...(params.brandIdentity.academicYear?.trim()
-      ? { academicYear: params.brandIdentity.academicYear.trim() }
-      : {}),
-    officialEmail: params.brandIdentity.officialEmail.trim(),
-    officialDomain: params.brandIdentity.officialDomain.trim(),
-    neutralColorHex: params.brandIdentity.neutralColorHex.trim().toUpperCase(),
-    primaryColorHex: params.brandIdentity.primaryColorHex.trim().toUpperCase(),
-    secondaryColorHex: params.brandIdentity.secondaryColorHex.trim().toUpperCase(),
-  };
+  const cleanBrand = sanitizeBrandIdentityConfig(params.brandIdentity);
 
   try {
     const snap = await getDoc(ref);
     if (snap.exists()) {
       await updateDoc(ref, {
         brandIdentity: cleanBrand,
-        updatedByUid: params.updatedByUid,
+        updatedByUid: actorUid,
         updatedAt: serverTimestamp(),
       });
     } else {
@@ -3808,15 +3838,64 @@ export async function updateUnionBrandIdentity(params: {
         departments: DEFAULT_DEPARTMENTS,
         demoDataPurged: true,
         brandIdentity: cleanBrand,
-        updatedByUid: params.updatedByUid,
+        updatedByUid: actorUid,
         updatedAt: serverTimestamp(),
       });
     }
     await recordAuditLog({
       action: 'اعتماد وتحديث الهوية البصرية والمؤسسية للاتحاد',
-      actorUid: params.updatedByUid,
+      actorUid,
       targetLabel: `${cleanBrand.unionName} (${cleanBrand.unionCode})`,
       details: `${cleanBrand.neutralColorHex} / ${cleanBrand.primaryColorHex} / ${cleanBrand.secondaryColorHex}`,
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, 'union_settings/general');
+  }
+}
+
+export async function updateHomeCustomizationSettings(params: {
+  homeConfig: HomeCustomizationConfig;
+  brandIdentity?: BrandIdentityConfig;
+  updatedByUid: string;
+}): Promise<void> {
+  const activeUser = auth.currentUser;
+  if (!activeUser) {
+    throw new Error('انتهت جلسة الدخول؛ يرجى إعادة تسجيل الدخول والمحاولة مرة أخرى.');
+  }
+  const actorUid = activeUser.uid;
+  const ref = doc(db, 'union_settings', 'general');
+  const cleanHome = sanitizeHomeCustomizationConfig(params.homeConfig);
+  const cleanBrand = params.brandIdentity
+    ? sanitizeBrandIdentityConfig(params.brandIdentity)
+    : undefined;
+
+  try {
+    const snap = await getDoc(ref);
+    if (snap.exists()) {
+      await updateDoc(ref, {
+        homeConfig: cleanHome,
+        ...(cleanBrand ? { brandIdentity: cleanBrand } : {}),
+        updatedByUid: actorUid,
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await setDoc(ref, {
+        id: 'general',
+        membershipRegistrationOpen: SEED_UNION_SETTINGS.membershipRegistrationOpen,
+        membershipClosedReason: SEED_UNION_SETTINGS.membershipClosedReason ?? '',
+        departments: DEFAULT_DEPARTMENTS,
+        demoDataPurged: true,
+        homeConfig: cleanHome,
+        ...(cleanBrand ? { brandIdentity: cleanBrand } : {}),
+        updatedByUid: actorUid,
+        updatedAt: serverTimestamp(),
+      });
+    }
+    await recordAuditLog({
+      action: 'تحديث وتخصيص الواجهة الرئيسية والألوان',
+      actorUid,
+      targetLabel: cleanHome.themePresetId ?? 'custom',
+      details: cleanHome.heroTitle || cleanBrand?.unionName || 'الواجهة الرئيسية',
     });
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, 'union_settings/general');

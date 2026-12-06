@@ -48,6 +48,7 @@ import type {
   UserRole,
 } from '../types/itsu';
 import { getInitiativeApplicationActions } from '../utils/actionStates';
+import { formatFirestoreUiError } from '../utils/errorMessages';
 import { findMatchingInitiativeApplication } from '../utils/qrAttendance';
 import {
   canManageInitiatives,
@@ -421,7 +422,7 @@ export function InitiativesSection({
         `تم إرسال استمارة التسجيل بنجاح! يمكنك متابعة حالة الطلب وإصدار بطاقة المشارك في أي وقت باستخدام رقم القيد (${normalizeStudentId(studentId)}) فقط.`
       );
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'تعذر إرسال طلب المشاركة.');
+      setFormError(formatFirestoreUiError(err, 'تعذر إرسال طلب المشاركة.'));
     } finally {
       setSubmitting(false);
     }
@@ -440,7 +441,7 @@ export function InitiativesSection({
       await onAcademicIdSignIn(norm);
       setLookupSidInput('');
     } catch (err) {
-      setLookupError(err instanceof Error ? err.message : 'تعذر جلب البيانات.');
+      setLookupError(formatFirestoreUiError(err, 'تعذر جلب البيانات.'));
     } finally {
       setLookupBusy(false);
     }
@@ -578,7 +579,7 @@ export function InitiativesSection({
         setAdminSuccess('تم نشر المبادرة وتفعيل استمارة التسجيل المبسطة بنجاح.');
       }
     } catch (err) {
-      setAdminError(err instanceof Error ? err.message : 'تعذر حفظ بيانات المبادرة.');
+      setAdminError(formatFirestoreUiError(err, 'تعذر حفظ بيانات المبادرة.'));
     } finally {
       setSubmitting(false);
     }
@@ -608,7 +609,7 @@ export function InitiativesSection({
       await updateInitiativeStatus(initiative.id, nextStatus);
       setAdminSuccess(`تم تحديث حالة مبادرة «${initiative.title}» بنجاح.`);
     } catch (err) {
-      setAdminError(err instanceof Error ? err.message : 'تعذر تحديث حالة المبادرة.');
+      setAdminError(formatFirestoreUiError(err, 'تعذر تحديث حالة المبادرة.'));
     }
   };
 
@@ -628,7 +629,7 @@ export function InitiativesSection({
       }
       setAdminSuccess(`تم حذف مبادرة «${initiative.title}» بنجاح.`);
     } catch (err) {
-      setAdminError(err instanceof Error ? err.message : 'تعذر حذف المبادرة.');
+      setAdminError(formatFirestoreUiError(err, 'تعذر حذف المبادرة.'));
     }
   };
 
@@ -673,7 +674,7 @@ export function InitiativesSection({
           : `تم رفض طلب مشاركة «${application.applicantName}».`
       );
     } catch (err) {
-      setAdminError(err instanceof Error ? err.message : 'تعذر تحديث حالة طلب المشاركة.');
+      setAdminError(formatFirestoreUiError(err, 'تعذر تحديث حالة طلب المشاركة.'));
     }
   };
 
@@ -688,7 +689,7 @@ export function InitiativesSection({
           : `تم إلغاء تأكيد حضور «${application.applicantName}».`
       );
     } catch (err) {
-      setAdminError(err instanceof Error ? err.message : 'تعذر تحديث حالة حضور المشارك.');
+      setAdminError(formatFirestoreUiError(err, 'تعذر تحديث حالة حضور المشارك.'));
     }
   };
 
@@ -741,7 +742,7 @@ export function InitiativesSection({
     } catch (err) {
       return {
         ok: false,
-        message: err instanceof Error ? err.message : 'تعذر حفظ تحضير المشارك.',
+        message: formatFirestoreUiError(err, 'تعذر حفظ تحضير المشارك.'),
       };
     }
   };
@@ -763,7 +764,7 @@ export function InitiativesSection({
       });
       setAdminSuccess(`تم حذف طلب «${application.applicantName}» بنجاح.`);
     } catch (err) {
-      setAdminError(err instanceof Error ? err.message : 'تعذر حذف طلب المشاركة.');
+      setAdminError(formatFirestoreUiError(err, 'تعذر حذف طلب المشاركة.'));
     }
   };
 

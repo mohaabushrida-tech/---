@@ -23,6 +23,7 @@ import type {
 } from '../types/itsu';
 import { buildCardSerialQrPayload } from '../utils/cardVerification';
 import { compressImageFileToDataUrl } from '../utils/imageCompression';
+import { formatFirestoreUiError } from '../utils/errorMessages';
 import { triggerIsolatedPrint } from '../utils/printSystem';
 import { canPrintOfficialCards, getRoleLabel } from '../utils/rbac';
 import { useConfirm } from './ConfirmDialog';
@@ -179,7 +180,7 @@ export function OfficialCardsPrintTab({
         `تم إلغاء الرمز السابق (${req.oldCardNumber}) وإصدار البطاقة الجديدة برقم ${newNum} جاهزة للطباعة والتسليم يداً بيد.`
       );
     } catch (err) {
-      onFeedback(err instanceof Error ? err.message : 'تعذر إصدار البطاقة البديلة.');
+      onFeedback(formatFirestoreUiError(err, 'تعذر إصدار البطاقة البديلة.'));
     } finally {
       setBusyId(null);
     }
@@ -204,7 +205,7 @@ export function OfficialCardsPrintTab({
       });
       onFeedback(`تم رفض طلب البطاقة البديلة للعضو ${req.applicantName}.`);
     } catch (err) {
-      onFeedback(err instanceof Error ? err.message : 'تعذر رفض طلب البطاقة البديلة.');
+      onFeedback(formatFirestoreUiError(err, 'تعذر رفض طلب البطاقة البديلة.'));
     } finally {
       setBusyId(null);
     }
@@ -228,7 +229,7 @@ export function OfficialCardsPrintTab({
       });
       onFeedback(`تم توثيق تسليم البطاقة (${member.cardNumber}) للعضو ${member.fullName} يداً بيد.`);
     } catch (err) {
-      onFeedback(err instanceof Error ? err.message : 'تعذر توثيق تسليم البطاقة.');
+      onFeedback(formatFirestoreUiError(err, 'تعذر توثيق تسليم البطاقة.'));
     } finally {
       setBusyId(null);
     }
@@ -258,7 +259,7 @@ export function OfficialCardsPrintTab({
       await updateMemberPhotoByOfficial(member.uid, compressed);
       onFeedback(`تم تحديث الصورة الشخصية لبطاقة العضو ${member.fullName}.`);
     } catch (err) {
-      setPhotoUploadError(err instanceof Error ? err.message : 'تعذر رفع الصورة.');
+      setPhotoUploadError(formatFirestoreUiError(err, 'تعذر رفع الصورة.'));
     } finally {
       setBusyId(null);
     }

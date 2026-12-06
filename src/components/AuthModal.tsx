@@ -19,6 +19,7 @@ import {
   submitAcademicInitiativeApplication,
 } from '../services/itsuService';
 import type { Initiative, InitiativePass } from '../types/itsu';
+import { formatFirestoreUiError } from '../utils/errorMessages';
 import { normalizeStudentId, validateInitiativeApplicationInput } from '../utils/rbac';
 import { useConfirm } from './ConfirmDialog';
 import { ItsuMark } from './ItsuBrand';
@@ -135,7 +136,7 @@ export function AuthModal({
         const sentTo = await sendPasswordResetForIdentifier(identifier);
         setResetSuccessEmail(sentTo);
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'تعذر إرسال رابط استعادة الرمز السري.');
+        setError(formatFirestoreUiError(err, 'تعذر إرسال رابط استعادة الرمز السري.'));
       } finally {
         setSubmitting(false);
       }
@@ -153,7 +154,7 @@ export function AuthModal({
       setPassword('');
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'تعذر تسجيل الدخول.');
+      setError(formatFirestoreUiError(err, 'تعذر تسجيل الدخول.'));
     } finally {
       setSubmitting(false);
     }
@@ -205,7 +206,7 @@ export function AuthModal({
       setAcademicIdInput('');
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'تعذر التحقق من الرقم الأكاديمي.');
+      setError(formatFirestoreUiError(err, 'تعذر التحقق من الرقم الأكاديمي.'));
     } finally {
       setSubmitting(false);
     }
@@ -260,7 +261,7 @@ export function AuthModal({
       setNewAppResponses({});
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'تعذر إرسال طلب المشاركة في المبادرة.');
+      setError(formatFirestoreUiError(err, 'تعذر إرسال طلب المشاركة في المبادرة.'));
     } finally {
       setSubmitting(false);
     }
@@ -297,7 +298,7 @@ export function AuthModal({
         onClose();
       }, 900);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'تعذر التحقق من رمز الاسترداد السري.');
+      setError(formatFirestoreUiError(err, 'تعذر التحقق من رمز الاسترداد السري.'));
     } finally {
       setSubmitting(false);
     }
@@ -311,7 +312,7 @@ export function AuthModal({
         onClose();
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'تعذر تسجيل الدخول بحساب Google.');
+      setError(formatFirestoreUiError(err, 'تعذر تسجيل الدخول بحساب Google.'));
     }
   };
 

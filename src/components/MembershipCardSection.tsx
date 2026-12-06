@@ -42,6 +42,7 @@ import {
 } from '../utils/committeeIdentity';
 import { buildCardSerialQrPayload } from '../utils/cardVerification';
 import { getEmailDeliveryStatusLabel } from '../utils/emailNotifications';
+import { formatFirestoreUiError } from '../utils/errorMessages';
 import { compressImageFileToDataUrl } from '../utils/imageCompression';
 import { generateMembershipCardNumber } from '../utils/metrics';
 import {
@@ -191,7 +192,7 @@ export function MembershipCardSection({
         'تم إرسال رابط تأكيد البريد الإلكتروني. تفقد صندوق الوارد أو البريد غير الهام ثم اضغط تحديث.'
       );
     } catch (err) {
-      setVerifyError(err instanceof Error ? err.message : 'تعذر إرسال رابط تأكيد البريد الإلكتروني.');
+      setVerifyError(formatFirestoreUiError(err, 'تعذر إرسال رابط تأكيد البريد الإلكتروني.'));
     } finally {
       setVerifyBusy(false);
     }
@@ -210,7 +211,7 @@ export function MembershipCardSection({
           : 'لم يتم تأكيد البريد بعد؛ تأكد من فتح الرابط المرسل إلى بريدك.'
       );
     } catch (err) {
-      setVerifyError(err instanceof Error ? err.message : 'تعذر تحديث حالة التحقق من البريد.');
+      setVerifyError(formatFirestoreUiError(err, 'تعذر تحديث حالة التحقق من البريد.'));
     } finally {
       setVerifyBusy(false);
     }
@@ -337,7 +338,7 @@ export function MembershipCardSection({
         );
       }
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'تعذر إرسال طلب العضوية.');
+      setFormError(formatFirestoreUiError(err, 'تعذر إرسال طلب العضوية.'));
     } finally {
       setSubmitting(false);
     }
@@ -405,7 +406,7 @@ export function MembershipCardSection({
       setResubmitMode(false);
       setResubmitSuccess('تم تحديث بياناتك وإعادة إرسال طلب العضوية للمراجعة بنجاح.');
     } catch (err) {
-      setResubmitError(err instanceof Error ? err.message : 'تعذر إعادة تقديم الطلب.');
+      setResubmitError(formatFirestoreUiError(err, 'تعذر إعادة تقديم الطلب.'));
     } finally {
       setSubmitting(false);
     }
@@ -451,7 +452,7 @@ export function MembershipCardSection({
         setLostPhotoAspectNote(aspect);
       }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'تعذر معالجة الصورة الشخصية.';
+      const msg = formatFirestoreUiError(err, 'تعذر معالجة الصورة الشخصية.');
       if (target === 'initial') setPhotoError(msg);
       else setLostError(msg);
     }
@@ -482,7 +483,7 @@ export function MembershipCardSection({
       setPhotoPreview('');
       setPhotoSuccess('تم حفظ صورتك الشخصية بنجاح وإحالتها لمكتب طباعة البطاقات الرسمية.');
     } catch (uploadErr) {
-      setPhotoError(uploadErr instanceof Error ? uploadErr.message : 'تعذر رفع الصورة الشخصية.');
+      setPhotoError(formatFirestoreUiError(uploadErr, 'تعذر رفع الصورة الشخصية.'));
     } finally {
       setUploadingPhoto(false);
     }
@@ -532,7 +533,7 @@ export function MembershipCardSection({
       setPcrReason('');
       setPcrSuccess('تم إرسال طلب تعديل البيانات إلى المخول من رئيس الاتحاد للمراجعة والتنفيذ.');
     } catch (submitErr) {
-      setPcrError(submitErr instanceof Error ? submitErr.message : 'تعذر إرسال طلب التعديل.');
+      setPcrError(formatFirestoreUiError(submitErr, 'تعذر إرسال طلب التعديل.'));
     } finally {
       setSubmitting(false);
     }
@@ -580,7 +581,7 @@ export function MembershipCardSection({
         'تم إرسال طلب إصدار بطاقة جديدة / بدل فاقد. عند الموافقة سيُلغى رقم البطاقة السابقة تلقائياً وتُطبع البطاقة الجديدة للتسليم يداً بيد.'
       );
     } catch (submitErr) {
-      setLostError(submitErr instanceof Error ? submitErr.message : 'تعذر إرسال طلب البطاقة.');
+      setLostError(formatFirestoreUiError(submitErr, 'تعذر إرسال طلب البطاقة.'));
     } finally {
       setSubmitting(false);
     }

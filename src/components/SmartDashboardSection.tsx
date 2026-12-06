@@ -75,6 +75,7 @@ import type {
   UserProfile,
   UserRole,
 } from '../types/itsu';
+import { formatFirestoreUiError } from '../utils/errorMessages';
 import {
   buildCommitteeChartData,
   type CommitteeChartPoint,
@@ -434,7 +435,7 @@ export function SmartDashboardSection({
           : `تم إرسال التنبيه إلى ${targetLabel} بنجاح.`
       );
     } catch (err) {
-      setNotifError(err instanceof Error ? err.message : 'تعذر بث التنبيه الفوري.');
+      setNotifError(formatFirestoreUiError(err, 'تعذر بث التنبيه الفوري.'));
     } finally {
       setSubmitting(false);
     }
@@ -458,7 +459,7 @@ export function SmartDashboardSection({
       });
       setStatusFeedback(`تم تفعيل الفصل الدراسي «${nextTerm.trim()}» كمؤشر نشط للبوابة.`);
     } catch (err) {
-      setStatusFeedback(err instanceof Error ? err.message : 'تعذر تحديث الفصل الدراسي.');
+      setStatusFeedback(formatFirestoreUiError(err, 'تعذر تحديث الفصل الدراسي.'));
     } finally {
       setTermSaving(false);
     }
@@ -482,7 +483,7 @@ export function SmartDashboardSection({
       setNewTermInput('');
       setStatusFeedback(`تمت إضافة وتفعيل الفصل الدراسي «${clean}» بنجاح.`);
     } catch (err) {
-      setStatusFeedback(err instanceof Error ? err.message : 'تعذر إضافة الفصل الدراسي.');
+      setStatusFeedback(formatFirestoreUiError(err, 'تعذر إضافة الفصل الدراسي.'));
     } finally {
       setTermSaving(false);
     }
@@ -507,7 +508,7 @@ export function SmartDashboardSection({
       });
       setStatusFeedback('تم حفظ إعدادات عرض المؤشرات والتوقعات في الواجهة الرئيسية بنجاح.');
     } catch (err) {
-      setStatusFeedback(err instanceof Error ? err.message : 'تعذر حفظ إعدادات المؤشرات.');
+      setStatusFeedback(formatFirestoreUiError(err, 'تعذر حفظ إعدادات المؤشرات.'));
     } finally {
       setSavingPublicMetrics(false);
     }
@@ -566,7 +567,7 @@ export function SmartDashboardSection({
       setStatusFeedback('تم حفظ الدور الإداري والأذونات المخصصة بنجاح.');
     } catch (error) {
       setRbacError(
-        error instanceof Error ? error.message : 'تعذر تحديث الدور الإداري.'
+        formatFirestoreUiError(error, 'تعذر تحديث الدور الإداري.')
       );
     }
   };
@@ -608,7 +609,7 @@ export function SmartDashboardSection({
       });
       setStatusFeedback(`تم حذف حساب «${targetUser.fullName}» وتنظيف جميع سجلاته بنجاح.`);
     } catch (error) {
-      setRbacError(error instanceof Error ? error.message : 'تعذر حذف الحساب.');
+      setRbacError(formatFirestoreUiError(error, 'تعذر حذف الحساب.'));
     } finally {
       setDeletingUid(null);
     }
@@ -668,7 +669,7 @@ export function SmartDashboardSection({
       setCommGoal('5');
       setCommDesc('');
     } catch (submitErr) {
-      setCommError(submitErr instanceof Error ? submitErr.message : 'تعذر حفظ بيانات اللجنة.');
+      setCommError(formatFirestoreUiError(submitErr, 'تعذر حفظ بيانات اللجنة.'));
     } finally {
       setSubmitting(false);
     }
@@ -689,7 +690,7 @@ export function SmartDashboardSection({
       await updateCommittee({ ...c, isActive: nextActive });
       setStatusFeedback(nextActive ? `تم تفعيل «${c.name}» بنجاح.` : `تم تجميد «${c.name}» مؤقتاً.`);
     } catch (err) {
-      setCommError(err instanceof Error ? err.message : 'تعذر تحديث حالة اللجنة.');
+      setCommError(formatFirestoreUiError(err, 'تعذر تحديث حالة اللجنة.'));
     }
   };
 
@@ -705,7 +706,7 @@ export function SmartDashboardSection({
       await deleteCommittee(c.id);
       setStatusFeedback(`تم حذف «${c.name}» بنجاح.`);
     } catch (err) {
-      setCommError(err instanceof Error ? err.message : 'تعذر حذف اللجنة.');
+      setCommError(formatFirestoreUiError(err, 'تعذر حذف اللجنة.'));
     }
   };
 
@@ -747,7 +748,7 @@ export function SmartDashboardSection({
       setTfMembers('');
       setStatusFeedback('تم تشكيل فريق المشروع المؤقت (Task Force) بنجاح.');
     } catch (err) {
-      setStatusFeedback(err instanceof Error ? err.message : 'تعذر تشكيل فريق المشروع المؤقت.');
+      setStatusFeedback(formatFirestoreUiError(err, 'تعذر تشكيل فريق المشروع المؤقت.'));
     } finally {
       setSubmitting(false);
     }
@@ -772,7 +773,7 @@ export function SmartDashboardSection({
           : `تمت إعادة تفعيل فريق «${tf.title}».`
       );
     } catch (err) {
-      setStatusFeedback(err instanceof Error ? err.message : 'تعذر تحديث حالة الفريق المؤقت.');
+      setStatusFeedback(formatFirestoreUiError(err, 'تعذر تحديث حالة الفريق المؤقت.'));
     }
   };
 
@@ -788,7 +789,7 @@ export function SmartDashboardSection({
       await deleteTaskForce(tf.id);
       setStatusFeedback(`تم حذف فريق «${tf.title}» بنجاح.`);
     } catch (err) {
-      setStatusFeedback(err instanceof Error ? err.message : 'تعذر حذف الفريق المؤقت.');
+      setStatusFeedback(formatFirestoreUiError(err, 'تعذر حذف الفريق المؤقت.'));
     }
   };
 
@@ -818,7 +819,7 @@ export function SmartDashboardSection({
       setNewDepartmentName('');
       setStatusFeedback('تمت إضافة القسم العلمي / التخصص بنجاح وتحديث استمارات التسجيل.');
     } catch (saveErr) {
-      setDeptError(saveErr instanceof Error ? saveErr.message : 'تعذر حفظ القسم الجديد.');
+      setDeptError(formatFirestoreUiError(saveErr, 'تعذر حفظ القسم الجديد.'));
     } finally {
       setDeptSaving(false);
     }
@@ -852,7 +853,7 @@ export function SmartDashboardSection({
       setEditingDeptValue('');
       setStatusFeedback('تم تعديل اسم القسم العلمي / التخصص بنجاح.');
     } catch (saveErr) {
-      setDeptError(saveErr instanceof Error ? saveErr.message : 'تعذر تعديل اسم القسم.');
+      setDeptError(formatFirestoreUiError(saveErr, 'تعذر تعديل اسم القسم.'));
     } finally {
       setDeptSaving(false);
     }
@@ -886,7 +887,7 @@ export function SmartDashboardSection({
       }
       setStatusFeedback('تم حذف القسم من القائمة المعتمدة بنجاح.');
     } catch (saveErr) {
-      setDeptError(saveErr instanceof Error ? saveErr.message : 'تعذر حذف القسم.');
+      setDeptError(formatFirestoreUiError(saveErr, 'تعذر حذف القسم.'));
     } finally {
       setDeptSaving(false);
     }
@@ -911,7 +912,7 @@ export function SmartDashboardSection({
           : 'السجلات نظيفة بالفعل — لا توجد أي بيانات تجريبية أو مشاريع مكتملة غير حقيقية.'
       );
     } catch (err) {
-      setStatusFeedback(err instanceof Error ? err.message : 'تعذر فحص أو تنظيف السجلات القديمة.');
+      setStatusFeedback(formatFirestoreUiError(err, 'تعذر فحص أو تنظيف السجلات القديمة.'));
     } finally {
       setPurgingDemo(false);
     }
@@ -960,7 +961,7 @@ export function SmartDashboardSection({
       setCpTasksDone('0');
       setStatusFeedback('تم حفظ ملف عضو المجلس في الدليل بنجاح.');
     } catch (saveErr) {
-      setCpError(saveErr instanceof Error ? saveErr.message : 'تعذر حفظ ملف عضو المجلس.');
+      setCpError(formatFirestoreUiError(saveErr, 'تعذر حفظ ملف عضو المجلس.'));
     } finally {
       setCpSaving(false);
     }
@@ -981,7 +982,7 @@ export function SmartDashboardSection({
       }
       setStatusFeedback(`تم حذف «${profile.name}» من دليل أعضاء المجلس.`);
     } catch (err) {
-      setStatusFeedback(err instanceof Error ? err.message : 'تعذر حذف عضو المجلس من الدليل.');
+      setStatusFeedback(formatFirestoreUiError(err, 'تعذر حذف عضو المجلس من الدليل.'));
     }
   };
 
@@ -1007,7 +1008,7 @@ export function SmartDashboardSection({
       });
       setStatusFeedback('تم حفظ إعدادات أمناء صمام الأمان (14 يوماً) بنجاح.');
     } catch (err) {
-      setRbacError(err instanceof Error ? err.message : 'تعذر حفظ أمناء صمام الأمان.');
+      setRbacError(formatFirestoreUiError(err, 'تعذر حفظ أمناء صمام الأمان.'));
     } finally {
       setSavingGuardians(false);
     }
@@ -1043,7 +1044,7 @@ export function SmartDashboardSection({
       setEmergencyConfirmInput('');
       setStatusFeedback('تم تعيين وتشفير رمز الاسترداد السري للطوارئ بنجاح.');
     } catch (err) {
-      setRbacError(err instanceof Error ? err.message : 'تعذر حفظ رمز الاسترداد السري.');
+      setRbacError(formatFirestoreUiError(err, 'تعذر حفظ رمز الاسترداد السري.'));
     } finally {
       setSavingEmergencyKey(false);
     }
@@ -1086,7 +1087,7 @@ export function SmartDashboardSection({
           : `تم تسجيل صوتك لترشيح «${candidateName}» (${res.currentVotes} / ${res.requiredVotes} أصوات مطلوبة).`
       );
     } catch (err) {
-      setRbacError(err instanceof Error ? err.message : 'تعذر تسجيل التصويت.');
+      setRbacError(formatFirestoreUiError(err, 'تعذر تسجيل التصويت.'));
     } finally {
       setCastingVote(false);
     }
@@ -1336,6 +1337,43 @@ export function SmartDashboardSection({
               <Activity className="w-4 h-4" aria-hidden="true" />
             </span>
           </div>
+        </div>
+
+        {/* Fast Admin Quick Actions Strip */}
+        <div className="flex flex-wrap items-center gap-2 pt-1">
+          <span className="text-[11px] font-bold text-[#475569] ml-1">
+            أبرز الإجراءات السريعة:
+          </span>
+          {subTabs.some((t) => t.id === 'memberships') && (
+            <button
+              type="button"
+              onClick={() => setSubTab('memberships')}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E2E8F0] bg-white hover:border-[#0284C7] text-xs font-semibold text-[#0F172A] transition-colors"
+            >
+              <CheckCircle2 className="w-3.5 h-3.5 text-[#047857]" aria-hidden="true" />
+              <span>مراجعة العضويات ({pendingMembershipsCount})</span>
+            </button>
+          )}
+          {subTabs.some((t) => t.id === 'committees') && (
+            <button
+              type="button"
+              onClick={() => setSubTab('committees')}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#BAE6FD] bg-[#F0F9FF] hover:bg-[#E0F2FE] text-xs font-bold text-[#0369A1] transition-colors"
+            >
+              <Building2 className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>إدارة اللجان والتخصصات</span>
+            </button>
+          )}
+          {subTabs.some((t) => t.id === 'broadcast') && (
+            <button
+              type="button"
+              onClick={() => setSubTab('broadcast')}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E2E8F0] bg-white hover:border-[#0284C7] text-xs font-semibold text-[#0F172A] transition-colors"
+            >
+              <BellPlus className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
+              <span>إرسال إشعار عام</span>
+            </button>
+          )}
         </div>
       </div>
 
