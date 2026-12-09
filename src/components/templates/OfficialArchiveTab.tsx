@@ -1,0 +1,180 @@
+import { Archive, FileText, X } from 'lucide-react';
+import type { RefObject } from 'react';
+import type { ArchiveDocument } from '../../types/itsu';
+import { EmptyState } from '../EmptyState';
+import { ItsuLogo, QrCodeSvg } from '../ItsuBrand';
+import { TemplatePrintToolbar, type PaperPresetState } from '../TemplatePrintToolbar';
+import type { OfficialTab, TemplateBrandMeta } from './templateTypes';
+
+interface OfficialArchiveTabProps {
+  activeTab: OfficialTab;
+  canOfficialDocs: boolean;
+  archiveDocs: ArchiveDocument[];
+  previewDoc: ArchiveDocument | null;
+  setPreviewDoc: (doc: ArchiveDocument | null) => void;
+  archivePreviewRef: RefObject<HTMLDivElement | null>;
+  archivePaper: PaperPresetState;
+  setArchivePaper: (v: PaperPresetState) => void;
+  brand: TemplateBrandMeta;
+  onNavigateTab: (tab: OfficialTab) => void;
+  onPrintTemplate: (label: string, element: HTMLElement | null, paper: PaperPresetState) => Promise<void>;
+}
+
+export function OfficialArchiveTab({
+  activeTab,
+  canOfficialDocs,
+  archiveDocs,
+  previewDoc,
+  setPreviewDoc,
+  archivePreviewRef,
+  archivePaper,
+  setArchivePaper,
+  brand,
+  onNavigateTab,
+  onPrintTemplate,
+}: OfficialArchiveTabProps) {
+  if (!canOfficialDocs) {
+    return null;
+  }
+
+  return (
+    <>
+      {activeTab === 'archive' && (
+        <div className="space-y-4">
+          <h2 className="font-display text-xl font-bold text-[#0F172A]">
+            الأرشيف السحابي للمراسلات والمحاضر والتوثيق
+          </h2>
+          {archiveDocs.length === 0 ? (
+            <EmptyState
+              icon={Archive}
+              title="الأرشيف السحابي فارغ حالياً"
+              description="تُحفظ هنا محاضر الاجتماعات الرسمية وملفات التوثيق السريع بعد حفظها مباشرة من القوالب."
+              actionLabel="توثيق نشاط خلال 3 دقائق"
+              onAction={() => onNavigateTab('quick_doc')}
+              secondaryActionLabel="إعداد محضر اجتماع"
+              onSecondaryAction={() => onNavigateTab('minutes')}
+            />
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {archiveDocs.map((docItem) => (
+                <article
+                  key={docItem.id}
+                  className="bg-white border border-[#E2E8F0] rounded-xl p-5 flex flex-col justify-between gap-4"
+                >
+                  <div>
+                    <div className="flex items-center justify-between text-xs text-[#475569] mb-2">
+                      <span className="font-mono-tabular text-[#0369A1] font-semibold">
+                        {docItem.refNumber}
+                      </span>
+                      <span>{docItem.docType}</span>
+                    </div>
+                    <h3 className="font-display text-base font-bold text-[#0F172A] mb-1.5">
+                      {docItem.title}
+                    </h3>
+                    <p className="text-[13px] text-[#475569] leading-relaxed">{docItem.summary}</p>
+                  </div>
+                  <div className="pt-3 border-t border-[#E2E8F0] flex items-center justify-between text-xs">
+                    <span className="text-[#475569]">{docItem.dateLabel}</span>
+                    <button
+                      type="button"
+                      onClick={() => setPreviewDoc(docItem)}
+                      className="inline-flex items-center gap-1 text-[#0369A1] font-semibold hover:underline"
+                    >
+                      <FileText className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>معاينة الترويسة A4</span>
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {previewDoc && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/50"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="official-doc-preview-title"
+        >
+          <div className="bg-white border border-[#E2E8F0] rounded-xl max-w-2xl w-full p-6 sm:p-8 space-y-5 shadow-xl max-h-[92vh] overflow-y-auto">
+            <div ref={archivePreviewRef} className="space-y-6 bg-white p-2">
+              <div className="flex items-start justify-between border-b-2 border-[#0284C7] pb-5">
+                <ItsuLogo
+                  variant="horizontal"
+                  theme="dark"
+                  brandName={brand.resolvedUnionName}
+                  institutionSubtitle={brand.resolvedInstitution}
+                  brandCode={brand.resolvedUnionCode}
+                  committeeSubtitle={previewDoc.committeeName}
+                />
+                <div className="flex items-center gap-3 text-left">
+                  <div className="text-xs text-[#475569] space-y-1">
+                    <div className="font-mono-tabular font-semibold text-[#0F172A]">
+                      {previewDoc.refNumber}
+                    </div>
+                    <div>{previewDoc.dateLabel}</div>
+                  </div>
+                  <QrCodeSvg value={`ITSU-ARC:${previewDoc.refNumber}`} size={44} />
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-4">
+                  <div className="text-xs text-[#0369A1] font-semibold mb-1">
+                    {previewDoc.docType} · {previewDoc.committeeName}
+                  </div>
+                  <h3 id="official-doc-preview-title" className="font-display text-lg font-bold text-[#0F172A]">
+                    الموضوع: {previewDoc.title}
+                  </h3>
+                </div>
+
+                <p className="text-sm text-[#0F172A] leading-loose">{previewDoc.summary}</p>
+              </div>
+
+              <div className="grid grid-cols-2 items-end gap-4 pt-6 border-t border-[#E2E8F0]">
+                <div className="text-xs text-[#475569]">
+                  <div className="font-bold text-[#0F172A]">أمانة اتحاد الطلبة</div>
+                  <div>{brand.resolvedInstitution} ({brand.resolvedUnionCode}) · {brand.resolvedUniversity}</div>
+                </div>
+                <div className="flex justify-end">
+                  <div className="w-36 h-16 rounded-lg border border-dashed border-[#CBD5E1] bg-[#F8FAFC] flex flex-col items-center justify-center text-[10px] text-[#64748B] px-2 text-center">
+                    <span className="font-semibold text-[#475569]">موضع الختم الرسمي</span>
+                    <span>يُختم يدوياً عند الطباعة</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="print:hidden space-y-3 pt-4 border-t border-[#E2E8F0]">
+              <TemplatePrintToolbar
+                value={archivePaper}
+                defaultFormat="a4-portrait"
+                compact
+                onChange={setArchivePaper}
+                onPrint={() =>
+                  void onPrintTemplate(
+                    `الوثيقة المؤرشفة (${previewDoc.refNumber})`,
+                    archivePreviewRef.current,
+                    archivePaper
+                  )
+                }
+              />
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setPreviewDoc(null)}
+                  className="inline-flex items-center gap-1 px-4 py-2 rounded-lg border border-[#E2E8F0] text-xs font-semibold text-[#0F172A] hover:bg-[#F8FAFC]"
+                >
+                  <X className="w-4 h-4" aria-hidden="true" />
+                  <span>إغلاق</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

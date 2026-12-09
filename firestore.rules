@@ -800,6 +800,13 @@ service cloud.firestore {
           )
           || (
             isOwner(userId)
+            && existing().membershipStatus == 'pending'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'fullName', 'phone', 'department', 'semester', 'updatedAt'
+            ])
+          )
+          || (
+            isOwner(userId)
             && existing().membershipStatus == 'rejected'
             && incoming().membershipStatus == 'pending'
             && incoming().cardNumber == 'PENDING-0000'
@@ -813,6 +820,7 @@ service cloud.firestore {
             hasPermission('membership_approvals')
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'membershipStatus', 'rejectionReason', 'cardNumber', 'cardRevision',
+              'cardDelivered', 'cardDeliveredAt',
               'fullName', 'studentId', 'phone', 'department', 'semester', 'committeeInterest', 'photoDataUrl', 'updatedAt'
             ])
             && (incoming().membershipStatus == 'active' || !incoming().diff(existing()).affectedKeys().hasAny(['committeeInterest']))
@@ -1045,12 +1053,12 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
-          canManageCommitteeResource(existing().committeeId)
+          (canManageCommitteeResource(existing().committeeId) && canManageCommitteeResource(incoming().committeeId))
           || (
             isVerifiedUser()
             && incoming().diff(existing()).affectedKeys().hasOnly(['attendeesCount', 'ratingSum', 'ratingCount', 'updatedAt'])
             && incoming().attendeesCount >= 0
-            && incoming().attendeesCount <= existing().capacity
+            && (incoming().attendeesCount <= existing().capacity || incoming().attendeesCount < existing().attendeesCount)
             && incoming().attendeesCount >= existing().attendeesCount - 1
             && incoming().attendeesCount <= existing().attendeesCount + 1
             && (
@@ -1131,7 +1139,7 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
-          canManageCommitteeResource(existing().committeeId)
+          (canManageCommitteeResource(existing().committeeId) && canManageCommitteeResource(incoming().committeeId))
           || (existing().status != 'completed' && existing().assigneeUid == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'deliverableUrl', 'deliverableNote', 'completedAt', 'updatedAt']))
         );
       allow delete: if isValidId(taskId) && (isExecutiveOrAbove() || canManageCommitteeResource(existing().committeeId));
@@ -1209,9 +1217,17 @@ service cloud.firestore {
       allow list: if false;
       allow create: if (
         docId == 'safety_valve'
-        && isSuperAdmin()
         && isValidSafetyValveGovernance(incoming())
         && incoming().updatedAt == request.time
+        && (
+          isSuperAdmin()
+          || (
+            isSafetyValveElector()
+            && isPresidentInactive14Days(incoming().primaryPresidentUid)
+            && incoming().selectedGuardianUids.size() == 0
+            && incoming().updatedByUid == request.auth.uid
+          )
+        )
       ) || (
         docId == 'emergency_key'
         && isSuperAdmin()
@@ -1287,6 +1303,7 @@ service cloud.firestore {
         && incoming().updatedAt == request.time;
       allow update: if isValidId(initiativeId)
         && canManageCommitteeResource(existing().committeeId)
+        && canManageCommitteeResource(incoming().committeeId)
         && isValidInitiative(incoming())
         && incoming().id == existing().id
         && incoming().authorUid == existing().authorUid
@@ -1579,6 +1596,7 @@ service cloud.firestore {
         && incoming().updatedAt == request.time;
       allow update: if isValidId(postId)
         && canManageCommitteeResource('committeeId' in existing() ? existing().committeeId : 'presidency')
+        && canManageCommitteeResource('committeeId' in incoming() ? incoming().committeeId : 'presidency')
         && isValidNewsPost(incoming())
         && incoming().id == existing().id
         && incoming().authorUid == existing().authorUid

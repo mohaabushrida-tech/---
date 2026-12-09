@@ -116,13 +116,99 @@ test('Dirty Dozen security checks hold in rules (verified email, PII isolation, 
   assert.match(rules, /url\.size\(\) <= 400000/);
 
   // 7: PII isolation (no blanket list on users or initiative_applications or initiative_passes)
-  assert.match(rules, /match \/initiative_passes\/\{passId\}[\s\S]*allow list: if false;/);
+  const appStart = rules.indexOf('match /initiative_applications/{applicationId}');
+  const passStart = rules.indexOf('match /initiative_passes/{passId}');
+  const usernameStart = rules.indexOf('match /username_lookup/{username}');
+  assert.ok(appStart !== -1 && passStart !== -1 && usernameStart !== -1);
+  const appBlock = rules.slice(appStart, passStart);
+  const passBlock = rules.slice(passStart, usernameStart);
+  assert.match(
+    appBlock,
+    /allow list: if isCommitteeHeadOrAbove\(\) \|\| \(isVerifiedUser\(\) && existing\(\)\.applicantUid == request\.auth\.uid\);/
+  );
+  assert.match(passBlock, /allow get: if isValidCompositeId\(passId\);/);
+  assert.match(passBlock, /allow list: if isCommitteeHeadOrAbove\(\);/);
+  assert.doesNotMatch(passBlock, /allow list: if true/);
 
   // 8: orphaned RSVP blocked via exists(/events/$(eventId))
   assert.match(rules, /exists\(\/databases\/\$\(database\)\/documents\/events\/\$\(eventId\)\)/);
 
   // 11: strict server timestamp request.time enforcement
   assert.match(rules, /incoming\(\)\.updatedAt == request\.time/);
+});
+
+test('Step 1 parity audit: users, events, tasks, initiatives, news_posts, safety_valve, and blueprint match client services', () => {
+  const rules = readRulesSource();
+
+  // Blueprint parity: every top-level collection in firebase-blueprint.json exists in rules
+  const blueprint = JSON.parse(
+    fs.readFileSync(path.resolve(process.cwd(), 'firebase-blueprint.json'), 'utf8')
+  ) as { firestore: Record<string, unknown> };
+  for (const bpPath of Object.keys(blueprint.firestore)) {
+    const firstMatch = bpPath.startsWith('/union_governance/')
+      ? 'match /union_governance/{docId}'
+      : `match ${bpPath}`;
+    if (bpPath.split('/').length <= 3) {
+      assert.ok(rules.includes(firstMatch), `Blueprint path missing in rules: ${firstMatch}`);
+    }
+  }
+
+  // 1) users/{userId}: membership_approvals supports replacement card delivery fields + pending owner edits
+  const usersBlock = rules.slice(
+    rules.indexOf('match /users/{userId}'),
+    rules.indexOf('match /roles/{userId}')
+  );
+  assert.match(usersBlock, /existing\(\)\.membershipStatus == 'pending'/);
+  assert.match(usersBlock, /'cardDelivered',\s*'cardDeliveredAt'/);
+
+  // 2) committee_head cannot reassign committeeId across committees on update
+  const eventsBlock = rules.slice(
+    rules.indexOf('match /events/{eventId}'),
+    rules.indexOf('match /notifications/{notificationId}')
+  );
+  assert.match(
+    eventsBlock,
+    /canManageCommitteeResource\(existing\(\)\.committeeId\)\s*&&\s*canManageCommitteeResource\(incoming\(\)\.committeeId\)/
+  );
+  // Event cancellation succeeds even if capacity was reduced below attendeesCount
+  assert.match(
+    eventsBlock,
+    /incoming\(\)\.attendeesCount <= existing\(\)\.capacity \|\| incoming\(\)\.attendeesCount < existing\(\)\.attendeesCount/
+  );
+
+  const tasksBlock = rules.slice(
+    rules.indexOf('match /tasks/{taskId}'),
+    rules.indexOf('match /archive_docs/{docId}')
+  );
+  assert.match(
+    tasksBlock,
+    /canManageCommitteeResource\(existing\(\)\.committeeId\)\s*&&\s*canManageCommitteeResource\(incoming\(\)\.committeeId\)/
+  );
+
+  const initiativesBlock = rules.slice(
+    rules.indexOf('match /initiatives/{initiativeId}'),
+    rules.indexOf('match /initiative_applications/{applicationId}')
+  );
+  assert.match(
+    initiativesBlock,
+    /canManageCommitteeResource\(existing\(\)\.committeeId\)\s*&&\s*canManageCommitteeResource\(incoming\(\)\.committeeId\)/
+  );
+
+  const newsBlock = rules.slice(
+    rules.indexOf('match /news_posts/{postId}'),
+    rules.indexOf('match /revoked_accounts/{userId}')
+  );
+  assert.match(
+    newsBlock,
+    /canManageCommitteeResource\('committeeId' in existing\(\) \? existing\(\)\.committeeId : 'presidency'\)\s*&&\s*canManageCommitteeResource\('committeeId' in incoming\(\) \? incoming\(\)\.committeeId : 'presidency'\)/
+  );
+
+  // 3) safety_valve allows electors to initialize vote after 14 days when unconfigured
+  const govBlock = rules.slice(
+    rules.indexOf('match /union_governance/{docId}'),
+    rules.indexOf('match /emergency_claims/{userId}')
+  );
+  assert.match(govBlock, /isPresidentInactive14Days\(incoming\(\)\.primaryPresidentUid\)/);
 });
 
 test('unionSettings sanitizer detects and repairs legacy corrupt fields while matching Firestore schema', () => {

@@ -87,6 +87,7 @@ const ALLOWED_HOME_CONFIG_KEYS = new Set<string>([
   'spotlightBanner',
   'footerSummary',
   'themePresetId',
+  'gradientBlendMode',
   'chromeStyle',
   'cardRadius',
   'mediaLayout',
@@ -468,6 +469,13 @@ export function hasLegacyOrInvalidUnionSettingsFields(
           'indigo_modern',
           'custom',
         ].includes(hc.themePresetId))
+    ) {
+      return true;
+    }
+    if (
+      'gradientBlendMode' in hc &&
+      (typeof hc.gradientBlendMode !== 'string' ||
+        !['tri_brand', 'navy_sky', 'sky_emerald', 'horizon_mesh'].includes(hc.gradientBlendMode))
     ) {
       return true;
     }

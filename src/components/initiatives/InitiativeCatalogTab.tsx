@@ -1,0 +1,580 @@
+import {
+  Bell,
+  CalendarDays,
+  Clock3,
+  Flag,
+  GraduationCap,
+  IdCard,
+  LayoutGrid,
+  Lock,
+  MapPin,
+  Search,
+  ShieldAlert,
+  Sparkles,
+  Wrench,
+} from 'lucide-react';
+import type { FormEvent } from 'react';
+import type {
+  Initiative,
+  InitiativeCategory,
+  NotificationItem,
+} from '../../types/itsu';
+import { CommitteeMarker } from '../CommitteeMarker';
+import { EmptyState } from '../EmptyState';
+import { ItsuLogo, ItsuMark, QrCodeSvg } from '../ItsuBrand';
+import {
+  getInitiativeStatusLabel,
+  getInitiativeStatusStyle,
+  isPassActive,
+  type UnifiedPassRecord,
+} from './initiativeHelpers';
+
+interface InitiativeCatalogTabProps {
+  filteredInitiatives: Initiative[];
+  selectedInitiative: Initiative | null;
+  selectedRecord: UnifiedPassRecord | null;
+  selectedPassActive: boolean;
+  selectedInitiativeNotifications: NotificationItem[];
+  myPassRecords: UnifiedPassRecord[];
+  getLiveAcceptedCount: (ini: Initiative) => number;
+  categoryFilter: 'all' | InitiativeCategory;
+  setCategoryFilter: (cat: 'all' | InitiativeCategory) => void;
+  catalogSearchQuery: string;
+  setCatalogSearchQuery: (q: string) => void;
+  onSelectInitiative: (ini: Initiative) => void;
+  onGoToMyPasses: () => void;
+  applicantName: string;
+  setApplicantName: (v: string) => void;
+  studentId: string;
+  setStudentId: (v: string) => void;
+  phone: string;
+  setPhone: (v: string) => void;
+  applicantEmail: string;
+  setApplicantEmail: (v: string) => void;
+  responses: Record<string, string>;
+  setResponses: (fn: (prev: Record<string, string>) => Record<string, string>) => void;
+  formError: string | null;
+  formSuccess: string | null;
+  submitting: boolean;
+  onApplySubmit: (e: FormEvent) => void;
+}
+
+export function InitiativeCatalogTab({
+  filteredInitiatives,
+  selectedInitiative,
+  selectedRecord,
+  selectedPassActive,
+  selectedInitiativeNotifications,
+  myPassRecords,
+  getLiveAcceptedCount,
+  categoryFilter,
+  setCategoryFilter,
+  catalogSearchQuery,
+  setCatalogSearchQuery,
+  onSelectInitiative,
+  onGoToMyPasses,
+  applicantName,
+  setApplicantName,
+  studentId,
+  setStudentId,
+  phone,
+  setPhone,
+  applicantEmail,
+  setApplicantEmail,
+  responses,
+  setResponses,
+  formError,
+  formSuccess,
+  submitting,
+  onApplySubmit,
+}: InitiativeCatalogTabProps) {
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-2 text-[13px]">
+          {(
+            [
+              { id: 'all', label: 'الكل', Icon: LayoutGrid },
+              { id: 'دورة تدريبية', label: 'الدورات التدريبية', Icon: GraduationCap },
+              { id: 'ورشة عمل', label: 'ورش العمل', Icon: Wrench },
+              { id: 'معسكر تقني', label: 'المعسكرات التقنية', Icon: Flag },
+              { id: 'مبادرة طلابية', label: 'المبادرات الطلابية', Icon: Sparkles },
+            ] as const
+          ).map((cat) => {
+            const CatIcon = cat.Icon;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => setCategoryFilter(cat.id)}
+                className={`min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border transition-colors font-semibold whitespace-nowrap ${
+                  categoryFilter === cat.id
+                    ? 'bg-[#F0F9FF] text-[#0369A1] border-[#0284C7]'
+                    : 'bg-white text-[#475569] border-[#E2E8F0] hover:text-[#0F172A]'
+                }`}
+              >
+                <CatIcon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>{cat.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="relative sm:w-64">
+          <Search
+            className="w-4 h-4 text-[#475569] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"
+            aria-hidden="true"
+          />
+          <input
+            type="search"
+            value={catalogSearchQuery}
+            onChange={(e) => setCatalogSearchQuery(e.target.value)}
+            placeholder="بحث في المبادرات والدورات..."
+            aria-label="بحث في المبادرات"
+            className="w-full rounded-lg border border-[#CBD5E1] bg-white pr-9 pl-3 py-2 text-[13px] focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+          />
+        </div>
+      </div>
+
+      {filteredInitiatives.length === 0 ? (
+        <EmptyState
+          icon={IdCard}
+          illustration="initiatives"
+          title="لا توجد مبادرات ضمن هذا التصنيف حالياً"
+          description="تُعرض هنا الدورات والورش المتاحة للتسجيل برقم القيد فور نشرها."
+          actionLabel={categoryFilter !== 'all' || catalogSearchQuery ? 'عرض جميع المبادرات' : undefined}
+          onAction={
+            categoryFilter !== 'all' || catalogSearchQuery
+              ? () => {
+                  setCategoryFilter('all');
+                  setCatalogSearchQuery('');
+                }
+              : undefined
+          }
+          secondaryActionLabel="بطاقاتي بالرقم الأكاديمي"
+          onSecondaryAction={onGoToMyPasses}
+        />
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div className="lg:col-span-5 bg-white border border-[#E2E8F0] rounded-xl divide-y divide-[#E2E8F0]">
+            {filteredInitiatives.map((ini) => {
+              const isSelected = selectedInitiative?.id === ini.id;
+              const myApp = myPassRecords.find((a) => a.initiativeId === ini.id);
+              const activePass = isPassActive(myApp, ini);
+              const acceptedCount = getLiveAcceptedCount(ini);
+              const remainingSeats = Math.max(0, ini.capacity - acceptedCount);
+              return (
+                <button
+                  key={ini.id}
+                  type="button"
+                  onClick={() => onSelectInitiative(ini)}
+                  className={`w-full text-right p-5 space-y-2 transition-colors block ${
+                    isSelected ? 'bg-[#F8FAFC]' : 'bg-white hover:bg-[#F8FAFC]/70'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="font-semibold text-[#0369A1]">{ini.category}</span>
+                    <span className={`font-semibold ${getInitiativeStatusStyle(ini.status)}`}>
+                      {getInitiativeStatusLabel(ini.status)}
+                    </span>
+                  </div>
+                  <h2 className="font-display text-base font-bold text-[#0F172A]">{ini.title}</h2>
+                  <p className="text-[13px] text-[#475569] line-clamp-2">{ini.description}</p>
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-[#475569]">
+                    <CommitteeMarker
+                      committeeId={ini.committeeId}
+                      committeeName={ini.committeeName}
+                      compact
+                    />
+                    <span className="font-mono-tabular">
+                      المتبقي: {remainingSeats} / {ini.capacity} مقعد
+                    </span>
+                  </div>
+                  {myApp && (
+                    <div className="pt-1 text-xs font-semibold text-[#047857]">
+                      {activePass
+                        ? 'بطاقة المشارك مفعّلة لهذه المبادرة'
+                        : ini.status === 'ended'
+                          ? 'انتهت المبادرة وانتهى التسجيل'
+                          : myApp.status === 'pending'
+                            ? 'طلب المشاركة قيد المراجعة'
+                            : 'غير مقبول في هذه المبادرة'}
+                    </div>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="lg:col-span-7">
+            {selectedInitiative ? (
+              <section className="bg-white border border-[#E2E8F0] rounded-xl divide-y divide-[#E2E8F0]">
+                <div className="p-6 sm:p-8 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-semibold text-[#0369A1]">
+                        {selectedInitiative.category}
+                      </span>
+                      <span aria-hidden="true" className="text-[#CBD5E1]">·</span>
+                      <CommitteeMarker
+                        committeeId={selectedInitiative.committeeId}
+                        committeeName={selectedInitiative.committeeName}
+                        compact
+                      />
+                    </div>
+                    <span
+                      className={`font-semibold ${getInitiativeStatusStyle(selectedInitiative.status)}`}
+                    >
+                      {getInitiativeStatusLabel(selectedInitiative.status)}
+                    </span>
+                  </div>
+
+                  <h2 className="font-display text-2xl font-extrabold text-[#0F172A]">
+                    {selectedInitiative.title}
+                  </h2>
+                  <p className="text-sm text-[#475569] leading-relaxed">
+                    {selectedInitiative.description}
+                  </p>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-xs text-[#475569]">
+                    <div className="flex items-center gap-1.5">
+                      <CalendarDays className="w-4 h-4 text-[#0284C7] shrink-0" aria-hidden="true" />
+                      <span>{selectedInitiative.dateLabel}</span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <MapPin className="w-4 h-4 text-[#0284C7] shrink-0" aria-hidden="true" />
+                      <span>{selectedInitiative.location}</span>
+                    </div>
+                    <div className="font-mono-tabular">
+                      المقاعد:{' '}
+                      <strong className="text-[#0F172A]">
+                        {getLiveAcceptedCount(selectedInitiative)} /{' '}
+                        {selectedInitiative.capacity}
+                      </strong>{' '}
+                      (متبقي{' '}
+                      {Math.max(
+                        0,
+                        selectedInitiative.capacity - getLiveAcceptedCount(selectedInitiative)
+                      )}
+                      )
+                    </div>
+                  </div>
+                </div>
+
+                {selectedPassActive && selectedRecord ? (
+                  <div className="p-6 sm:p-8 space-y-6">
+                    <div>
+                      <div className="text-xs font-semibold text-[#047857]">
+                        بطاقة مشارك معتمدة · تقتصر على هذه المبادرة فقط
+                      </div>
+                      <h3 className="font-display text-lg font-bold text-[#0F172A]">
+                        نافذة المشارك في المبادرة
+                      </h3>
+                    </div>
+
+                    <div
+                      className="print:hidden relative overflow-hidden rounded-xl border itsu-gradient-soft p-6 aspect-[85/55] max-w-md flex flex-col justify-between"
+                      aria-label="بطاقة مشارك في المبادرة"
+                    >
+                      <div
+                        className="pointer-events-none absolute top-0 left-0 w-24 h-24 itsu-dot-grid-sky opacity-80"
+                        aria-hidden="true"
+                      />
+                      <div
+                        className="pointer-events-none absolute -bottom-4 -left-4 opacity-[0.06]"
+                        aria-hidden="true"
+                      >
+                        <ItsuMark className="w-28 h-28" />
+                      </div>
+                      <div className="relative flex items-start justify-between gap-3">
+                        <ItsuLogo variant="horizontal" theme="dark" />
+                        <div className="text-left">
+                          <div className="font-mono-tabular text-xs font-bold text-[#0369A1]">
+                            {selectedRecord.participantCardNumber}
+                          </div>
+                          <div className="text-xs font-semibold text-[#047857]">
+                            بطاقة مشارك ({selectedInitiative.category})
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="relative flex items-end justify-between gap-4 pt-4 border-t border-[#E2E8F0]">
+                        <div className="min-w-0">
+                          <div className="font-display text-lg font-bold text-[#0F172A] truncate">
+                            {selectedRecord.applicantName}
+                          </div>
+                          <div className="text-xs font-semibold text-[#0369A1] truncate">
+                            {selectedInitiative.title}
+                          </div>
+                          <div className="text-xs font-mono-tabular text-[#475569] mt-0.5 truncate">
+                            رقم القيد: {selectedRecord.studentId}
+                          </div>
+                        </div>
+                        <QrCodeSvg
+                          value={`ITSU-INI:${selectedRecord.participantCardNumber}:${selectedInitiative.id}`}
+                          size={66}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="pt-6 border-t border-[#E2E8F0] space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <Bell className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
+                          <h4 className="font-display text-base font-bold text-[#0F172A]">
+                            إشعارات هذه المبادرة فقط
+                          </h4>
+                        </div>
+                        <span className="font-mono-tabular text-xs text-[#475569]">
+                          {selectedInitiativeNotifications.length} إشعار
+                        </span>
+                      </div>
+
+                      {selectedInitiativeNotifications.length === 0 ? (
+                        <p className="text-xs text-[#475569]">
+                          لا توجد إشعارات منشورة لهذه المبادرة حتى الآن.
+                        </p>
+                      ) : (
+                        <div className="border border-[#E2E8F0] rounded-xl divide-y divide-[#E2E8F0]">
+                          {selectedInitiativeNotifications.map((n) => (
+                            <article key={n.id} className="p-4 space-y-1">
+                              <div className="flex items-center justify-between text-[11px] text-[#475569]">
+                                <span
+                                  className={
+                                    n.isUrgent
+                                      ? 'text-[#B91C1C] font-semibold'
+                                      : 'text-[#0369A1] font-semibold'
+                                  }
+                                >
+                                  {n.isUrgent ? 'تنبيه عاجل للمشاركين' : 'إشعار المبادرة'}
+                                </span>
+                                <span className="font-mono-tabular">{n.createdAt.slice(0, 10)}</span>
+                              </div>
+                              <div className="font-display text-sm font-bold text-[#0F172A]">
+                                {n.title}
+                              </div>
+                              <p className="text-xs text-[#475569] leading-relaxed">{n.body}</p>
+                            </article>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ) : selectedInitiative.status === 'ended' ? (
+                  <div className="p-6 sm:p-8 space-y-3">
+                    <div className="flex items-center gap-2.5 text-[#0F172A]">
+                      <Lock className="w-5 h-5 text-[#475569]" aria-hidden="true" />
+                      <h3 className="font-display text-lg font-bold">
+                        انتهت المبادرة — انتهى التسجيل وانتهت صلاحية البطاقة
+                      </h3>
+                    </div>
+                    <p className="text-sm text-[#475569] leading-relaxed">
+                      أُغلقت نافذة هذه المبادرة وتوقفت بطاقات المشاركين والإشعارات المرتبطة بها تلقائياً فور انتهاء المبادرة.
+                    </p>
+                  </div>
+                ) : selectedRecord ? (
+                  <div className="p-6 sm:p-8 space-y-3">
+                    <div className="flex items-center gap-2.5 text-[#0F172A]">
+                      {selectedRecord.status === 'rejected' ? (
+                        <ShieldAlert className="w-5 h-5 text-[#B91C1C]" aria-hidden="true" />
+                      ) : (
+                        <Clock3 className="w-5 h-5 text-[#0284C7]" aria-hidden="true" />
+                      )}
+                      <h3 className="font-display text-lg font-bold">
+                        {selectedRecord.status === 'rejected'
+                          ? 'لم يتم قبول طلب المشاركة في هذه المبادرة'
+                          : 'طلب مشاركتك في المبادرة قيد المراجعة'}
+                      </h3>
+                    </div>
+                    <p className="text-sm text-[#475569] leading-relaxed">
+                      {selectedRecord.status === 'rejected'
+                        ? 'نعتذر، تم استيفاء المقاعد أو لم يستوفِ الطلب شروط هذه المبادرة.'
+                        : `تم استلام استمارتك برقم القيد (${selectedRecord.studentId}). ستُصدر لك بطاقة مشارك مخصصة وتُفتح إشعارات المبادرة فور الاعتماد.`}
+                    </p>
+                  </div>
+                ) : selectedInitiative.status === 'registration_closed' ? (
+                  <div className="p-6 sm:p-8 space-y-3">
+                    <div className="flex items-center gap-2.5 text-[#B45309]">
+                      <Lock className="w-5 h-5" aria-hidden="true" />
+                      <h3 className="font-display text-lg font-bold">
+                        باب التسجيل في هذه المبادرة مغلق حالياً
+                      </h3>
+                    </div>
+                    <p className="text-sm text-[#475569]">
+                      تم إيقاف استقبال طلبات المشاركة لهذه المبادرة من قبل الإدارة المشرفة.
+                    </p>
+                  </div>
+                ) : (
+                  <form onSubmit={onApplySubmit} className="p-6 sm:p-8 space-y-5" noValidate>
+                    <div className="space-y-1">
+                      <h3 className="font-display text-lg font-bold text-[#0F172A]">
+                        استمارة التقديم المبسطة لـ «{selectedInitiative.title}»
+                      </h3>
+                      <p className="text-xs text-[#475569]">
+                        لا يُطلب اسم مستخدم أو رمز سري — أدخل الاسم الرباعي، رقم القيد، رقم الهاتف، والبريد الاختياري فقط.
+                      </p>
+                    </div>
+
+                    {formError && (
+                      <div
+                        role="alert"
+                        className="p-3.5 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-xs font-medium text-[#B91C1C]"
+                      >
+                        {formError}
+                      </div>
+                    )}
+                    {formSuccess && (
+                      <div
+                        role="status"
+                        className="p-3.5 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-xs font-medium text-[#047857]"
+                      >
+                        {formSuccess}
+                      </div>
+                    )}
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label htmlFor="ini-app-name" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                          الاسم الرباعي <span className="text-[#B91C1C]">*</span>
+                        </label>
+                        <input
+                          id="ini-app-name"
+                          type="text"
+                          value={applicantName}
+                          onChange={(e) => setApplicantName(e.target.value)}
+                          placeholder="مثال: محمد علي عمر الشريف"
+                          className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                        />
+                      </div>
+
+                      <div>
+                        <label htmlFor="ini-app-sid" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                          رقم القيد / الرقم الأكاديمي <span className="text-[#B91C1C]">*</span>
+                        </label>
+                        <input
+                          id="ini-app-sid"
+                          type="text"
+                          dir="ltr"
+                          value={studentId}
+                          onChange={(e) => setStudentId(e.target.value)}
+                          placeholder="20241088"
+                          className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm font-mono-tabular text-left focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                        />
+                      </div>
+
+                      <div>
+                        <label htmlFor="ini-app-phone" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                          رقم الهاتف <span className="text-[#B91C1C]">*</span>
+                        </label>
+                        <input
+                          id="ini-app-phone"
+                          type="tel"
+                          dir="ltr"
+                          value={phone}
+                          onChange={(e) => setPhone(e.target.value)}
+                          placeholder="0912345678"
+                          className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm font-mono-tabular text-left focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                        />
+                      </div>
+
+                      <div>
+                        <label htmlFor="ini-app-email" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                          البريد الإلكتروني (اختياري)
+                        </label>
+                        <input
+                          id="ini-app-email"
+                          type="email"
+                          dir="ltr"
+                          value={applicantEmail}
+                          onChange={(e) => setApplicantEmail(e.target.value)}
+                          placeholder="student@example.com"
+                          className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm font-mono-tabular text-left focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="pt-4 border-t border-[#E2E8F0] space-y-4">
+                      {selectedInitiative.formFields.map((field) => {
+                        const inputId = `ini-field-${selectedInitiative.id}-${field.id}`;
+                        const value = responses[field.id] ?? '';
+                        return (
+                          <div key={field.id}>
+                            <label htmlFor={inputId} className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                              {field.label}{' '}
+                              {field.required && <span className="text-[#B91C1C]">*</span>}
+                            </label>
+                            {field.type === 'select' && field.options ? (
+                              <select
+                                id={inputId}
+                                value={value}
+                                onChange={(e) =>
+                                  setResponses((prev) => ({
+                                    ...prev,
+                                    [field.id]: e.target.value,
+                                  }))
+                                }
+                                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2.5 text-sm bg-white focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                              >
+                                <option value="">اختر من القائمة...</option>
+                                {field.options.map((opt) => (
+                                  <option key={opt} value={opt}>
+                                    {opt}
+                                  </option>
+                                ))}
+                              </select>
+                            ) : field.type === 'textarea' ? (
+                              <textarea
+                                id={inputId}
+                                rows={3}
+                                value={value}
+                                onChange={(e) =>
+                                  setResponses((prev) => ({
+                                    ...prev,
+                                    [field.id]: e.target.value,
+                                  }))
+                                }
+                                placeholder={field.placeholder ?? ''}
+                                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2.5 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                              />
+                            ) : (
+                              <input
+                                id={inputId}
+                                type={field.type === 'number' ? 'number' : 'text'}
+                                value={value}
+                                onChange={(e) =>
+                                  setResponses((prev) => ({
+                                    ...prev,
+                                    [field.id]: e.target.value,
+                                  }))
+                                }
+                                placeholder={field.placeholder ?? ''}
+                                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2.5 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                              />
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    <div className="pt-3 border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-3">
+                      <span className="text-xs text-[#475569]">
+                        التسجيل مفتوح حتى عند إغلاق باب العضوية، وتتابع حالتك برقم القيد فقط.
+                      </span>
+                      <button
+                        type="submit"
+                        disabled={submitting}
+                        className="px-6 py-2.5 rounded-lg bg-[#047857] text-white text-sm font-semibold hover:bg-[#065F46] transition-colors whitespace-nowrap"
+                      >
+                        {submitting ? 'جارٍ الإرسال...' : 'إرسال طلب المشاركة'}
+                      </button>
+                    </div>
+                  </form>
+                )}
+              </section>
+            ) : null}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

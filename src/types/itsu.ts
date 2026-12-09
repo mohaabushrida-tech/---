@@ -135,6 +135,12 @@ export type HomeThemePresetId =
   | 'sandstone_classic'
   | 'custom';
 
+export type HomeGradientBlendMode =
+  | 'tri_brand'
+  | 'navy_sky'
+  | 'sky_emerald'
+  | 'horizon_mesh';
+
 export type HomeHeroLayout = 'split' | 'banner' | 'compact';
 export type HomeHeroSurfaceStyle = 'surface' | 'primary_band' | 'tinted';
 export type HomeChromeStyle = 'primary_footer' | 'dual_primary' | 'light_clean';
@@ -184,6 +190,7 @@ export interface HomeCustomizationConfig {
   spotlightBanner?: HomeSpotlightBannerConfig;
   footerSummary?: string;
   themePresetId?: HomeThemePresetId;
+  gradientBlendMode?: HomeGradientBlendMode;
   chromeStyle?: HomeChromeStyle;
   cardRadius?: HomeCardRadiusStyle;
   mediaLayout?: HomeMediaLayout;

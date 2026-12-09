@@ -5,6 +5,7 @@ import {
   DEFAULT_HERO_COPY,
   DEFAULT_HOME_SECTION_ORDER,
   DEFAULT_HOME_SERVICE_CARDS,
+  HOME_GRADIENT_PRESETS,
   HOME_THEME_PRESETS,
   computeReadableContrastColor,
   ensureAccessibleTextHex,
@@ -12,6 +13,7 @@ import {
   getContrastRatio,
   isAllowedHeroImageUrl,
   moveHomeSectionOrder,
+  normalizeHomeGradientBlendMode,
   normalizeHomeThemePresetId,
   normalizeSectionOrder,
   resolveAccessibleThemeTokens,
@@ -184,6 +186,21 @@ test('normalizeHomeThemePresetId falls back safely on legacy or unknown presets'
   assert.equal(normalizeHomeThemePresetId(undefined), 'academic_sky');
 });
 
+test('HOME_GRADIENT_PRESETS and resolveAccessibleThemeTokens provide multi-color gradient CSS within official palette', () => {
+  assert.equal(HOME_GRADIENT_PRESETS.length, 4);
+  assert.equal(normalizeHomeGradientBlendMode(undefined), 'tri_brand');
+  assert.equal(normalizeHomeGradientBlendMode('unknown_mode'), 'tri_brand');
+  assert.equal(normalizeHomeGradientBlendMode('horizon_mesh'), 'horizon_mesh');
+
+  for (const preset of HOME_GRADIENT_PRESETS) {
+    const tokens = resolveAccessibleThemeTokens(null, preset.id);
+    assert.equal(tokens.gradientBlendMode, preset.id);
+    assert.ok(tokens.heroGradientCss.includes('gradient('));
+    assert.ok(tokens.softGradientCss.includes('gradient('));
+    assert.ok(tokens.accentBarGradientCss.includes('gradient('));
+  }
+});
+
 test('resolveHomeServiceCards normalizes overrides and keeps all 4 slots valid', () => {
   const cards = resolveHomeServiceCards([
     {
@@ -348,6 +365,7 @@ test('sanitized homeConfig and brandIdentity strictly satisfy firestore.rules sc
     'spotlightBanner',
     'footerSummary',
     'themePresetId',
+    'gradientBlendMode',
     'chromeStyle',
     'cardRadius',
     'mediaLayout',

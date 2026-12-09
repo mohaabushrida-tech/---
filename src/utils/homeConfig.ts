@@ -4,6 +4,7 @@ import type {
   HomeChromeStyle,
   HomeCtaTarget,
   HomeCustomizationConfig,
+  HomeGradientBlendMode,
   HomeHeroLayout,
   HomeHeroSurfaceStyle,
   HomeMediaLayout,
@@ -159,6 +160,62 @@ export function normalizeHomeThemePresetId(presetId?: string | null): HomeThemeP
   return 'academic_sky';
 }
 
+export interface HomeGradientBlendPreset {
+  id: HomeGradientBlendMode;
+  label: string;
+  description: string;
+  badgeText: string;
+  swatchCss: string;
+}
+
+export const HOME_GRADIENT_PRESETS: HomeGradientBlendPreset[] = [
+  {
+    id: 'tri_brand',
+    label: 'التدرج الثلاثي الرسمي (ITSU Blend)',
+    description: 'دمج متدرج للألوان الرسمية الثلاثة: كحلي العمق مع الأزرق التقني ولمسة التطوير الزمردي.',
+    badgeText: '#0F172A · #0284C7 · #10B981',
+    swatchCss: 'linear-gradient(135deg, #0F172A 0%, #0B2545 36%, #0369A1 76%, #059669 100%)',
+  },
+  {
+    id: 'navy_sky',
+    label: 'تدرج العمق التقني (كحلي + أزرق)',
+    description: 'تدرج هندسي هادئ بين الكحلي المؤسسي والأزرق التقني لثبات بصري عالٍ في العناوين.',
+    badgeText: '#0F172A · #0284C7',
+    swatchCss: 'linear-gradient(135deg, #0F172A 0%, #0B2545 48%, #0284C7 100%)',
+  },
+  {
+    id: 'sky_emerald',
+    label: 'تدرج الابتكار والنمو (أزرق + زمردي)',
+    description: 'انسياب لوني حديث يبرز ألوان الشعار (السهم الزمردي ونقاط الشبكة الزرقاء).',
+    badgeText: '#0F172A · #0369A1 · #047857',
+    swatchCss: 'linear-gradient(135deg, #0F172A 0%, #0369A1 54%, #047857 100%)',
+  },
+  {
+    id: 'horizon_mesh',
+    label: 'تدرج الأفق الضوئي (Mesh Blend)',
+    description: 'طبقات ضوئية متعددة الزوايا تمنح الواجهة عمقاً عصرياً مع أعلى تباين للنصوص البيضاء.',
+    badgeText: 'كحلي + إضاءة زرقاء وزمردية',
+    swatchCss:
+      'radial-gradient(circle at 12% 18%, rgba(16, 185, 129, 0.28) 0%, transparent 48%), radial-gradient(circle at 88% 82%, rgba(2, 132, 199, 0.34) 0%, transparent 52%), linear-gradient(135deg, #0F172A 0%, #0B2545 55%, #0F172A 100%)',
+  },
+];
+
+const VALID_GRADIENT_MODES = new Set<HomeGradientBlendMode>([
+  'tri_brand',
+  'navy_sky',
+  'sky_emerald',
+  'horizon_mesh',
+]);
+
+export function normalizeHomeGradientBlendMode(
+  mode?: string | null
+): HomeGradientBlendMode {
+  if (mode && VALID_GRADIENT_MODES.has(mode as HomeGradientBlendMode)) {
+    return mode as HomeGradientBlendMode;
+  }
+  return 'tri_brand';
+}
+
 export const DEFAULT_HERO_COPY = {
   badgePrefix: 'بوابة الطلبة',
   subtitle:
@@ -186,6 +243,7 @@ export interface ResolvedHomeCustomization {
   spotlightBanner: HomeSpotlightBannerConfig;
   footerSummary: string;
   themePresetId: HomeThemePresetId;
+  gradientBlendMode: HomeGradientBlendMode;
   chromeStyle: HomeChromeStyle;
   cardRadius: HomeCardRadiusStyle;
   mediaLayout: HomeMediaLayout;
@@ -381,6 +439,7 @@ export function resolveHomeCustomization(
     },
     footerSummary: cfg?.footerSummary?.trim() || defaultFooter,
     themePresetId: normalizeHomeThemePresetId(cfg?.themePresetId),
+    gradientBlendMode: normalizeHomeGradientBlendMode(cfg?.gradientBlendMode),
     chromeStyle: cfg?.chromeStyle ?? 'primary_footer',
     cardRadius: cfg?.cardRadius ?? 'balanced',
     mediaLayout: cfg?.mediaLayout ?? 'editorial',
@@ -514,8 +573,71 @@ export function ensureAccessibleTextHex(colorHex: string, bgHex = '#FFFFFF', min
   return candidate;
 }
 
+export function resolveGradientBlendStyles(params: {
+  primaryHex: string;
+  interactiveHex: string;
+  primarySoftHex: string;
+  interactiveSoftHex: string;
+  mode?: HomeGradientBlendMode | null;
+}): {
+  mode: HomeGradientBlendMode;
+  heroGradientCss: string;
+  softGradientCss: string;
+  accentBarGradientCss: string;
+  identityRibbonGradientCss: string;
+} {
+  const mode = normalizeHomeGradientBlendMode(params.mode);
+  const deepMidHex = mixHexColors(params.primaryHex, params.interactiveHex, 0.78);
+  const emeraldHex = '#10B981';
+  const emeraldDeepHex = '#047857';
+  const emeraldSoftHex = '#ECFDF5';
+  const skyDeepHex = '#0369A1';
+
+  const identityRibbonGradientCss = `linear-gradient(90deg, ${emeraldHex} 0%, ${params.interactiveHex} 32%, ${params.primaryHex} 76%, ${params.primaryHex} 100%)`;
+
+  if (mode === 'navy_sky') {
+    return {
+      mode,
+      heroGradientCss: `linear-gradient(135deg, ${params.primaryHex} 0%, ${deepMidHex} 48%, ${params.interactiveHex} 100%)`,
+      softGradientCss: `linear-gradient(135deg, ${params.primarySoftHex} 0%, ${params.interactiveSoftHex} 100%)`,
+      accentBarGradientCss: `linear-gradient(90deg, ${skyDeepHex} 0%, ${params.interactiveHex} 100%)`,
+      identityRibbonGradientCss,
+    };
+  }
+
+  if (mode === 'sky_emerald') {
+    return {
+      mode,
+      heroGradientCss: `linear-gradient(135deg, ${params.primaryHex} 0%, ${skyDeepHex} 52%, ${emeraldDeepHex} 100%)`,
+      softGradientCss: `linear-gradient(135deg, ${params.interactiveSoftHex} 0%, ${emeraldSoftHex} 100%)`,
+      accentBarGradientCss: `linear-gradient(90deg, ${params.interactiveHex} 0%, ${emeraldHex} 100%)`,
+      identityRibbonGradientCss,
+    };
+  }
+
+  if (mode === 'horizon_mesh') {
+    return {
+      mode,
+      heroGradientCss: `radial-gradient(circle at 12% 18%, rgba(16, 185, 129, 0.28) 0%, transparent 48%), radial-gradient(circle at 88% 82%, rgba(2, 132, 199, 0.34) 0%, transparent 52%), linear-gradient(135deg, ${params.primaryHex} 0%, ${deepMidHex} 55%, ${params.primaryHex} 100%)`,
+      softGradientCss: `radial-gradient(circle at 10% 20%, rgba(16, 185, 129, 0.10) 0%, transparent 48%), radial-gradient(circle at 90% 80%, rgba(2, 132, 199, 0.12) 0%, transparent 50%), linear-gradient(135deg, ${params.primarySoftHex} 0%, ${params.interactiveSoftHex} 100%)`,
+      accentBarGradientCss: `linear-gradient(90deg, ${params.interactiveHex} 0%, ${emeraldHex} 100%)`,
+      identityRibbonGradientCss,
+    };
+  }
+
+  // Default: tri_brand (Official 3-color blend)
+  return {
+    mode: 'tri_brand',
+    heroGradientCss: `linear-gradient(135deg, ${params.primaryHex} 0%, ${deepMidHex} 36%, ${skyDeepHex} 74%, ${emeraldDeepHex} 100%)`,
+    softGradientCss: `linear-gradient(135deg, ${params.primarySoftHex} 0%, ${params.interactiveSoftHex} 56%, ${emeraldSoftHex} 100%)`,
+    accentBarGradientCss: `linear-gradient(90deg, ${params.interactiveHex} 0%, ${emeraldHex} 100%)`,
+    identityRibbonGradientCss,
+  };
+}
+
 export function resolveAccessibleThemeTokens(
-  brand?: Partial<BrandIdentityConfig> | null
+  brand?: Partial<BrandIdentityConfig> | null,
+  gradientBlendMode?: HomeGradientBlendMode | null
 ): {
   bgHex: string;
   surfaceHex: string;
@@ -532,6 +654,11 @@ export function resolveAccessibleThemeTokens(
   interactiveBorderHex: string;
   interactiveOnBgTextHex: string;
   interactiveContrastTextHex: '#FFFFFF' | '#0F172A';
+  gradientBlendMode: HomeGradientBlendMode;
+  heroGradientCss: string;
+  softGradientCss: string;
+  accentBarGradientCss: string;
+  identityRibbonGradientCss: string;
 } {
   const bgHex =
     brand?.neutralColorHex && isValidHexColor(brand.neutralColorHex)
@@ -556,13 +683,21 @@ export function resolveAccessibleThemeTokens(
   const primarySoftHex = mixHexColors(primaryHex, '#FFFFFF', 0.07);
   const primaryMutedOnContrastHex =
     primaryContrastTextHex === '#FFFFFF'
-      ? mixHexColors('#FFFFFF', primaryHex, 0.72)
-      : mixHexColors('#0F172A', primaryHex, 0.72);
+      ? mixHexColors('#FFFFFF', primaryHex, 0.86)
+      : mixHexColors('#0F172A', primaryHex, 0.82);
   const mutedTextHex = mixHexColors(primaryHex, '#64748B', 0.35);
 
   const interactiveOnBgTextHex = ensureAccessibleTextHex(interactiveHex, surfaceHex, 4.5);
   const interactiveSoftHex = computeSoftTintHex(interactiveHex, 0.9);
   const interactiveBorderHex = mixHexColors(interactiveHex, '#FFFFFF', 0.28);
+
+  const gradients = resolveGradientBlendStyles({
+    primaryHex,
+    interactiveHex,
+    primarySoftHex,
+    interactiveSoftHex,
+    mode: gradientBlendMode,
+  });
 
   return {
     bgHex,
@@ -580,6 +715,11 @@ export function resolveAccessibleThemeTokens(
     interactiveBorderHex,
     interactiveOnBgTextHex,
     interactiveContrastTextHex: computeReadableContrastColor(interactiveHex),
+    gradientBlendMode: gradients.mode,
+    heroGradientCss: gradients.heroGradientCss,
+    softGradientCss: gradients.softGradientCss,
+    accentBarGradientCss: gradients.accentBarGradientCss,
+    identityRibbonGradientCss: gradients.identityRibbonGradientCss,
   };
 }
 
@@ -743,6 +883,7 @@ export function sanitizeHomeCustomizationConfig(
       ? { footerSummary: cfg.footerSummary.trim().slice(0, 220) }
       : {}),
     themePresetId: normalizeHomeThemePresetId(cfg.themePresetId),
+    gradientBlendMode: normalizeHomeGradientBlendMode(cfg.gradientBlendMode),
     chromeStyle:
       cfg.chromeStyle && VALID_CHROME_STYLES.has(cfg.chromeStyle)
         ? cfg.chromeStyle

@@ -1,0 +1,339 @@
+import { Monitor, Smartphone } from 'lucide-react';
+import heroCampusImg from '../../assets/images/hero_itsu_tech_lab.webp';
+import type {
+  HomeCardRadiusStyle,
+  HomeChromeStyle,
+  HomeHeroLayout,
+  HomeHeroSurfaceStyle,
+  HomeSectionHeadingOverride,
+  HomeSectionKey,
+  HomeServiceCardConfig,
+} from '../../types/itsu';
+import { HOME_SECTION_META } from '../../utils/homeConfig';
+import { SAFE_DEFAULT_BRAND, type ResolvedPreviewTokens } from './customizerTypes';
+
+interface HomeLivePreviewProps {
+  previewDevice: 'desktop' | 'mobile';
+  onChangeDevice: (device: 'desktop' | 'mobile') => void;
+  previewTokens: ResolvedPreviewTokens;
+  chromeStyle: HomeChromeStyle;
+  cardRadius: HomeCardRadiusStyle;
+  heroLayout: HomeHeroLayout;
+  heroSurfaceStyle: HomeHeroSurfaceStyle;
+  spotlightEnabled: boolean;
+  spotlightText: string;
+  spotlightLinkLabel: string;
+  heroBadge: string;
+  heroTitle: string;
+  heroSubtitle: string;
+  heroPrimaryCtaLabel: string;
+  heroSecondaryCtaLabel: string;
+  heroImageUrl: string;
+  heroImageCaption: string;
+  defaultHeroBadge: string;
+  defaultHeroTitle: string;
+  defaultHeroSubtitle: string;
+  defaultHeroImageCaption: string;
+  defaultFooterSummary: string;
+  footerSummary: string;
+  servicesGridColumns: 2 | 4;
+  serviceCards: HomeServiceCardConfig[];
+  visibleSections: Record<HomeSectionKey, boolean>;
+  sectionOrder: HomeSectionKey[];
+  sectionHeadings: Partial<Record<HomeSectionKey, HomeSectionHeadingOverride>>;
+}
+
+export function HomeLivePreview({
+  previewDevice,
+  onChangeDevice,
+  previewTokens,
+  chromeStyle,
+  cardRadius,
+  heroLayout,
+  heroSurfaceStyle,
+  spotlightEnabled,
+  spotlightText,
+  spotlightLinkLabel,
+  heroBadge,
+  heroTitle,
+  heroSubtitle,
+  heroPrimaryCtaLabel,
+  heroSecondaryCtaLabel,
+  heroImageUrl,
+  heroImageCaption,
+  defaultHeroBadge,
+  defaultHeroTitle,
+  defaultHeroSubtitle,
+  defaultHeroImageCaption,
+  defaultFooterSummary,
+  footerSummary,
+  servicesGridColumns,
+  serviceCards,
+  visibleSections,
+  sectionOrder,
+  sectionHeadings,
+}: HomeLivePreviewProps) {
+  const previewRadius =
+    cardRadius === 'sharp' ? 'rounded-md' : cardRadius === 'soft' ? 'rounded-2xl' : 'rounded-xl';
+  const previewIsPrimaryHeader = chromeStyle === 'dual_primary';
+  const previewUsePrimaryFooter = chromeStyle !== 'light_clean';
+  const previewIsDarkHero = heroSurfaceStyle === 'primary_band' || heroLayout === 'banner';
+
+  return (
+    <div className="xl:col-span-5 xl:sticky xl:top-[132px] space-y-3">
+      <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 space-y-3">
+        <div className="flex items-center justify-between gap-2 text-xs">
+          <div>
+            <span className="font-bold text-[#0F172A]">معاينة حية قبل النشر</span>
+            <span className="block text-[11px] text-[#475569]">تطابق الهوية 60 / 30 / 10 والتدرج</span>
+          </div>
+          <div className="inline-flex items-center gap-1 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-0.5">
+            <button
+              type="button"
+              onClick={() => onChangeDevice('desktop')}
+              aria-label="معاينة سطح المكتب"
+              className={`px-2 py-1 rounded text-[11px] font-bold inline-flex items-center gap-1 ${
+                previewDevice === 'desktop' ? 'itsu-btn-primary' : 'text-[#475569]'
+              }`}
+            >
+              <Monitor className="w-3 h-3" aria-hidden="true" />
+              <span>شاشة</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onChangeDevice('mobile')}
+              aria-label="معاينة الهاتف"
+              className={`px-2 py-1 rounded text-[11px] font-bold inline-flex items-center gap-1 ${
+                previewDevice === 'mobile' ? 'itsu-btn-primary' : 'text-[#475569]'
+              }`}
+            >
+              <Smartphone className="w-3 h-3" aria-hidden="true" />
+              <span>هاتف</span>
+            </button>
+          </div>
+        </div>
+
+        <div
+          className={`mx-auto transition-all duration-200 ${previewRadius} border overflow-hidden ${
+            previewDevice === 'mobile' ? 'max-w-[260px]' : 'w-full'
+          }`}
+          style={{
+            backgroundColor: previewTokens.bgHex,
+            borderColor: previewTokens.borderHex,
+            color: previewTokens.primaryHex,
+          }}
+        >
+          {/* Top 60/30/10 Ribbon + Header */}
+          <div
+            className="h-[3px] w-full"
+            style={{ backgroundImage: previewTokens.identityRibbonGradientCss }}
+          />
+          <div
+            className="px-3 py-2 flex items-center justify-between text-[11px] border-b"
+            style={{
+              backgroundColor: previewIsPrimaryHeader
+                ? previewTokens.primaryHex
+                : previewTokens.surfaceHex,
+              backgroundImage: previewIsPrimaryHeader ? previewTokens.heroGradientCss : undefined,
+              color: previewIsPrimaryHeader
+                ? previewTokens.primaryContrastTextHex
+                : previewTokens.primaryHex,
+              borderColor: previewTokens.borderHex,
+            }}
+          >
+            <span className="font-display font-extrabold truncate">{SAFE_DEFAULT_BRAND.unionName}</span>
+            <span
+              className="px-2 py-0.5 rounded font-bold shrink-0 text-[10px]"
+              style={{
+                backgroundColor: previewTokens.interactiveHex,
+                color: previewTokens.interactiveContrastTextHex,
+              }}
+            >
+              دخول
+            </span>
+          </div>
+
+          <div className="p-3 space-y-2.5">
+            {spotlightEnabled && spotlightText.trim() && (
+              <div
+                className={`px-2.5 py-1.5 ${previewRadius} flex items-center justify-between gap-2 text-[9px]`}
+                style={{
+                  backgroundColor: previewTokens.primaryHex,
+                  backgroundImage: previewTokens.heroGradientCss,
+                  color: previewTokens.primaryContrastTextHex,
+                }}
+              >
+                <span className="truncate">{spotlightText}</span>
+                <span
+                  className="px-1.5 py-0.5 rounded font-bold shrink-0"
+                  style={{ backgroundColor: '#047857', color: '#FFFFFF' }}
+                >
+                  {spotlightLinkLabel || 'عرض'}
+                </span>
+              </div>
+            )}
+
+            {/* Preview Hero */}
+            <div
+              className={`${previewRadius} border overflow-hidden p-3 space-y-2`}
+              style={{
+                backgroundColor: previewIsDarkHero
+                  ? previewTokens.primaryHex
+                  : heroSurfaceStyle === 'tinted'
+                    ? previewTokens.primarySoftHex
+                    : previewTokens.surfaceHex,
+                backgroundImage: previewIsDarkHero
+                  ? previewTokens.heroGradientCss
+                  : heroSurfaceStyle === 'tinted'
+                    ? previewTokens.softGradientCss
+                    : undefined,
+                color: previewIsDarkHero
+                  ? previewTokens.primaryContrastTextHex
+                  : previewTokens.primaryHex,
+                borderColor: previewTokens.borderHex,
+              }}
+            >
+              <div
+                className={`grid gap-2.5 items-center ${
+                  heroLayout === 'split' && previewDevice === 'desktop'
+                    ? 'grid-cols-12'
+                    : 'grid-cols-1'
+                }`}
+              >
+                <div
+                  className={
+                    heroLayout === 'split' && previewDevice === 'desktop'
+                      ? 'col-span-7 space-y-1.5'
+                      : 'space-y-1.5'
+                  }
+                >
+                  <div
+                    className="text-[9.5px] font-bold truncate"
+                    style={{
+                      color: previewIsDarkHero
+                        ? previewTokens.primaryMutedOnContrastHex
+                        : previewTokens.interactiveOnBgTextHex,
+                    }}
+                  >
+                    {heroBadge || defaultHeroBadge}
+                  </div>
+                  <div className="font-display text-xs font-extrabold leading-snug line-clamp-2">
+                    {heroTitle || defaultHeroTitle}
+                  </div>
+                  <p
+                    className="text-[9.5px] leading-relaxed line-clamp-2"
+                    style={{
+                      color: previewIsDarkHero
+                        ? previewTokens.primaryMutedOnContrastHex
+                        : previewTokens.mutedTextHex,
+                    }}
+                  >
+                    {heroSubtitle || defaultHeroSubtitle}
+                  </p>
+                  <div className="pt-1 flex flex-wrap items-center gap-1.5">
+                    <span
+                      className="inline-flex items-center px-2 py-0.5 rounded text-[9.5px] font-bold"
+                      style={{
+                        backgroundColor: previewTokens.interactiveHex,
+                        color: previewTokens.interactiveContrastTextHex,
+                      }}
+                    >
+                      {heroPrimaryCtaLabel || 'طلب عضوية الاتحاد'}
+                    </span>
+                    <span
+                      className="inline-flex items-center px-2 py-0.5 rounded text-[9.5px] font-semibold border"
+                      style={{
+                        borderColor: previewIsDarkHero
+                          ? 'rgba(255,255,255,0.35)'
+                          : previewTokens.borderHex,
+                      }}
+                    >
+                      {heroSecondaryCtaLabel || 'دخول الأعضاء'}
+                    </span>
+                  </div>
+                </div>
+
+                {heroLayout === 'split' && (
+                  <div className={previewDevice === 'desktop' ? 'col-span-5' : ''}>
+                    <div className="aspect-[4/3] rounded-lg overflow-hidden bg-[#0F172A] relative">
+                      <img
+                        src={heroImageUrl || heroCampusImg}
+                        alt="معاينة صورة الواجهة"
+                        className="w-full h-full object-cover"
+                      />
+                      <div className="absolute inset-x-0 bottom-0 p-1.5 bg-gradient-to-t from-black/80 to-transparent text-[8.5px] text-white truncate">
+                        {heroImageCaption || defaultHeroImageCaption}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {visibleSections.services && (
+              <div
+                className={`grid gap-1.5 ${
+                  previewDevice === 'mobile'
+                    ? 'grid-cols-2'
+                    : servicesGridColumns === 2
+                      ? 'grid-cols-2'
+                      : 'grid-cols-4'
+                }`}
+              >
+                {serviceCards
+                  .filter((c) => c.visible)
+                  .map((c) => (
+                    <div
+                      key={c.id}
+                      className={`${previewRadius} border p-1.5 text-[8.5px] font-bold truncate`}
+                      style={{
+                        backgroundColor: previewTokens.surfaceHex,
+                        borderColor: previewTokens.borderHex,
+                        color: previewTokens.primaryHex,
+                      }}
+                    >
+                      {c.title}
+                    </div>
+                  ))}
+              </div>
+            )}
+
+            <div className="flex flex-wrap gap-1 pt-0.5">
+              {sectionOrder
+                .filter((key) => visibleSections[key])
+                .map((key, idx) => (
+                  <span
+                    key={key}
+                    className="px-1.5 py-0.5 rounded border text-[9px] font-semibold"
+                    style={{
+                      backgroundColor: previewTokens.surfaceHex,
+                      borderColor: previewTokens.borderHex,
+                      color: previewTokens.primaryHex,
+                    }}
+                  >
+                    {idx + 1}. {sectionHeadings[key]?.title?.trim() || HOME_SECTION_META[key].defaultTitle}
+                  </span>
+                ))}
+            </div>
+          </div>
+
+          <div
+            className="px-3 py-2 text-[9px] border-t truncate"
+            style={{
+              backgroundColor: previewUsePrimaryFooter
+                ? previewTokens.primaryHex
+                : previewTokens.surfaceHex,
+              backgroundImage: previewUsePrimaryFooter ? previewTokens.heroGradientCss : undefined,
+              color: previewUsePrimaryFooter
+                ? previewTokens.primaryMutedOnContrastHex
+                : previewTokens.mutedTextHex,
+              borderColor: previewTokens.borderHex,
+            }}
+          >
+            {footerSummary || defaultFooterSummary}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

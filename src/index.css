@@ -6,7 +6,7 @@
     --itsu-primary-hover: #1E293B;
     --itsu-primary-soft: #F1F5F9;
     --itsu-primary-contrast: #FFFFFF;
-    --itsu-primary-muted: #CBD5E1;
+    --itsu-primary-muted: #E2E8F0;
     --itsu-interactive: #0284C7;
     --itsu-interactive-hover: #0369A1;
     --itsu-interactive-soft: #F0F9FF;
@@ -21,6 +21,10 @@
     --itsu-surface: #FFFFFF;
     --itsu-neutral: #475569;
     --itsu-border: #E2E8F0;
+    --itsu-hero-gradient: linear-gradient(135deg, #0F172A 0%, #0C3051 36%, #0369A1 74%, #047857 100%);
+    --itsu-soft-gradient: linear-gradient(135deg, #F1F5F9 0%, #F0F9FF 56%, #ECFDF5 100%);
+    --itsu-bar-gradient: linear-gradient(90deg, #0284C7 0%, #10B981 100%);
+    --itsu-ribbon-gradient: linear-gradient(90deg, #10B981 0%, #0284C7 32%, #0F172A 76%, #0F172A 100%);
   }
 
   html {
@@ -49,20 +53,18 @@
 
   .itsu-gradient-bg {
     background-color: var(--itsu-primary, #0F172A);
-    background-image: linear-gradient(
-      135deg,
-      var(--itsu-primary, #0F172A) 0%,
-      #0B2545 48%,
-      var(--itsu-interactive, #0284C7) 100%
+    background-image: var(
+      --itsu-hero-gradient,
+      linear-gradient(135deg, var(--itsu-primary, #0F172A) 0%, #0C3051 36%, #0369A1 74%, #047857 100%)
     );
     color: var(--itsu-primary-contrast, #FFFFFF);
   }
 
   .itsu-gradient-soft {
-    background-image: linear-gradient(
-      135deg,
-      var(--itsu-primary-soft, #F1F5F9) 0%,
-      var(--itsu-interactive-soft, #F0F9FF) 100%
+    background-color: var(--itsu-interactive-soft, #F0F9FF);
+    background-image: var(
+      --itsu-soft-gradient,
+      linear-gradient(135deg, var(--itsu-primary-soft, #F1F5F9) 0%, var(--itsu-interactive-soft, #F0F9FF) 56%, #ECFDF5 100%)
     );
     color: var(--itsu-primary, #0F172A);
     border-color: var(--itsu-interactive-border, #BAE6FD);
@@ -95,7 +97,7 @@
   }
 
   .itsu-primary-muted {
-    color: var(--itsu-primary-muted, #CBD5E1);
+    color: var(--itsu-primary-muted, #E2E8F0);
   }
 
   .itsu-neutral-text {
@@ -107,17 +109,20 @@
   }
 
   .itsu-identity-ribbon {
-    background: linear-gradient(
-      90deg,
-      var(--itsu-achievement, #10B981) 0%,
-      var(--itsu-interactive, #0284C7) 26%,
-      var(--itsu-primary, #0F172A) 72%,
-      var(--itsu-primary, #0F172A) 100%
+    background: var(
+      --itsu-ribbon-gradient,
+      linear-gradient(90deg, var(--itsu-achievement, #10B981) 0%, var(--itsu-interactive, #0284C7) 32%, var(--itsu-primary, #0F172A) 76%, var(--itsu-primary, #0F172A) 100%)
     );
   }
 
   .itsu-achievement-bar {
     background-color: var(--itsu-achievement, #10B981);
+    background-image: var(--itsu-bar-gradient, linear-gradient(90deg, #0284C7 0%, #10B981 100%));
+  }
+
+  .itsu-gradient-bar {
+    background-color: var(--itsu-interactive, #0284C7);
+    background-image: var(--itsu-bar-gradient, linear-gradient(90deg, #0284C7 0%, #10B981 100%));
   }
 
   .itsu-achievement-text {

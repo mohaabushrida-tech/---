@@ -1,0 +1,824 @@
+import { Archive, Download, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import type { FormEvent, RefObject } from 'react';
+import type { Committee } from '../../types/itsu';
+import type { AttendanceSheetRow } from '../../utils/attendanceSheet';
+import { CommitteeMarker } from '../CommitteeMarker';
+import { ItsuLogo, QrCodeSvg } from '../ItsuBrand';
+import { QrAttendanceScanner, type QrScanOutcome } from '../QrAttendanceScanner';
+import {
+  DocumentDimensionFrame,
+  TemplatePrintToolbar,
+  type PaperPresetState,
+} from '../TemplatePrintToolbar';
+import type { OfficialTab, TemplateBrandMeta } from './templateTypes';
+
+interface CommitteeDocsTabsProps {
+  activeTab: OfficialTab;
+  canCommitteeDocs: boolean;
+  canOfficialDocs: boolean;
+  submitting: boolean;
+  docQrPayload: string;
+  brand: TemplateBrandMeta;
+  committees: Committee[];
+  onPrintTemplate: (label: string, element: HTMLElement | null, paper: PaperPresetState) => Promise<void>;
+  // Invitation
+  invitationRef: RefObject<HTMLDivElement | null>;
+  invPaper: PaperPresetState;
+  setInvPaper: (v: PaperPresetState) => void;
+  invBadge: string;
+  setInvBadge: (v: string) => void;
+  invOrganizers: string;
+  setInvOrganizers: (v: string) => void;
+  invTarget: string;
+  setInvTarget: (v: string) => void;
+  invTitle: string;
+  setInvTitle: (v: string) => void;
+  invDateLine: string;
+  setInvDateLine: (v: string) => void;
+  invVenue: string;
+  setInvVenue: (v: string) => void;
+  invDetails: string;
+  setInvDetails: (v: string) => void;
+  // Attendance
+  attendanceRef: RefObject<HTMLDivElement | null>;
+  attPaper: PaperPresetState;
+  setAttPaper: (v: PaperPresetState) => void;
+  attRef: string;
+  setAttRef: (v: string) => void;
+  attDate: string;
+  setAttDate: (v: string) => void;
+  attTitle: string;
+  setAttTitle: (v: string) => void;
+  attSupervisor: string;
+  setAttSupervisor: (v: string) => void;
+  attRows: AttendanceSheetRow[];
+  attIsSample: boolean;
+  onScanAttendanceQr: (rawPayload: string) => Promise<QrScanOutcome>;
+  onAddAttendanceRow: () => void;
+  onUpdateAttendanceRow: (
+    id: string,
+    patch: Partial<Pick<AttendanceSheetRow, 'name' | 'academicId' | 'unit' | 'status'>>
+  ) => void;
+  onRemoveAttendanceRow: (id: string) => void;
+  onResetAttendanceRows: () => void;
+  onDownloadAttendanceCsv: () => void;
+  onSaveAttendanceToArchive: () => Promise<void>;
+  // Quick Doc
+  quickDocRef: RefObject<HTMLDivElement | null>;
+  qdPaper: PaperPresetState;
+  setQdPaper: (v: PaperPresetState) => void;
+  qdRef: string;
+  onChangeQdRef: (val: string) => void;
+  qdTitle: string;
+  setQdTitle: (v: string) => void;
+  qdCommittee: string;
+  setQdCommittee: (v: string) => void;
+  qdDate: string;
+  setQdDate: (v: string) => void;
+  qdAttendance: string;
+  setQdAttendance: (v: string) => void;
+  qdRating: string;
+  setQdRating: (v: string) => void;
+  qdPlanNotes: string;
+  setQdPlanNotes: (v: string) => void;
+  onQuickDocSubmit: (e: FormEvent) => Promise<void>;
+}
+
+export function CommitteeDocsTabs({
+  activeTab,
+  canCommitteeDocs,
+  canOfficialDocs,
+  submitting,
+  docQrPayload,
+  brand,
+  committees,
+  onPrintTemplate,
+  invitationRef,
+  invPaper,
+  setInvPaper,
+  invBadge,
+  setInvBadge,
+  invOrganizers,
+  setInvOrganizers,
+  invTarget,
+  setInvTarget,
+  invTitle,
+  setInvTitle,
+  invDateLine,
+  setInvDateLine,
+  invVenue,
+  setInvVenue,
+  invDetails,
+  setInvDetails,
+  attendanceRef,
+  attPaper,
+  setAttPaper,
+  attRef,
+  setAttRef,
+  attDate,
+  setAttDate,
+  attTitle,
+  setAttTitle,
+  attSupervisor,
+  setAttSupervisor,
+  attRows,
+  attIsSample,
+  onScanAttendanceQr,
+  onAddAttendanceRow,
+  onUpdateAttendanceRow,
+  onRemoveAttendanceRow,
+  onResetAttendanceRows,
+  onDownloadAttendanceCsv,
+  onSaveAttendanceToArchive,
+  quickDocRef,
+  qdPaper,
+  setQdPaper,
+  qdRef,
+  onChangeQdRef,
+  qdTitle,
+  setQdTitle,
+  qdCommittee,
+  setQdCommittee,
+  qdDate,
+  setQdDate,
+  qdAttendance,
+  setQdAttendance,
+  qdRating,
+  setQdRating,
+  qdPlanNotes,
+  setQdPlanNotes,
+  onQuickDocSubmit,
+}: CommitteeDocsTabsProps) {
+  if (!canCommitteeDocs) {
+    return null;
+  }
+
+  return (
+    <>
+      {/* TAB 3C: Event Invitation / Official Circular */}
+      {activeTab === 'invitation' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div className="lg:col-span-5 bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-4">
+            <h2 className="font-display text-base font-bold text-[#0F172A] pb-3 border-b border-[#E2E8F0]">
+              بطاقة دعوة وتعميم فعالية رسمية
+            </h2>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="inv-badge" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                  التصنيف العلوي
+                </label>
+                <input
+                  id="inv-badge"
+                  type="text"
+                  value={invBadge}
+                  onChange={(e) => setInvBadge(e.target.value)}
+                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs font-semibold"
+                />
+              </div>
+              <div>
+                <label htmlFor="inv-org" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                  الجهة المنظمة
+                </label>
+                <input
+                  id="inv-org"
+                  type="text"
+                  value={invOrganizers}
+                  onChange={(e) => setInvOrganizers(e.target.value)}
+                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+                />
+              </div>
+            </div>
+            <div>
+              <label htmlFor="inv-target" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                الفئة المدعوة
+              </label>
+              <input
+                id="inv-target"
+                type="text"
+                value={invTarget}
+                onChange={(e) => setInvTarget(e.target.value)}
+                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+              />
+            </div>
+            <div>
+              <label htmlFor="inv-title" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                عنوان الفعالية / الملتقى
+              </label>
+              <input
+                id="inv-title"
+                type="text"
+                value={invTitle}
+                onChange={(e) => setInvTitle(e.target.value)}
+                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm font-semibold"
+              />
+            </div>
+            <div>
+              <label htmlFor="inv-date" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                الموعد والتوقيت
+              </label>
+              <input
+                id="inv-date"
+                type="text"
+                value={invDateLine}
+                onChange={(e) => setInvDateLine(e.target.value)}
+                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+              />
+            </div>
+            <div>
+              <label htmlFor="inv-venue" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                المكان والقاعة
+              </label>
+              <input
+                id="inv-venue"
+                type="text"
+                value={invVenue}
+                onChange={(e) => setInvVenue(e.target.value)}
+                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+              />
+            </div>
+            <div>
+              <label htmlFor="inv-details" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                محاور الفعالية ومحتوى الدعوة
+              </label>
+              <textarea
+                id="inv-details"
+                rows={3}
+                value={invDetails}
+                onChange={(e) => setInvDetails(e.target.value)}
+                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+              />
+            </div>
+
+            <TemplatePrintToolbar
+              value={invPaper}
+              defaultFormat="a5-portrait"
+              compact
+              onChange={setInvPaper}
+              onPrint={() =>
+                void onPrintTemplate(
+                  `بطاقة الدعوة (${invTitle})`,
+                  invitationRef.current,
+                  invPaper
+                )
+              }
+            />
+          </div>
+
+          <div className="lg:col-span-7">
+            <DocumentDimensionFrame paperState={invPaper}>
+              <div
+                ref={invitationRef}
+                className="relative overflow-hidden bg-white border-2 border-[#0F172A] rounded-xl space-y-5"
+                style={{ padding: 'var(--itsu-preview-pad, 28px)' }}
+              >
+                <div className="flex items-center justify-between border-b-2 border-[#0284C7] pb-4">
+                  <ItsuLogo
+                    variant="horizontal"
+                    theme="dark"
+                    brandName={brand.resolvedUnionName}
+                    institutionSubtitle={brand.resolvedInstitution}
+                    brandCode={brand.resolvedUnionCode}
+                    committeeSubtitle={invOrganizers}
+                  />
+                  <span className="px-3 py-1 rounded bg-[#047857] text-white text-[11px] font-bold">
+                    {invBadge}
+                  </span>
+                </div>
+
+                <div className="space-y-2 py-2">
+                  <div className="text-xs font-semibold text-[#0369A1]">{invTarget}</div>
+                  <h3 className="font-display text-2xl font-extrabold text-[#0F172A] leading-snug">
+                    {invTitle}
+                  </h3>
+                  <p className="text-sm text-[#334155] leading-relaxed">{invDetails}</p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-4 text-xs">
+                  <div>
+                    <div className="font-bold text-[#0F172A] mb-0.5">التاريخ والتوقيت</div>
+                    <div className="text-[#475569]">{invDateLine}</div>
+                  </div>
+                  <div>
+                    <div className="font-bold text-[#0F172A] mb-0.5">القاعة والموقع</div>
+                    <div className="text-[#475569]">{invVenue}</div>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-4 pt-4 border-t border-[#E2E8F0]">
+                  <div className="text-xs text-[#475569] space-y-0.5">
+                    <div className="font-bold text-[#0F172A]">{brand.resolvedUnionName}</div>
+                    <div>{brand.resolvedUniversity} · {invOrganizers}</div>
+                  </div>
+                  <div className="flex items-center gap-2.5">
+                    <div className="text-[10px] text-[#64748B] text-left">
+                      <div className="font-semibold text-[#0F172A]">تأكيد الحضور</div>
+                      <div>امسح الرمز ضوئياً</div>
+                    </div>
+                    <QrCodeSvg value={docQrPayload} size={46} />
+                  </div>
+                </div>
+              </div>
+            </DocumentDimensionFrame>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 3D: Signable Official Attendance & Participation Sheet */}
+      {activeTab === 'attendance' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div className="lg:col-span-5 bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-4">
+            <h2 className="font-display text-base font-bold text-[#0F172A] pb-3 border-b border-[#E2E8F0]">
+              إعداد كشف الحضور وتوثيق المشاركين بالكاميرا
+            </h2>
+
+            <QrAttendanceScanner
+              title="ملء كشف الحضور بالكاميرا (تشغيل متواصل)"
+              subtitle="شغّل الكاميرا ومرّر البطاقات تباعاً؛ كل رمز QR يُقرأ يرجع تلقائياً لبيانات البطاقة ويزيد صفاً جديداً في الكشف دون إطفاء الكاميرا."
+              placeholder="ITSU-2026-... أو ITSU-INI:... أو رقم القيد"
+              submitLabel="إضافة للكشف"
+              cameraHint="الكاميرا تبقى شغّالة بشكل متواصل — مرّر البطاقة التالية مباشرة لإضافتها تلقائياً."
+              continuousMode
+              onScanCode={onScanAttendanceQr}
+            />
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="att-ref" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                  الرقم الإشاري
+                </label>
+                <input
+                  id="att-ref"
+                  type="text"
+                  value={attRef}
+                  onChange={(e) => setAttRef(e.target.value)}
+                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs font-mono-tabular"
+                />
+              </div>
+              <div>
+                <label htmlFor="att-date" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                  التاريخ
+                </label>
+                <input
+                  id="att-date"
+                  type="text"
+                  value={attDate}
+                  onChange={(e) => setAttDate(e.target.value)}
+                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+                />
+              </div>
+            </div>
+            <div>
+              <label htmlFor="att-title" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                عنوان النشاط أو الجلسة
+              </label>
+              <input
+                id="att-title"
+                type="text"
+                value={attTitle}
+                onChange={(e) => setAttTitle(e.target.value)}
+                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm font-semibold"
+              />
+            </div>
+            <div>
+              <label htmlFor="att-sup" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                مشرف الكشف / مقرر اللجنة
+              </label>
+              <input
+                id="att-sup"
+                type="text"
+                value={attSupervisor}
+                onChange={(e) => setAttSupervisor(e.target.value)}
+                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+              />
+            </div>
+
+            <div className="space-y-2 pt-2 border-t border-[#E2E8F0]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-bold text-[#0F172A] font-mono-tabular">
+                  {attIsSample
+                    ? `معاينة مبدئية (${attRows.length} أمثلة)`
+                    : `قائمة الحضور المسجلة (${attRows.length})`}
+                </span>
+                <div className="flex items-center gap-3">
+                  {attRows.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={onResetAttendanceRows}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#B91C1C] hover:underline whitespace-nowrap"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>{attIsSample ? 'تفريغ الأمثلة' : 'تصفير الكشف'}</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={onAddAttendanceRow}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#0369A1] hover:underline whitespace-nowrap"
+                  >
+                    <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>إضافة يدوية</span>
+                  </button>
+                </div>
+              </div>
+
+              {attRows.length === 0 ? (
+                <div className="p-4 rounded-lg border border-dashed border-[#CBD5E1] bg-[#F8FAFC] text-center text-xs text-[#475569]">
+                  الكشف فارغ حالياً — شغّل الكاميرا بالأعلى ومرّر بطاقات الطلبة لإضافة كل بطاقة في صف جديد تلقائياً.
+                </div>
+              ) : (
+                <div className="space-y-2 max-h-64 overflow-y-auto pr-0.5">
+                  {attRows.map((row, index) => (
+                    <div
+                      key={row.id}
+                      className="p-2 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] grid grid-cols-12 gap-1.5 items-center text-xs"
+                    >
+                      <span className="col-span-1 text-center font-mono-tabular text-[11px] font-bold text-[#64748B]">
+                        {index + 1}
+                      </span>
+                      <input
+                        type="text"
+                        value={row.name}
+                        aria-label="اسم المشارك"
+                        onChange={(e) => onUpdateAttendanceRow(row.id, { name: e.target.value })}
+                        className="col-span-4 rounded border border-[#CBD5E1] bg-white px-2 py-1"
+                      />
+                      <input
+                        type="text"
+                        value={row.academicId}
+                        aria-label="الرقم الأكاديمي"
+                        onChange={(e) => onUpdateAttendanceRow(row.id, { academicId: e.target.value })}
+                        className="col-span-3 rounded border border-[#CBD5E1] bg-white px-2 py-1 font-mono-tabular text-center"
+                      />
+                      <input
+                        type="text"
+                        value={row.unit}
+                        aria-label="الصفة أو المرحلة"
+                        onChange={(e) => onUpdateAttendanceRow(row.id, { unit: e.target.value })}
+                        className="col-span-3 rounded border border-[#CBD5E1] bg-white px-2 py-1"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => onRemoveAttendanceRow(row.id)}
+                        aria-label={`حذف ${row.name}`}
+                        className="col-span-1 flex justify-center text-[#B91C1C] hover:text-[#991B1B]"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-2">
+              <button
+                type="button"
+                disabled={attRows.length === 0}
+                onClick={onDownloadAttendanceCsv}
+                className="flex-1 min-h-[42px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg border border-[#CBD5E1] bg-white text-[#0F172A] text-xs font-semibold hover:border-[#0284C7] hover:text-[#0369A1] disabled:opacity-50 transition-colors whitespace-nowrap"
+              >
+                <Download className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
+                <span>تصدير CSV ({attRows.length})</span>
+              </button>
+
+              {canOfficialDocs && (
+                <button
+                  type="button"
+                  disabled={submitting || attRows.length === 0}
+                  onClick={() => void onSaveAttendanceToArchive()}
+                  className="flex-1 min-h-[42px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-[#047857] text-white text-xs font-semibold hover:bg-[#065F46] disabled:opacity-50 transition-colors whitespace-nowrap"
+                >
+                  <Archive className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>حفظ كشف الحضور في الأرشيف الرسمي</span>
+                </button>
+              )}
+            </div>
+
+            {!canOfficialDocs && (
+              <p className="text-[11px] text-[#64748B]">
+                يمكنك طباعة كشف الحضور بصيغة A4 أو تصديره مباشرة كملف CSV؛ الحفظ في الأرشيف السحابي مخصص للرئاسة والمخوّل له.
+              </p>
+            )}
+
+            <TemplatePrintToolbar
+              value={attPaper}
+              defaultFormat="a4-portrait"
+              compact
+              onChange={setAttPaper}
+              onPrint={() =>
+                void onPrintTemplate(
+                  `كشف الحضور (${attRef})`,
+                  attendanceRef.current,
+                  attPaper
+                )
+              }
+            />
+          </div>
+
+          <div className="lg:col-span-7">
+            <DocumentDimensionFrame paperState={attPaper}>
+              <div
+                ref={attendanceRef}
+                className="bg-white border border-[#CBD5E1] rounded-xl space-y-5"
+                style={{ padding: 'var(--itsu-preview-pad, 28px)' }}
+              >
+                <div className="flex items-start justify-between border-b-2 border-[#0284C7] pb-4">
+                  <ItsuLogo variant="horizontal" theme="dark" committeeSubtitle="كشف الحضور الرسمي" />
+                  <div className="flex items-center gap-3 text-left text-xs text-[#475569]">
+                    <div>
+                      <div className="font-mono-tabular font-bold text-[#0F172A]">{attRef}</div>
+                      <div>{attDate}</div>
+                    </div>
+                    <QrCodeSvg value={docQrPayload} size={44} />
+                  </div>
+                </div>
+
+                <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="font-display text-base font-extrabold text-[#0F172A]">{attTitle}</h3>
+                  <div className="flex items-center gap-3 text-xs">
+                    <span className="font-mono-tabular text-[#475569]">
+                      الإجمالي: <strong className="text-[#0F172A]">{attRows.length}</strong>
+                    </span>
+                    <span className="text-[#CBD5E1]" aria-hidden="true">·</span>
+                    <span className="text-[#0369A1] font-semibold">الإشراف: {attSupervisor}</span>
+                  </div>
+                </div>
+
+                <div className="overflow-x-auto border border-[#E2E8F0] rounded-lg">
+                  <table className="w-full text-right text-xs border-collapse">
+                    <thead className="bg-[#0F172A] text-white">
+                      <tr>
+                        <th className="py-2 px-2.5 font-semibold w-8">#</th>
+                        <th className="py-2 px-3 font-semibold">الاسم الكامل</th>
+                        <th className="py-2 px-3 font-semibold">الرقم الجامعي</th>
+                        <th className="py-2 px-3 font-semibold">الصفة / اللجنة</th>
+                        <th className="py-2 px-3 font-semibold">الحالة</th>
+                        <th className="py-2 px-3 font-semibold w-28">التوقيع</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#E2E8F0]">
+                      {attRows.length === 0 ? (
+                        <tr>
+                          <td colSpan={6} className="py-8 px-4 text-center text-xs text-[#64748B]">
+                            لا توجد أسماء مسجلة بعد — مرّر بطاقات QR أمام الكاميرا لتعبئة الجدول تلقائياً.
+                          </td>
+                        </tr>
+                      ) : (
+                        attRows.map((row, idx) => (
+                          <tr key={row.id}>
+                            <td className="py-2.5 px-2.5 font-mono-tabular text-[#475569]">{idx + 1}</td>
+                            <td className="py-2.5 px-3 font-semibold text-[#0F172A]">{row.name}</td>
+                            <td className="py-2.5 px-3 font-mono-tabular text-[#475569]">{row.academicId}</td>
+                            <td className="py-2.5 px-3 text-[#475569]">{row.unit}</td>
+                            <td className="py-2.5 px-3 font-semibold text-[#047857]">
+                              {row.status}
+                              {row.scannedAt ? (
+                                <span className="block text-[10px] font-mono-tabular font-normal text-[#64748B]">
+                                  {row.scannedAt}
+                                </span>
+                              ) : null}
+                            </td>
+                            <td className="py-2.5 px-3 border-r border-[#E2E8F0]" />
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+
+                <div className="grid grid-cols-2 items-end gap-4 pt-4 border-t border-[#E2E8F0] text-xs">
+                  <div className="space-y-1">
+                    <div className="font-bold text-[#0F172A]">اعتماد {attSupervisor}</div>
+                    <div className="h-8 border-b border-dashed border-[#CBD5E1] w-44" />
+                  </div>
+                  <div className="flex justify-end">
+                    <div className="w-32 h-14 rounded-lg border border-dashed border-[#CBD5E1] bg-[#F8FAFC] flex flex-col items-center justify-center text-[10px] text-[#64748B] text-center">
+                      <span className="font-semibold text-[#475569]">موضع الختم الرسمي</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </DocumentDimensionFrame>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 7: 3-Minute Rapid Event Documentation */}
+      {activeTab === 'quick_doc' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <section className="lg:col-span-5 bg-white border border-[#E2E8F0] rounded-xl p-6">
+            <form onSubmit={onQuickDocSubmit} className="space-y-4">
+              <div className="border-b border-[#E2E8F0] pb-3">
+                <h2 className="font-display text-base font-bold text-[#0F172A]">
+                  نموذج التوثيق السريع للفعاليات (قاعدة الـ 3 دقائق)
+                </h2>
+                <p className="text-xs text-[#475569] mt-1">
+                  توثيق فوري بعد انتهاء النشاط يتضمن عدد الحضور وملخص الخطة للطباعة A4 أو الحفظ السحابي.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="sm:col-span-2">
+                  <label htmlFor="qd-title" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                    اسم الفعالية / النشاط
+                  </label>
+                  <input
+                    id="qd-title"
+                    type="text"
+                    value={qdTitle}
+                    onChange={(e) => setQdTitle(e.target.value)}
+                    placeholder="مثال: ورشة عمل Git & GitHub"
+                    className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="qd-ref" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                    الرقم الإشاري
+                  </label>
+                  <input
+                    id="qd-ref"
+                    type="text"
+                    value={qdRef}
+                    onChange={(e) => onChangeQdRef(e.target.value)}
+                    className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs font-mono-tabular focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="qd-date" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                    تاريخ التنفيذ
+                  </label>
+                  <input
+                    id="qd-date"
+                    type="text"
+                    value={qdDate}
+                    onChange={(e) => setQdDate(e.target.value)}
+                    className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label htmlFor="qd-comm" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                    اللجنة المنفذة
+                  </label>
+                  <select
+                    id="qd-comm"
+                    value={qdCommittee}
+                    onChange={(e) => setQdCommittee(e.target.value)}
+                    className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm bg-white focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                  >
+                    {committees.map((c) => (
+                      <option key={c.id} value={c.name}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="qd-att" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                    عدد الحضور الرقمي
+                  </label>
+                  <input
+                    id="qd-att"
+                    type="number"
+                    min={1}
+                    value={qdAttendance}
+                    onChange={(e) => setQdAttendance(e.target.value)}
+                    className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs font-mono-tabular focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="qd-rat" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                    متوسط التقييم (من 5)
+                  </label>
+                  <input
+                    id="qd-rat"
+                    type="text"
+                    value={qdRating}
+                    onChange={(e) => setQdRating(e.target.value)}
+                    className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs font-mono-tabular focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label htmlFor="qd-notes" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                    ملخص بطاقة الخطة والتنفيذ
+                  </label>
+                  <textarea
+                    id="qd-notes"
+                    rows={4}
+                    value={qdPlanNotes}
+                    onChange={(e) => setQdPlanNotes(e.target.value)}
+                    placeholder="أبرز المخرجات، التوصيات، والمشاركون الرئيسيون..."
+                    className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                  />
+                </div>
+              </div>
+
+              {canOfficialDocs ? (
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="w-full min-h-[42px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#047857] text-white text-xs font-semibold hover:bg-[#065F46] disabled:opacity-50 transition-colors"
+                >
+                  <Archive className="w-4 h-4" aria-hidden="true" />
+                  <span>{submitting ? 'جارٍ الحفظ...' : 'حفظ التوثيق في الأرشيف الرسمي'}</span>
+                </button>
+              ) : (
+                <p className="text-[11px] text-[#64748B]">
+                  الطباعة المباشرة متاحة للجنة عبر شريط الطباعة أدناه؛ الأرشفة السحابية النهائية تقتصر على رئيس الاتحاد والمخوّل له.
+                </p>
+              )}
+
+              <TemplatePrintToolbar
+                value={qdPaper}
+                defaultFormat="a4-portrait"
+                compact
+                onChange={setQdPaper}
+                onPrint={() =>
+                  void onPrintTemplate(
+                    `بطاقة توثيق فعالية (${qdRef})`,
+                    quickDocRef.current,
+                    qdPaper
+                  )
+                }
+              />
+            </form>
+          </section>
+
+          <div className="lg:col-span-7">
+            <DocumentDimensionFrame paperState={qdPaper}>
+              <div
+                ref={quickDocRef}
+                className="bg-white border border-[#CBD5E1] rounded-xl space-y-6"
+                style={{ padding: 'var(--itsu-preview-pad, 32px)' }}
+              >
+                <div className="flex items-start justify-between border-b-2 border-[#0284C7] pb-4">
+                  <ItsuLogo
+                    variant="horizontal"
+                    theme="dark"
+                    brandName={brand.resolvedUnionName}
+                    institutionSubtitle={brand.resolvedInstitution}
+                    brandCode={brand.resolvedUnionCode}
+                    committeeSubtitle="توثيق فعالية — نموذج الـ 3 دقائق"
+                  />
+                  <div className="flex items-center gap-3 text-left">
+                    <div className="text-xs text-[#475569] space-y-0.5">
+                      <div className="font-mono-tabular font-bold text-[#0F172A]">{qdRef}</div>
+                      <div>{qdDate}</div>
+                    </div>
+                    <QrCodeSvg value={docQrPayload || `ITSU-EVT:${qdRef}:${qdDate}`} size={46} />
+                  </div>
+                </div>
+
+                <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-4 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <CommitteeMarker committeeName={qdCommittee} compact />
+                    <span className="text-xs font-semibold text-[#047857]">{qdDate}</span>
+                  </div>
+                  <h3 className="font-display text-xl font-extrabold text-[#0F172A]">
+                    {qdTitle.trim() || 'عنوان الفعالية / الورشة التدريبية'}
+                  </h3>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 text-xs">
+                  <div className="p-3.5 rounded-lg border border-[#E2E8F0] bg-white">
+                    <div className="text-[#475569] mb-1">عدد الحضور الرقمي الموثق</div>
+                    <div className="font-mono-tabular text-xl font-extrabold text-[#0F172A]">
+                      {qdAttendance || '0'} طالب وطالبة
+                    </div>
+                  </div>
+                  <div className="p-3.5 rounded-lg border border-[#E2E8F0] bg-white">
+                    <div className="text-[#475569] mb-1">متوسط رضا وتقييم المشاركين</div>
+                    <div className="font-mono-tabular text-xl font-extrabold text-[#047857]">
+                      {qdRating || '—'} / 5
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <div className="text-xs font-bold text-[#0369A1]">ملخص التنفيذ والمخرجات</div>
+                  <div className="min-h-[110px] rounded-lg border border-[#E2E8F0] bg-white p-4 text-sm text-[#1E293B] whitespace-pre-line leading-loose">
+                    {qdPlanNotes.trim() ||
+                      'أبرز محاور التنفيذ، المخرجات العلمية، ونتائج التقييم تُعرض هنا جاهزة للاعتماد والطباعة.'}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 items-end gap-4 pt-6 border-t border-[#E2E8F0] text-xs">
+                  <div className="space-y-1">
+                    <div className="font-bold text-[#0F172A]">توقيع منسق / رئيس اللجنة</div>
+                    <div className="text-[#475569]">{qdCommittee}</div>
+                    <div className="h-9 border-b border-dashed border-[#CBD5E1] w-48" />
+                  </div>
+                  <div className="flex justify-end">
+                    <div className="w-36 h-16 rounded-lg border border-dashed border-[#CBD5E1] bg-[#F8FAFC] flex flex-col items-center justify-center text-[10px] text-[#64748B] px-2 text-center">
+                      <span className="font-semibold text-[#475569]">اعتماد اللجنة والاتحاد</span>
+                      <span>{brand.resolvedUnionCode} · {brand.resolvedUniversity}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </DocumentDimensionFrame>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

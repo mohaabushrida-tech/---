@@ -1,4 +1,4 @@
-import { BookOpen, Calendar, CheckCircle2, ClipboardCheck, Edit3, LayoutGrid, MapPin, Megaphone, Plus, Search, SlidersHorizontal, Star, Trash2, Trophy, Users, Wrench, X, XCircle } from 'lucide-react';
+import { BookOpen, Calendar, LayoutGrid, Megaphone, Plus, Search, SlidersHorizontal, Trophy, Wrench, X } from 'lucide-react';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   cancelEventRsvp,
@@ -18,15 +18,17 @@ import type {
   EventRsvp,
   UserRole,
 } from '../types/itsu';
-import { getEventStatusTransitionOptions } from '../utils/actionStates';
 import { extractCardCodeFromQrPayload } from '../utils/cardVerification';
 import { formatFirestoreUiError } from '../utils/errorMessages';
 import { findMatchingEventRsvp } from '../utils/qrAttendance';
 import { canPublishEvent, getEffectiveScopedCommitteeId, hasMinRole } from '../utils/rbac';
-import { CommitteeMarker } from './CommitteeMarker';
 import { useConfirm } from './ConfirmDialog';
 import { EmptyState } from './EmptyState';
-import { QrAttendanceScanner, type QrScanOutcome } from './QrAttendanceScanner';
+import { EventAttendanceModal } from './events/EventAttendanceModal';
+import { EventCard } from './events/EventCard';
+import { EventEditorModal } from './events/EventEditorModal';
+import { EventRatingModal } from './events/EventRatingModal';
+import { type QrScanOutcome } from './QrAttendanceScanner';
 import { useToast } from './ToastProvider';
 
 interface EventsSectionProps {
@@ -503,7 +505,6 @@ export function EventsSection({
 
   return (
     <div className="space-y-8">
-      {/* Editorial Section Header directly on #F8FAFC */}
       <div className="border-b border-[#E2E8F0] pb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="space-y-1.5">
           <div className="text-xs font-semibold text-[#0369A1]">
@@ -529,7 +530,6 @@ export function EventsSection({
         )}
       </div>
 
-      {/* Simplified Search + Category Filters + Optional Advanced Drawer */}
       <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 space-y-3">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
@@ -651,7 +651,6 @@ export function EventsSection({
         </div>
       )}
 
-      {/* Events Grid (Single Elevation White Cards) */}
       {filteredEvents.length === 0 ? (
         <EmptyState
           icon={Calendar}
@@ -672,583 +671,80 @@ export function EventsSection({
             const isJoined =
               (rsvpEventIds.includes(evt.id) || optimisticJoinedIds.includes(evt.id)) &&
               !cancelledIds.includes(evt.id);
-            const isFull = evt.attendeesCount >= evt.capacity;
-            const occupancy = Math.min(
-              100,
-              Math.round((evt.attendeesCount / Math.max(1, evt.capacity)) * 100)
-            );
-            const statusText =
-              evt.status === 'completed'
-                ? 'مكتملة'
-                : evt.status === 'ongoing'
-                  ? 'جارية الآن'
-                  : 'قادمة';
-            const canManageThis = canManageSpecificEvent(evt);
-
             return (
-              <article
+              <EventCard
                 key={evt.id}
-                className="bg-white border border-[#E2E8F0] rounded-xl p-6 flex flex-col justify-between gap-5"
-              >
-                <div>
-                  <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                    <div className="flex flex-wrap items-center gap-2 text-[13px] text-[#475569]">
-                      <CommitteeMarker
-                        committeeId={evt.committeeId}
-                        committeeName={evt.committeeName}
-                        compact
-                      />
-                      <span aria-hidden="true">·</span>
-                      <span className="font-medium text-[#0F172A]">{evt.category}</span>
-                      {evt.termLabel && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span className="text-[#475569]">{evt.termLabel}</span>
-                        </>
-                      )}
-                      <span aria-hidden="true">·</span>
-                      <span
-                        className={
-                          evt.status === 'completed'
-                            ? 'font-semibold text-[#047857]'
-                            : evt.status === 'ongoing'
-                              ? 'font-semibold text-[#0369A1]'
-                              : 'font-semibold text-[#0F172A]'
-                        }
-                      >
-                        {statusText}
-                      </span>
-                    </div>
-
-                    {canManageThis && (
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => void openAttendanceModal(evt)}
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-[#E2E8F0] text-[11px] font-semibold text-[#0369A1] hover:bg-[#F0F9FF]"
-                          aria-label={`كشف حضور فعالية ${evt.title}`}
-                        >
-                          <ClipboardCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>كشف الحضور</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => openEditModal(evt)}
-                          className="p-1.5 rounded-lg border border-[#E2E8F0] text-[#0F172A] hover:bg-[#F8FAFC]"
-                          aria-label={`تعديل فعالية ${evt.title}`}
-                        >
-                          <Edit3 className="w-3.5 h-3.5" />
-                        </button>
-                        {canDeleteEvents && (
-                          <button
-                            type="button"
-                            onClick={() => void handleDeleteEvent(evt)}
-                            className="p-1.5 rounded-lg border border-[#E2E8F0] text-[#B91C1C] hover:bg-[#FEF2F2]"
-                            aria-label={`حذف فعالية ${evt.title}`}
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        )}
-                      </div>
-                    )}
-                  </div>
-
-                  <h2 className="font-display text-lg font-bold text-[#0F172A] mb-2">
-                    {evt.title}
-                  </h2>
-                  <p className="text-sm text-[#475569] leading-relaxed mb-5">
-                    {evt.description}
-                  </p>
-
-                  <div className="space-y-2 text-xs text-[#475569] pt-4 border-t border-[#E2E8F0]">
-                    <div className="flex items-center gap-2">
-                      <Calendar className="w-4 h-4 text-[#0284C7] shrink-0" aria-hidden="true" />
-                      <span>{evt.dateLabel}</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <MapPin className="w-4 h-4 text-[#0284C7] shrink-0" aria-hidden="true" />
-                      <span>{evt.location}</span>
-                    </div>
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between gap-3">
-                        <div className="flex items-center gap-2">
-                          <Users className="w-4 h-4 text-[#047857] shrink-0" aria-hidden="true" />
-                          <span>
-                            المقاعد المحجوزة:{' '}
-                            <span dir="ltr" className="inline-block font-mono-tabular font-semibold text-[#0F172A]">
-                              {evt.attendeesCount} / {evt.capacity}
-                            </span>
-                          </span>
-                        </div>
-                        <span className="font-mono-tabular text-[#0369A1] font-semibold">
-                          {occupancy}%
-                        </span>
-                      </div>
-                      <div className="w-full h-1.5 rounded-full bg-[#E2E8F0] overflow-hidden">
-                        <div
-                          className={`h-full rounded-full transition-all duration-300 ${
-                            occupancy >= 90 ? 'bg-[#B91C1C]' : 'bg-[#0284C7]'
-                          }`}
-                          style={{ width: `${occupancy}%` }}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="pt-4 border-t border-[#E2E8F0] space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex flex-wrap items-center gap-2">
-                      {isJoined ? (
-                        <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-[13px] font-semibold bg-[#ECFDF5] text-[#047857] border border-[#A7F3D0] whitespace-nowrap">
-                          <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>تم تأكيد التسجيل</span>
-                        </span>
-                      ) : evt.status === 'completed' || isFull ? (
-                        <span className="px-3.5 py-2 rounded-lg text-[13px] font-semibold bg-[#F8FAFC] text-[#475569] border border-[#E2E8F0] whitespace-nowrap">
-                          {evt.status === 'completed' ? 'انتهت الفعالية' : 'اكتمل العدد'}
-                        </span>
-                      ) : (
-                        <button
-                          type="button"
-                          disabled={submitting}
-                          onClick={() => void handleRsvp(evt)}
-                          className="px-4 py-2 rounded-lg text-[13px] font-semibold transition-colors whitespace-nowrap bg-[#0284C7] text-white hover:bg-[#0369A1] disabled:opacity-50"
-                        >
-                          تسجيل الحضور
-                        </button>
-                      )}
-
-                      {isJoined && evt.status !== 'completed' && userUid && (
-                        <button
-                          type="button"
-                          disabled={submitting}
-                          onClick={() => void handleCancelRsvp(evt)}
-                          className="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-[#FECACA] text-xs font-semibold text-[#B91C1C] hover:bg-[#FEF2F2] whitespace-nowrap"
-                        >
-                          <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>إلغاء التسجيل</span>
-                        </button>
-                      )}
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setRatingTarget(evt);
-                        setRatingValue(5);
-                        setFeedbackText('');
-                      }}
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0369A1] hover:underline whitespace-nowrap"
-                    >
-                      <Star className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>تقييم وملاحظات</span>
-                    </button>
-                  </div>
-
-                  {canManageThis && (() => {
-                    const nextTransitions = getEventStatusTransitionOptions(evt.status);
-                    return (
-                      <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#E2E8F0] text-[11px]">
-                        <span className="text-[#475569]">حالة التنفيذ:</span>
-                        <span className="px-2 py-1 rounded bg-[#0F172A] text-white font-semibold">
-                          {evt.status === 'upcoming'
-                            ? 'قادمة'
-                            : evt.status === 'ongoing'
-                              ? 'جارية الآن'
-                              : 'مكتملة ومنتهية'}
-                        </span>
-                        {nextTransitions.map((st) => (
-                          <button
-                            key={st}
-                            type="button"
-                            onClick={() => void handleQuickStatusUpdate(evt, st)}
-                            className="px-2 py-1 rounded border bg-white text-[#475569] border-[#E2E8F0] hover:text-[#0F172A] hover:border-[#CBD5E1] transition-colors"
-                          >
-                            {st === 'upcoming'
-                              ? 'تعيين كقادمة'
-                              : st === 'ongoing'
-                                ? 'تعيين كجارية الآن'
-                                : 'إنهاء ووضعها مكتملة'}
-                          </button>
-                        ))}
-                      </div>
-                    );
-                  })()}
-                </div>
-              </article>
+                evt={evt}
+                isJoined={isJoined}
+                canManageThis={canManageSpecificEvent(evt)}
+                canDeleteEvents={canDeleteEvents}
+                submitting={submitting}
+                userUid={userUid}
+                onRsvp={(item) => void handleRsvp(item)}
+                onCancelRsvp={(item) => void handleCancelRsvp(item)}
+                onOpenRating={(item) => {
+                  setRatingTarget(item);
+                  setRatingValue(5);
+                  setFeedbackText('');
+                }}
+                onOpenAttendance={(item) => void openAttendanceModal(item)}
+                onEdit={openEditModal}
+                onDelete={(item) => void handleDeleteEvent(item)}
+                onQuickStatusUpdate={(item, st) => void handleQuickStatusUpdate(item, st)}
+              />
             );
           })}
         </div>
       )}
 
-      {/* Rating Modal */}
-      {ratingTarget && (
-        <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#0F172A]/45"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="rating-modal-title"
-          onClick={() => setRatingTarget(null)}
-        >
-          <form
-            onSubmit={handleRatingSubmit}
-            onClick={(e) => e.stopPropagation()}
-            className="itsu-sheet-enter bg-white border border-[#E2E8F0] rounded-t-2xl sm:rounded-xl sm:max-w-md w-full p-5 sm:p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 space-y-5 shadow-xl"
-          >
-            <div className="w-10 h-1 rounded-full bg-[#CBD5E1] mx-auto -mt-1.5 sm:hidden" aria-hidden="true" />
-            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3.5">
-              <h3 id="rating-modal-title" className="font-display text-base sm:text-lg font-bold text-[#0F172A]">
-                تقييم الفعالية ومؤشر الرضا
-              </h3>
-              <button
-                type="button"
-                onClick={() => setRatingTarget(null)}
-                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-[#475569] hover:bg-[#F8FAFC]"
-                aria-label="إغلاق نافذة التقييم"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <p className="text-xs font-medium text-[#475569]">{ratingTarget.title}</p>
+      <EventRatingModal
+        ratingTarget={ratingTarget}
+        ratingValue={ratingValue}
+        feedbackText={feedbackText}
+        submitting={submitting}
+        onRatingValueChange={setRatingValue}
+        onFeedbackChange={setFeedbackText}
+        onClose={() => setRatingTarget(null)}
+        onSubmit={handleRatingSubmit}
+      />
 
-            <div>
-              <label className="block text-xs font-semibold text-[#0F172A] mb-2">
-                مستوى الرضا العام (من 1 إلى 5)
-              </label>
-              <div className="flex items-center gap-2">
-                {[1, 2, 3, 4, 5].map((n) => (
-                  <button
-                    key={n}
-                    type="button"
-                    onClick={() => setRatingValue(n)}
-                    className={`w-10 h-10 rounded-lg font-mono-tabular text-sm font-bold border transition-colors ${
-                      ratingValue === n
-                        ? 'bg-[#0F172A] text-white border-[#0F172A]'
-                        : 'bg-[#F8FAFC] text-[#475569] border-[#E2E8F0] hover:border-[#CBD5E1]'
-                    }`}
-                  >
-                    {n}
-                  </button>
-                ))}
-              </div>
-            </div>
+      <EventEditorModal
+        open={showEventModal}
+        editingEvent={editingEvent}
+        committees={committees}
+        scopedCommitteeId={scopedCommitteeId}
+        formError={formError}
+        submitting={submitting}
+        newTitle={newTitle}
+        newCategory={newCategory}
+        newCommitteeId={newCommitteeId}
+        newDateLabel={newDateLabel}
+        newLocation={newLocation}
+        newCapacity={newCapacity}
+        newStatus={newStatus}
+        newTermLabel={newTermLabel}
+        newDesc={newDesc}
+        onChangeTitle={setNewTitle}
+        onChangeCategory={setNewCategory}
+        onChangeCommitteeId={setNewCommitteeId}
+        onChangeDateLabel={setNewDateLabel}
+        onChangeLocation={setNewLocation}
+        onChangeCapacity={setNewCapacity}
+        onChangeStatus={setNewStatus}
+        onChangeTermLabel={setNewTermLabel}
+        onChangeDesc={setNewDesc}
+        onClose={() => setShowEventModal(false)}
+        onSubmit={handleSaveEvent}
+      />
 
-            <div>
-              <label htmlFor="rating-feedback" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
-                مقترحات أو ملاحظات التطوير (اختياري)
-              </label>
-              <textarea
-                id="rating-feedback"
-                rows={3}
-                value={feedbackText}
-                onChange={(e) => setFeedbackText(e.target.value)}
-                placeholder="اكتب رأيك حول المحتوى والتنظيم..."
-                className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
-              />
-            </div>
-
-            <div className="flex justify-end gap-2 pt-2 border-t border-[#E2E8F0]">
-              <button
-                type="button"
-                onClick={() => setRatingTarget(null)}
-                className="px-4 py-2 rounded-lg border border-[#E2E8F0] text-xs font-semibold text-[#475569] hover:text-[#0F172A]"
-              >
-                إلغاء
-              </button>
-              <button
-                type="submit"
-                disabled={submitting}
-                className="px-5 py-2 rounded-lg bg-[#047857] text-white text-xs font-semibold hover:bg-[#065F46]"
-              >
-                إرسال التقييم
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {/* Create / Edit Event Modal */}
-      {showEventModal && (
-        <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#0F172A]/45"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="create-event-title"
-          onClick={() => setShowEventModal(false)}
-        >
-          <form
-            onSubmit={handleSaveEvent}
-            onClick={(e) => e.stopPropagation()}
-            className="itsu-sheet-enter bg-white border border-[#E2E8F0] rounded-t-2xl sm:rounded-xl sm:max-w-lg w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 space-y-4 shadow-xl"
-          >
-            <div className="w-10 h-1 rounded-full bg-[#CBD5E1] mx-auto -mt-1.5 sm:hidden" aria-hidden="true" />
-            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3.5">
-              <h3 id="create-event-title" className="font-display text-base sm:text-lg font-bold text-[#0F172A]">
-                {editingEvent ? 'تعديل بيانات الفعالية' : 'نشر نشاط أو فعالية أكاديمية'}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowEventModal(false)}
-                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-[#475569] hover:bg-[#F8FAFC]"
-                aria-label="إغلاق"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            {formError && (
-              <div role="alert" className="p-3 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-xs text-[#B91C1C]">
-                {formError}
-              </div>
-            )}
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              <div className="sm:col-span-2">
-                <label htmlFor="evt-title" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
-                  عنوان الفعالية
-                </label>
-                <input
-                  id="evt-title"
-                  type="text"
-                  value={newTitle}
-                  onChange={(e) => setNewTitle(e.target.value)}
-                  className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
-                  placeholder="مثال: ورشة أساسيات الذكاء الاصطناعي"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="evt-cat" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
-                  التصنيف
-                </label>
-                <select
-                  id="evt-cat"
-                  value={newCategory}
-                  onChange={(e) => setNewCategory(e.target.value as EventCategory)}
-                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm bg-white focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
-                >
-                  <option value="ورشة تقنية">ورشة تقنية</option>
-                  <option value="ندوة أكاديمية">ندوة أكاديمية</option>
-                  <option value="مسابقة برمجية">مسابقة برمجية</option>
-                  <option value="إعلان رسمي">إعلان رسمي</option>
-                </select>
-              </div>
-
-              <div>
-                <label htmlFor="evt-comm" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
-                  اللجنة المنظمة
-                </label>
-                <select
-                  id="evt-comm"
-                  value={scopedCommitteeId ?? newCommitteeId}
-                  disabled={Boolean(scopedCommitteeId)}
-                  onChange={(e) => setNewCommitteeId(e.target.value)}
-                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm bg-white disabled:bg-[#F8FAFC] focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
-                >
-                  {committees.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label htmlFor="evt-date" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
-                  الموعد والتاريخ
-                </label>
-                <input
-                  id="evt-date"
-                  type="text"
-                  value={newDateLabel}
-                  onChange={(e) => setNewDateLabel(e.target.value)}
-                  className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
-                  placeholder="15 ديسمبر 2026 · 10:00 ص"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="evt-loc" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
-                  المكان
-                </label>
-                <input
-                  id="evt-loc"
-                  type="text"
-                  value={newLocation}
-                  onChange={(e) => setNewLocation(e.target.value)}
-                  className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
-                  placeholder="مدرج الكلية"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="evt-cap" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
-                  السعة الاستيعابية
-                </label>
-                <input
-                  id="evt-cap"
-                  type="number"
-                  min={1}
-                  max={5000}
-                  value={newCapacity}
-                  onChange={(e) => setNewCapacity(e.target.value)}
-                  className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2 text-sm font-mono-tabular focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
-                />
-              </div>
-
-              {editingEvent && (
-                <div>
-                  <label htmlFor="evt-status" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
-                    حالة الفعالية
-                  </label>
-                  <select
-                    id="evt-status"
-                    value={newStatus}
-                    onChange={(e) => setNewStatus(e.target.value as AcademicEvent['status'])}
-                    className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm bg-white"
-                  >
-                    <option value="upcoming">قادمة</option>
-                    <option value="ongoing">جارية الآن</option>
-                    <option value="completed">مكتملة</option>
-                  </select>
-                </div>
-              )}
-
-              <div>
-                <label htmlFor="evt-term" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
-                  الفصل / الدورة الأكاديمية
-                </label>
-                <input
-                  id="evt-term"
-                  type="text"
-                  value={newTermLabel}
-                  onChange={(e) => setNewTermLabel(e.target.value)}
-                  placeholder="خريف 2026 / 2027"
-                  className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
-                />
-              </div>
-
-              <div className="sm:col-span-2">
-                <label htmlFor="evt-desc" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
-                  تفاصيل النشاط
-                </label>
-                <textarea
-                  id="evt-desc"
-                  rows={3}
-                  value={newDesc}
-                  onChange={(e) => setNewDesc(e.target.value)}
-                  className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
-                  placeholder="وصف أهداف الفعالية والفئة المستهدفة..."
-                />
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-2 pt-3 border-t border-[#E2E8F0]">
-              <button
-                type="button"
-                onClick={() => setShowEventModal(false)}
-                className="px-4 py-2 rounded-lg border border-[#E2E8F0] text-xs font-semibold text-[#475569] hover:text-[#0F172A]"
-              >
-                إلغاء
-              </button>
-              <button
-                type="submit"
-                disabled={submitting}
-                className="px-5 py-2 rounded-lg bg-[#047857] text-white text-xs font-semibold hover:bg-[#065F46]"
-              >
-                {editingEvent ? 'حفظ التعديلات' : 'حفظ ونشر'}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {/* Attendance Tracking Modal */}
-      {attendanceTarget && (
-        <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#0F172A]/45"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="attendance-modal-title"
-          onClick={() => setAttendanceTarget(null)}
-        >
-          <div
-            className="itsu-sheet-enter bg-white border border-[#E2E8F0] rounded-t-2xl sm:rounded-xl sm:max-w-xl w-full p-5 sm:p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 space-y-4 shadow-xl max-h-[85dvh] flex flex-col"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="w-10 h-1 rounded-full bg-[#CBD5E1] mx-auto -mt-1.5 sm:hidden shrink-0" aria-hidden="true" />
-            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3.5 shrink-0">
-              <div>
-                <h3 id="attendance-modal-title" className="font-display text-base sm:text-lg font-bold text-[#0F172A]">
-                  كشف حضور فعالية: {attendanceTarget.title}
-                </h3>
-                <p className="text-xs text-[#475569] font-mono-tabular">
-                  إجمالي المسجلين: {attendanceRsvps.length} · الحضور الفعلي:{' '}
-                  {attendanceRsvps.filter((r) => r.attended).length}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setAttendanceTarget(null)}
-                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-[#475569] hover:bg-[#F8FAFC]"
-                aria-label="إغلاق كشف الحضور"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            {!attendanceLoading && (
-              <div className="shrink-0">
-                <QrAttendanceScanner
-                  title="تحضير الحضور بالكاميرا (QR)"
-                  subtitle="امسح رمز QR على بطاقة العضوية لتسجيل حضور الطالب في هذه الفعالية فوراً."
-                  placeholder="ITSU-2026-0001 أو اسم الطالب"
-                  onScanCode={handleQrAttendanceScan}
-                />
-              </div>
-            )}
-
-            {attendanceLoading ? (
-              <div className="py-10 text-center text-xs text-[#475569]">
-                جارٍ تحميل كشف المسجلين...
-              </div>
-            ) : attendanceRsvps.length === 0 ? (
-              <div className="py-10 text-center text-xs text-[#475569]">
-                لا يوجد طلبة مسجلون في هذه الفعالية حتى الآن.
-              </div>
-            ) : (
-              <div className="overflow-y-auto divide-y divide-[#E2E8F0] border border-[#E2E8F0] rounded-lg">
-                {attendanceRsvps.map((rsvp) => (
-                  <div key={rsvp.uid} className="p-3.5 flex items-center justify-between gap-3 text-xs">
-                    <div>
-                      <div className="font-semibold text-[#0F172A]">{rsvp.studentName}</div>
-                      {typeof rsvp.rating === 'number' && (
-                        <div className="text-[11px] text-[#475569]">
-                          التقييم: <span className="font-mono-tabular font-bold">{rsvp.rating}/5</span>
-                          {rsvp.feedback ? ` · ${rsvp.feedback}` : ''}
-                        </div>
-                      )}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => void handleToggleAttendance(rsvp)}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
-                        rsvp.attended
-                          ? 'bg-[#ECFDF5] text-[#047857] border border-[#A7F3D0]'
-                          : 'bg-[#F8FAFC] text-[#475569] border border-[#E2E8F0] hover:text-[#0F172A]'
-                      }`}
-                    >
-                      <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>{rsvp.attended ? 'حاضر (مؤكد)' : 'تسجيل حضور'}</span>
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+      <EventAttendanceModal
+        attendanceTarget={attendanceTarget}
+        attendanceRsvps={attendanceRsvps}
+        attendanceLoading={attendanceLoading}
+        onClose={() => setAttendanceTarget(null)}
+        onQrScanCode={handleQrAttendanceScan}
+        onToggleAttendance={(rsvp) => void handleToggleAttendance(rsvp)}
+      />
     </div>
   );
 }

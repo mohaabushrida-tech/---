@@ -1,0 +1,1042 @@
+import { Archive, Plus, Trash2 } from 'lucide-react';
+import type { RefObject } from 'react';
+import type { Committee } from '../../types/itsu';
+import type { BudgetTemplateItem } from '../../utils/committeeIdentity';
+import { CommitteeMarker } from '../CommitteeMarker';
+import { ItsuLogo, QrCodeSvg } from '../ItsuBrand';
+import {
+  DocumentDimensionFrame,
+  TemplatePrintToolbar,
+  type PaperPresetState,
+} from '../TemplatePrintToolbar';
+import type { OfficialTab, TemplateBrandMeta } from './templateTypes';
+
+interface SovereignDocsTabsProps {
+  activeTab: OfficialTab;
+  canOfficialDocs: boolean;
+  submitting: boolean;
+  docQrPayload: string;
+  brand: TemplateBrandMeta;
+  committees: Committee[];
+  onPrintTemplate: (label: string, element: HTMLElement | null, paper: PaperPresetState) => Promise<void>;
+  // Letterhead
+  letterheadRef: RefObject<HTMLDivElement | null>;
+  lhPaper: PaperPresetState;
+  setLhPaper: (v: PaperPresetState) => void;
+  lhRef: string;
+  setLhRef: (v: string) => void;
+  lhDate: string;
+  setLhDate: (v: string) => void;
+  lhCommittee: string;
+  setLhCommittee: (v: string) => void;
+  lhRecipient: string;
+  setLhRecipient: (v: string) => void;
+  lhSubject: string;
+  setLhSubject: (v: string) => void;
+  lhBody: string;
+  setLhBody: (v: string) => void;
+  // Minutes
+  minutesRef: RefObject<HTMLDivElement | null>;
+  minPaper: PaperPresetState;
+  setMinPaper: (v: PaperPresetState) => void;
+  minRef: string;
+  setMinRef: (v: string) => void;
+  minDate: string;
+  setMinDate: (v: string) => void;
+  minTitle: string;
+  setMinTitle: (v: string) => void;
+  minTime: string;
+  setMinTime: (v: string) => void;
+  minLocation: string;
+  setMinLocation: (v: string) => void;
+  minChair: string;
+  onChangeMinChair: (val: string) => void;
+  minSecretary: string;
+  setMinSecretary: (v: string) => void;
+  minAttendees: string;
+  setMinAttendees: (v: string) => void;
+  minDecisions: string;
+  setMinDecisions: (v: string) => void;
+  minNextActions: string;
+  setMinNextActions: (v: string) => void;
+  onSaveMinutes: () => Promise<void>;
+  // Decision
+  decisionRef: RefObject<HTMLDivElement | null>;
+  decPaper: PaperPresetState;
+  setDecPaper: (v: PaperPresetState) => void;
+  decRef: string;
+  setDecRef: (v: string) => void;
+  decDate: string;
+  setDecDate: (v: string) => void;
+  decNumber: string;
+  setDecNumber: (v: string) => void;
+  decTitle: string;
+  setDecTitle: (v: string) => void;
+  decAssignee: string;
+  setDecAssignee: (v: string) => void;
+  decPreamble: string;
+  setDecPreamble: (v: string) => void;
+  decArticles: string;
+  setDecArticles: (v: string) => void;
+  onSaveDecision: () => Promise<void>;
+  // Budget Request
+  budgetRef: RefObject<HTMLDivElement | null>;
+  bgPaper: PaperPresetState;
+  setBgPaper: (v: PaperPresetState) => void;
+  bgRef: string;
+  setBgRef: (v: string) => void;
+  bgDate: string;
+  setBgDate: (v: string) => void;
+  bgCommittee: string;
+  setBgCommittee: (v: string) => void;
+  bgActivityTitle: string;
+  setBgActivityTitle: (v: string) => void;
+  bgJustification: string;
+  setBgJustification: (v: string) => void;
+  bgItems: BudgetTemplateItem[];
+  budgetTotal: number;
+  onAddBudgetRow: () => void;
+  onUpdateBudgetRow: (
+    id: string,
+    patch: Partial<Pick<BudgetTemplateItem, 'label' | 'quantity' | 'unitPrice'>>
+  ) => void;
+  onRemoveBudgetRow: (id: string) => void;
+}
+
+export function SovereignDocsTabs({
+  activeTab,
+  canOfficialDocs,
+  submitting,
+  docQrPayload,
+  brand,
+  committees,
+  onPrintTemplate,
+  letterheadRef,
+  lhPaper,
+  setLhPaper,
+  lhRef,
+  setLhRef,
+  lhDate,
+  setLhDate,
+  lhCommittee,
+  setLhCommittee,
+  lhRecipient,
+  setLhRecipient,
+  lhSubject,
+  setLhSubject,
+  lhBody,
+  setLhBody,
+  minutesRef,
+  minPaper,
+  setMinPaper,
+  minRef,
+  setMinRef,
+  minDate,
+  setMinDate,
+  minTitle,
+  setMinTitle,
+  minTime,
+  setMinTime,
+  minLocation,
+  setMinLocation,
+  minChair,
+  onChangeMinChair,
+  minSecretary,
+  setMinSecretary,
+  minAttendees,
+  setMinAttendees,
+  minDecisions,
+  setMinDecisions,
+  minNextActions,
+  setMinNextActions,
+  onSaveMinutes,
+  decisionRef,
+  decPaper,
+  setDecPaper,
+  decRef,
+  setDecRef,
+  decDate,
+  setDecDate,
+  decNumber,
+  setDecNumber,
+  decTitle,
+  setDecTitle,
+  decAssignee,
+  setDecAssignee,
+  decPreamble,
+  setDecPreamble,
+  decArticles,
+  setDecArticles,
+  onSaveDecision,
+  budgetRef,
+  bgPaper,
+  setBgPaper,
+  bgRef,
+  setBgRef,
+  bgDate,
+  setBgDate,
+  bgCommittee,
+  setBgCommittee,
+  bgActivityTitle,
+  setBgActivityTitle,
+  bgJustification,
+  setBgJustification,
+  bgItems,
+  budgetTotal,
+  onAddBudgetRow,
+  onUpdateBudgetRow,
+  onRemoveBudgetRow,
+}: SovereignDocsTabsProps) {
+  if (!canOfficialDocs) {
+    return null;
+  }
+
+  return (
+    <>
+      {/* TAB 1: Official Letterhead Builder */}
+      {activeTab === 'letterhead' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div className="lg:col-span-5 bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-4">
+            <h2 className="font-display text-base font-bold text-[#0F172A] pb-3 border-b border-[#E2E8F0]">
+              حقول المراسلة الرسمية
+            </h2>
+
+            <div>
+              <label htmlFor="lh-ref" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                الرقم الإشاري
+              </label>
+              <input
+                id="lh-ref"
+                type="text"
+                value={lhRef}
+                onChange={(e) => setLhRef(e.target.value)}
+                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm font-mono-tabular focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+              />
+            </div>
+            <div>
+              <label htmlFor="lh-date" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                التاريخ
+              </label>
+              <input
+                id="lh-date"
+                type="text"
+                value={lhDate}
+                onChange={(e) => setLhDate(e.target.value)}
+                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+              />
+            </div>
+            <div>
+              <label htmlFor="lh-comm" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                الجهة الصادرة (الشعار الفرعي للجنة)
+              </label>
+              <input
+                id="lh-comm"
+                type="text"
+                value={lhCommittee}
+                onChange={(e) => setLhCommittee(e.target.value)}
+                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+              />
+            </div>
+            <div>
+              <label htmlFor="lh-rec" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                المرسل إليه
+              </label>
+              <input
+                id="lh-rec"
+                type="text"
+                value={lhRecipient}
+                onChange={(e) => setLhRecipient(e.target.value)}
+                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+              />
+            </div>
+            <div>
+              <label htmlFor="lh-subj" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                الموضوع
+              </label>
+              <input
+                id="lh-subj"
+                type="text"
+                value={lhSubject}
+                onChange={(e) => setLhSubject(e.target.value)}
+                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+              />
+            </div>
+            <div>
+              <label htmlFor="lh-body" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                نص المراسلة الرسمية
+              </label>
+              <textarea
+                id="lh-body"
+                rows={5}
+                value={lhBody}
+                onChange={(e) => setLhBody(e.target.value)}
+                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+              />
+            </div>
+            <TemplatePrintToolbar
+              value={lhPaper}
+              defaultFormat="a4-portrait"
+              compact
+              onChange={setLhPaper}
+              onPrint={() =>
+                void onPrintTemplate(
+                  `المراسلة الرسمية (${lhRef})`,
+                  letterheadRef.current,
+                  lhPaper
+                )
+              }
+            />
+          </div>
+
+          <div className="lg:col-span-7">
+            <DocumentDimensionFrame paperState={lhPaper}>
+              <div
+                ref={letterheadRef}
+                className="bg-white border border-[#CBD5E1] rounded-xl space-y-6"
+                style={{ padding: 'var(--itsu-preview-pad, 32px)' }}
+              >
+                <div className="flex items-start justify-between border-b-2 border-[#0284C7] pb-5">
+                  <ItsuLogo
+                    variant="horizontal"
+                    theme="dark"
+                    brandName={brand.resolvedUnionName}
+                    institutionSubtitle={brand.resolvedInstitution}
+                    brandCode={brand.resolvedUnionCode}
+                    committeeSubtitle={lhCommittee}
+                  />
+                  <div className="flex items-center gap-3 text-left">
+                    <div className="text-xs text-[#475569] space-y-1">
+                      <div className="font-mono-tabular font-semibold text-[#0F172A]">{lhRef}</div>
+                      <div>{lhDate}</div>
+                    </div>
+                    <QrCodeSvg value={docQrPayload} size={46} />
+                  </div>
+                </div>
+
+                <div className="space-y-4 text-sm text-[#0F172A]">
+                  <div className="font-bold">{lhRecipient}</div>
+                  <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg px-4 py-3 font-semibold">
+                    الموضوع: {lhSubject}
+                  </div>
+                  <p className="whitespace-pre-line leading-loose text-[#1E293B]">{lhBody}</p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 items-end gap-4 pt-8 border-t border-[#E2E8F0]">
+                  <div className="text-xs text-[#475569] space-y-1.5">
+                    <div className="font-bold text-[#0F172A]">توقيع رئيس اتحاد الطلبة</div>
+                    <div>{brand.presidentName} · {lhCommittee}</div>
+                    <div className="h-10 border-b border-dashed border-[#CBD5E1] w-48" />
+                  </div>
+                  <div className="flex sm:justify-end">
+                    <div className="w-40 h-20 rounded-lg border border-dashed border-[#CBD5E1] bg-[#F8FAFC] flex flex-col items-center justify-center text-[11px] text-[#64748B] text-center px-2">
+                      <span className="font-semibold text-[#475569]">موضع الختم الرسمي</span>
+                      <span>يُختم يدوياً بعد الطباعة</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="pt-3 border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#64748B]">
+                  <span>{brand.resolvedUnionName} · {brand.resolvedUniversity} · مبنى الأنشطة الطلابية</span>
+                  <span className="font-mono-tabular" dir="ltr">{brand.resolvedEmail} · {lhRef}</span>
+                </div>
+              </div>
+            </DocumentDimensionFrame>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 2: Official Meeting Minutes A4 */}
+      {activeTab === 'minutes' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div className="lg:col-span-5 bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-4">
+            <h2 className="font-display text-base font-bold text-[#0F172A] pb-3 border-b border-[#E2E8F0]">
+              حقول محضر الاجتماع الرسمي
+            </h2>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="min-ref" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                  الرقم الإشاري للمحضر
+                </label>
+                <input
+                  id="min-ref"
+                  type="text"
+                  value={minRef}
+                  onChange={(e) => setMinRef(e.target.value)}
+                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs font-mono-tabular"
+                />
+              </div>
+              <div>
+                <label htmlFor="min-date" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                  تاريخ الاجتماع
+                </label>
+                <input
+                  id="min-date"
+                  type="text"
+                  value={minDate}
+                  onChange={(e) => setMinDate(e.target.value)}
+                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="min-title" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                عنوان / موضوع الجلسة
+              </label>
+              <input
+                id="min-title"
+                type="text"
+                value={minTitle}
+                onChange={(e) => setMinTitle(e.target.value)}
+                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="min-time" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                  التوقيت
+                </label>
+                <input
+                  id="min-time"
+                  type="text"
+                  value={minTime}
+                  onChange={(e) => setMinTime(e.target.value)}
+                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+                />
+              </div>
+              <div>
+                <label htmlFor="min-loc" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                  المكان
+                </label>
+                <input
+                  id="min-loc"
+                  type="text"
+                  value={minLocation}
+                  onChange={(e) => setMinLocation(e.target.value)}
+                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="min-chair" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                  رئيس الجلسة
+                </label>
+                <input
+                  id="min-chair"
+                  type="text"
+                  value={minChair}
+                  onChange={(e) => onChangeMinChair(e.target.value)}
+                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+                />
+              </div>
+              <div>
+                <label htmlFor="min-sec" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                  مقرر الجلسة
+                </label>
+                <input
+                  id="min-sec"
+                  type="text"
+                  value={minSecretary}
+                  onChange={(e) => setMinSecretary(e.target.value)}
+                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="min-att" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                الحضور والمشاركون
+              </label>
+              <textarea
+                id="min-att"
+                rows={3}
+                value={minAttendees}
+                onChange={(e) => setMinAttendees(e.target.value)}
+                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="min-dec" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                بنود النقاش والقرارات المعتمدة
+              </label>
+              <textarea
+                id="min-dec"
+                rows={4}
+                value={minDecisions}
+                onChange={(e) => setMinDecisions(e.target.value)}
+                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="min-next" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                التوصيات ومتابعة التنفيذ
+              </label>
+              <textarea
+                id="min-next"
+                rows={2}
+                value={minNextActions}
+                onChange={(e) => setMinNextActions(e.target.value)}
+                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+              />
+            </div>
+
+            <TemplatePrintToolbar
+              value={minPaper}
+              defaultFormat="a4-portrait"
+              compact
+              onChange={setMinPaper}
+              onPrint={() =>
+                void onPrintTemplate(
+                  `محضر اجتماع (${minRef})`,
+                  minutesRef.current,
+                  minPaper
+                )
+              }
+            />
+
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => void onSaveMinutes()}
+              className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#047857] text-white text-xs font-semibold hover:bg-[#065F46] disabled:opacity-50"
+            >
+              <Archive className="w-4 h-4" aria-hidden="true" />
+              <span>{submitting ? 'جارٍ الحفظ...' : 'حفظ المحضر في الأرشيف'}</span>
+            </button>
+          </div>
+
+          <div className="lg:col-span-7">
+            <DocumentDimensionFrame paperState={minPaper}>
+              <div
+                ref={minutesRef}
+                className="bg-white border border-[#CBD5E1] rounded-xl space-y-6"
+                style={{ padding: 'var(--itsu-preview-pad, 32px)' }}
+              >
+                <div className="flex items-start justify-between border-b-2 border-[#0284C7] pb-4">
+                  <ItsuLogo
+                    variant="horizontal"
+                    theme="dark"
+                    committeeSubtitle="محضر اجتماع رسمي معتمد"
+                  />
+                  <div className="flex items-center gap-3 text-left">
+                    <div className="text-xs text-[#475569] space-y-0.5">
+                      <div className="font-mono-tabular font-bold text-[#0F172A]">{minRef}</div>
+                      <div>{minDate}</div>
+                    </div>
+                    <QrCodeSvg value={docQrPayload} size={46} />
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-4 space-y-2">
+                    <h3 className="font-display text-lg font-extrabold text-[#0F172A]">
+                      {minTitle}
+                    </h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-[#475569]">
+                      <div><strong>التوقيت:</strong> {minTime}</div>
+                      <div><strong>المكان:</strong> {minLocation}</div>
+                      <div><strong>رئيس الجلسة:</strong> {minChair}</div>
+                      <div><strong>مقرر الجلسة:</strong> {minSecretary}</div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5 text-xs">
+                    <div className="font-bold text-[#0369A1]">أولاً: السادة الحضور</div>
+                    <p className="whitespace-pre-line leading-relaxed text-[#1E293B] bg-white border border-[#E2E8F0] rounded-lg p-3">
+                      {minAttendees}
+                    </p>
+                  </div>
+
+                  <div className="space-y-1.5 text-xs">
+                    <div className="font-bold text-[#0369A1]">ثانياً: جدول الأعمال والقرارات المعتمدة</div>
+                    <p className="whitespace-pre-line leading-loose text-[#0F172A] bg-white border border-[#E2E8F0] rounded-lg p-3.5">
+                      {minDecisions}
+                    </p>
+                  </div>
+
+                  {minNextActions.trim() && (
+                    <div className="space-y-1.5 text-xs">
+                      <div className="font-bold text-[#047857]">ثالثاً: التوصيات وتكليفات المتابعة</div>
+                      <p className="whitespace-pre-line leading-relaxed text-[#1E293B] bg-[#ECFDF5]/40 border border-[#A7F3D0] rounded-lg p-3">
+                        {minNextActions}
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-3 items-end gap-4 pt-6 border-t border-[#E2E8F0] text-xs">
+                  <div className="space-y-1">
+                    <div className="font-bold text-[#0F172A]">توقيع رئيس الجلسة</div>
+                    <div className="text-[#475569]">{minChair}</div>
+                    <div className="h-9 border-b border-dashed border-[#CBD5E1]" />
+                  </div>
+                  <div className="flex justify-center">
+                    <div className="w-32 h-16 rounded-lg border border-dashed border-[#CBD5E1] bg-[#F8FAFC] flex flex-col items-center justify-center text-[10px] text-[#64748B] px-2 text-center">
+                      <span className="font-semibold text-[#475569]">موضع الختم الرسمي</span>
+                      <span>يُختم يدوياً</span>
+                    </div>
+                  </div>
+                  <div className="space-y-1 text-left">
+                    <div className="font-bold text-[#0F172A]">توقيع مقرر الجلسة</div>
+                    <div className="text-[#475569]">{minSecretary}</div>
+                    <div className="h-9 border-b border-dashed border-[#CBD5E1]" />
+                  </div>
+                </div>
+              </div>
+            </DocumentDimensionFrame>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 3B: Administrative Decision / Official Assignment */}
+      {activeTab === 'decision' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div className="lg:col-span-5 bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-4">
+            <h2 className="font-display text-base font-bold text-[#0F172A] pb-3 border-b border-[#E2E8F0]">
+              إصدار قرار إداري أو تكليف رسمي
+            </h2>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="dec-ref" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                  الرقم الإشاري
+                </label>
+                <input
+                  id="dec-ref"
+                  type="text"
+                  value={decRef}
+                  onChange={(e) => setDecRef(e.target.value)}
+                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs font-mono-tabular"
+                />
+              </div>
+              <div>
+                <label htmlFor="dec-date" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                  تاريخ الصدور
+                </label>
+                <input
+                  id="dec-date"
+                  type="text"
+                  value={decDate}
+                  onChange={(e) => setDecDate(e.target.value)}
+                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+                />
+              </div>
+            </div>
+            <div>
+              <label htmlFor="dec-num" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                رقم وتصنيف القرار
+              </label>
+              <input
+                id="dec-num"
+                type="text"
+                value={decNumber}
+                onChange={(e) => setDecNumber(e.target.value)}
+                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs font-semibold"
+              />
+            </div>
+            <div>
+              <label htmlFor="dec-title" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                موضوع القرار / التكليف
+              </label>
+              <input
+                id="dec-title"
+                type="text"
+                value={decTitle}
+                onChange={(e) => setDecTitle(e.target.value)}
+                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm font-semibold"
+              />
+            </div>
+            <div>
+              <label htmlFor="dec-assignee" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                الجهة أو العضو المكلف بالتنفيذ
+              </label>
+              <input
+                id="dec-assignee"
+                type="text"
+                value={decAssignee}
+                onChange={(e) => setDecAssignee(e.target.value)}
+                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+              />
+            </div>
+            <div>
+              <label htmlFor="dec-pre" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                الديباجة والاستناد التنظيمي
+              </label>
+              <textarea
+                id="dec-pre"
+                rows={3}
+                value={decPreamble}
+                onChange={(e) => setDecPreamble(e.target.value)}
+                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+              />
+            </div>
+            <div>
+              <label htmlFor="dec-art" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                مواد القرار التنفيذية
+              </label>
+              <textarea
+                id="dec-art"
+                rows={4}
+                value={decArticles}
+                onChange={(e) => setDecArticles(e.target.value)}
+                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+              />
+            </div>
+
+            <TemplatePrintToolbar
+              value={decPaper}
+              defaultFormat="a4-portrait"
+              compact
+              onChange={setDecPaper}
+              onPrint={() =>
+                void onPrintTemplate(
+                  `${decNumber} (${decRef})`,
+                  decisionRef.current,
+                  decPaper
+                )
+              }
+            />
+
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => void onSaveDecision()}
+              className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#047857] text-white text-xs font-semibold hover:bg-[#065F46] disabled:opacity-50"
+            >
+              <Archive className="w-4 h-4" aria-hidden="true" />
+              <span>{submitting ? 'جارٍ الحفظ...' : 'حفظ القرار في الأرشيف'}</span>
+            </button>
+          </div>
+
+          <div className="lg:col-span-7">
+            <DocumentDimensionFrame paperState={decPaper}>
+              <div
+                ref={decisionRef}
+                className="bg-white border border-[#CBD5E1] rounded-xl space-y-6"
+                style={{ padding: 'var(--itsu-preview-pad, 32px)' }}
+              >
+                <div className="flex items-start justify-between border-b-2 border-[#0F172A] pb-4">
+                  <ItsuLogo variant="horizontal" theme="dark" committeeSubtitle="أمانة الرئاسة · القرارات الإدارية" />
+                  <div className="flex items-center gap-3 text-left">
+                    <div className="text-xs text-[#475569] space-y-0.5">
+                      <div className="font-mono-tabular font-bold text-[#0F172A]">{decRef}</div>
+                      <div>{decDate}</div>
+                    </div>
+                    <QrCodeSvg value={docQrPayload} size={46} />
+                  </div>
+                </div>
+
+                <div className="text-center space-y-2 py-2 border-b border-[#E2E8F0]">
+                  <span className="inline-block px-3 py-1 rounded bg-[#0F172A] text-white text-xs font-bold">
+                    {decNumber}
+                  </span>
+                  <h3 className="font-display text-lg font-extrabold text-[#0F172A]">
+                    بشأن: {decTitle}
+                  </h3>
+                  <div className="text-xs text-[#0369A1] font-semibold">
+                    الجهة المكلفة: {decAssignee}
+                  </div>
+                </div>
+
+                <p className="text-sm text-[#1E293B] leading-loose">{decPreamble}</p>
+
+                <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-4 space-y-2">
+                  <div className="text-xs font-bold text-[#047857]">نص المواد المعتمدة</div>
+                  <p className="whitespace-pre-line text-sm text-[#0F172A] leading-loose font-medium">
+                    {decArticles}
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-2 items-end gap-4 pt-6 border-t border-[#E2E8F0] text-xs">
+                  <div className="space-y-1">
+                    <div className="font-bold text-[#0F172A]">اعتماد وتوقيع رئيس اتحاد الطلبة</div>
+                    <div className="text-[#475569]">{brand.presidentName}</div>
+                    <div className="h-10 border-b border-dashed border-[#CBD5E1] w-48" />
+                  </div>
+                  <div className="flex justify-end">
+                    <div className="w-36 h-16 rounded-lg border border-dashed border-[#CBD5E1] bg-[#F8FAFC] flex flex-col items-center justify-center text-[10px] text-[#64748B] text-center px-2">
+                      <span className="font-semibold text-[#475569]">موضع الختم الرسمي</span>
+                      <span>يُختم يدوياً لاعتماد النفاذ</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </DocumentDimensionFrame>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 4: Activity Budget / Advance Request A4 */}
+      {activeTab === 'budget_request' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div className="lg:col-span-5 bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-4">
+            <h2 className="font-display text-base font-bold text-[#0F172A] pb-3 border-b border-[#E2E8F0]">
+              استمارة طلب اعتماد ميزانية / سلفة نشاط
+            </h2>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="bg-ref" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                  الرقم الإشاري
+                </label>
+                <input
+                  id="bg-ref"
+                  type="text"
+                  value={bgRef}
+                  onChange={(e) => setBgRef(e.target.value)}
+                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs font-mono-tabular"
+                />
+              </div>
+              <div>
+                <label htmlFor="bg-date" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                  تاريخ الطلب
+                </label>
+                <input
+                  id="bg-date"
+                  type="text"
+                  value={bgDate}
+                  onChange={(e) => setBgDate(e.target.value)}
+                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="bg-comm" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                اللجنة الطالبة للمخصص
+              </label>
+              <select
+                id="bg-comm"
+                value={bgCommittee}
+                onChange={(e) => setBgCommittee(e.target.value)}
+                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm bg-white"
+              >
+                {committees.map((c) => (
+                  <option key={c.id} value={c.name}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="bg-act" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                اسم النشاط أو المشروع
+              </label>
+              <input
+                id="bg-act"
+                type="text"
+                value={bgActivityTitle}
+                onChange={(e) => setBgActivityTitle(e.target.value)}
+                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="bg-just" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                المبررات والأهداف التنفيذية
+              </label>
+              <textarea
+                id="bg-just"
+                rows={2}
+                value={bgJustification}
+                onChange={(e) => setBgJustification(e.target.value)}
+                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+              />
+            </div>
+
+            <div className="space-y-2.5 pt-2 border-t border-[#E2E8F0]">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-[#0F172A]">
+                  بنود التكلفة التقديرية ({bgItems.length})
+                </span>
+                <button
+                  type="button"
+                  onClick={onAddBudgetRow}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#0369A1] hover:underline"
+                >
+                  <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>إضافة بند</span>
+                </button>
+              </div>
+
+              <div className="space-y-2">
+                {bgItems.map((item) => (
+                  <div
+                    key={item.id}
+                    className="p-2.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] grid grid-cols-12 gap-2 items-center"
+                  >
+                    <input
+                      type="text"
+                      value={item.label}
+                      aria-label="وصف البند"
+                      onChange={(e) => onUpdateBudgetRow(item.id, { label: e.target.value })}
+                      className="col-span-6 rounded border border-[#CBD5E1] bg-white px-2 py-1 text-xs"
+                    />
+                    <input
+                      type="number"
+                      min={1}
+                      value={item.quantity}
+                      aria-label="الكمية"
+                      onChange={(e) =>
+                        onUpdateBudgetRow(item.id, { quantity: Number(e.target.value) || 0 })
+                      }
+                      className="col-span-2 rounded border border-[#CBD5E1] bg-white px-2 py-1 text-xs font-mono-tabular text-center"
+                    />
+                    <input
+                      type="number"
+                      min={0}
+                      step="0.5"
+                      value={item.unitPrice}
+                      aria-label="سعر الوحدة"
+                      onChange={(e) =>
+                        onUpdateBudgetRow(item.id, { unitPrice: Number(e.target.value) || 0 })
+                      }
+                      className="col-span-3 rounded border border-[#CBD5E1] bg-white px-2 py-1 text-xs font-mono-tabular text-center"
+                    />
+                    <button
+                      type="button"
+                      disabled={bgItems.length <= 1}
+                      onClick={() => onRemoveBudgetRow(item.id)}
+                      aria-label={`حذف ${item.label}`}
+                      className="col-span-1 flex justify-center text-[#B91C1C] disabled:opacity-30"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex items-center justify-between pt-2 text-xs font-bold text-[#0F172A]">
+                <span>الإجمالي المطلوب اعتماده:</span>
+                <span className="font-mono-tabular text-sm text-[#047857]">
+                  {budgetTotal.toFixed(2)} د.ل
+                </span>
+              </div>
+            </div>
+
+            <TemplatePrintToolbar
+              value={bgPaper}
+              defaultFormat="a4-portrait"
+              compact
+              onChange={setBgPaper}
+              onPrint={() =>
+                void onPrintTemplate(
+                  `طلب اعتماد ميزانية (${bgRef})`,
+                  budgetRef.current,
+                  bgPaper
+                )
+              }
+            />
+          </div>
+
+          <div className="lg:col-span-7">
+            <DocumentDimensionFrame paperState={bgPaper}>
+              <div
+                ref={budgetRef}
+                className="bg-white border border-[#CBD5E1] rounded-xl space-y-6"
+                style={{ padding: 'var(--itsu-preview-pad, 32px)' }}
+              >
+                <div className="flex items-start justify-between border-b-2 border-[#0284C7] pb-4">
+                  <ItsuLogo
+                    variant="horizontal"
+                    theme="dark"
+                    committeeSubtitle="طلب اعتماد ميزانية / سلفة مالية لنشاط"
+                  />
+                  <div className="flex items-center gap-3 text-left">
+                    <div className="text-xs text-[#475569] space-y-0.5">
+                      <div className="font-mono-tabular font-bold text-[#0F172A]">{bgRef}</div>
+                      <div>{bgDate}</div>
+                    </div>
+                    <QrCodeSvg value={docQrPayload} size={46} />
+                  </div>
+                </div>
+
+                <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-4 space-y-1.5 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <CommitteeMarker committeeName={bgCommittee} compact />
+                    <span className="font-mono-tabular font-semibold text-[#475569]">{bgDate}</span>
+                  </div>
+                  <div className="font-display text-base font-extrabold text-[#0F172A]">
+                    النشاط: {bgActivityTitle}
+                  </div>
+                  <p className="text-[#475569] leading-relaxed">{bgJustification}</p>
+                </div>
+
+                <div className="overflow-x-auto border border-[#E2E8F0] rounded-lg">
+                  <table className="w-full text-right text-xs border-collapse">
+                    <thead className="bg-[#0F172A] text-white">
+                      <tr>
+                        <th className="py-2.5 px-3 font-semibold">#</th>
+                        <th className="py-2.5 px-3 font-semibold">بيان البند والمستلزمات</th>
+                        <th className="py-2.5 px-3 font-semibold">الكمية</th>
+                        <th className="py-2.5 px-3 font-semibold">سعر الوحدة</th>
+                        <th className="py-2.5 px-3 font-semibold">الإجمالي الفرعي</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#E2E8F0]">
+                      {bgItems.map((item, idx) => {
+                        const sub = (item.quantity || 0) * (item.unitPrice || 0);
+                        return (
+                          <tr key={item.id}>
+                            <td className="py-2.5 px-3 font-mono-tabular text-[#475569]">
+                              {idx + 1}
+                            </td>
+                            <td className="py-2.5 px-3 font-semibold text-[#0F172A]">{item.label}</td>
+                            <td className="py-2.5 px-3 font-mono-tabular text-[#475569]">
+                              {item.quantity}
+                            </td>
+                            <td className="py-2.5 px-3 font-mono-tabular text-[#475569]">
+                              {item.unitPrice.toFixed(2)} د.ل
+                            </td>
+                            <td className="py-2.5 px-3 font-mono-tabular font-bold text-[#0F172A]">
+                              {sub.toFixed(2)} د.ل
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                    <tfoot>
+                      <tr className="bg-[#ECFDF5]/70 border-t-2 border-[#A7F3D0]">
+                        <td colSpan={4} className="py-3 px-4 font-bold text-[#0F172A]">
+                          الإجمالي الكلي المطلوب اعتماده
+                        </td>
+                        <td className="py-3 px-3 font-mono-tabular text-sm font-extrabold text-[#047857]">
+                          {budgetTotal.toFixed(2)} د.ل
+                        </td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+
+                <div className="grid grid-cols-3 items-end gap-4 pt-6 border-t border-[#E2E8F0] text-xs">
+                  <div className="space-y-1">
+                    <div className="font-bold text-[#0F172A]">رئيس اللجنة الطالبة</div>
+                    <div className="text-[#475569]">{bgCommittee}</div>
+                    <div className="h-9 border-b border-dashed border-[#CBD5E1]" />
+                  </div>
+                  <div className="space-y-1">
+                    <div className="font-bold text-[#0F172A]">اعتماد رئيس الاتحاد</div>
+                    <div className="text-[#475569]">{brand.presidentName}</div>
+                    <div className="h-9 border-b border-dashed border-[#CBD5E1]" />
+                  </div>
+                  <div className="flex justify-end">
+                    <div className="w-36 h-16 rounded-lg border border-dashed border-[#CBD5E1] bg-[#F8FAFC] flex flex-col items-center justify-center text-[10px] text-[#64748B] px-2 text-center">
+                      <span className="font-semibold text-[#475569]">موضع الختم الرسمي</span>
+                      <span>واعتماد الصرف المالي</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </DocumentDimensionFrame>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
