@@ -1,0 +1,634 @@
+import type {
+  MembershipStatus,
+  NavSection,
+  PermissionKey,
+  RoleAssignment,
+  TaskStatus,
+  UserRole,
+} from '../types/itsu';
+
+const viteEnv =
+  typeof import.meta !== 'undefined' && (import.meta as { env?: Record<string, string | undefined> }).env
+    ? (import.meta as { env?: Record<string, string | undefined> }).env
+    : undefined;
+
+export const BOOTSTRAPPED_ADMIN_EMAIL = (
+  viteEnv?.VITE_ADMIN_BOOTSTRAP_EMAIL?.trim() || 'moha.abushrida@fit.sebhau.edu.ly'
+).toLowerCase();
+
+const ROLE_LEVELS: Record<UserRole, number> = {
+  student: 1,
+  council_member: 2,
+  committee_head: 3,
+  executive: 4,
+  super_admin: 5,
+};
+
+export const ROLE_LABELS: Record<UserRole, string> = {
+  super_admin: 'رئيس الاتحاد / المشرف العام',
+  executive: 'نائب الرئيس / أمين السر',
+  committee_head: 'رئيس لجنة متخصصة',
+  council_member: 'عضو مجلس الاتحاد',
+  student: 'طالب مسجل',
+};
+
+export const PERMISSION_DEFINITIONS: {
+  key: PermissionKey;
+  label: string;
+  description: string;
+}[] = [
+  {
+    key: 'official_docs',
+    label: 'الأوراق والقرارات الإدارية للرئاسة',
+    description:
+      'الوصول الحصري للرئيس والمخوّل له لإصدار الترويسة، القرارات، المحاضر، طلبات الميزانية، والأرشيف الرسمي.',
+  },
+  {
+    key: 'templates',
+    label: 'استوديو الإعلام وشهادات الشكر والهوية',
+    description:
+      'إصدار شهادات الشكر والملابس الإعلامية واللافتات ومنشورات العرض والهوية البصرية.',
+  },
+  {
+    key: 'media_gallery',
+    label: 'إدارة معرض فريق الإعلام',
+    description: 'رفع صور المشاريع والأنشطة وإدارتها وعرضها في الواجهة العامة للزوار.',
+  },
+  {
+    key: 'manage_committees',
+    label: 'إدارة الهيكلة واللجان المرنة',
+    description:
+      'إضافة لجان جديدة أو تعديلها وتنقيصها، وتعيين أو تغيير لجان الأعضاء بعد قبولهم.',
+  },
+  {
+    key: 'confidential_support',
+    label: 'وحدة شؤون الطلاب السرية (كامل القنوات)',
+    description: 'مراجعة ومعالجة الشكاوى والاستفسارات السرية لقسمي الطلاب والطالبات معاً.',
+  },
+  {
+    key: 'confidential_support_male',
+    label: 'شؤون الطلاب السرية — قسم الطلاب',
+    description: 'صلاحية معزولة لمراجعة والرد على رسائل قسم شؤون الطلاب فقط.',
+  },
+  {
+    key: 'confidential_support_female',
+    label: 'شؤون الطالبات السرية — قسم الطالبات',
+    description: 'صلاحية معزولة لمراجعة والرد على رسائل قسم شؤون الطالبات فقط.',
+  },
+  {
+    key: 'membership_approvals',
+    label: 'إدارة العضويات وطلبات التعديل',
+    description:
+      'قبول أو رفض طلبات الانتساب، تعيين لجان الأعضاء بعد القبول، ومراجعة طلبات تعديل البيانات.',
+  },
+  {
+    key: 'print_official_cards',
+    label: 'طباعة وإصدار البطاقات الكاملة',
+    description:
+      'الوصول الحصري للبطاقة الرسمية الكاملة وطباعتها للتسليم يداً بيد وإدارة بدل الفاقد.',
+  },
+];
+
+export interface RolePermissionSummary {
+  role: UserRole;
+  label: string;
+  level: number;
+  permissions: {
+    digitalCard: boolean;
+    officialReplies: boolean;
+    viewTasks: boolean;
+    createAssignTasks: boolean;
+    publishEvents: boolean;
+    broadcastAlerts: boolean;
+    approveMemberships: boolean;
+    manageRoles: boolean;
+  };
+}
+
+export const ROLE_PERMISSIONS_MATRIX: RolePermissionSummary[] = [
+  {
+    role: 'super_admin',
+    label: ROLE_LABELS.super_admin,
+    level: 5,
+    permissions: {
+      digitalCard: true,
+      officialReplies: true,
+      viewTasks: true,
+      createAssignTasks: true,
+      publishEvents: true,
+      broadcastAlerts: true,
+      approveMemberships: true,
+      manageRoles: true,
+    },
+  },
+  {
+    role: 'executive',
+    label: ROLE_LABELS.executive,
+    level: 4,
+    permissions: {
+      digitalCard: true,
+      officialReplies: true,
+      viewTasks: true,
+      createAssignTasks: true,
+      publishEvents: true,
+      broadcastAlerts: true,
+      approveMemberships: false,
+      manageRoles: false,
+    },
+  },
+  {
+    role: 'committee_head',
+    label: ROLE_LABELS.committee_head,
+    level: 3,
+    permissions: {
+      digitalCard: true,
+      officialReplies: true,
+      viewTasks: true,
+      createAssignTasks: true,
+      publishEvents: true,
+      broadcastAlerts: true,
+      approveMemberships: false,
+      manageRoles: false,
+    },
+  },
+  {
+    role: 'council_member',
+    label: ROLE_LABELS.council_member,
+    level: 2,
+    permissions: {
+      digitalCard: true,
+      officialReplies: true,
+      viewTasks: true,
+      createAssignTasks: false,
+      publishEvents: false,
+      broadcastAlerts: false,
+      approveMemberships: false,
+      manageRoles: false,
+    },
+  },
+  {
+    role: 'student',
+    label: ROLE_LABELS.student,
+    level: 1,
+    permissions: {
+      digitalCard: true,
+      officialReplies: false,
+      viewTasks: false,
+      createAssignTasks: false,
+      publishEvents: false,
+      broadcastAlerts: false,
+      approveMemberships: false,
+      manageRoles: false,
+    },
+  },
+];
+
+export function isBootstrappedAdminEmail(email?: string | null): boolean {
+  return typeof email === 'string' && email.trim().toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL;
+}
+
+export function shouldAutoPromoteBootstrappedAdmin(
+  roleDoc: Pick<RoleAssignment, 'role' | 'handoffToUid'> | null | undefined,
+  email?: string | null
+): boolean {
+  if (!isBootstrappedAdminEmail(email)) {
+    return false;
+  }
+  if (roleDoc?.handoffToUid?.trim()) {
+    return false;
+  }
+  return roleDoc?.role !== 'super_admin';
+}
+
+export function resolveEffectiveUserRole(
+  roleDoc: Pick<RoleAssignment, 'role' | 'handoffToUid'> | null | undefined,
+  email?: string | null
+): UserRole {
+  if (isBootstrappedAdminEmail(email) && !roleDoc?.handoffToUid?.trim()) {
+    return 'super_admin';
+  }
+  return roleDoc?.role ?? 'student';
+}
+
+export function getRoleLabel(role: UserRole): string {
+  return ROLE_LABELS[role] ?? ROLE_LABELS.student;
+}
+
+export function getRoleLevel(role: UserRole): number {
+  return ROLE_LEVELS[role] ?? 1;
+}
+
+export function hasMinRole(role: UserRole, required: UserRole): boolean {
+  return getRoleLevel(role) >= getRoleLevel(required);
+}
+
+export function hasPermission(
+  role: UserRole,
+  grantedPermissions: PermissionKey[] | undefined,
+  permission: PermissionKey
+): boolean {
+  if (role === 'super_admin') {
+    return true;
+  }
+  return Array.isArray(grantedPermissions) && grantedPermissions.includes(permission);
+}
+
+export function hasSupportChannelAccess(
+  role: UserRole,
+  grantedPermissions: PermissionKey[] | undefined,
+  channelType: 'male_affairs' | 'female_affairs'
+): boolean {
+  if (hasPermission(role, grantedPermissions, 'confidential_support')) {
+    return true;
+  }
+  if (channelType === 'male_affairs') {
+    return hasPermission(role, grantedPermissions, 'confidential_support_male');
+  }
+  return hasPermission(role, grantedPermissions, 'confidential_support_female');
+}
+
+export function hasAnySupportUnitAccess(
+  role: UserRole,
+  grantedPermissions: PermissionKey[] | undefined
+): boolean {
+  return (
+    hasPermission(role, grantedPermissions, 'confidential_support') ||
+    hasPermission(role, grantedPermissions, 'confidential_support_male') ||
+    hasPermission(role, grantedPermissions, 'confidential_support_female')
+  );
+}
+
+export function isApprovedMemberAccess(params: {
+  isSignedIn: boolean;
+  role: UserRole;
+  membershipStatus?: MembershipStatus | null;
+}): boolean {
+  if (!params.isSignedIn) {
+    return false;
+  }
+  return params.role === 'super_admin' || params.membershipStatus === 'active';
+}
+
+export type OfficialTemplateTabId =
+  | 'letterhead'
+  | 'decision'
+  | 'minutes'
+  | 'invitation'
+  | 'attendance'
+  | 'budget_request'
+  | 'quick_doc'
+  | 'archive';
+
+export const COMMITTEE_TEMPLATE_TABS: readonly OfficialTemplateTabId[] = [
+  'attendance',
+  'invitation',
+  'quick_doc',
+];
+
+export const EXECUTIVE_TEMPLATE_TABS: readonly OfficialTemplateTabId[] = [
+  'letterhead',
+  'decision',
+  'minutes',
+  'budget_request',
+  'archive',
+];
+
+export function canAccessCommitteeTemplates(
+  role: UserRole,
+  grantedPermissions?: PermissionKey[]
+): boolean {
+  return (
+    hasMinRole(role, 'committee_head') ||
+    hasPermission(role, grantedPermissions, 'official_docs')
+  );
+}
+
+export function canAccessExecutiveTemplates(
+  role: UserRole,
+  grantedPermissions?: PermissionKey[]
+): boolean {
+  return hasPermission(role, grantedPermissions, 'official_docs');
+}
+
+export function getVisibleOfficialTemplateTabs(
+  role: UserRole,
+  grantedPermissions?: PermissionKey[]
+): OfficialTemplateTabId[] {
+  const hasExecutive = canAccessExecutiveTemplates(role, grantedPermissions);
+  const hasCommittee = canAccessCommitteeTemplates(role, grantedPermissions);
+  if (!hasExecutive && !hasCommittee) {
+    return [];
+  }
+  if (hasExecutive) {
+    return [...EXECUTIVE_TEMPLATE_TABS, ...COMMITTEE_TEMPLATE_TABS];
+  }
+  return [...COMMITTEE_TEMPLATE_TABS];
+}
+
+export function getVisibleSections(params: {
+  isSignedIn: boolean;
+  role: UserRole;
+  membershipStatus?: MembershipStatus | null;
+  grantedPermissions?: PermissionKey[];
+  canEmergencyAppointPresident?: boolean;
+}): NavSection[] {
+  if (!isApprovedMemberAccess(params)) {
+    return ['overview', 'news', 'events', 'initiatives', 'guide', 'membership', 'support'];
+  }
+
+  const sections: NavSection[] = [
+    'overview',
+    'news',
+    'membership',
+    'initiatives',
+    'events',
+    'guide',
+    'support',
+  ];
+
+  if (canAccessTasks(params.role)) {
+    sections.push('tasks');
+  }
+  if (hasPermission(params.role, params.grantedPermissions, 'media_gallery')) {
+    sections.push('media_admin');
+  }
+  if (
+    hasPermission(params.role, params.grantedPermissions, 'templates') ||
+    hasPermission(params.role, params.grantedPermissions, 'media_gallery')
+  ) {
+    sections.push('media_studio');
+  }
+  if (canAccessCommitteeTemplates(params.role, params.grantedPermissions)) {
+    sections.push('official_templates');
+  }
+  if (
+    params.role === 'super_admin' ||
+    hasMinRole(params.role, 'executive') ||
+    canBroadcastNotification(params.role) ||
+    hasPermission(params.role, params.grantedPermissions, 'manage_committees') ||
+    hasPermission(params.role, params.grantedPermissions, 'membership_approvals') ||
+    hasPermission(params.role, params.grantedPermissions, 'print_official_cards') ||
+    params.canEmergencyAppointPresident
+  ) {
+    sections.push('dashboard');
+  }
+
+  return sections;
+}
+
+export function getEffectiveScopedCommitteeId(
+  role: UserRole,
+  committeeId?: string | null
+): string | null {
+  if (role !== 'committee_head') {
+    return null;
+  }
+  const trimmed = (committeeId ?? '').trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+export function canAccessTasks(role: UserRole): boolean {
+  return hasMinRole(role, 'council_member');
+}
+
+export function canCreateTask(role: UserRole): boolean {
+  return hasMinRole(role, 'committee_head');
+}
+
+export function canUpdateTaskStatus(params: {
+  role: UserRole;
+  userUid: string;
+  assigneeUid: string;
+  currentStatus: TaskStatus;
+}): boolean {
+  if (hasMinRole(params.role, 'committee_head')) {
+    return true;
+  }
+  if (params.role === 'council_member') {
+    return params.userUid === params.assigneeUid && params.currentStatus !== 'completed';
+  }
+  return false;
+}
+
+export function canPublishEvent(role: UserRole): boolean {
+  return hasMinRole(role, 'committee_head');
+}
+
+export function canManageInitiatives(role: UserRole): boolean {
+  return hasMinRole(role, 'committee_head');
+}
+
+export function canToggleMembershipRegistration(role: UserRole): boolean {
+  return role === 'super_admin';
+}
+
+export function canBroadcastNotification(role: UserRole): boolean {
+  return hasMinRole(role, 'committee_head');
+}
+
+export function canApproveMembership(
+  role: UserRole,
+  grantedPermissions?: PermissionKey[]
+): boolean {
+  return hasPermission(role, grantedPermissions, 'membership_approvals');
+}
+
+export function canPrintOfficialCards(
+  role: UserRole,
+  grantedPermissions?: PermissionKey[]
+): boolean {
+  return hasPermission(role, grantedPermissions, 'print_official_cards');
+}
+
+export function canAssignMemberCommittee(
+  role: UserRole,
+  grantedPermissions?: PermissionKey[]
+): boolean {
+  return (
+    hasPermission(role, grantedPermissions, 'membership_approvals') ||
+    hasPermission(role, grantedPermissions, 'manage_committees')
+  );
+}
+
+export function canAssignRoles(role: UserRole): boolean {
+  return role === 'super_admin';
+}
+
+export function canMarkOfficialAnswer(role: UserRole): boolean {
+  return hasMinRole(role, 'council_member');
+}
+
+export interface MobileBottomNavItem {
+  id: NavSection;
+  label: string;
+}
+
+export function getMobileBottomNavSections(
+  visibleSections: NavSection[],
+  isApprovedMember: boolean
+): MobileBottomNavItem[] {
+  const candidates: MobileBottomNavItem[] = [
+    { id: 'overview', label: 'الرئيسية' },
+    { id: 'news', label: 'الأخبار' },
+    visibleSections.includes('events') && !visibleSections.includes('initiatives')
+      ? { id: 'events', label: 'الفعاليات' }
+      : { id: 'initiatives', label: 'المبادرات' },
+    { id: 'membership', label: isApprovedMember ? 'بطاقتي' : 'العضوية' },
+  ];
+
+  return candidates.filter((item) => visibleSections.includes(item.id));
+}
+
+export type DashboardSubTab =
+  | 'analytics'
+  | 'budget'
+  | 'audit'
+  | 'committees'
+  | 'broadcast'
+  | 'memberships'
+  | 'cards_print'
+  | 'rbac'
+  | 'union_plan';
+
+export type DashboardNavGroupId = 'reports' | 'operations' | 'leadership';
+
+export const DASHBOARD_NAV_GROUPS: {
+  id: DashboardNavGroupId;
+  label: string;
+  hint: string;
+}[] = [
+  {
+    id: 'reports',
+    label: 'المتابعة والتقارير',
+    hint: 'الأداء الشهري والميزانية وسجل الرقابة',
+  },
+  {
+    id: 'operations',
+    label: 'الأعضاء واللجان',
+    hint: 'العضويات واللجان وبث التنبيهات والبطاقات',
+  },
+  {
+    id: 'leadership',
+    label: 'الإدارة العليا',
+    hint: 'الأدوار والأذونات وخطة الاتحاد للرئيس',
+  },
+];
+
+export const DASHBOARD_TAB_META: Record<
+  DashboardSubTab,
+  { group: DashboardNavGroupId; label: string; description: string }
+> = {
+  analytics: {
+    group: 'reports',
+    label: 'مؤشرات الأداء',
+    description: 'متابعة إنجاز اللجان، نسبة الحضور، وتحديث الفصل الدراسي.',
+  },
+  budget: {
+    group: 'reports',
+    label: 'الميزانية',
+    description: 'توثيق الإيرادات والمصروفات التشغيلية للأنشطة.',
+  },
+  audit: {
+    group: 'reports',
+    label: 'سجل الرقابة',
+    description: 'عرض سجل القرارات والعمليات الإدارية الموثقة.',
+  },
+  memberships: {
+    group: 'operations',
+    label: 'العضويات وتكليف اللجان',
+    description: 'قبول طلبات الانتساب وتوزيع الأعضاء على اللجان.',
+  },
+  committees: {
+    group: 'operations',
+    label: 'اللجان والتخصصات',
+    description: 'إضافة وتعديل لجان الاتحاد والأقسام العلمية بالكلية.',
+  },
+  broadcast: {
+    group: 'operations',
+    label: 'بث التنبيهات',
+    description: 'إرسال إشعارات فورية موجهة للطلبة أو الأعضاء.',
+  },
+  cards_print: {
+    group: 'operations',
+    label: 'طباعة البطاقات',
+    description: 'طباعة البطاقات الرسمية ومعالجة طلبات بدل الفاقد.',
+  },
+  rbac: {
+    group: 'leadership',
+    label: 'الصلاحيات والأمان',
+    description: 'توزيع الأدوار والأذونات ومتابعة صمام الأمان.',
+  },
+  union_plan: {
+    group: 'leadership',
+    label: 'خطة الاتحاد',
+    description: 'شرح هيكلية الموقع وآلية عمل المنصة مقروناً بخطة العمل التشغيلية الحية للاتحاد.',
+  },
+};
+
+export function isDashboardSubTabVisible(params: {
+  tab: DashboardSubTab;
+  role: UserRole;
+  grantedPermissions?: PermissionKey[];
+  canManageCommittees: boolean;
+  safetyValveAllowed: boolean;
+  isElectorListed: boolean;
+}): boolean {
+  switch (params.tab) {
+    case 'analytics':
+    case 'budget':
+    case 'audit':
+      return hasMinRole(params.role, 'executive');
+    case 'committees':
+      return params.canManageCommittees;
+    case 'broadcast':
+      return canBroadcastNotification(params.role);
+    case 'memberships':
+      return (
+        canApproveMembership(params.role, params.grantedPermissions) ||
+        canAssignMemberCommittee(params.role, params.grantedPermissions) ||
+        canToggleMembershipRegistration(params.role)
+      );
+    case 'cards_print':
+      return canPrintOfficialCards(params.role, params.grantedPermissions);
+    case 'rbac':
+      return (
+        hasMinRole(params.role, 'executive') ||
+        params.safetyValveAllowed ||
+        params.isElectorListed
+      );
+    case 'union_plan':
+      return params.role === 'super_admin';
+  }
+}
+
+export function getVisibleDashboardGroups(params: {
+  role: UserRole;
+  grantedPermissions?: PermissionKey[];
+  canManageCommittees: boolean;
+  safetyValveAllowed: boolean;
+  isElectorListed: boolean;
+}): {
+  id: DashboardNavGroupId;
+  label: string;
+  hint: string;
+  items: DashboardSubTab[];
+}[] {
+  const allTabs: DashboardSubTab[] = [
+    'analytics',
+    'budget',
+    'audit',
+    'memberships',
+    'committees',
+    'broadcast',
+    'cards_print',
+    'rbac',
+    'union_plan',
+  ];
+  const visibleTabs = allTabs.filter((tab) =>
+    isDashboardSubTabVisible({ ...params, tab })
+  );
+  return DASHBOARD_NAV_GROUPS.map((group) => ({
+    ...group,
+    items: visibleTabs.filter((tab) => DASHBOARD_TAB_META[tab].group === group.id),
+  })).filter((group) => group.items.length > 0);
+}

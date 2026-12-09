@@ -19,8 +19,9 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
-import heroCampusImg from '../assets/images/hero_itsu_campus_1795699900789.jpg';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import heroCampusImg from '../assets/images/hero_itsu_tech_lab.webp';
+import { useAccessibleDialog } from '../hooks/useAccessibleDialog';
 import type {
   AcademicEvent,
   BrandIdentityConfig,
@@ -28,6 +29,7 @@ import type {
   CouncilProfile,
   HomeCtaTarget,
   HomeSectionKey,
+  Initiative,
   MediaPhoto,
   NavSection,
   NewsCategory,
@@ -35,7 +37,6 @@ import type {
   UnionSettings,
 } from '../types/itsu';
 import {
-  formatCommitteePublicCoordinator,
   resolveHomeCustomization,
 } from '../utils/homeConfig';
 import {
@@ -44,6 +45,7 @@ import {
 } from '../utils/metrics';
 import { CommitteeMarker } from './CommitteeMarker';
 import { EmptyState } from './EmptyState';
+import { ItsuMark } from './ItsuBrand';
 
 interface OverviewSectionProps {
   isSignedIn: boolean;
@@ -54,10 +56,12 @@ interface OverviewSectionProps {
   mediaPhotos: MediaPhoto[];
   newsPosts?: NewsPost[];
   events?: AcademicEvent[];
+  initiatives?: Initiative[];
   brandIdentity?: BrandIdentityConfig;
   unionSettings?: UnionSettings;
   report: MonthlyPerformanceReport;
   onNavigate: (section: NavSection) => void;
+  onJoinCommittee?: (committeeName: string) => void;
   onRequireAuth: () => void;
 }
 
@@ -102,14 +106,18 @@ export function OverviewSection({
   mediaPhotos,
   newsPosts = [],
   events = [],
+  initiatives = [],
   brandIdentity,
   unionSettings,
   report,
   onNavigate,
+  onJoinCommittee,
   onRequireAuth,
 }: OverviewSectionProps) {
   const [selectedPhoto, setSelectedPhoto] = useState<MediaPhoto | null>(null);
   const [heroImgFailed, setHeroImgFailed] = useState(false);
+  const lightboxRef = useRef<HTMLDivElement>(null);
+  useAccessibleDialog(Boolean(selectedPhoto), lightboxRef, () => setSelectedPhoto(null));
 
   const resolvedTerm = activeTermLabel?.trim() || '2026 / 2027';
   const institutionLabel =
@@ -220,32 +228,36 @@ export function OverviewSection({
 
       return (
         <section key="services" aria-label={heading.title} className="space-y-3">
-          <div className={`grid ${gridColsClass} gap-3.5`}>
+          <div
+            className={`itsu-surface-card border ${radiusClass} overflow-hidden shadow-[0_1px_3px_rgba(15,23,42,0.04)] grid ${gridColsClass} divide-y sm:divide-y-0 sm:divide-x sm:divide-x-reverse divide-[var(--itsu-border,#E2E8F0)]`}
+          >
             {visibleCards.map((card, index) => {
               const Icon = SERVICE_ICONS[card.id] ?? ShieldCheck;
-              const isPrimaryAccentCard = index % 2 === 0;
+              const stepNum = String(index + 1).padStart(2, '0');
               return (
                 <button
                   key={card.id}
                   type="button"
                   onClick={() => handleCtaAction(card.target)}
-                  className={`itsu-surface-card border ${radiusClass} p-4 text-right transition-colors space-y-2.5 group flex flex-col justify-between itsu-card-hover`}
+                  className="p-4 sm:p-5 text-right transition-colors hover:bg-[var(--itsu-primary-soft,#F8FAFC)] space-y-3 group flex flex-col justify-between"
                 >
                   <div className="flex items-center justify-between w-full">
-                    <div
-                      className={`w-10 h-10 rounded-xl flex items-center justify-center border ${
-                        isPrimaryAccentCard ? 'itsu-accent-soft' : 'itsu-primary-soft'
-                      }`}
-                    >
-                      <Icon className="w-5 h-5" aria-hidden="true" />
+                    <div className="inline-flex items-center gap-2">
+                      <span className="font-mono-tabular text-[11px] font-bold itsu-accent-text">
+                        {stepNum}
+                      </span>
+                      <Icon
+                        className="w-4 h-4 itsu-primary-text group-hover:text-[var(--itsu-interactive-text,#0369A1)] transition-colors"
+                        aria-hidden="true"
+                      />
                     </div>
                     <ArrowLeft
-                      className="w-4 h-4 itsu-neutral-text group-hover:text-[var(--itsu-interactive-text,#0369A1)] transition-colors"
+                      className="w-4 h-4 itsu-neutral-text group-hover:-translate-x-0.5 group-hover:text-[var(--itsu-interactive-text,#0369A1)] transition-all"
                       aria-hidden="true"
                     />
                   </div>
                   <div className="space-y-1">
-                    <div className="font-display text-sm font-bold itsu-primary-text">
+                    <div className="font-display text-sm sm:text-[15px] font-bold itsu-primary-text">
                       {card.id === 'membership' && isApprovedMember && card.title === 'العضوية ودخول الأعضاء'
                         ? 'بطاقتي والعضوية'
                         : card.title}
@@ -262,8 +274,110 @@ export function OverviewSection({
 
     if (key === 'news_events') {
       const bothEmpty = latestNews.length === 0 && upcomingEvents.length === 0;
+      const openInitiatives = initiatives.filter((item) => item.status === 'open').slice(0, 3);
       if (bothEmpty && resolvedHome.hideEmptyPublicSections) {
-        return null;
+        return (
+          <section
+            key="news_events_cold_start"
+            aria-label="الأنشطة والمبادرات المتاحة الآن"
+            className="space-y-4"
+          >
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-3 border-b itsu-border-theme">
+              <div>
+                <div className="text-[13px] font-semibold itsu-accent-text mb-1">
+                  بوابة المشاركة الطلابية
+                </div>
+                <h2 className="font-display text-xl sm:text-2xl font-bold itsu-primary-text">
+                  {openInitiatives.length > 0
+                    ? 'المبادرات والدورات المفتوحة للتسجيل'
+                    : 'النشاط الطلابي والتحقق المباشر'}
+                </h2>
+              </div>
+              <div className="flex items-center gap-4 text-[13px] font-semibold">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('initiatives')}
+                  className="min-h-[40px] inline-flex items-center gap-1 itsu-accent-text hover:underline"
+                >
+                  <span>جميع المبادرات ({initiatives.length})</span>
+                  <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('guide')}
+                  className="min-h-[40px] inline-flex items-center gap-1 itsu-accent-text hover:underline"
+                >
+                  <span>دليل الاتحاد</span>
+                  <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+
+            {openInitiatives.length > 0 ? (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {openInitiatives.map((ini) => (
+                  <article
+                    key={ini.id}
+                    className={`itsu-surface-card border itsu-card-hover transition-all ${radiusClass} p-4 sm:p-5 flex flex-col justify-between gap-3`}
+                  >
+                    <div className="space-y-1.5">
+                      <div className="text-xs itsu-neutral-text flex items-center gap-2">
+                        <span className="font-semibold itsu-accent-text">{ini.category}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>متاح برقم القيد</span>
+                      </div>
+                      <h3 className="font-display text-base font-bold itsu-primary-text leading-snug line-clamp-2">
+                        {ini.title}
+                      </h3>
+                      <p className="text-xs itsu-neutral-text leading-relaxed line-clamp-2">
+                        {ini.description}
+                      </p>
+                    </div>
+                    <div className="pt-3 border-t itsu-border-theme flex items-center justify-between text-xs">
+                      <span className="itsu-neutral-text truncate">{ini.committeeName}</span>
+                      <button
+                        type="button"
+                        onClick={() => onNavigate('initiatives')}
+                        className="font-semibold itsu-accent-text hover:underline shrink-0"
+                      >
+                        التسجيل الآن
+                      </button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <div
+                className={`itsu-surface-card border ${radiusClass} p-5 sm:p-6 grid grid-cols-1 md:grid-cols-3 gap-5 items-center`}
+              >
+                <div className="md:col-span-2 space-y-1.5">
+                  <h3 className="font-display text-base sm:text-lg font-bold itsu-primary-text">
+                    ابدأ مشاركتك الطلابية لهذا الفصل ({resolvedTerm})
+                  </h3>
+                  <p className="text-xs sm:text-sm itsu-neutral-text leading-relaxed">
+                    يمكنك التقديم في الدورات والورش مباشرة برقم قيدك الجامعي، أو استعراض اللجان التطوعية والتقدم للعضوية الرقمية.
+                  </p>
+                </div>
+                <div className="flex flex-wrap md:justify-end gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('initiatives')}
+                    className="min-h-[42px] px-4 py-2 rounded-lg itsu-btn-theme text-xs font-semibold whitespace-nowrap"
+                  >
+                    استعراض المبادرات
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('guide')}
+                    className="min-h-[42px] px-4 py-2 rounded-lg border itsu-border-theme bg-white itsu-primary-text text-xs font-semibold whitespace-nowrap hover:bg-[var(--itsu-primary-soft,#F8FAFC)]"
+                  >
+                    التحقق من بطاقة
+                  </button>
+                </div>
+              </div>
+            )}
+          </section>
+        );
       }
 
       return (
@@ -326,32 +440,43 @@ export function OverviewSection({
                       upcomingEvents.length > 0 ? 'sm:grid-cols-2' : 'md:grid-cols-3'
                     } gap-4`}
                   >
-                    {latestNews.map((post) => {
+                    {latestNews.map((post, idx) => {
                       const catVis = getNewsCategoryVisual(post.category);
                       const CatIcon = catVis.icon;
+                      const isLeadEditorial = idx === 0 && latestNews.length >= 2 && upcomingEvents.length > 0;
                       return (
                         <article
                           key={post.id}
-                          className={`itsu-surface-card border itsu-card-hover transition-colors ${radiusClass} overflow-hidden flex flex-col justify-between shadow-[0_1px_2px_rgba(15,23,42,0.03)]`}
+                          className={`itsu-surface-card border itsu-card-hover transition-all hover:shadow-[0_4px_16px_rgba(15,23,42,0.05)] ${radiusClass} overflow-hidden flex flex-col justify-between shadow-[0_1px_2px_rgba(15,23,42,0.03)] ${
+                            isLeadEditorial ? 'sm:col-span-2' : ''
+                          }`}
                         >
-                          <div>
+                          <div className={isLeadEditorial && post.imageDataUrl ? 'grid grid-cols-1 sm:grid-cols-12' : ''}>
                             {post.imageDataUrl ? (
                               <button
                                 type="button"
                                 onClick={() => onNavigate('news')}
-                                className="block w-full aspect-[16/9] itsu-primary-soft overflow-hidden"
+                                className={`block w-full itsu-primary-soft overflow-hidden ${
+                                  isLeadEditorial
+                                    ? 'sm:col-span-5 aspect-[16/10] sm:aspect-auto sm:h-full'
+                                    : 'aspect-[16/9]'
+                                }`}
                                 aria-label={`اقرأ خبر ${post.title}`}
                               >
                                 <img
                                   src={post.imageDataUrl}
                                   alt={post.title}
+                                  loading="lazy"
+                                  decoding="async"
                                   referrerPolicy="no-referrer"
                                   className="w-full h-full object-cover"
                                 />
                               </button>
                             ) : (
                               <div
-                                className={`px-4 py-2.5 ${catVis.wrapperClass} flex items-center justify-between`}
+                                className={`px-4 py-2.5 ${catVis.wrapperClass} flex items-center justify-between ${
+                                  isLeadEditorial ? 'sm:col-span-12' : ''
+                                }`}
                               >
                                 <div className="inline-flex items-center gap-1.5 text-xs font-bold">
                                   <CatIcon className="w-4 h-4" aria-hidden="true" />
@@ -362,21 +487,32 @@ export function OverviewSection({
                                 </span>
                               </div>
                             )}
-                            <div className="p-4 pb-0 space-y-2">
+                            <div
+                              className={`p-4 ${
+                                isLeadEditorial && post.imageDataUrl
+                                  ? 'sm:col-span-7 sm:p-5 space-y-2'
+                                  : 'pb-0 space-y-2'
+                              }`}
+                            >
                               {post.imageDataUrl && (
-                                <div className="flex items-center justify-between gap-2 text-xs itsu-neutral-text">
+                                <div className="flex items-center gap-2 text-xs itsu-neutral-text">
                                   <span className="font-semibold itsu-accent-text inline-flex items-center gap-1">
                                     {post.isPinned && (
                                       <Pin className="w-3 h-3 text-[#047857]" aria-hidden="true" />
                                     )}
                                     <span>{post.category}</span>
                                   </span>
+                                  <span aria-hidden="true">·</span>
                                   <span className="font-mono-tabular">
                                     {(post.createdAt || '').slice(0, 10)}
                                   </span>
                                 </div>
                               )}
-                              <h3 className="font-display text-sm sm:text-base font-bold itsu-primary-text leading-snug line-clamp-2">
+                              <h3
+                                className={`font-display ${
+                                  isLeadEditorial ? 'text-base sm:text-lg' : 'text-sm sm:text-base'
+                                } font-bold itsu-primary-text leading-snug line-clamp-2`}
+                              >
                                 {post.title}
                               </h3>
                               <p className="text-xs itsu-neutral-text leading-relaxed line-clamp-2">
@@ -404,41 +540,60 @@ export function OverviewSection({
               {upcomingEvents.length > 0 && (
                 <div
                   className={
-                    latestNews.length > 0
-                      ? 'lg:col-span-5 flex flex-col gap-3'
-                      : 'lg:col-span-12 grid grid-cols-1 md:grid-cols-3 gap-4'
+                    latestNews.length > 0 ? 'lg:col-span-5 flex flex-col' : 'lg:col-span-12'
                   }
                 >
-                  {upcomingEvents.map((ev) => (
-                    <article
-                      key={ev.id}
-                      className={`itsu-surface-card border itsu-card-hover transition-colors ${radiusClass} p-4 flex flex-col justify-between gap-2.5`}
+                  <div
+                    className={`itsu-surface-card border ${radiusClass} overflow-hidden shadow-[0_1px_2px_rgba(15,23,42,0.03)] h-full flex flex-col justify-between`}
+                  >
+                    <div className="px-4 py-3 border-b itsu-border-theme bg-[var(--itsu-primary-soft,#F8FAFC)] flex items-center justify-between">
+                      <span className="font-display text-xs font-bold itsu-primary-text">
+                        جدول الفعاليات القادمة
+                      </span>
+                      <span className="font-mono-tabular text-[11px] itsu-neutral-text">
+                        {upcomingEvents.length} فعاليات
+                      </span>
+                    </div>
+                    <div
+                      className={`flex-1 divide-y divide-[var(--itsu-border,#E2E8F0)] ${
+                        latestNews.length === 0
+                          ? 'grid grid-cols-1 md:grid-cols-3 md:divide-y-0 md:divide-x md:divide-x-reverse'
+                          : 'flex flex-col'
+                      }`}
                     >
-                      <div className="space-y-1.5">
-                        <div className="flex items-center justify-between gap-2 text-[11px]">
-                          <span className="font-bold itsu-accent-text">{ev.category}</span>
-                          <span className="font-mono-tabular itsu-neutral-text">{ev.dateLabel}</span>
-                        </div>
-                        <h3 className="font-display text-sm font-bold itsu-primary-text line-clamp-1">
-                          {ev.title}
-                        </h3>
-                        <p className="text-xs itsu-neutral-text inline-flex items-center gap-1">
-                          <MapPin className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                          <span className="truncate">{ev.location}</span>
-                        </p>
-                      </div>
-                      <div className="pt-2 border-t itsu-border-theme flex items-center justify-between text-xs">
-                        <span className="itsu-neutral-text truncate">{ev.committeeName}</span>
-                        <button
-                          type="button"
-                          onClick={() => onNavigate('events')}
-                          className="font-semibold itsu-accent-text hover:underline shrink-0"
+                      {upcomingEvents.map((ev) => (
+                        <article
+                          key={ev.id}
+                          className="p-4 flex flex-col justify-between gap-2.5 hover:bg-[var(--itsu-primary-soft,#F8FAFC)] transition-colors"
                         >
-                          التسجيل
-                        </button>
-                      </div>
-                    </article>
-                  ))}
+                          <div className="space-y-1">
+                            <div className="flex items-center gap-2 text-[11px] itsu-neutral-text">
+                              <span className="font-bold itsu-accent-text">{ev.category}</span>
+                              <span aria-hidden="true">·</span>
+                              <span className="font-mono-tabular">{ev.dateLabel}</span>
+                            </div>
+                            <h3 className="font-display text-sm font-bold itsu-primary-text line-clamp-1">
+                              {ev.title}
+                            </h3>
+                            <p className="text-xs itsu-neutral-text inline-flex items-center gap-1">
+                              <MapPin className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                              <span className="truncate">{ev.location}</span>
+                            </p>
+                          </div>
+                          <div className="pt-1.5 flex items-center justify-between text-xs">
+                            <span className="itsu-neutral-text truncate">{ev.committeeName}</span>
+                            <button
+                              type="button"
+                              onClick={() => onNavigate('events')}
+                              className="font-semibold itsu-accent-text hover:underline shrink-0"
+                            >
+                              التسجيل
+                            </button>
+                          </div>
+                        </article>
+                      ))}
+                    </div>
+                  </div>
                 </div>
               )}
             </div>
@@ -477,37 +632,27 @@ export function OverviewSection({
             {visibleCommittees.map((committee) => (
               <article
                 key={committee.id}
-                className={`itsu-surface-card border ${radiusClass} p-4 sm:p-5 flex flex-col justify-between gap-3 itsu-card-hover transition-colors`}
+                className={`itsu-surface-card border ${radiusClass} p-4 sm:p-5 flex flex-col justify-between gap-3 itsu-card-hover transition-all hover:shadow-[0_4px_16px_rgba(15,23,42,0.05)]`}
               >
                 <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <CommitteeMarker
-                      committeeId={committee.id}
-                      committeeName={committee.name}
-                      compact
-                    />
-                    <span className="text-[11px] font-semibold text-[#047857]">لجنة نشطة</span>
-                  </div>
+                  <CommitteeMarker
+                    committeeId={committee.id}
+                    committeeName={committee.name}
+                    compact
+                  />
                   <p className="text-[13px] itsu-neutral-text leading-relaxed">
                     {committee.description}
                   </p>
                 </div>
                 <div className="pt-3 border-t itsu-border-theme flex items-center justify-between text-xs itsu-neutral-text">
-                  {resolvedHome.showCommitteeSupervisor ? (
-                    <span>
-                      الإشراف:{' '}
-                      <strong className="itsu-primary-text">
-                        {formatCommitteePublicCoordinator(committee.headName)}
-                      </strong>
-                    </span>
-                  ) : (
-                    <span className="font-mono-tabular">
-                      هدف سنوي: {committee.plannedGoal} أنشطة
-                    </span>
-                  )}
+                  <span className="font-mono-tabular">
+                    الخطة السنوية: {committee.plannedGoal} أنشطة
+                  </span>
                   <button
                     type="button"
-                    onClick={() => onNavigate('membership')}
+                    onClick={() =>
+                      onJoinCommittee ? onJoinCommittee(committee.name) : onNavigate('membership')
+                    }
                     className="font-semibold itsu-accent-text hover:underline"
                   >
                     انضم للجنة
@@ -546,55 +691,61 @@ export function OverviewSection({
           </div>
 
           <div
-            className={`itsu-surface-card border ${radiusClass} shadow-[0_1px_3px_rgba(15,23,42,0.04)] grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x md:divide-x-reverse divide-[var(--itsu-border,#E2E8F0)]`}
+            className={`relative overflow-hidden itsu-gradient-bg border border-white/15 ${radiusClass} shadow-[0_6px_24px_rgba(15,23,42,0.1)]`}
           >
-            <article className="p-5 sm:p-6 space-y-2.5">
-              <div className="inline-flex items-center gap-1.5 text-[13px] font-semibold itsu-accent-text">
-                <Activity className="w-4 h-4" aria-hidden="true" />
-                <span>نسبة الإنجاز والتنفيذ</span>
-              </div>
-              <div className="font-mono-tabular text-3xl sm:text-4xl font-bold itsu-primary-text">
-                {resolvedMetrics.completionRate}%
-              </div>
-              <div className="w-full h-1.5 itsu-primary-soft rounded-full overflow-hidden">
-                <div
-                  className="h-full itsu-accent-bar transition-all duration-300"
-                  style={{ width: `${resolvedMetrics.completionRate}%` }}
-                />
-              </div>
-            </article>
+            <div
+              className="pointer-events-none absolute top-0 left-0 w-40 h-40 itsu-dot-grid opacity-25"
+              aria-hidden="true"
+            />
+            <div className="relative grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x md:divide-x-reverse divide-white/10">
+              <article className="p-5 sm:p-6 space-y-2.5">
+                <div className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#7DD3FC]">
+                  <Activity className="w-4 h-4" aria-hidden="true" />
+                  <span>نسبة الإنجاز والتنفيذ</span>
+                </div>
+                <div className="font-mono-tabular text-3xl sm:text-4xl font-bold text-white">
+                  {resolvedMetrics.completionRate}%
+                </div>
+                <div className="w-full h-1.5 bg-white/15 rounded-full overflow-hidden">
+                  <div
+                    className="h-full itsu-accent-bar transition-all duration-300"
+                    style={{ width: `${resolvedMetrics.completionRate}%` }}
+                  />
+                </div>
+              </article>
 
-            <article className="p-5 sm:p-6 space-y-2.5">
-              <div className="inline-flex items-center gap-1.5 text-[13px] font-semibold itsu-accent-text">
-                <Users className="w-4 h-4" aria-hidden="true" />
-                <span>الطلبة المستفيدون والحضور</span>
-              </div>
-              <div className="text-3xl sm:text-4xl font-bold itsu-primary-text flex items-baseline gap-2">
-                <span className="font-mono-tabular">{resolvedMetrics.beneficiariesCount}</span>
-                <span className="font-display text-lg font-bold itsu-neutral-text">طالب</span>
-              </div>
-              <p className="text-xs itsu-neutral-text">
-                المشاركون في الورش والندوات والأنشطة الطلابية
-              </p>
-            </article>
+              <article className="p-5 sm:p-6 space-y-2.5">
+                <div className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#7DD3FC]">
+                  <Users className="w-4 h-4" aria-hidden="true" />
+                  <span>الطلبة المستفيدون والحضور</span>
+                </div>
+                <div className="text-3xl sm:text-4xl font-bold text-white flex items-baseline gap-2">
+                  <span className="font-mono-tabular">{resolvedMetrics.beneficiariesCount}</span>
+                  <span className="font-display text-lg font-bold itsu-primary-muted">طالب</span>
+                </div>
+                <p className="text-xs itsu-primary-muted">
+                  المشاركون في الورش والندوات والأنشطة الطلابية
+                </p>
+              </article>
 
-            <article className="p-5 sm:p-6 space-y-2.5">
-              <div className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#047857]">
-                <Award className="w-4 h-4" aria-hidden="true" />
-                <span>تقييم ورضا الطلبة</span>
-              </div>
-              <div className="font-mono-tabular text-3xl sm:text-4xl font-bold itsu-primary-text">
-                <span dir="ltr" className="inline-block">
-                  {resolvedMetrics.satisfactionScore} / 5
-                </span>
-              </div>
-              <div className="w-full h-1.5 itsu-primary-soft rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-[#10B981] transition-all duration-300"
-                  style={{ width: `${resolvedMetrics.satisfactionPercentage}%` }}
-                />
-              </div>
-            </article>
+              <article className="p-5 sm:p-6 space-y-2.5">
+                <div className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#6EE7B7]">
+                  <Award className="w-4 h-4 text-[#10B981]" aria-hidden="true" />
+                  <span>تقييم ورضا الطلبة</span>
+                </div>
+                <div className="font-mono-tabular text-3xl sm:text-4xl font-bold text-white">
+                  <span dir="ltr" className="inline-block">
+                    {resolvedMetrics.satisfactionScore} / 5
+                  </span>
+                </div>
+                <div className="w-full h-1.5 bg-white/15 rounded-full overflow-hidden">
+                  <div
+                    className="h-full itsu-achievement-bar transition-all duration-300"
+                    style={{ width: `${resolvedMetrics.satisfactionPercentage}%` }}
+                  />
+                </div>
+              </article>
+            </div>
           </div>
 
           {resolvedMetrics.showCommitteeTargetsPublicly && report.committeeRows.length > 0 && (
@@ -655,6 +806,8 @@ export function OverviewSection({
               <img
                 src={photo.imageDataUrl}
                 alt={photo.title}
+                loading="lazy"
+                decoding="async"
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-200"
               />
@@ -751,6 +904,8 @@ export function OverviewSection({
                     <img
                       src={leadPhoto.imageDataUrl}
                       alt={leadPhoto.title}
+                      loading="lazy"
+                      decoding="async"
                       referrerPolicy="no-referrer"
                       className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-200"
                     />
@@ -811,9 +966,9 @@ export function OverviewSection({
 
   const heroWrapperSurfaceClass =
     resolvedHome.heroSurfaceStyle === 'primary_band'
-      ? 'itsu-primary-bg border-white/15'
+      ? 'itsu-gradient-bg border border-white/15'
       : resolvedHome.heroSurfaceStyle === 'tinted'
-        ? 'itsu-primary-soft border'
+        ? 'itsu-gradient-soft border'
         : 'itsu-surface-card border';
 
   const heroTitleColorClass = isPrimaryBandHero
@@ -925,11 +1080,11 @@ export function OverviewSection({
       {/* Optional Spotlight Announcement Ribbon */}
       {resolvedHome.spotlightBanner.enabled && resolvedHome.spotlightBanner.text && (
         <div
-          className={`itsu-primary-bg ${radiusClass} px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 border border-white/15`}
+          className={`itsu-gradient-bg ${radiusClass} px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 border border-white/15 shadow-xs`}
         >
           <div className="flex items-center gap-2.5 text-xs sm:text-sm font-medium min-w-0">
-            <span className="w-6 h-6 rounded-md itsu-accent-bar flex items-center justify-center shrink-0">
-              <Sparkles className="w-3.5 h-3.5 text-white" aria-hidden="true" />
+            <span className="w-6 h-6 rounded-md bg-[#10B981]/25 border border-[#10B981]/40 flex items-center justify-center shrink-0">
+              <Sparkles className="w-3.5 h-3.5 text-[#6EE7B7]" aria-hidden="true" />
             </span>
             <span className="truncate sm:whitespace-normal">{resolvedHome.spotlightBanner.text}</span>
           </div>
@@ -937,7 +1092,7 @@ export function OverviewSection({
             <button
               type="button"
               onClick={() => handleCtaAction(resolvedHome.spotlightBanner.target ?? 'initiatives')}
-              className="min-h-[36px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg itsu-btn-theme text-xs font-bold shrink-0 whitespace-nowrap"
+              className="min-h-[36px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg itsu-emerald-btn text-xs font-bold shrink-0 whitespace-nowrap transition-colors"
             >
               <span>{resolvedHome.spotlightBanner.linkLabel}</span>
               <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
@@ -946,28 +1101,33 @@ export function OverviewSection({
         </div>
       )}
 
-      {/* Configurable Welcome Hero (Split / Banner / Compact + 60/30/10 Visual Identity) */}
+      {/* Configurable Welcome Hero (Split / Banner / Compact + 60/30/10 Visual Identity + Official 135deg Gradient) */}
       {resolvedHome.heroLayout === 'banner' ? (
         <section
-          className={`relative overflow-hidden itsu-primary-bg border border-white/15 ${heroRadiusClass} shadow-[0_1px_3px_rgba(15,23,42,0.08)]`}
+          className={`relative overflow-hidden itsu-gradient-bg border border-white/15 ${heroRadiusClass} shadow-[0_8px_28px_rgba(15,23,42,0.14)]`}
         >
-          <div className="h-[4px] w-full itsu-identity-ribbon" aria-hidden="true" />
+          <div
+            className="pointer-events-none absolute top-0 left-0 w-56 h-56 itsu-dot-grid opacity-30"
+            aria-hidden="true"
+          />
           <div className="relative p-6 sm:p-10 lg:p-12">
             {!heroImgFailed && (
               <>
                 <img
                   src={heroImageSrc}
                   alt="صورة واجهة اتحاد طلبة كلية تقنية المعلومات"
+                  fetchPriority="high"
                   referrerPolicy="no-referrer"
                   onError={() => setHeroImgFailed(true)}
-                  className="absolute inset-0 w-full h-full object-cover opacity-25 mix-blend-luminosity pointer-events-none"
+                  className="absolute inset-0 w-full h-full object-cover opacity-25 pointer-events-none"
                 />
                 <div className="absolute inset-0 itsu-hero-scrim pointer-events-none" aria-hidden="true" />
               </>
             )}
             <div className="relative max-w-3xl space-y-5">
-              <div className="text-xs sm:text-[13px] font-bold opacity-90">
-                {resolvedHome.heroBadge}
+              <div className="inline-flex items-center gap-2 text-xs sm:text-[13px] font-bold opacity-95">
+                <ItsuMark theme="light" size={22} />
+                <span>{resolvedHome.heroBadge}</span>
               </div>
               <h1 className="font-display text-[1.75rem] sm:text-5xl font-extrabold leading-[1.2] text-balance">
                 {resolvedHome.heroTitle}
@@ -982,13 +1142,19 @@ export function OverviewSection({
         </section>
       ) : resolvedHome.heroLayout === 'compact' ? (
         <section
-          className={`relative overflow-hidden ${heroWrapperSurfaceClass} ${heroRadiusClass} shadow-[0_1px_3px_rgba(15,23,42,0.04)]`}
+          className={`relative overflow-hidden ${heroWrapperSurfaceClass} ${heroRadiusClass} shadow-[0_6px_26px_rgba(15,23,42,0.08)]`}
         >
-          <div className="h-[4px] w-full itsu-identity-ribbon" aria-hidden="true" />
-          <div className="p-6 sm:p-8 lg:p-10 space-y-5">
+          {isPrimaryBandHero && (
+            <div
+              className="pointer-events-none absolute top-0 left-0 w-44 h-44 itsu-dot-grid opacity-25"
+              aria-hidden="true"
+            />
+          )}
+          <div className="relative p-6 sm:p-8 lg:p-10 space-y-5">
             <div className="max-w-3xl space-y-3.5">
-              <div className={`text-xs sm:text-[13px] ${heroBadgeColorClass}`}>
-                {resolvedHome.heroBadge}
+              <div className={`inline-flex items-center gap-2 text-xs sm:text-[13px] ${heroBadgeColorClass}`}>
+                <ItsuMark theme={isPrimaryBandHero ? 'light' : 'dark'} size={22} />
+                <span>{resolvedHome.heroBadge}</span>
               </div>
               <h1 className={`font-display text-2xl sm:text-4xl font-extrabold leading-[1.22] text-balance ${heroTitleColorClass}`}>
                 {resolvedHome.heroTitle}
@@ -1003,21 +1169,23 @@ export function OverviewSection({
         </section>
       ) : (
         <section
-          className={`relative overflow-hidden ${heroWrapperSurfaceClass} ${heroRadiusClass} shadow-[0_1px_3px_rgba(15,23,42,0.04)]`}
+          className={`relative overflow-hidden ${heroWrapperSurfaceClass} ${heroRadiusClass} shadow-[0_8px_28px_rgba(15,23,42,0.1)]`}
         >
-          <div className="h-[4px] w-full itsu-identity-ribbon" aria-hidden="true" />
-          <div className="relative p-5 sm:p-8 lg:p-10 grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-10 items-stretch">
+          {isPrimaryBandHero && (
             <div
-              className="pointer-events-none absolute top-0 right-0 w-36 h-36 itsu-dot-grid-theme opacity-65"
+              className="pointer-events-none absolute top-0 left-0 w-52 h-52 itsu-dot-grid opacity-25"
               aria-hidden="true"
             />
+          )}
+          <div className="relative p-4 sm:p-8 lg:p-10 grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-8 lg:gap-10 items-stretch">
             <div className="relative lg:col-span-7 flex flex-col justify-between gap-5 sm:gap-7">
-              <div className="space-y-3.5 sm:space-y-4">
-                <div className={`text-xs sm:text-[13px] ${heroBadgeColorClass}`}>
-                  {resolvedHome.heroBadge}
+              <div className="space-y-3 sm:space-y-4">
+                <div className={`inline-flex items-center gap-2 text-xs sm:text-[13px] ${heroBadgeColorClass}`}>
+                  <ItsuMark theme={isPrimaryBandHero ? 'light' : 'dark'} size={22} />
+                  <span>{resolvedHome.heroBadge}</span>
                 </div>
 
-                <h1 className={`font-display text-[1.65rem] sm:text-5xl font-extrabold leading-[1.2] text-balance ${heroTitleColorClass}`}>
+                <h1 className={`font-display text-[1.55rem] sm:text-5xl font-extrabold leading-[1.2] text-balance ${heroTitleColorClass}`}>
                   {resolvedHome.heroTitle}
                 </h1>
 
@@ -1031,16 +1199,21 @@ export function OverviewSection({
               {renderHeroMetaBar()}
             </div>
 
-            {/* Clean Hero Editorial Frame */}
-            <div className="lg:col-span-5">
-              <div className={`relative h-full min-h-[200px] sm:min-h-[250px] lg:min-h-[300px] ${radiusClass} overflow-hidden border itsu-border-theme itsu-primary-bg`}>
+            {/* Clean Hero Editorial Frame (Appears first on mobile so above-the-fold has full visual presence) */}
+            <div className="order-first lg:order-none lg:col-span-5">
+              <div
+                className={`relative h-[185px] sm:h-[260px] lg:h-full lg:min-h-[300px] ${radiusClass} overflow-hidden border ${
+                  isPrimaryBandHero ? 'border-white/15' : 'itsu-border-theme'
+                } itsu-primary-bg`}
+              >
                 {!heroImgFailed ? (
                   <img
                     src={heroImageSrc}
-                    alt="طلبة كلية تقنية المعلومات خلال جلسة عمل ومشاريع تقنية داخل الحرم الجامعي"
+                    alt="طلبة كلية تقنية المعلومات خلال جلسة عمل ومشاريع تقنية داخل مختبرات الكلية"
+                    fetchPriority="high"
                     referrerPolicy="no-referrer"
                     onError={() => setHeroImgFailed(true)}
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-cover object-center"
                   />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center p-8 text-center text-sm itsu-primary-muted">
@@ -1048,21 +1221,16 @@ export function OverviewSection({
                   </div>
                 )}
                 <div
-                  className="pointer-events-none absolute top-0 left-0 w-24 h-24 itsu-dot-grid opacity-45"
-                  aria-hidden="true"
-                />
-                <div
                   className="absolute inset-0 itsu-hero-scrim"
                   aria-hidden="true"
                 />
-                <div className="absolute bottom-0 right-0 left-0 p-4 sm:p-6 text-white space-y-1">
-                  <div className="text-xs font-semibold opacity-90">
-                    بوابة {institutionLabel} · {brandCode}
+                {resolvedHome.heroImageCaption && (
+                  <div className="absolute bottom-0 right-0 left-0 px-4 py-3 sm:p-5 text-white">
+                    <div className="font-display text-xs sm:text-base font-bold leading-snug">
+                      {resolvedHome.heroImageCaption}
+                    </div>
                   </div>
-                  <div className="font-display text-sm sm:text-lg font-bold leading-snug">
-                    {resolvedHome.heroImageCaption}
-                  </div>
-                </div>
+                )}
               </div>
             </div>
           </div>
@@ -1082,6 +1250,7 @@ export function OverviewSection({
           onClick={() => setSelectedPhoto(null)}
         >
           <div
+            ref={lightboxRef}
             className="itsu-sheet-enter itsu-surface-card border rounded-t-2xl sm:rounded-xl max-w-3xl w-full overflow-hidden pb-[env(safe-area-inset-bottom)] sm:pb-0"
             onClick={(e) => e.stopPropagation()}
           >

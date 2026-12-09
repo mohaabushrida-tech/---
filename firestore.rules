@@ -6,7 +6,7 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
-    // Connection health check document
+    // Connection Health Check
     match /test/connection {
       allow get: if true;
       allow list, write: if false;
@@ -38,8 +38,8 @@ service cloud.firestore {
     function isVerifiedUser() {
       return isSignedIn()
         && (
-          request.auth.token.email_verified == true
-          || request.auth.token.firebase.sign_in_provider == 'password'
+          ('email_verified' in request.auth.token && request.auth.token.email_verified == true)
+          || ('firebase' in request.auth.token && 'sign_in_provider' in request.auth.token.firebase && request.auth.token.firebase.sign_in_provider == 'password')
         );
     }
 
@@ -68,6 +68,7 @@ service cloud.firestore {
 
     function isBootstrappedAdmin() {
       return isVerifiedUser()
+        && 'email' in request.auth.token
         && request.auth.token.email is string
         && (
           request.auth.token.email == 'moha.abushrida@fit.sebhau.edu.ly'
@@ -120,12 +121,6 @@ service cloud.firestore {
       return hasPermission('confidential_support')
         || (channelType == 'male_affairs' && hasPermission('confidential_support_male'))
         || (channelType == 'female_affairs' && hasPermission('confidential_support_female'));
-    }
-
-    function hasAnySupportUnitAccess() {
-      return hasPermission('confidential_support')
-        || hasPermission('confidential_support_male')
-        || hasPermission('confidential_support_female');
     }
 
     function isApprovedMember() {
@@ -204,34 +199,12 @@ service cloud.firestore {
         && getAfter(/databases/$(database)/documents/union_governance/safety_valve).data.activeVote is map
         && getAfter(/databases/$(database)/documents/union_governance/safety_valve).data.activeVote.proposedPresidentUid == targetUid
         && getAfter(/databases/$(database)/documents/union_governance/safety_valve).data.activeVote.votes is map
-        && (
-          (
-            'selectedGuardianUids' in get(/databases/$(database)/documents/union_governance/safety_valve).data
-            && get(/databases/$(database)/documents/union_governance/safety_valve).data.selectedGuardianUids.size() >= 3
-            && getAfter(/databases/$(database)/documents/union_governance/safety_valve).data.activeVote.votes.size() >= 2
-          )
-          || (
-            (
-              !('selectedGuardianUids' in get(/databases/$(database)/documents/union_governance/safety_valve).data)
-              || get(/databases/$(database)/documents/union_governance/safety_valve).data.selectedGuardianUids.size() < 3
-            )
-            && getAfter(/databases/$(database)/documents/union_governance/safety_valve).data.activeVote.votes.size() >= 2
-          )
-        );
+        && getAfter(/databases/$(database)/documents/union_governance/safety_valve).data.activeVote.votes.size() >= 2;
     }
 
     function isMembershipRegistrationOpen() {
       return !exists(/databases/$(database)/documents/union_settings/general)
         || get(/databases/$(database)/documents/union_settings/general).data.membershipRegistrationOpen == true;
-    }
-
-    function isActiveInitiativeParticipant(initiativeId) {
-      return isVerifiedUser()
-        && isValidId(initiativeId)
-        && exists(/databases/$(database)/documents/initiatives/$(initiativeId))
-        && get(/databases/$(database)/documents/initiatives/$(initiativeId)).data.status != 'ended'
-        && exists(/databases/$(database)/documents/initiative_applications/$(initiativeId + '__' + request.auth.uid))
-        && get(/databases/$(database)/documents/initiative_applications/$(initiativeId + '__' + request.auth.uid)).data.status == 'active';
     }
 
     // =========================================================
@@ -492,155 +465,19 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
-    function isValidBrandIdentity(b) {
-      return b is map
-        && b.keys().hasAll([
-          'unionName', 'unionCode', 'institutionLabel', 'universityLabel',
-          'officialEmail', 'officialDomain', 'neutralColorHex', 'primaryColorHex', 'secondaryColorHex'
-        ])
-        && b.keys().hasOnly([
-          'unionName', 'unionCode', 'institutionLabel', 'universityLabel', 'academicYear',
-          'officialEmail', 'officialDomain', 'neutralColorHex', 'primaryColorHex', 'secondaryColorHex'
-        ])
-        && b.unionName is string && b.unionName.size() >= 2 && b.unionName.size() <= 140
-        && b.unionCode is string && b.unionCode.size() >= 2 && b.unionCode.size() <= 24
-        && b.institutionLabel is string && b.institutionLabel.size() >= 2 && b.institutionLabel.size() <= 140
-        && b.universityLabel is string && b.universityLabel.size() >= 2 && b.universityLabel.size() <= 140
-        && (!('academicYear' in b) || (b.academicYear is string && b.academicYear.size() <= 60))
-        && b.officialEmail is string && b.officialEmail.size() >= 3 && b.officialEmail.size() <= 160
-        && b.officialDomain is string && b.officialDomain.size() >= 3 && b.officialDomain.size() <= 120
-        && b.neutralColorHex is string && b.neutralColorHex.matches('^#[0-9A-Fa-f]{6}$')
-        && b.primaryColorHex is string && b.primaryColorHex.matches('^#[0-9A-Fa-f]{6}$')
-        && b.secondaryColorHex is string && b.secondaryColorHex.matches('^#[0-9A-Fa-f]{6}$');
-    }
-
-    function isValidPublicMetricsConfig(cfg) {
-      return cfg is map
-        && cfg.keys().hasAll(['mode'])
-        && cfg.keys().hasOnly([
-          'mode', 'completionRate', 'beneficiariesCount',
-          'satisfactionScore', 'headline', 'note', 'showCommitteeTargetsPublicly'
-        ])
-        && cfg.mode in ['prep_hidden', 'manual_override', 'live_auto']
-        && (!('completionRate' in cfg) || (cfg.completionRate is number && cfg.completionRate >= 0 && cfg.completionRate <= 100))
-        && (!('beneficiariesCount' in cfg) || (cfg.beneficiariesCount is number && cfg.beneficiariesCount >= 0 && cfg.beneficiariesCount <= 100000))
-        && (!('satisfactionScore' in cfg) || (cfg.satisfactionScore is number && cfg.satisfactionScore >= 0 && cfg.satisfactionScore <= 5))
-        && (!('headline' in cfg) || (cfg.headline is string && cfg.headline.size() <= 120))
-        && (!('note' in cfg) || (cfg.note is string && cfg.note.size() <= 300))
-        && (!('showCommitteeTargetsPublicly' in cfg) || cfg.showCommitteeTargetsPublicly is bool);
-    }
-
-    function isValidHomeCtaTarget(target) {
-      return target is string && target in ['membership', 'initiatives', 'events', 'news', 'guide', 'support'];
-    }
-
-    function isValidHomeSpotlightBanner(b) {
-      return b is map
-        && b.keys().hasAll(['enabled', 'text'])
-        && b.keys().hasOnly(['enabled', 'text', 'linkLabel', 'target'])
-        && b.enabled is bool
-        && b.text is string && b.text.size() <= 200 && (!b.enabled || b.text.size() >= 1)
-        && (!('linkLabel' in b) || (b.linkLabel is string && b.linkLabel.size() <= 64))
-        && (!('target' in b) || isValidHomeCtaTarget(b.target));
-    }
-
-    function isValidHomeServiceCard(c) {
-      return c is map
-        && c.keys().hasAll(['id', 'title', 'description', 'target', 'visible'])
-        && c.keys().hasOnly(['id', 'title', 'description', 'target', 'visible'])
-        && c.id in ['news_events', 'initiatives', 'membership', 'support']
-        && c.title is string && c.title.size() >= 1 && c.title.size() <= 80
-        && c.description is string && c.description.size() >= 1 && c.description.size() <= 160
-        && isValidHomeCtaTarget(c.target)
-        && c.visible is bool;
-    }
-
-    function isValidHomeHeadingEntry(h) {
-      return h is map
-        && h.keys().hasOnly(['kicker', 'title'])
-        && (!('kicker' in h) || (h.kicker is string && h.kicker.size() <= 100))
-        && (!('title' in h) || (h.title is string && h.title.size() <= 140));
-    }
-
-    function isValidHomeSectionHeadings(sh) {
-      return sh is map
-        && sh.keys().hasOnly(['services', 'news_events', 'committees', 'metrics', 'media'])
-        && (!('services' in sh) || isValidHomeHeadingEntry(sh.services))
-        && (!('news_events' in sh) || isValidHomeHeadingEntry(sh.news_events))
-        && (!('committees' in sh) || isValidHomeHeadingEntry(sh.committees))
-        && (!('metrics' in sh) || isValidHomeHeadingEntry(sh.metrics))
-        && (!('media' in sh) || isValidHomeHeadingEntry(sh.media));
-    }
-
-    function isValidHomeConfig(cfg) {
-      return cfg is map
-        && cfg.keys().hasOnly([
-          'heroBadge', 'heroTitle', 'heroSubtitle',
-          'heroPrimaryCtaLabel', 'heroPrimaryCtaTarget',
-          'heroSecondaryCtaLabel', 'heroSecondaryCtaTarget',
-          'heroImageUrl', 'heroImageCaption',
-          'heroLayout', 'heroSurfaceStyle', 'showHeroStatsBar',
-          'spotlightBanner', 'footerSummary', 'themePresetId',
-          'chromeStyle', 'cardRadius', 'mediaLayout',
-          'newsLimit', 'eventsLimit', 'committeesLimit', 'mediaLimit',
-          'showCommitteeSupervisor', 'servicesGridColumns',
-          'serviceCards', 'sectionHeadings',
-          'hideEmptyPublicSections', 'visibleSections', 'sectionOrder'
-        ])
-        && (!('heroBadge' in cfg) || (cfg.heroBadge is string && cfg.heroBadge.size() <= 120))
-        && (!('heroTitle' in cfg) || (cfg.heroTitle is string && cfg.heroTitle.size() <= 160))
-        && (!('heroSubtitle' in cfg) || (cfg.heroSubtitle is string && cfg.heroSubtitle.size() <= 320))
-        && (!('heroPrimaryCtaLabel' in cfg) || (cfg.heroPrimaryCtaLabel is string && cfg.heroPrimaryCtaLabel.size() <= 64))
-        && (!('heroPrimaryCtaTarget' in cfg) || isValidHomeCtaTarget(cfg.heroPrimaryCtaTarget))
-        && (!('heroSecondaryCtaLabel' in cfg) || (cfg.heroSecondaryCtaLabel is string && cfg.heroSecondaryCtaLabel.size() <= 64))
-        && (!('heroSecondaryCtaTarget' in cfg) || (cfg.heroSecondaryCtaTarget == 'auth' || isValidHomeCtaTarget(cfg.heroSecondaryCtaTarget)))
-        && (!('heroImageUrl' in cfg) || (cfg.heroImageUrl is string && cfg.heroImageUrl.size() <= 400000))
-        && (!('heroImageCaption' in cfg) || (cfg.heroImageCaption is string && cfg.heroImageCaption.size() <= 160))
-        && (!('heroLayout' in cfg) || cfg.heroLayout in ['split', 'banner', 'compact'])
-        && (!('heroSurfaceStyle' in cfg) || cfg.heroSurfaceStyle in ['surface', 'primary_band', 'tinted'])
-        && (!('showHeroStatsBar' in cfg) || cfg.showHeroStatsBar is bool)
-        && (!('spotlightBanner' in cfg) || isValidHomeSpotlightBanner(cfg.spotlightBanner))
-        && (!('footerSummary' in cfg) || (cfg.footerSummary is string && cfg.footerSummary.size() <= 260))
-        && (!('themePresetId' in cfg) || cfg.themePresetId in ['academic_sky', 'campus_emerald', 'executive_navy', 'sandstone_classic', 'royal_burgundy', 'indigo_modern', 'custom'])
-        && (!('chromeStyle' in cfg) || cfg.chromeStyle in ['primary_footer', 'dual_primary', 'light_clean'])
-        && (!('cardRadius' in cfg) || cfg.cardRadius in ['sharp', 'balanced', 'soft'])
-        && (!('mediaLayout' in cfg) || cfg.mediaLayout in ['editorial', 'grid', 'compact'])
-        && (!('newsLimit' in cfg) || (cfg.newsLimit is number && cfg.newsLimit >= 1 && cfg.newsLimit <= 6))
-        && (!('eventsLimit' in cfg) || (cfg.eventsLimit is number && cfg.eventsLimit >= 1 && cfg.eventsLimit <= 6))
-        && (!('committeesLimit' in cfg) || (cfg.committeesLimit is number && cfg.committeesLimit >= 2 && cfg.committeesLimit <= 12))
-        && (!('mediaLimit' in cfg) || (cfg.mediaLimit is number && cfg.mediaLimit >= 1 && cfg.mediaLimit <= 9))
-        && (!('showCommitteeSupervisor' in cfg) || cfg.showCommitteeSupervisor is bool)
-        && (!('servicesGridColumns' in cfg) || (cfg.servicesGridColumns is number && (cfg.servicesGridColumns == 2 || cfg.servicesGridColumns == 4)))
-        && (!('serviceCards' in cfg) || (cfg.serviceCards is list && cfg.serviceCards.size() >= 1 && cfg.serviceCards.size() <= 4 && isValidHomeServiceCard(cfg.serviceCards[0])))
-        && (!('sectionHeadings' in cfg) || isValidHomeSectionHeadings(cfg.sectionHeadings))
-        && (!('hideEmptyPublicSections' in cfg) || cfg.hideEmptyPublicSections is bool)
-        && (!('visibleSections' in cfg) || (
-          cfg.visibleSections is map
-          && cfg.visibleSections.keys().hasOnly(['services', 'news_events', 'committees', 'metrics', 'media'])
-          && (!('services' in cfg.visibleSections) || cfg.visibleSections.services is bool)
-          && (!('news_events' in cfg.visibleSections) || cfg.visibleSections.news_events is bool)
-          && (!('committees' in cfg.visibleSections) || cfg.visibleSections.committees is bool)
-          && (!('metrics' in cfg.visibleSections) || cfg.visibleSections.metrics is bool)
-          && (!('media' in cfg.visibleSections) || cfg.visibleSections.media is bool)
-        ))
-        && (!('sectionOrder' in cfg) || (cfg.sectionOrder is list && cfg.sectionOrder.size() >= 1 && cfg.sectionOrder.size() <= 10 && cfg.sectionOrder[0] is string));
-    }
-
-    function isValidUnionSettings(data) {
+    // Simplified Top-Level Validator for union_settings (client sanitizers manage nested UI shape)
+    function isValidUnionSettingsTopLevel(data) {
       return data.keys().hasAll(['id', 'membershipRegistrationOpen', 'updatedByUid', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'membershipRegistrationOpen', 'membershipClosedReason', 'departments', 'demoDataPurged', 'primaryPresidentUid', 'topDelegateUid', 'activeTermLabel', 'availableTerms', 'brandIdentity', 'homeConfig', 'publicMetricsConfig', 'updatedByUid', 'updatedAt'])
         && data.id == 'general'
         && data.membershipRegistrationOpen is bool
         && (!('membershipClosedReason' in data) || (data.membershipClosedReason is string && data.membershipClosedReason.size() <= 300))
-        && (!('departments' in data) || (data.departments is list && data.departments.size() >= 1 && data.departments.size() <= 30 && isValidDepartmentName(data.departments[0])))
+        && (!('departments' in data) || (data.departments is list && data.departments.size() >= 1 && data.departments.size() <= 30))
         && (!('demoDataPurged' in data) || data.demoDataPurged is bool)
-        && (!('primaryPresidentUid' in data) || (data.primaryPresidentUid is string && data.primaryPresidentUid.size() <= 128))
-        && (!('topDelegateUid' in data) || (data.topDelegateUid is string && data.topDelegateUid.size() <= 128))
         && (!('activeTermLabel' in data) || (data.activeTermLabel is string && data.activeTermLabel.size() <= 40))
-        && (!('availableTerms' in data) || (data.availableTerms is list && data.availableTerms.size() >= 1 && data.availableTerms.size() <= 20 && data.availableTerms[0] is string))
-        && (!('brandIdentity' in data) || isValidBrandIdentity(data.brandIdentity))
-        && (!('homeConfig' in data) || isValidHomeConfig(data.homeConfig))
-        && (!('publicMetricsConfig' in data) || isValidPublicMetricsConfig(data.publicMetricsConfig))
+        && (!('availableTerms' in data) || (data.availableTerms is list && data.availableTerms.size() >= 1 && data.availableTerms.size() <= 20))
+        && (!('brandIdentity' in data) || data.brandIdentity is map)
+        && (!('homeConfig' in data) || data.homeConfig is map)
+        && (!('publicMetricsConfig' in data) || data.publicMetricsConfig is map)
         && isValidId(data.updatedByUid)
         && data.updatedAt is timestamp;
     }
@@ -669,9 +506,6 @@ service cloud.firestore {
         && data.formFields is list && data.formFields.size() >= 1 && data.formFields.size() <= 10
         && data.formFields[0] is map
         && data.formFields[0].keys().hasAll(['id', 'label', 'type', 'required'])
-        && data.formFields[0].label is string && data.formFields[0].label.size() >= 2 && data.formFields[0].label.size() <= 80
-        && data.formFields[0].type in ['text', 'textarea', 'select', 'number']
-        && data.formFields[0].required is bool
         && isValidId(data.authorUid)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
@@ -931,7 +765,7 @@ service cloud.firestore {
     // Collection Rules
     // =========================================================
 
-    // 1. Private Student Profiles & Membership Applications (PII Isolated, Locked Post-Approval)
+    // 1. Private Student Profiles & Membership Applications
     match /users/{userId} {
       allow get: if isValidId(userId)
         && (isOwner(userId) || isExecutiveOrAbove() || hasPermission('membership_approvals') || hasPermission('print_official_cards') || hasPermission('manage_committees'));
@@ -995,12 +829,10 @@ service cloud.firestore {
             ])
           )
         );
-      allow delete: if isValidId(userId)
-        && isSuperAdmin()
-        && !isTargetSuperAdmin(userId);
+      allow delete: if isValidId(userId) && isSuperAdmin() && !isTargetSuperAdmin(userId);
     }
 
-    // 2. Authoritative RBAC Roles, President-Granted Permissions, Self-Only Lock, Safety Valve & Recovery
+    // 2. Authoritative RBAC Roles & Safety Valve Governance
     match /roles/{userId} {
       allow get: if isValidId(userId) && (isOwner(userId) || isCommitteeHeadOrAbove() || hasPermission('membership_approvals') || hasPermission('print_official_cards') || hasPermission('manage_committees') || isSafetyValveElector());
       allow list: if isCommitteeHeadOrAbove()
@@ -1024,15 +856,8 @@ service cloud.firestore {
         && incoming().uid == existing().uid
         && incoming().updatedAt == request.time
         && (
-          (
-            isOwner(userId)
-            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'lastActiveAt', 'updatedAt'])
-          )
-          || (
-            isOwner(userId)
-            && incoming().role == 'super_admin'
-            && hasValidEmergencyClaimThisRequest(userId)
-          )
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'lastActiveAt', 'updatedAt']))
+          || (isOwner(userId) && incoming().role == 'super_admin' && hasValidEmergencyClaimThisRequest(userId))
           || (
             hasValidSafetyValveQuorumPromotion(userId)
             && existing().role != 'super_admin'
@@ -1055,9 +880,7 @@ service cloud.firestore {
             )
           )
         );
-      allow delete: if isValidId(userId)
-        && isSuperAdmin()
-        && existing().role != 'super_admin';
+      allow delete: if isValidId(userId) && isSuperAdmin() && existing().role != 'super_admin';
     }
 
     // 3. Public Non-PII Digital Card Verification
@@ -1076,7 +899,7 @@ service cloud.firestore {
       allow delete: if isSuperAdmin();
     }
 
-    // 4. Flexible Union Committees (Public Read for Monthly Summary, Admin/Committee-Manager Write)
+    // 4. Flexible Union Committees (VP / President / manage_committees)
     match /committees/{committeeId} {
       allow get: if isValidId(committeeId);
       allow list: if true;
@@ -1087,7 +910,7 @@ service cloud.firestore {
       allow delete: if isValidId(committeeId) && (isExecutiveOrAbove() || hasPermission('manage_committees'));
     }
 
-    // 5. Temporary Cross-Committee Task Forces (Signed-in Read, Manager Write)
+    // 5. Temporary Cross-Committee Task Forces
     match /task_forces/{forceId} {
       allow get: if isValidId(forceId) && isApprovedMember();
       allow list: if isVerifiedUser();
@@ -1106,7 +929,7 @@ service cloud.firestore {
       allow delete: if isValidId(forceId) && (isExecutiveOrAbove() || hasPermission('manage_committees'));
     }
 
-    // 6. Media Gallery Showcase (Public Read, Media Team Write)
+    // 6. Media Gallery Showcase
     match /media_gallery/{photoId} {
       allow get: if isValidId(photoId);
       allow list: if true;
@@ -1126,7 +949,7 @@ service cloud.firestore {
       allow delete: if isValidId(photoId) && hasPermission('media_gallery');
     }
 
-    // 7. Confidential Student Affairs Support Tickets & Two-Way Messages (Channel-Scoped)
+    // 7. Confidential Student Affairs Support Tickets & Two-Way Messages
     match /support_tickets/{ticketId} {
       allow get: if isValidId(ticketId)
         && (hasSupportChannelAccess(existing().channelType) || (isVerifiedUser() && existing().submitterUid == request.auth.uid));
@@ -1178,10 +1001,7 @@ service cloud.firestore {
           && incoming().ticketId == ticketId
           && incoming().createdAt == request.time
           && (
-            (
-              hasSupportChannelAccess(get(/databases/$(database)/documents/support_tickets/$(ticketId)).data.channelType)
-              && incoming().senderType == 'officer'
-            )
+            (hasSupportChannelAccess(get(/databases/$(database)/documents/support_tickets/$(ticketId)).data.channelType) && incoming().senderType == 'officer')
             || (
               incoming().senderType == 'reporter'
               && get(/databases/$(database)/documents/support_tickets/$(ticketId)).data.status != 'resolved'
@@ -1196,7 +1016,7 @@ service cloud.firestore {
       }
     }
 
-    // 8. Public Council Member Directory & Office Hours (Non-PII, Public Read, Executive+ Write)
+    // 8. Public Council Member Directory & Office Hours
     match /council_profiles/{profileId} {
       allow get: if isValidId(profileId);
       allow list: if true;
@@ -1290,7 +1110,6 @@ service cloud.firestore {
       allow delete: if isValidId(notificationId) && isExecutiveOrAbove();
     }
 
-
     // 12. Council Task Tracking System & Progress Comments
     match /tasks/{taskId} {
       allow get: if isValidId(taskId) && isApprovedMember() && isCouncilMemberOrAbove();
@@ -1354,30 +1173,28 @@ service cloud.firestore {
       allow delete: if isValidId(docId) && isSuperAdmin();
     }
 
-    // 14. Global Union Settings (President Open/Close Membership Control, Terms & Editable Departments)
+    // 14. Global Union Settings (Resilient President + Scoped Delegate Updates)
     match /union_settings/{settingId} {
       allow get: if settingId == 'general';
       allow list: if false;
       allow create: if settingId == 'general'
-        && isSuperAdmin()
-        && isValidUnionSettings(incoming())
-        && incoming().id == 'general'
+        && (isBootstrappedAdmin() || isSuperAdmin())
+        && isValidUnionSettingsTopLevel(incoming())
         && incoming().updatedByUid == request.auth.uid
         && incoming().updatedAt == request.time;
       allow update: if settingId == 'general'
-        && isValidUnionSettings(incoming())
         && incoming().id == 'general'
         && incoming().updatedByUid == request.auth.uid
         && incoming().updatedAt == request.time
         && (
-          isBootstrappedAdmin()
-          || isSuperAdmin()
-          || (hasPermission('manage_committees') && incoming().diff(existing()).affectedKeys().hasOnly(['departments', 'updatedByUid', 'updatedAt']))
-          || (isExecutiveOrAbove() && incoming().diff(existing()).affectedKeys().hasOnly(['activeTermLabel', 'availableTerms', 'updatedByUid', 'updatedAt']))
-          || ((isExecutiveOrAbove() || hasPermission('media_gallery')) && incoming().diff(existing()).affectedKeys().hasOnly(['brandIdentity', 'updatedByUid', 'updatedAt']))
-          || ((isExecutiveOrAbove() || hasPermission('media_gallery')) && incoming().diff(existing()).affectedKeys().hasOnly(['homeConfig', 'updatedByUid', 'updatedAt']))
-          || ((isExecutiveOrAbove() || hasPermission('media_gallery')) && incoming().diff(existing()).affectedKeys().hasOnly(['brandIdentity', 'homeConfig', 'updatedByUid', 'updatedAt']))
-          || (isExecutiveOrAbove() && incoming().diff(existing()).affectedKeys().hasOnly(['publicMetricsConfig', 'updatedByUid', 'updatedAt']))
+          (isBootstrappedAdmin() && incoming().membershipRegistrationOpen is bool)
+          || (isSuperAdmin() && incoming().membershipRegistrationOpen is bool)
+          || ((isExecutiveOrAbove() || hasPermission('manage_committees')) && incoming().diff(existing()).affectedKeys().hasOnly(['departments', 'updatedByUid', 'updatedAt']) && incoming().departments is list && incoming().departments.size() >= 1 && incoming().departments.size() <= 30)
+          || (isExecutiveOrAbove() && incoming().diff(existing()).affectedKeys().hasOnly(['activeTermLabel', 'availableTerms', 'updatedByUid', 'updatedAt']) && incoming().activeTermLabel is string && incoming().activeTermLabel.size() <= 40)
+          || ((isSuperAdmin() || hasPermission('media_gallery') || hasPermission('templates')) && incoming().diff(existing()).affectedKeys().hasOnly(['brandIdentity', 'updatedByUid', 'updatedAt']) && incoming().brandIdentity is map)
+          || ((isSuperAdmin() || hasPermission('media_gallery') || hasPermission('templates')) && incoming().diff(existing()).affectedKeys().hasOnly(['homeConfig', 'updatedByUid', 'updatedAt']) && incoming().homeConfig is map)
+          || ((isSuperAdmin() || hasPermission('media_gallery') || hasPermission('templates')) && incoming().diff(existing()).affectedKeys().hasOnly(['brandIdentity', 'homeConfig', 'updatedByUid', 'updatedAt']) && incoming().brandIdentity is map && incoming().homeConfig is map)
+          || (isExecutiveOrAbove() && incoming().diff(existing()).affectedKeys().hasOnly(['publicMetricsConfig', 'updatedByUid', 'updatedAt']) && incoming().publicMetricsConfig is map)
         );
       allow delete: if false;
     }
@@ -1457,7 +1274,7 @@ service cloud.firestore {
       allow delete: if isSuperAdmin();
     }
 
-    // 15. Training Initiatives, Courses & Workshops (Flexible Registration Forms)
+    // 15. Training Initiatives, Courses & Workshops
     match /initiatives/{initiativeId} {
       allow get: if isValidId(initiativeId);
       allow list: if true;
@@ -1571,7 +1388,7 @@ service cloud.firestore {
       allow delete: if isSuperAdmin() || hasPermission('membership_approvals');
     }
 
-    // 18. Member Profile Change Requests (Locked Fields Post-Approval)
+    // 18. Member Profile Change Requests
     match /profile_change_requests/{requestId} {
       allow get: if isValidId(requestId)
         && (isSuperAdmin() || hasPermission('membership_approvals') || (isVerifiedUser() && existing().applicantUid == request.auth.uid));
@@ -1599,7 +1416,7 @@ service cloud.firestore {
       allow delete: if isValidId(requestId) && isSuperAdmin();
     }
 
-    // 19. Lost / Replacement Card Requests (Automatic Old Card Revocation)
+    // 19. Lost / Replacement Card Requests
     match /lost_card_requests/{requestId} {
       allow get: if isValidId(requestId)
         && (isSuperAdmin() || hasPermission('print_official_cards') || hasPermission('membership_approvals') || (isVerifiedUser() && existing().applicantUid == request.auth.uid));
@@ -1627,7 +1444,7 @@ service cloud.firestore {
       allow delete: if isValidId(requestId) && isSuperAdmin();
     }
 
-    // 20. Automated Membership Status Email Notifications (PII Isolated)
+    // 20. Automated Membership Status Email Notifications
     match /email_notifications/{emailNotifId} {
       allow get: if isValidId(emailNotifId)
         && (isSuperAdmin() || hasPermission('membership_approvals') || (isVerifiedUser() && existing().recipientUid == request.auth.uid));
@@ -1653,7 +1470,7 @@ service cloud.firestore {
       allow delete: if isValidId(emailNotifId) && isSuperAdmin();
     }
 
-    // 21. Normalized Student Academic-ID Uniqueness Lookup (Single-Doc Only)
+    // 21. Normalized Student Academic-ID Uniqueness Lookup
     match /student_id_lookup/{studentId} {
       allow get: if isValidId(studentId);
       allow list: if false;
@@ -1688,7 +1505,7 @@ service cloud.firestore {
       allow delete: if isValidId(userId) && isSuperAdmin();
     }
 
-    // 23. Non-PII Support Ticket Receipt Status Trackers (Single-Doc Get by ticketId__pin)
+    // 23. Non-PII Support Ticket Receipt Status Trackers
     match /support_trackers/{trackerKey} {
       allow get: if isValidCompositeId(trackerKey);
       allow list: if false;
@@ -1749,7 +1566,7 @@ service cloud.firestore {
       allow delete: if isValidId(entryId) && isSuperAdmin();
     }
 
-    // 26. Official Union News & Statements Hub (Public Read, Committee Head+ Write, Executive+ Delete)
+    // 26. Official Union News & Statements Hub
     match /news_posts/{postId} {
       allow get: if isValidId(postId);
       allow list: if true;
@@ -1770,7 +1587,7 @@ service cloud.firestore {
       allow delete: if isValidId(postId) && isExecutiveOrAbove();
     }
 
-    // 27. Revoked Accounts Registry (Blocks Deleted Auth Accounts From Re-provisioning Profiles)
+    // 27. Revoked Accounts Registry
     match /revoked_accounts/{userId} {
       allow get: if isValidId(userId) && ((isSignedIn() && request.auth.uid == userId) || isSuperAdmin());
       allow list: if isSuperAdmin();

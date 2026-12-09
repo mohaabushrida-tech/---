@@ -10,9 +10,9 @@ import {
   Tag,
 } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
-import formalBlazerStudioImg from '../assets/images/apparel_formal_blazer_studio_1796219098176.jpg';
-import fieldPressGearStudioImg from '../assets/images/apparel_field_press_gear_studio_1796219099602.jpg';
-import poloHoodieKitStudioImg from '../assets/images/apparel_polo_hoodie_kit_studio_1796219099729.jpg';
+import formalBlazerStudioImg from '../assets/images/apparel_formal_blazer_studio.webp';
+import fieldPressGearStudioImg from '../assets/images/apparel_field_press_gear_studio.webp';
+import poloHoodieKitStudioImg from '../assets/images/apparel_polo_hoodie_kit_studio.webp';
 import { PRINT_FORMAT_SPECS, triggerIsolatedPrint } from '../utils/printSystem';
 import {
   APPAREL_MATERIAL_SPECS,
@@ -22,6 +22,7 @@ import {
   updateGarmentSizeRow,
 } from '../utils/studioSpecs';
 import { useConfirm } from './ConfirmDialog';
+import { ItsuMarkSvgNodes } from './ItsuBrand';
 import { TemplatePrintToolbar, type PaperPresetState } from './TemplatePrintToolbar';
 
 type ApparelScenario =
@@ -91,39 +92,12 @@ function MiniHexMark({
   y?: number;
   scale?: number;
 }) {
-  const hexFill = monoLight ? '#0F172A' : '#FFFFFF';
-  const hexStroke = monoLight ? '#FFFFFF' : '#0F172A';
-  const nodeFill = monoLight ? '#FFFFFF' : '#0284C7';
-  const chevronFill = monoLight ? '#FFFFFF' : '#10B981';
-
   return (
     <g transform={`translate(${x}, ${y}) scale(${scale})`}>
-      <polygon
-        points="32,4.5 56,18.2 56,45.8 32,59.5 8,45.8 8,18.2"
-        fill={hexFill}
-        stroke={hexStroke}
-        strokeWidth="4.8"
-        strokeLinejoin="round"
+      <ItsuMarkSvgNodes
+        appearance={monoLight ? 'mono-light' : 'color'}
+        useExplicitHex
       />
-      <g
-        stroke={monoLight ? '#FFFFFF' : '#0F172A'}
-        strokeWidth="1.6"
-        strokeDasharray="2.3 2.1"
-        strokeLinecap="round"
-        strokeOpacity="0.82"
-      >
-        <line x1="32" y1="15.5" x2="20" y2="24.5" />
-        <line x1="32" y1="15.5" x2="44" y2="24.5" />
-        <line x1="20" y1="24.5" x2="12.5" y2="41" />
-        <line x1="44" y1="24.5" x2="51.5" y2="41" />
-        <line x1="20" y1="24.5" x2="32" y2="46.8" />
-        <line x1="44" y1="24.5" x2="32" y2="46.8" />
-      </g>
-      <circle cx="32" cy="15.5" r="2.8" fill={nodeFill} />
-      <circle cx="20" cy="24.5" r="2.8" fill={nodeFill} />
-      <circle cx="44" cy="24.5" r="2.8" fill={nodeFill} />
-      <circle cx="32" cy="46.8" r="2.8" fill={nodeFill} />
-      <path d="M11 40.6 L32 22.8 L53 40.6 L53 46.6 L32 29.4 L11 46.6 Z" fill={chevronFill} />
     </g>
   );
 }

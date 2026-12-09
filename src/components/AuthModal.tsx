@@ -11,7 +11,8 @@ import {
   UserPlus,
   X,
 } from 'lucide-react';
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useAccessibleDialog } from '../hooks/useAccessibleDialog';
 import {
   claimPresidentWithSecretKey,
   sendPasswordResetForIdentifier,
@@ -91,6 +92,9 @@ export function AuthModal({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const modalCardRef = useRef<HTMLDivElement>(null);
+
+  useAccessibleDialog(isOpen, modalCardRef, onClose);
 
   useEffect(() => {
     if (
@@ -104,15 +108,6 @@ export function AuthModal({
 
   const selectedOpenInitiative =
     openInitiatives.find((i) => i.id === selectedInitiativeId) ?? openInitiatives[0] ?? null;
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
-  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -325,7 +320,9 @@ export function AuthModal({
       onClick={onClose}
     >
       <div
-        className="itsu-sheet-enter w-full sm:max-w-lg max-h-[90dvh] flex flex-col bg-white border border-[#E2E8F0] rounded-t-2xl sm:rounded-2xl overflow-hidden shadow-xl pb-[env(safe-area-inset-bottom)] sm:pb-0"
+        ref={modalCardRef}
+        tabIndex={-1}
+        className="itsu-sheet-enter w-full sm:max-w-lg max-h-[90dvh] flex flex-col bg-white border border-[#E2E8F0] rounded-t-2xl sm:rounded-2xl overflow-hidden shadow-xl pb-[env(safe-area-inset-bottom)] sm:pb-0 focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -902,18 +899,20 @@ export function AuthModal({
                 <span>تقديم طلب عضوية جديد</span>
               </button>
             </div>
-            <div className="flex items-center justify-end">
-              <button
-                type="button"
-                onClick={() => {
-                  setTab(tab === 'emergency' ? 'member' : 'emergency');
-                  resetMessages();
-                }}
-                className="min-h-[36px] inline-flex items-center text-[11px] font-medium text-[#64748B] hover:text-[#0F172A] hover:underline"
-              >
-                {tab === 'emergency' ? 'العودة إلى دخول الأعضاء' : 'استرداد طارئ للإدارة'}
-              </button>
-            </div>
+            {tab === 'emergency' && (
+              <div className="flex items-center justify-end">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTab('member');
+                    resetMessages();
+                  }}
+                  className="min-h-[36px] inline-flex items-center text-[11px] font-medium text-[#64748B] hover:text-[#0F172A] hover:underline"
+                >
+                  العودة إلى دخول الأعضاء
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </div>

@@ -31,7 +31,7 @@ const viteEnv =
     : undefined;
 
 const rawConfiguredPortalUrl =
-  viteEnv?.VITE_PORTAL_URL?.trim() || 'https://mohaabushrida-tech.github.io/---/';
+  viteEnv?.VITE_PORTAL_URL?.trim() || 'https://itsu.fit.sebhau.edu.ly/';
 
 export const OFFICIAL_PORTAL_URL = rawConfiguredPortalUrl.endsWith('/')
   ? rawConfiguredPortalUrl

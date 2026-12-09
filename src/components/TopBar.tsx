@@ -17,7 +17,8 @@ import {
   ShieldAlert,
   X,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useRef, useState } from 'react';
+import { useAccessibleDialog } from '../hooks/useAccessibleDialog';
 import type { HomeChromeStyle, NavSection } from '../types/itsu';
 import { getMobileBottomNavSections } from '../utils/rbac';
 import { ItsuMark } from './ItsuBrand';
@@ -120,13 +121,21 @@ export function TopBar({
   onSignIn,
   onSignOut,
   authLoading,
-  brandName = 'اتحاد الطلبة',
+  brandName = 'اتحاد طلبة تقنية المعلومات',
   institutionSubtitle = 'كلية تقنية المعلومات',
   brandCode = 'ITSU',
   chromeStyle = 'primary_footer',
 }: TopBarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const drawerPanelRef = useRef<HTMLElement>(null);
   const isPrimaryHeader = chromeStyle === 'dual_primary';
+  const resolvedDesktopBrand =
+    brandName.trim() === 'اتحاد الطلبة' || !brandName.trim()
+      ? 'اتحاد طلبة تقنية المعلومات'
+      : brandName.trim();
+  const resolvedMobileBrand = resolvedDesktopBrand.includes('تقنية المعلومات')
+    ? 'اتحاد تقنية المعلومات'
+    : resolvedDesktopBrand;
 
   const navItems = isApprovedMember
     ? APPROVED_MEMBER_TOP_NAV_ITEMS.filter((item) => visibleSections.includes(item.id))
@@ -161,45 +170,43 @@ export function TopBar({
     setMobileOpen(false);
   };
 
-  useEffect(() => {
-    if (!mobileOpen) return;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setMobileOpen(false);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, [mobileOpen]);
+  useAccessibleDialog(mobileOpen, drawerPanelRef, () => setMobileOpen(false));
 
   return (
     <>
       <header
         className={`sticky top-0 z-40 border-b itsu-border-theme shadow-[0_1px_2px_rgba(15,23,42,0.04)] print:hidden ${
           isPrimaryHeader
-            ? 'itsu-primary-bg'
+            ? 'itsu-gradient-bg border-white/15'
             : 'bg-white/95 backdrop-blur-md itsu-primary-text'
         }`}
       >
         <div className="h-[3px] w-full itsu-identity-ribbon" aria-hidden="true" />
         <div className="max-w-[1280px] mx-auto px-3 sm:px-8 h-[54px] lg:h-[68px] flex items-center justify-between gap-3 sm:gap-6">
-          {/* Zone 1: Single-Line Brand Wordmark */}
+          {/* Zone 1: Single-Line Institutional Brand Lockup */}
           <button
             type="button"
             onClick={() => handleNav('overview')}
-            className={`min-h-[44px] py-1 flex items-center gap-2 sm:gap-2.5 hover:opacity-85 transition-opacity whitespace-nowrap shrink-0 rounded-md ${
+            className={`min-h-[44px] py-1 flex items-center gap-2 sm:gap-2.5 hover:opacity-85 transition-opacity whitespace-nowrap shrink-0 rounded-md min-w-0 ${
               isPrimaryHeader ? 'text-inherit' : 'itsu-primary-text'
             }`}
             aria-label="العودة إلى الصفحة الرئيسية لاتحاد طلبة كلية تقنية المعلومات"
           >
-            <ItsuMark theme={isPrimaryHeader ? 'light' : 'dark'} size={28} />
-            <span className="font-display text-base sm:text-lg font-extrabold tracking-tight whitespace-nowrap">
-              {brandName}
+            <ItsuMark theme={isPrimaryHeader ? 'light' : 'dark'} size={30} />
+            <span className="sm:hidden font-display text-[12.5px] font-extrabold tracking-tight whitespace-nowrap">
+              {resolvedMobileBrand}
+            </span>
+            <span className="hidden sm:inline font-display text-base lg:text-[17px] font-extrabold tracking-tight whitespace-nowrap">
+              {resolvedDesktopBrand}
+            </span>
+            <span
+              className={`hidden xl:inline-flex items-center font-mono-tabular text-[10px] font-bold tracking-[0.18em] pr-2.5 border-r ${
+                isPrimaryHeader
+                  ? 'border-white/25 text-white/80'
+                  : 'itsu-border-theme itsu-accent-text'
+              }`}
+            >
+              {brandCode}
             </span>
           </button>
 
@@ -355,12 +362,13 @@ export function TopBar({
       {/* Right-Anchored Mobile Slide-Over Navigation Drawer (Non-duplicated secondary & council links) */}
       <div
         id="itsu-mobile-slideover"
-        role="dialog"
-        aria-modal="true"
+        role={mobileOpen ? 'dialog' : undefined}
+        aria-modal={mobileOpen ? 'true' : undefined}
         aria-label="قائمة الأقسام الإضافية"
         aria-hidden={!mobileOpen}
+        inert={!mobileOpen || undefined}
         className={`fixed inset-0 z-50 lg:hidden transition-opacity duration-200 ${
-          mobileOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+          mobileOpen ? 'opacity-100 pointer-events-auto visible' : 'opacity-0 pointer-events-none invisible'
         }`}
       >
         <div
@@ -370,19 +378,21 @@ export function TopBar({
         />
 
         <aside
-          className={`fixed top-0 right-0 bottom-0 w-[min(320px,86vw)] bg-white border-l border-[#E2E8F0] shadow-2xl flex flex-col transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] pb-[env(safe-area-inset-bottom)] ${
+          ref={drawerPanelRef}
+          tabIndex={-1}
+          className={`fixed top-0 right-0 bottom-0 w-[min(320px,86vw)] bg-white border-l border-[#E2E8F0] shadow-2xl flex flex-col transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] pb-[env(safe-area-inset-bottom)] focus:outline-none ${
             mobileOpen ? 'translate-x-0' : 'translate-x-full'
           }`}
         >
           {/* Drawer Header */}
-          <div className="px-5 h-[56px] sm:h-[70px] border-b border-[#E2E8F0] flex items-center justify-between gap-3 shrink-0">
-            <div className="flex items-center gap-2.5">
-              <ItsuMark theme="dark" size={30} />
-              <div>
-                <div className="font-display text-sm font-extrabold itsu-primary-text">
-                  {brandName}
+          <div className="px-4 h-[56px] sm:h-[70px] border-b border-[#E2E8F0] flex items-center justify-between gap-3 shrink-0">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <ItsuMark theme="dark" size={28} />
+              <div className="min-w-0">
+                <div className="font-display text-[13px] font-extrabold itsu-primary-text truncate">
+                  {resolvedDesktopBrand}
                 </div>
-                <div className="text-[11px] itsu-neutral-text">
+                <div className="text-[11px] itsu-neutral-text truncate">
                   {institutionSubtitle} · {brandCode}
                 </div>
               </div>
@@ -511,32 +521,29 @@ export function TopBar({
           {/* Drawer Footer */}
           <div className="p-4 border-t itsu-border-theme bg-[#F8FAFC] shrink-0 space-y-2.5">
             <PWAInstallButton compact />
-            <button
-              type="button"
-              disabled={authLoading}
-              onClick={() => {
-                setMobileOpen(false);
-                if (userEmail) onSignOut();
-                else onSignIn();
-              }}
-              className={`w-full min-h-[46px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition-colors disabled:opacity-60 ${
-                userEmail
-                  ? 'itsu-btn-primary'
-                  : 'itsu-btn-theme'
-              }`}
-            >
-              {userEmail ? (
-                <>
-                  <LogOut className="w-4 h-4" aria-hidden="true" />
-                  <span>تسجيل الخروج</span>
-                </>
-              ) : (
-                <>
-                  <LogIn className="w-4 h-4" aria-hidden="true" />
-                  <span>{authLoading ? 'جارٍ الدخول...' : 'تسجيل الدخول'}</span>
-                </>
-              )}
-            </button>
+            {userEmail ? (
+              <button
+                type="button"
+                disabled={authLoading}
+                onClick={() => {
+                  setMobileOpen(false);
+                  onSignOut();
+                }}
+                className="w-full min-h-[46px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition-colors disabled:opacity-60 itsu-btn-primary"
+              >
+                <LogOut className="w-4 h-4" aria-hidden="true" />
+                <span>تسجيل الخروج</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => handleNav('membership')}
+                className="w-full min-h-[46px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition-colors itsu-btn-theme"
+              >
+                <IdCard className="w-4 h-4" aria-hidden="true" />
+                <span>تقديم طلب عضوية جديد</span>
+              </button>
+            )}
           </div>
         </aside>
       </div>

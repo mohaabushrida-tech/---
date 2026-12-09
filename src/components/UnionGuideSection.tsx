@@ -1,6 +1,5 @@
 import {
   Award,
-  BookOpen,
   Building2,
   Camera,
   CheckCircle2,
@@ -341,7 +340,7 @@ export function UnionGuideSection({
       <div className="border-b border-[#E2E8F0] pb-6 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div className="space-y-1.5">
           <div className="text-xs font-semibold text-[#0369A1]">
-            بوابة الشفافية والإرشاد الطلابي · ITSU
+            الدليل التنظيمي والتحقق · ITSU
           </div>
           <h1 className="font-display text-3xl font-extrabold text-[#0F172A]">
             دليل الاتحاد واللوائح والتحقق من البطاقات
@@ -351,24 +350,14 @@ export function UnionGuideSection({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => onNavigate('membership')}
-            className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#047857] text-white text-xs font-semibold hover:bg-[#065F46] transition-colors whitespace-nowrap"
-          >
-            <IdCard className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>التقديم للعضوية</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigate('initiatives')}
-            className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[#CBD5E1] bg-white text-[#0F172A] text-xs font-semibold hover:border-[#0F172A] transition-colors whitespace-nowrap"
-          >
-            <BookOpen className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
-            <span>استعراض المبادرات</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => onNavigate('membership')}
+          className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2 rounded-lg itsu-btn-theme text-xs font-semibold transition-colors whitespace-nowrap shrink-0 self-start lg:self-auto"
+        >
+          <IdCard className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>التقديم للعضوية</span>
+        </button>
       </div>
 
       {/* Underline Sub-Navigation */}
@@ -402,10 +391,24 @@ export function UnionGuideSection({
       {/* TAB 1: Bylaws, Volunteer Progression & Active Committees */}
       {activeTab === 'bylaws' && (
         <div className="space-y-8">
-          <div className="flex flex-wrap items-center justify-between gap-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-5 py-4 print:hidden">
-            <div className="text-xs text-[#475569]">
-              دليل شامل لضوابط الانتساب والعمل التطوعي ومسارات التدرج داخل لجان الاتحاد المعتمدة.
-            </div>
+          <div className="flex flex-wrap items-center justify-between gap-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-5 py-3.5 print:hidden">
+            <nav aria-label="فهرس الدليل التنظيمي" className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
+              <a href="#guide-roadmap" className="font-semibold text-[#0F172A] hover:text-[#0284C7] transition-colors">
+                مسار التطوع
+              </a>
+              <span className="text-[#CBD5E1]" aria-hidden="true">·</span>
+              <a href="#guide-bylaws" className="font-semibold text-[#0F172A] hover:text-[#0284C7] transition-colors">
+                اللائحة التنظيمية
+              </a>
+              <span className="text-[#CBD5E1]" aria-hidden="true">·</span>
+              <a href="#guide-committees" className="font-semibold text-[#0F172A] hover:text-[#0284C7] transition-colors">
+                اللجان التطوعية ({activeCommittees.length})
+              </a>
+              <span className="text-[#CBD5E1]" aria-hidden="true">·</span>
+              <a href="#guide-departments" className="font-semibold text-[#0F172A] hover:text-[#0284C7] transition-colors">
+                الأقسام العلمية
+              </a>
+            </nav>
             <button
               type="button"
               onClick={() => {
@@ -413,10 +416,10 @@ export function UnionGuideSection({
                   triggerIsolatedPrint(bylawsPrintRef.current, 'a4-portrait');
                 }
               }}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0F172A] text-white text-xs font-semibold hover:bg-[#1E293B] transition-colors shrink-0"
+              className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0F172A] text-white text-xs font-semibold hover:bg-[#1E293B] transition-colors shrink-0"
             >
               <Printer className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>طباعة اللائحة ومسار التطوع (A4)</span>
+              <span>طباعة اللائحة (A4)</span>
             </button>
           </div>
 
@@ -426,7 +429,7 @@ export function UnionGuideSection({
               <ItsuLogo
                 variant="horizontal"
                 theme="dark"
-                brandName={brandIdentity?.unionName || 'اتحاد الطلبة'}
+                brandName={brandIdentity?.unionName || 'اتحاد طلبة تقنية المعلومات'}
                 institutionSubtitle={brandIdentity?.institutionLabel || 'كلية تقنية المعلومات'}
                 brandCode={brandIdentity?.unionCode || 'ITSU'}
               />
@@ -437,22 +440,12 @@ export function UnionGuideSection({
             </div>
 
             {/* 4-Step Volunteer Progression Roadmap */}
-            <section className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <div className="text-xs font-semibold text-[#047857]">خارطة الانتساب والتطوع</div>
-                  <h2 className="font-display text-xl font-bold text-[#0F172A]">
-                    مسار الانضمام والتدرج التطوعي داخل اللجان
-                  </h2>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('membership')}
-                  className="print:hidden inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#047857] text-white text-xs font-semibold hover:bg-[#065F46]"
-                >
-                  <IdCard className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>قدّم طلب الانتساب الآن</span>
-                </button>
+            <section id="guide-roadmap" className="space-y-4 scroll-mt-20">
+              <div>
+                <div className="text-xs font-semibold text-[#047857]">خارطة الانتساب والتطوع</div>
+                <h2 className="font-display text-xl font-bold text-[#0F172A]">
+                  مسار الانضمام والتدرج التطوعي داخل اللجان
+                </h2>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 {VOLUNTEER_PROGRESSION_STEPS.map((item) => (
@@ -476,7 +469,7 @@ export function UnionGuideSection({
               </div>
             </section>
 
-            <section className="space-y-4">
+            <section id="guide-bylaws" className="space-y-4 scroll-mt-20">
               <h2 className="font-display text-xl font-bold text-[#0F172A]">
                 اللائحة التنظيمية وضوابط الانتساب والمشاركة
               </h2>
@@ -501,7 +494,7 @@ export function UnionGuideSection({
               </div>
             </section>
 
-          <section className="space-y-4">
+          <section id="guide-committees" className="space-y-4 scroll-mt-20">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-display text-xl font-bold text-[#0F172A]">
                 هيكل اللجان التطوعية الفعّالة
@@ -511,33 +504,38 @@ export function UnionGuideSection({
               </span>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-              {activeCommittees.map((comm) => (
-                <article
-                  key={comm.id}
-                  className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-3"
-                >
-                  <div className="flex items-center justify-between gap-2 text-xs text-[#475569]">
-                    <span className="font-mono-tabular font-semibold text-[#475569]">
-                      {comm.englishName}
-                    </span>
-                    <span className="font-mono-tabular">الهدف: {comm.plannedGoal}</span>
-                  </div>
-                  <div className="font-display text-base font-bold text-[#0F172A]">
-                    <CommitteeMarker committeeId={comm.id} committeeName={comm.name} />
-                  </div>
-                  <p className="text-[13px] text-[#475569] leading-relaxed">{comm.description}</p>
-                  <div className="pt-3 border-t border-[#E2E8F0] text-xs text-[#475569]">
-                    المنسق / المسؤول:{' '}
-                    <strong className="text-[#0F172A]">
-                      {formatCommitteePublicCoordinator(comm.headName)}
-                    </strong>
-                  </div>
-                </article>
-              ))}
+              {activeCommittees.map((comm) => {
+                const publicCoordinator = formatCommitteePublicCoordinator(comm.headName);
+                const hasNamedCoordinator =
+                  Boolean(comm.headName?.trim()) &&
+                  publicCoordinator !== 'بإشراف المكتب التنفيذي';
+                return (
+                  <article
+                    key={comm.id}
+                    className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-3"
+                  >
+                    <div className="flex items-center justify-between gap-2 text-xs text-[#475569]">
+                      <span className="font-mono-tabular font-semibold text-[#475569]">
+                        {comm.englishName}
+                      </span>
+                      <span className="font-mono-tabular">الهدف: {comm.plannedGoal}</span>
+                    </div>
+                    <div className="font-display text-base font-bold text-[#0F172A]">
+                      <CommitteeMarker committeeId={comm.id} committeeName={comm.name} />
+                    </div>
+                    <p className="text-[13px] text-[#475569] leading-relaxed">{comm.description}</p>
+                    {hasNamedCoordinator && (
+                      <div className="pt-3 border-t border-[#E2E8F0] text-xs text-[#475569]">
+                        منسق اللجنة: <strong className="text-[#0F172A]">{publicCoordinator}</strong>
+                      </div>
+                    )}
+                  </article>
+                );
+              })}
             </div>
           </section>
 
-          <section className="bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-3">
+          <section id="guide-departments" className="bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-3 scroll-mt-20">
             <h2 className="font-display text-base font-bold text-[#0F172A]">
               الأقسام والتخصصات العلمية المعتمدة في استمارات الاتحاد
             </h2>

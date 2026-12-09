@@ -15,6 +15,8 @@
     --itsu-interactive-contrast: #FFFFFF;
     --itsu-success: #047857;
     --itsu-success-bright: #10B981;
+    --itsu-achievement: #10B981;
+    --itsu-achievement-deep: #059669;
     --itsu-bg: #F8FAFC;
     --itsu-surface: #FFFFFF;
     --itsu-neutral: #475569;
@@ -45,12 +47,41 @@
     color: var(--itsu-primary-contrast, #FFFFFF);
   }
 
+  .itsu-gradient-bg {
+    background-color: var(--itsu-primary, #0F172A);
+    background-image: linear-gradient(
+      135deg,
+      var(--itsu-primary, #0F172A) 0%,
+      #0B2545 48%,
+      var(--itsu-interactive, #0284C7) 100%
+    );
+    color: var(--itsu-primary-contrast, #FFFFFF);
+  }
+
+  .itsu-gradient-soft {
+    background-image: linear-gradient(
+      135deg,
+      var(--itsu-primary-soft, #F1F5F9) 0%,
+      var(--itsu-interactive-soft, #F0F9FF) 100%
+    );
+    color: var(--itsu-primary, #0F172A);
+    border-color: var(--itsu-interactive-border, #BAE6FD);
+  }
+
   .itsu-btn-primary {
     background-color: var(--itsu-primary, #0F172A);
     color: var(--itsu-primary-contrast, #FFFFFF);
   }
   .itsu-btn-primary:hover {
     background-color: var(--itsu-primary-hover, #1E293B);
+  }
+
+  .itsu-emerald-btn {
+    background-color: var(--itsu-success, #047857);
+    color: #FFFFFF;
+  }
+  .itsu-emerald-btn:hover {
+    background-color: #065F46;
   }
 
   .itsu-primary-soft {
@@ -78,11 +109,19 @@
   .itsu-identity-ribbon {
     background: linear-gradient(
       90deg,
-      var(--itsu-interactive, #0284C7) 0%,
-      var(--itsu-interactive, #0284C7) 18%,
-      var(--itsu-primary, #0F172A) 18%,
+      var(--itsu-achievement, #10B981) 0%,
+      var(--itsu-interactive, #0284C7) 26%,
+      var(--itsu-primary, #0F172A) 72%,
       var(--itsu-primary, #0F172A) 100%
     );
+  }
+
+  .itsu-achievement-bar {
+    background-color: var(--itsu-achievement, #10B981);
+  }
+
+  .itsu-achievement-text {
+    color: var(--itsu-achievement-deep, #059669);
   }
 
   .itsu-btn-theme {
@@ -123,9 +162,9 @@
   .itsu-hero-scrim {
     background: linear-gradient(
       to top,
-      color-mix(in srgb, var(--itsu-primary, #0F172A) 92%, #000000) 0%,
-      color-mix(in srgb, var(--itsu-primary, #0F172A) 34%, transparent) 55%,
-      transparent 100%
+      color-mix(in srgb, var(--itsu-primary, #0F172A) 84%, #000000) 0%,
+      color-mix(in srgb, var(--itsu-primary, #0F172A) 48%, transparent) 28%,
+      transparent 55%
     );
   }
 
@@ -143,6 +182,10 @@
 
   h1, h2, h3, h4, .font-display {
     font-family: "Cairo", "IBM Plex Sans Arabic", system-ui, sans-serif;
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
   }
 
   .font-mono-tabular {

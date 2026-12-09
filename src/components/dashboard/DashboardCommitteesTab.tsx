@@ -1,0 +1,1129 @@
+import { Edit3, Plus, Trash2, Users } from 'lucide-react';
+import { useEffect, useState, type FormEvent } from 'react';
+import {
+  createCommittee,
+  createTaskForce,
+  deleteCommittee,
+  deleteCouncilProfile,
+  deleteTaskForce,
+  updateCommittee,
+  updateTaskForceStatus,
+  updateUnionDepartments,
+  upsertCouncilProfile,
+} from '../../services/itsuService';
+import type {
+  Committee,
+  CouncilProfile,
+  PermissionKey,
+  TaskForce,
+  UserRole,
+} from '../../types/itsu';
+import { formatFirestoreUiError } from '../../utils/errorMessages';
+import {
+  hasMinRole,
+  hasPermission,
+  validateCommitteeInput,
+  validateDepartmentName,
+} from '../../utils/rbac';
+import { useConfirm } from '../ConfirmDialog';
+
+interface DashboardCommitteesTabProps {
+  userUid: string | null;
+  userRole: UserRole;
+  grantedPermissions: PermissionKey[];
+  committees: Committee[];
+  departments: string[];
+  taskForces: TaskForce[];
+  councilProfiles: CouncilProfile[];
+  onFeedback: (msg: string) => void;
+  onRequireAuth: () => void;
+}
+
+export function DashboardCommitteesTab({
+  userUid,
+  userRole,
+  grantedPermissions,
+  committees,
+  departments,
+  taskForces,
+  councilProfiles,
+  onFeedback,
+  onRequireAuth,
+}: DashboardCommitteesTabProps) {
+  const confirm = useConfirm();
+  const [submitting, setSubmitting] = useState(false);
+
+  const canManageCommittees =
+    userRole === 'super_admin' ||
+    userRole === 'executive' ||
+    hasPermission(userRole, grantedPermissions, 'manage_committees');
+  const canEditDepartments = canManageCommittees;
+  const canManageCouncilProfiles = hasMinRole(userRole, 'executive');
+
+  const [editingCommittee, setEditingCommittee] = useState<Committee | null>(null);
+  const [commName, setCommName] = useState('');
+  const [commEn, setCommEn] = useState('');
+  const [commHead, setCommHead] = useState('');
+  const [commGoal, setCommGoal] = useState('5');
+  const [commDesc, setCommDesc] = useState('');
+  const [commError, setCommError] = useState<string | null>(null);
+
+  const [newDepartmentName, setNewDepartmentName] = useState('');
+  const [editingDeptIdx, setEditingDeptIdx] = useState<number | null>(null);
+  const [editingDeptValue, setEditingDeptValue] = useState('');
+  const [deptError, setDeptError] = useState<string | null>(null);
+  const [deptSaving, setDeptSaving] = useState(false);
+
+  const [tfTitle, setTfTitle] = useState('');
+  const [tfCoord, setTfCoord] = useState('');
+  const [tfCommitteeId, setTfCommitteeId] = useState(committees[0]?.id ?? 'activities');
+  const [tfMembers, setTfMembers] = useState('');
+
+  const [editingProfile, setEditingProfile] = useState<CouncilProfile | null>(null);
+  const [cpName, setCpName] = useState('');
+  const [cpRoleTitle, setCpRoleTitle] = useState('');
+  const [cpCommitteeId, setCpCommitteeId] = useState(committees[0]?.id ?? 'technical');
+  const [cpSpec, setCpSpec] = useState(departments[0] ?? 'علوم الحاسوب');
+  const [cpHours, setCpHours] = useState('');
+  const [cpBio, setCpBio] = useState('');
+  const [cpTasksDone, setCpTasksDone] = useState('0');
+  const [cpError, setCpError] = useState<string | null>(null);
+  const [cpSaving, setCpSaving] = useState(false);
+
+  useEffect(() => {
+    if (committees.length > 0) {
+      if (!committees.some((c) => c.id === tfCommitteeId)) {
+        setTfCommitteeId(committees[0].id);
+      }
+      if (!committees.some((c) => c.id === cpCommitteeId)) {
+        setCpCommitteeId(committees[0].id);
+      }
+    }
+  }, [committees, tfCommitteeId, cpCommitteeId]);
+
+  const sortedCommittees = committees.slice().sort((a, b) => a.order - b.order);
+
+  const handleCommitteeSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setCommError(null);
+    const goalNum = Number(commGoal);
+    const err = validateCommitteeInput({
+      name: commName,
+      englishName: commEn,
+      headName: commHead,
+      description: commDesc,
+      plannedGoal: goalNum,
+    });
+    if (err) {
+      setCommError(err);
+      return;
+    }
+    const confirmed = await confirm({
+      title: editingCommittee ? 'تأكيد تعديل بيانات اللجنة' : 'تأكيد إضافة لجنة جديدة',
+      message: editingCommittee
+        ? `هل تريد حفظ التعديلات على «${commName.trim()}»؟`
+        : `هل تريد إضافة لجنة «${commName.trim()}» إلى هيكلة الاتحاد؟`,
+      confirmLabel: editingCommittee ? 'حفظ التعديل' : 'إضافة اللجنة',
+    });
+    if (!confirmed) return;
+
+    setSubmitting(true);
+    try {
+      if (editingCommittee) {
+        await updateCommittee({
+          ...editingCommittee,
+          name: commName,
+          englishName: commEn,
+          headName: commHead,
+          plannedGoal: goalNum,
+          description: commDesc,
+        });
+        setEditingCommittee(null);
+        onFeedback('تم تحديث بيانات اللجنة بنجاح.');
+      } else {
+        await createCommittee({
+          name: commName,
+          englishName: commEn,
+          headName: commHead,
+          plannedGoal: goalNum,
+          description: commDesc,
+          order: committees.length + 1,
+        });
+        onFeedback('تمت إضافة اللجنة الجديدة إلى هيكلة الاتحاد.');
+      }
+      setCommName('');
+      setCommEn('');
+      setCommHead('');
+      setCommGoal('5');
+      setCommDesc('');
+    } catch (submitErr) {
+      setCommError(formatFirestoreUiError(submitErr, 'تعذر حفظ بيانات اللجنة.'));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleToggleCommitteeActive = async (c: Committee) => {
+    const nextActive = !(c.isActive !== false);
+    const confirmed = await confirm({
+      title: nextActive ? 'تأكيد تفعيل اللجنة' : 'تأكيد تجميد اللجنة',
+      message: nextActive
+        ? `هل تريد إعادة تفعيل «${c.name}» في هيكلة الاتحاد؟`
+        : `هل تريد تجميد «${c.name}» مؤقتاً؟`,
+      confirmLabel: nextActive ? 'تفعيل اللجنة' : 'تجميد اللجنة',
+      tone: nextActive ? 'primary' : 'danger',
+    });
+    if (!confirmed) return;
+    try {
+      await updateCommittee({ ...c, isActive: nextActive });
+      onFeedback(nextActive ? `تم تفعيل «${c.name}» بنجاح.` : `تم تجميد «${c.name}» مؤقتاً.`);
+    } catch (err) {
+      setCommError(formatFirestoreUiError(err, 'تعذر تحديث حالة اللجنة.'));
+    }
+  };
+
+  const handleDeleteCommitteeAction = async (c: Committee) => {
+    const confirmed = await confirm({
+      title: 'تأكيد حذف اللجنة',
+      message: `هل أنت متأكد من حذف «${c.name}» من هيكلة الاتحاد نهائياً؟`,
+      confirmLabel: 'حذف اللجنة',
+      tone: 'danger',
+    });
+    if (!confirmed) return;
+    try {
+      await deleteCommittee(c.id);
+      onFeedback(`تم حذف «${c.name}» بنجاح.`);
+    } catch (err) {
+      setCommError(formatFirestoreUiError(err, 'تعذر حذف اللجنة.'));
+    }
+  };
+
+  const startEditCommittee = (c: Committee) => {
+    setEditingCommittee(c);
+    setCommName(c.name);
+    setCommEn(c.englishName);
+    setCommHead(c.headName);
+    setCommGoal(String(c.plannedGoal));
+    setCommDesc(c.description);
+    setCommError(null);
+  };
+
+  const handleCreateTaskForce = async (e: FormEvent) => {
+    e.preventDefault();
+    if (tfTitle.trim().length < 3 || tfCoord.trim().length < 2 || tfMembers.trim().length < 3) {
+      onFeedback('يرجى إكمال عنوان الفريق واسم المنسق وأسماء المشاركين (3 أحرف على الأقل).');
+      return;
+    }
+    const committeeObj = committees.find((c) => c.id === tfCommitteeId) ?? committees[0];
+    const confirmed = await confirm({
+      title: 'تأكيد تشكيل فريق مشروع مؤقت',
+      message: `هل تريد تشكيل فريق «${tfTitle.trim()}» تحت إشراف ${committeeObj?.name ?? 'اللجنة المختارة'}؟`,
+      confirmLabel: 'تشكيل الفريق',
+    });
+    if (!confirmed) return;
+
+    setSubmitting(true);
+    try {
+      await createTaskForce({
+        title: tfTitle,
+        coordinatorName: tfCoord,
+        committeeId: committeeObj?.id ?? tfCommitteeId,
+        committeeName: committeeObj?.name ?? 'لجنة الأنشطة',
+        membersSummary: tfMembers,
+      });
+      setTfTitle('');
+      setTfCoord('');
+      setTfMembers('');
+      onFeedback('تم تشكيل فريق المشروع المؤقت (Task Force) بنجاح.');
+    } catch (err) {
+      onFeedback(formatFirestoreUiError(err, 'تعذر تشكيل فريق المشروع المؤقت.'));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleToggleTaskForce = async (tf: TaskForce) => {
+    const nextStatus = tf.status === 'active' ? 'completed' : 'active';
+    const confirmed = await confirm({
+      title: nextStatus === 'completed' ? 'تأكيد إغلاق الفريق المؤقت' : 'تأكيد إعادة تفعيل الفريق',
+      message:
+        nextStatus === 'completed'
+          ? `هل تريد إغلاق فريق «${tf.title}» وتوثيقه كمكتمل؟`
+          : `هل تريد إعادة تفعيل فريق «${tf.title}»؟`,
+      confirmLabel: nextStatus === 'completed' ? 'إغلاق الفريق' : 'إعادة التفعيل',
+    });
+    if (!confirmed) return;
+    try {
+      await updateTaskForceStatus(tf, nextStatus);
+      onFeedback(
+        nextStatus === 'completed'
+          ? `تم إغلاق فريق «${tf.title}» وتوثيقه كمكتمل.`
+          : `تمت إعادة تفعيل فريق «${tf.title}».`
+      );
+    } catch (err) {
+      onFeedback(formatFirestoreUiError(err, 'تعذر تحديث حالة الفريق المؤقت.'));
+    }
+  };
+
+  const handleDeleteTaskForceAction = async (tf: TaskForce) => {
+    const confirmed = await confirm({
+      title: 'تأكيد حذف فريق المشروع',
+      message: `هل أنت متأكد من حذف فريق «${tf.title}»؟`,
+      confirmLabel: 'حذف الفريق',
+      tone: 'danger',
+    });
+    if (!confirmed) return;
+    try {
+      await deleteTaskForce(tf.id);
+      onFeedback(`تم حذف فريق «${tf.title}» بنجاح.`);
+    } catch (err) {
+      onFeedback(formatFirestoreUiError(err, 'تعذر حذف الفريق المؤقت.'));
+    }
+  };
+
+  const handleAddDepartment = async (e: FormEvent) => {
+    e.preventDefault();
+    setDeptError(null);
+    if (!userUid) {
+      onRequireAuth();
+      return;
+    }
+    const err = validateDepartmentName(newDepartmentName, departments);
+    if (err) {
+      setDeptError(err);
+      return;
+    }
+    const confirmed = await confirm({
+      title: 'تأكيد إضافة قسم علمي / تخصص',
+      message: `هل تريد إضافة «${newDepartmentName.trim()}» إلى قائمة الأقسام والتخصصات المعتمدة؟`,
+      confirmLabel: 'إضافة القسم',
+    });
+    if (!confirmed) return;
+
+    setDeptSaving(true);
+    try {
+      const next = [...departments, newDepartmentName.trim()];
+      await updateUnionDepartments({ departments: next, updatedByUid: userUid });
+      setNewDepartmentName('');
+      onFeedback('تمت إضافة القسم العلمي / التخصص بنجاح وتحديث استمارات التسجيل.');
+    } catch (saveErr) {
+      setDeptError(formatFirestoreUiError(saveErr, 'تعذر حفظ القسم الجديد.'));
+    } finally {
+      setDeptSaving(false);
+    }
+  };
+
+  const handleSaveDepartmentEdit = async (idx: number) => {
+    setDeptError(null);
+    if (!userUid) {
+      onRequireAuth();
+      return;
+    }
+    const err = validateDepartmentName(editingDeptValue, departments, idx);
+    if (err) {
+      setDeptError(err);
+      return;
+    }
+    const confirmed = await confirm({
+      title: 'تأكيد تعديل اسم القسم',
+      message: `هل تريد تعديل اسم القسم من «${departments[idx]}» إلى «${editingDeptValue.trim()}»؟`,
+      confirmLabel: 'حفظ التعديل',
+    });
+    if (!confirmed) return;
+
+    setDeptSaving(true);
+    try {
+      const next = departments.map((item, i) => (i === idx ? editingDeptValue.trim() : item));
+      await updateUnionDepartments({ departments: next, updatedByUid: userUid });
+      setEditingDeptIdx(null);
+      setEditingDeptValue('');
+      onFeedback('تم تعديل اسم القسم العلمي / التخصص بنجاح.');
+    } catch (saveErr) {
+      setDeptError(formatFirestoreUiError(saveErr, 'تعذر تعديل اسم القسم.'));
+    } finally {
+      setDeptSaving(false);
+    }
+  };
+
+  const handleDeleteDepartment = async (idx: number) => {
+    setDeptError(null);
+    if (!userUid) {
+      onRequireAuth();
+      return;
+    }
+    if (departments.length <= 1) {
+      setDeptError('يجب الإبقاء على قسم علمي واحد على الأقل داخل الكلية.');
+      return;
+    }
+    const confirmed = await confirm({
+      title: 'تأكيد حذف القسم العلمي',
+      message: `هل أنت متأكد من حذف قسم «${departments[idx]}» من القائمة المعتمدة؟`,
+      confirmLabel: 'حذف القسم',
+      tone: 'danger',
+    });
+    if (!confirmed) return;
+
+    setDeptSaving(true);
+    try {
+      const next = departments.filter((_, i) => i !== idx);
+      await updateUnionDepartments({ departments: next, updatedByUid: userUid });
+      if (editingDeptIdx === idx) {
+        setEditingDeptIdx(null);
+        setEditingDeptValue('');
+      }
+      onFeedback('تم حذف القسم من القائمة المعتمدة بنجاح.');
+    } catch (saveErr) {
+      setDeptError(formatFirestoreUiError(saveErr, 'تعذر حذف القسم.'));
+    } finally {
+      setDeptSaving(false);
+    }
+  };
+
+  const handleSaveCouncilProfile = async (e: FormEvent) => {
+    e.preventDefault();
+    setCpError(null);
+    if (
+      cpName.trim().length < 2 ||
+      cpRoleTitle.trim().length < 2 ||
+      cpHours.trim().length < 2 ||
+      cpBio.trim().length < 5
+    ) {
+      setCpError('يرجى تعبئة الاسم، الصفة الإدارية، الساعات المكتبية، والنبذة التعريفية.');
+      return;
+    }
+    const committeeObj = committees.find((c) => c.id === cpCommitteeId) ?? committees[0];
+    const confirmed = await confirm({
+      title: editingProfile ? 'تأكيد تعديل ملف عضو المجلس' : 'تأكيد إضافة عضو لدليل المجلس',
+      message: editingProfile
+        ? `هل تريد حفظ التعديلات على ملف «${cpName.trim()}»؟`
+        : `هل تريد إضافة «${cpName.trim()}» إلى دليل أعضاء المجلس المعتمدين؟`,
+      confirmLabel: editingProfile ? 'حفظ التعديل' : 'إضافة للدليل',
+    });
+    if (!confirmed) return;
+
+    setCpSaving(true);
+    try {
+      await upsertCouncilProfile({
+        ...(editingProfile ? { id: editingProfile.id } : {}),
+        name: cpName,
+        roleTitle: cpRoleTitle,
+        committeeId: committeeObj?.id ?? cpCommitteeId,
+        committeeName: committeeObj?.name ?? 'مكتب الرئاسة',
+        specialization: cpSpec,
+        bio: cpBio,
+        officeHours: cpHours,
+        tasksCompleted: Number(cpTasksDone) || 0,
+      });
+      setEditingProfile(null);
+      setCpName('');
+      setCpRoleTitle('');
+      setCpHours('');
+      setCpBio('');
+      setCpTasksDone('0');
+      onFeedback('تم حفظ ملف عضو المجلس في الدليل بنجاح.');
+    } catch (saveErr) {
+      setCpError(formatFirestoreUiError(saveErr, 'تعذر حفظ ملف عضو المجلس.'));
+    } finally {
+      setCpSaving(false);
+    }
+  };
+
+  const handleDeleteCouncilProfileAction = async (profile: CouncilProfile) => {
+    const confirmed = await confirm({
+      title: 'تأكيد حذف عضو من الدليل',
+      message: `هل تريد حذف «${profile.name}» من دليل أعضاء المجلس؟`,
+      confirmLabel: 'حذف من الدليل',
+      tone: 'danger',
+    });
+    if (!confirmed) return;
+    try {
+      await deleteCouncilProfile(profile.id);
+      if (editingProfile?.id === profile.id) {
+        setEditingProfile(null);
+      }
+      onFeedback(`تم حذف «${profile.name}» من دليل أعضاء المجلس.`);
+    } catch (err) {
+      onFeedback(formatFirestoreUiError(err, 'تعذر حذف عضو المجلس من الدليل.'));
+    }
+  };
+
+  return (
+    <div className="space-y-10">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div className="lg:col-span-7 space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="font-display text-xl font-bold text-[#0F172A]">
+              اللجان المرنة (قابلة للزيادة أو التنقيص)
+            </h2>
+            <span className="font-mono-tabular text-xs text-[#475569]">
+              الفعّالة: {committees.filter((c) => c.isActive !== false).length} / {committees.length}
+            </span>
+          </div>
+
+          <div className="bg-white border border-[#E2E8F0] rounded-xl divide-y divide-[#E2E8F0]">
+            {sortedCommittees.map((c) => (
+              <article
+                key={c.id}
+                className={`p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
+                  c.isActive === false ? 'opacity-65' : ''
+                }`}
+              >
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2 text-xs">
+                    <span className="font-mono-tabular text-[#0369A1] font-semibold">
+                      {c.englishName}
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span
+                      className={
+                        c.isActive !== false
+                          ? 'text-[#047857] font-semibold'
+                          : 'text-[#B45309] font-semibold'
+                      }
+                    >
+                      {c.isActive !== false ? 'لجنة مفعّلة' : 'مجمّدة مؤقتاً'}
+                    </span>
+                  </div>
+                  <h3 className="font-display text-base font-bold text-[#0F172A]">{c.name}</h3>
+                  <p className="text-xs text-[#475569]">{c.description}</p>
+                  <div className="text-xs text-[#475569]">
+                    الرئيس / المنسق: <strong className="text-[#0F172A]">{c.headName}</strong> · الهدف الشهري:{' '}
+                    <span className="font-mono-tabular">{c.plannedGoal}</span>
+                  </div>
+                </div>
+
+                {canManageCommittees && (
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => startEditCommittee(c)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] bg-white text-xs font-medium text-[#0F172A] hover:bg-[#F8FAFC]"
+                    >
+                      <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>تعديل</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleToggleCommitteeActive(c)}
+                      className="px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] bg-white text-xs font-semibold text-[#0369A1] hover:bg-[#F8FAFC]"
+                    >
+                      {c.isActive !== false ? 'تجميد' : 'تفعيل'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleDeleteCommitteeAction(c)}
+                      className="p-1.5 rounded-lg border border-[#E2E8F0] bg-white text-[#B91C1C] hover:bg-[#FEF2F2]"
+                      aria-label={`حذف ${c.name}`}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
+              </article>
+            ))}
+          </div>
+        </div>
+
+        <div className="lg:col-span-5">
+          {canManageCommittees ? (
+            <form
+              onSubmit={handleCommitteeSubmit}
+              className="bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-4"
+            >
+              <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
+                <h3 className="font-display text-base font-bold text-[#0F172A]">
+                  {editingCommittee ? 'تعديل بيانات اللجنة' : 'إضافة لجنة جديدة للهيكلة'}
+                </h3>
+                {editingCommittee && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingCommittee(null);
+                      setCommName('');
+                      setCommEn('');
+                      setCommHead('');
+                      setCommDesc('');
+                    }}
+                    className="text-xs font-medium text-[#475569] hover:underline"
+                  >
+                    إلغاء التعديل
+                  </button>
+                )}
+              </div>
+
+              {commError && (
+                <div role="alert" className="p-2.5 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-xs text-[#B91C1C]">
+                  {commError}
+                </div>
+              )}
+
+              <div>
+                <label htmlFor="cm-name" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                  اسم اللجنة (عربي)
+                </label>
+                <input
+                  id="cm-name"
+                  type="text"
+                  value={commName}
+                  onChange={(e) => setCommName(e.target.value)}
+                  placeholder="مثال: لجنة خدمة المجتمع والتطوع"
+                  className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="cm-en" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                    الاسم المختصر (EN)
+                  </label>
+                  <input
+                    id="cm-en"
+                    type="text"
+                    value={commEn}
+                    onChange={(e) => setCommEn(e.target.value)}
+                    placeholder="Community & Volunteering"
+                    className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="cm-goal" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                    الهدف الشهري
+                  </label>
+                  <input
+                    id="cm-goal"
+                    type="number"
+                    min={1}
+                    value={commGoal}
+                    onChange={(e) => setCommGoal(e.target.value)}
+                    className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-sm font-mono-tabular focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="cm-head" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                  رئيس / منسق اللجنة
+                </label>
+                <input
+                  id="cm-head"
+                  type="text"
+                  value={commHead}
+                  onChange={(e) => setCommHead(e.target.value)}
+                  className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="cm-desc" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                  الاختصاصات والمهام
+                </label>
+                <textarea
+                  id="cm-desc"
+                  rows={3}
+                  value={commDesc}
+                  onChange={(e) => setCommDesc(e.target.value)}
+                  className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={submitting}
+                className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#047857] text-white text-xs font-semibold hover:bg-[#065F46] transition-colors"
+              >
+                <Plus className="w-4 h-4" aria-hidden="true" />
+                <span>{editingCommittee ? 'حفظ تعديل اللجنة' : 'إضافة اللجنة للهيكلة'}</span>
+              </button>
+            </form>
+          ) : (
+            <div className="p-5 rounded-xl bg-white border border-[#E2E8F0] text-xs text-[#475569]">
+              تعديل اللجان أو إضافة لجان جديدة متاح للرئيس والأمانة العامة ومن يملك إذن «إدارة الهيكلة واللجان المرنة».
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="pt-8 border-t border-[#E2E8F0] space-y-5">
+        <div>
+          <h2 className="font-display text-xl font-bold text-[#0F172A]">
+            فرق المشاريع المؤقتة (Task Force)
+          </h2>
+          <p className="text-xs text-[#475569] mt-1">
+            فرق مرنة تُشكّل لحدث محدد بمشاركة أعضاء من لجان مختلفة وتُغلق فور انتهاء المشروع.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          {taskForces.map((tf) => (
+            <article key={tf.id} className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-3">
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-[#0369A1] font-semibold">{tf.committeeName}</span>
+                <span className={tf.status === 'active' ? 'text-[#047857] font-semibold' : 'text-[#475569]'}>
+                  {tf.status === 'active' ? 'فريق نشط' : 'مكتمل ومحلول'}
+                </span>
+              </div>
+              <h3 className="font-display text-base font-bold text-[#0F172A]">{tf.title}</h3>
+              <p className="text-xs text-[#475569]">{tf.membersSummary}</p>
+              <div className="pt-3 border-t border-[#E2E8F0] flex items-center justify-between text-xs">
+                <span className="text-[#475569]">
+                  المنسق: <strong className="text-[#0F172A]">{tf.coordinatorName}</strong>
+                </span>
+                {canManageCommittees && (
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => void handleToggleTaskForce(tf)}
+                      className="text-[#0369A1] font-semibold hover:underline"
+                    >
+                      {tf.status === 'active' ? 'إغلاق الفريق' : 'إعادة تفعيل'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleDeleteTaskForceAction(tf)}
+                      className="text-[#B91C1C] font-semibold hover:underline"
+                    >
+                      حذف
+                    </button>
+                  </div>
+                )}
+              </div>
+            </article>
+          ))}
+        </div>
+
+        {canManageCommittees && (
+          <form
+            onSubmit={handleCreateTaskForce}
+            className="bg-white border border-[#E2E8F0] rounded-xl p-5 grid grid-cols-1 sm:grid-cols-4 gap-3.5 items-end"
+          >
+            <div>
+              <label htmlFor="tf-title" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                اسم فريق المشروع المؤقت
+              </label>
+              <input
+                id="tf-title"
+                type="text"
+                value={tfTitle}
+                onChange={(e) => setTfTitle(e.target.value)}
+                placeholder="فريق معرض المشاريع"
+                className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+              />
+            </div>
+            <div>
+              <label htmlFor="tf-coord" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                منسق الفريق
+              </label>
+              <input
+                id="tf-coord"
+                type="text"
+                value={tfCoord}
+                onChange={(e) => setTfCoord(e.target.value)}
+                placeholder="اسم المنسق"
+                className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+              />
+            </div>
+            <div>
+              <label htmlFor="tf-comm" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                اللجنة الحاضنة
+              </label>
+              <select
+                id="tf-comm"
+                value={tfCommitteeId}
+                onChange={(e) => setTfCommitteeId(e.target.value)}
+                className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+              >
+                {committees.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="tf-mem" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                تشكيلة الأعضاء
+              </label>
+              <input
+                id="tf-mem"
+                type="text"
+                value={tfMembers}
+                onChange={(e) => setTfMembers(e.target.value)}
+                placeholder="عضو تقني + عضو إعلامي..."
+                className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+              />
+            </div>
+            <div className="sm:col-span-4 flex justify-end">
+              <button
+                type="submit"
+                disabled={submitting}
+                className="px-5 py-2 rounded-lg bg-[#0F172A] text-white text-xs font-semibold hover:bg-[#1E293B] transition-colors"
+              >
+                تشكيل فريق مشروع مؤقت
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
+
+      <div className="pt-8 border-t border-[#E2E8F0] space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div>
+            <h2 className="font-display text-xl font-bold text-[#0F172A]">
+              أقسام الكلية والتخصصات (قابلة للإضافة والتعديل والحذف)
+            </h2>
+            <p className="text-xs text-[#475569] mt-1">
+              تظهر هذه القائمة مباشرة في استمارة العضوية واستمارات المبادرات وطلبات تعديل البيانات.
+            </p>
+          </div>
+          <span className="font-mono-tabular text-xs text-[#475569]">
+            {departments.length} أقسام معتمدة
+          </span>
+        </div>
+
+        {deptError && (
+          <div
+            role="alert"
+            className="p-3 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-xs font-medium text-[#B91C1C]"
+          >
+            {deptError}
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div className="lg:col-span-7 bg-white border border-[#E2E8F0] rounded-xl divide-y divide-[#E2E8F0]">
+            {departments.map((dept, idx) => (
+              <div
+                key={`${dept}-${idx}`}
+                className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              >
+                {editingDeptIdx === idx ? (
+                  <div className="flex-1 flex flex-wrap items-center gap-2">
+                    <input
+                      type="text"
+                      value={editingDeptValue}
+                      onChange={(e) => setEditingDeptValue(e.target.value)}
+                      aria-label={`تعديل اسم القسم ${dept}`}
+                      className="flex-1 min-w-[180px] rounded-lg border border-[#0284C7] px-3 py-1.5 text-sm bg-white focus:outline-2 focus:outline-[#0284C7]/20"
+                    />
+                    <button
+                      type="button"
+                      disabled={deptSaving}
+                      onClick={() => void handleSaveDepartmentEdit(idx)}
+                      className="px-3 py-1.5 rounded-lg bg-[#047857] text-white text-xs font-semibold hover:bg-[#065F46] disabled:opacity-50"
+                    >
+                      حفظ
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingDeptIdx(null);
+                        setEditingDeptValue('');
+                        setDeptError(null);
+                      }}
+                      className="px-3 py-1.5 rounded-lg border border-[#E2E8F0] text-xs font-medium text-[#475569] hover:text-[#0F172A]"
+                    >
+                      إلغاء
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <div className="flex items-center gap-3">
+                      <span className="font-mono-tabular text-xs text-[#475569]">
+                        {String(idx + 1).padStart(2, '0')}
+                      </span>
+                      <span className="font-display text-sm font-bold text-[#0F172A]">{dept}</span>
+                    </div>
+                    {canEditDepartments && (
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          disabled={deptSaving}
+                          onClick={() => {
+                            setEditingDeptIdx(idx);
+                            setEditingDeptValue(dept);
+                            setDeptError(null);
+                          }}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] bg-white text-xs font-medium text-[#0F172A] hover:bg-[#F8FAFC]"
+                        >
+                          <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>تعديل</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={deptSaving || departments.length <= 1}
+                          onClick={() => void handleDeleteDepartment(idx)}
+                          title={
+                            departments.length <= 1
+                              ? 'يجب الإبقاء على قسم واحد على الأقل'
+                              : `حذف ${dept}`
+                          }
+                          aria-label={`حذف قسم ${dept}`}
+                          className="p-1.5 rounded-lg border border-[#E2E8F0] bg-white text-[#B91C1C] hover:bg-[#FEF2F2] disabled:opacity-40 disabled:cursor-not-allowed"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            ))}
+          </div>
+
+          <div className="lg:col-span-5">
+            {canEditDepartments ? (
+              <form
+                onSubmit={handleAddDepartment}
+                className="bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-4"
+              >
+                <h3 className="font-display text-base font-bold text-[#0F172A] border-b border-[#E2E8F0] pb-3">
+                  إضافة قسم علمي أو تخصص جديد
+                </h3>
+                <div>
+                  <label
+                    htmlFor="new-dept-name"
+                    className="block text-xs font-semibold text-[#0F172A] mb-1.5"
+                  >
+                    اسم القسم أو التخصص (عربي)
+                  </label>
+                  <input
+                    id="new-dept-name"
+                    type="text"
+                    value={newDepartmentName}
+                    onChange={(e) => setNewDepartmentName(e.target.value)}
+                    placeholder="مثال: الحوسبة السحابية وتطوير الويب"
+                    className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3.5 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={deptSaving}
+                  className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#047857] text-white text-xs font-semibold hover:bg-[#065F46] disabled:opacity-50 transition-colors"
+                >
+                  <Plus className="w-4 h-4" aria-hidden="true" />
+                  <span>{deptSaving ? 'جارٍ الحفظ...' : 'إضافة القسم للقائمة المعتمدة'}</span>
+                </button>
+              </form>
+            ) : (
+              <div className="p-5 rounded-xl bg-white border border-[#E2E8F0] text-xs text-[#475569]">
+                تعديل أقسام الكلية والتخصصات متاح لرئيس الاتحاد ونائب الرئيس ومن يملك إذن «إدارة الهيكلة واللجان المرنة».
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div className="pt-8 border-t border-[#E2E8F0] space-y-5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Users className="w-5 h-5 text-[#0284C7]" aria-hidden="true" />
+            <h2 className="font-display text-lg font-bold text-[#0F172A]">
+              دليل أعضاء المجلس المعتمدين ({councilProfiles.length})
+            </h2>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div className="lg:col-span-7">
+            {councilProfiles.length === 0 ? (
+              <div className="bg-white border border-[#E2E8F0] rounded-xl p-6 text-xs text-[#475569]">
+                لم تُدرج ملفات مكتب المجلس التنفيذي بعد. أضف أول عضو من النموذج المقابل.
+              </div>
+            ) : (
+              <div className="bg-white border border-[#E2E8F0] rounded-xl divide-y divide-[#E2E8F0]">
+                {councilProfiles.map((p) => (
+                  <div
+                    key={p.id}
+                    className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                  >
+                    <div className="space-y-1">
+                      <div className="font-display text-sm font-bold text-[#0F172A]">{p.name}</div>
+                      <div className="text-xs font-semibold text-[#0369A1]">{p.roleTitle}</div>
+                      <div className="text-xs text-[#475569]">
+                        {p.committeeName} · {p.specialization}
+                      </div>
+                      <div className="text-[11px] text-[#475569]">
+                        الساعات المكتبية: {p.officeHours}
+                      </div>
+                    </div>
+
+                    {canManageCouncilProfiles && (
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingProfile(p);
+                            setCpName(p.name);
+                            setCpRoleTitle(p.roleTitle);
+                            setCpCommitteeId(p.committeeId);
+                            setCpSpec(p.specialization);
+                            setCpHours(p.officeHours);
+                            setCpBio(p.bio);
+                            setCpTasksDone(String(p.tasksCompleted));
+                            setCpError(null);
+                          }}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] text-xs font-medium text-[#0F172A] hover:bg-[#F8FAFC]"
+                        >
+                          <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>تعديل</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleDeleteCouncilProfileAction(p)}
+                          className="p-1.5 rounded-lg border border-[#E2E8F0] text-[#B91C1C] hover:bg-[#FEF2F2]"
+                          aria-label={`حذف ${p.name}`}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="lg:col-span-5">
+            {canManageCouncilProfiles ? (
+              <form
+                onSubmit={handleSaveCouncilProfile}
+                className="bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-3.5"
+              >
+                <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
+                  <h3 className="font-display text-base font-bold text-[#0F172A]">
+                    {editingProfile ? 'تعديل عضو في الدليل' : 'إضافة عضو لدليل المجلس'}
+                  </h3>
+                  {editingProfile && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingProfile(null);
+                        setCpName('');
+                        setCpRoleTitle('');
+                        setCpHours('');
+                        setCpBio('');
+                        setCpTasksDone('0');
+                      }}
+                      className="text-xs text-[#475569] hover:underline"
+                    >
+                      إلغاء
+                    </button>
+                  )}
+                </div>
+
+                {cpError && (
+                  <div role="alert" className="p-2.5 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-xs text-[#B91C1C]">
+                    {cpError}
+                  </div>
+                )}
+
+                <div>
+                  <label htmlFor="cp-name" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                    الاسم الكامل
+                  </label>
+                  <input
+                    id="cp-name"
+                    type="text"
+                    value={cpName}
+                    onChange={(e) => setCpName(e.target.value)}
+                    className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label htmlFor="cp-role" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                      الصفة / المنصب
+                    </label>
+                    <input
+                      id="cp-role"
+                      type="text"
+                      value={cpRoleTitle}
+                      onChange={(e) => setCpRoleTitle(e.target.value)}
+                      placeholder="رئيس اللجنة التقنية"
+                      className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="cp-comm" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                      اللجنة
+                    </label>
+                    <select
+                      id="cp-comm"
+                      value={cpCommitteeId}
+                      onChange={(e) => setCpCommitteeId(e.target.value)}
+                      className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs bg-white"
+                    >
+                      {committees.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label htmlFor="cp-spec" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                      التخصص
+                    </label>
+                    <input
+                      id="cp-spec"
+                      type="text"
+                      value={cpSpec}
+                      onChange={(e) => setCpSpec(e.target.value)}
+                      className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="cp-hours" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                      الساعات المكتبية
+                    </label>
+                    <input
+                      id="cp-hours"
+                      type="text"
+                      value={cpHours}
+                      onChange={(e) => setCpHours(e.target.value)}
+                      placeholder="الأحد والثلاثاء 10–12"
+                      className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label htmlFor="cp-bio" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                    نبذة مختصرة
+                  </label>
+                  <textarea
+                    id="cp-bio"
+                    rows={2}
+                    value={cpBio}
+                    onChange={(e) => setCpBio(e.target.value)}
+                    className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={cpSaving}
+                  className="w-full py-2.5 rounded-lg bg-[#047857] text-white text-xs font-semibold hover:bg-[#065F46]"
+                >
+                  {cpSaving
+                    ? 'جارٍ الحفظ...'
+                    : editingProfile
+                      ? 'حفظ تعديلات العضو'
+                      : 'إضافة للدليل المعتمد'}
+                </button>
+              </form>
+            ) : (
+              <div className="p-5 rounded-xl bg-white border border-[#E2E8F0] text-xs text-[#475569]">
+                إدارة دليل أعضاء المجلس متاحة لرئيس الاتحاد ونائبه وأمين السر.
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

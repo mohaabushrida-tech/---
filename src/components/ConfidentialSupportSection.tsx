@@ -490,7 +490,7 @@ export function ConfidentialSupportSection({
                 type="text"
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
-                placeholder="مثال: إشكالية تعارض جدول امتحان الفصل السادس"
+                placeholder="مثال: إشكالية تعارض جدول امتحان الفصل الرابع"
                 className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
               />
             </div>

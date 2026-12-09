@@ -22,7 +22,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
-import heroCampusImg from '../assets/images/hero_itsu_campus_1795699900789.jpg';
+import heroCampusImg from '../assets/images/hero_itsu_tech_lab.webp';
 import { SEED_UNION_SETTINGS } from '../data/seedData';
 import { updateHomeCustomizationSettings } from '../services/itsuService';
 import type {
@@ -72,7 +72,7 @@ const SAFE_DEFAULT_BRAND: BrandIdentityConfig = SEED_UNION_SETTINGS.brandIdentit
   institutionLabel: 'كلية تقنية المعلومات',
   universityLabel: 'جامعة سبها',
   academicYear: '2026 / 2027',
-  officialEmail: 'itsu@it.edu.ly',
+  officialEmail: 'itsu@fit.sebhau.edu.ly',
   officialDomain: OFFICIAL_PORTAL_DISPLAY,
   neutralColorHex: '#F8FAFC',
   primaryColorHex: '#0F172A',
@@ -418,7 +418,7 @@ export function HomeCustomizerPanel({
     setChromeStyle('primary_footer');
     setCardRadius('balanced');
     setHeroLayout('split');
-    setHeroSurfaceStyle('surface');
+    setHeroSurfaceStyle('primary_band');
     setShowHeroStatsBar(true);
     setHeroBadge(
       `${SAFE_DEFAULT_BRAND.institutionLabel} · ${unionSettings.activeTermLabel || '2026 / 2027'}`
@@ -436,7 +436,7 @@ export function HomeCustomizerPanel({
     setSpotlightLinkLabel('التفاصيل والتسجيل');
     setSpotlightTarget('initiatives');
     setFooterSummary(
-      `${SAFE_DEFAULT_BRAND.unionName} — ${SAFE_DEFAULT_BRAND.institutionLabel} (${SAFE_DEFAULT_BRAND.unionCode}) · ${SAFE_DEFAULT_BRAND.universityLabel} · مبنى الأنشطة الطلابية`
+      `${SAFE_DEFAULT_BRAND.unionName} (${SAFE_DEFAULT_BRAND.unionCode}) · ${SAFE_DEFAULT_BRAND.universityLabel} · مبنى الأنشطة الطلابية`
     );
     setHideEmptyPublicSections(true);
     setVisibleSections({
@@ -568,49 +568,49 @@ export function HomeCustomizerPanel({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
-      {/* Studio Action Header */}
-      <div className="bg-white border border-[#E2E8F0] rounded-xl p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <div className="inline-flex items-center gap-2 text-xs font-bold itsu-accent-text">
-            <Paintbrush className="w-4 h-4" aria-hidden="true" />
-            <span>استوديو تخطيط وتخصيص الواجهة — هوية اتحاد طلبة تقنية المعلومات (60 / 30 / 10)</span>
+      {/* Studio Action Header — Compact Mobile & Editorial Desktop */}
+      <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 sm:gap-4">
+        <div className="space-y-1 min-w-0">
+          <div className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-bold itsu-accent-text">
+            <Paintbrush className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>استوديو تخصيص الواجهة · الهوية المعتمدة (60 / 30 / 10)</span>
           </div>
-          <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#0F172A]">
-            صمّم التعديلات في المسودة أولاً ثم اعتمدها عند الاكتمال
+          <h2 className="font-display text-base sm:text-xl font-extrabold text-[#0F172A] leading-snug">
+            تخصيص الواجهة الرئيسية في المسودة قبل الاعتماد
           </h2>
-          <p className="text-xs text-[#475569]">
-            أي تعديل هنا يبقى داخل المسودة والمعاينة الجانبية فقط ولا يُنفّذ على الموقع للطلبة حتى تضغط «اعتماد التعديلات».
+          <p className="text-[11px] sm:text-xs text-[#475569] leading-relaxed">
+            التعديلات تبقى في المعاينة الجانبية فقط ولا تُنشر للطلبة حتى تضغط «اعتماد التعديلات ونشرها».
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           {hasPendingEdits && (
             <button
               type="button"
               onClick={handleDiscardDraft}
-              className="min-h-[42px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#475569] transition-colors"
+              className="min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#475569] transition-colors whitespace-nowrap"
             >
               <Undo2 className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>تراجع عن المسودة</span>
+              <span>تراجع</span>
             </button>
           )}
           <button
             type="button"
             onClick={() => void handleResetDefaults()}
-            className="min-h-[42px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#334155] transition-colors"
+            className="min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#334155] transition-colors whitespace-nowrap"
           >
             <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>استعادة الإعدادات الافتراضية</span>
+            <span>الافتراضي</span>
           </button>
           <button
             type="submit"
             disabled={saving || uploadingImage || (!hasPendingEdits && Boolean(unionSettings.homeConfig))}
-            className="min-h-[42px] inline-flex items-center gap-2 px-5 py-2 rounded-lg itsu-btn-theme text-xs sm:text-sm font-bold transition-colors disabled:opacity-50"
+            className="flex-1 sm:flex-initial min-h-[40px] inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-2 rounded-lg itsu-btn-theme text-xs sm:text-sm font-bold transition-colors disabled:opacity-50 whitespace-nowrap"
           >
-            <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+            <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>
               {saving
-                ? 'جارٍ اعتماد التعديلات...'
+                ? 'جارٍ الاعتماد...'
                 : hasPendingEdits || !unionSettings.homeConfig
                   ? 'اعتماد التعديلات ونشرها'
                   : 'الواجهة معتمدة'}
@@ -630,7 +630,7 @@ export function HomeCustomizerPanel({
           <button
             type="submit"
             disabled={saving || uploadingImage}
-            className="px-3 py-1.5 rounded-lg bg-[#0F172A] text-white font-bold hover:bg-[#1E293B] transition-colors disabled:opacity-50"
+            className="px-3 py-1.5 rounded-lg bg-[#0F172A] text-white font-bold hover:bg-[#1E293B] transition-colors disabled:opacity-50 whitespace-nowrap"
           >
             اعتماد التعديلات الآن
           </button>
@@ -655,18 +655,18 @@ export function HomeCustomizerPanel({
         </div>
       )}
 
-      {/* 4 Focused Studio Tabs */}
+      {/* 4 Focused Studio Tabs — Single Scrollable Row on Mobile */}
       <div
-        className="flex flex-wrap items-center gap-2 bg-white border border-[#E2E8F0] rounded-xl p-2"
+        className="flex flex-nowrap sm:flex-wrap items-center gap-1.5 sm:gap-2 overflow-x-auto itsu-hide-scrollbar bg-white border border-[#E2E8F0] rounded-xl p-1.5 sm:p-2"
         role="tablist"
         aria-label="محاور تخصيص الواجهة الرئيسية"
       >
         {(
           [
-            { id: 'theme', label: 'الألوان والهوية (60/30/10)', Icon: Sparkles },
-            { id: 'hero', label: 'الترحيب والصورة والإعلان', Icon: Type },
-            { id: 'sections', label: 'الأقسام والترتيب والكثافة', Icon: SlidersHorizontal },
-            { id: 'services', label: 'بطاقات الخدمات والتذييل', Icon: LayoutGrid },
+            { id: 'theme', label: 'الألوان والهوية', Icon: Sparkles },
+            { id: 'hero', label: 'الترحيب والإعلان', Icon: Type },
+            { id: 'sections', label: 'الأقسام والكثافة', Icon: SlidersHorizontal },
+            { id: 'services', label: 'الخدمات والتذييل', Icon: LayoutGrid },
           ] as const
         ).map(({ id, label, Icon }) => {
           const active = editorTab === id;
@@ -677,13 +677,13 @@ export function HomeCustomizerPanel({
               role="tab"
               aria-selected={active}
               onClick={() => setEditorTab(id)}
-              className={`min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition-colors ${
+              className={`min-h-[40px] inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-lg text-xs font-bold transition-colors whitespace-nowrap shrink-0 ${
                 active
                   ? 'itsu-btn-primary'
                   : 'text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]'
               }`}
             >
-              <Icon className="w-3.5 h-3.5" aria-hidden="true" />
+              <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>{label}</span>
             </button>
           );
@@ -796,58 +796,30 @@ export function HomeCustomizerPanel({
                   })}
                 </div>
 
-                {/* Custom Color Pickers + Hex Values */}
-                <div className="pt-2 border-t border-[#F1F5F9] grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <label className="flex items-center justify-between gap-2 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-xs font-semibold text-[#0F172A]">
-                    <div>
-                      <div>60% · الخلفية المحايدة</div>
-                      <div className="font-mono-tabular text-[11px] text-[#475569]">{neutralColorHex}</div>
+                {/* Locked Official ITSU Multi-Color + Gradient Identity Card */}
+                <div className="pt-3 border-t border-[#F1F5F9] space-y-3">
+                  <div className="rounded-xl border border-[#BAE6FD] bg-[#F0F9FF]/60 p-3.5 space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-[#0F172A]">
+                        الألوان الرسمية المقيدة بدليل الهوية البصرية (ITSU)
+                      </span>
+                      <span className="font-mono-tabular text-[11px] font-bold text-[#0369A1]">
+                        تدرج معتمد 135°
+                      </span>
                     </div>
-                    <input
-                      type="color"
-                      value={neutralColorHex}
-                      onChange={(e) => {
-                        setNeutralColorHex(e.target.value.toUpperCase());
-                        setThemePresetId('custom');
+                    <div
+                      className="h-8 rounded-lg border border-white/25 px-3 flex items-center justify-between text-[11px] font-bold text-white"
+                      style={{
+                        backgroundImage: `linear-gradient(135deg, ${previewTokens.primaryHex} 0%, #0B2545 48%, ${previewTokens.interactiveHex} 100%)`,
                       }}
-                      aria-label="الخلفية المحايدة 60%"
-                      className="w-8 h-8 rounded border border-[#CBD5E1] cursor-pointer bg-transparent"
-                    />
-                  </label>
-
-                  <label className="flex items-center justify-between gap-2 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-xs font-semibold text-[#0F172A]">
-                    <div>
-                      <div>30% · اللون الأساسي</div>
-                      <div className="font-mono-tabular text-[11px] text-[#475569]">{primaryColorHex}</div>
+                    >
+                      <span>التدرج الرسمي للواجهة والترويسة والمؤشرات</span>
+                      <span className="font-mono-tabular text-[#6EE7B7]">#10B981 · #0284C7 · #0F172A</span>
                     </div>
-                    <input
-                      type="color"
-                      value={primaryColorHex}
-                      onChange={(e) => {
-                        setPrimaryColorHex(e.target.value.toUpperCase());
-                        setThemePresetId('custom');
-                      }}
-                      aria-label="اللون الأساسي للاتحاد 30%"
-                      className="w-8 h-8 rounded border border-[#CBD5E1] cursor-pointer bg-transparent"
-                    />
-                  </label>
-
-                  <label className="flex items-center justify-between gap-2 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-xs font-semibold text-[#0F172A]">
-                    <div>
-                      <div>10% · التفاعل والأزرار</div>
-                      <div className="font-mono-tabular text-[11px] text-[#475569]">{secondaryColorHex}</div>
-                    </div>
-                    <input
-                      type="color"
-                      value={secondaryColorHex}
-                      onChange={(e) => {
-                        setSecondaryColorHex(e.target.value.toUpperCase());
-                        setThemePresetId('custom');
-                      }}
-                      aria-label="اللون الفرعي للأزرار 10%"
-                      className="w-8 h-8 rounded border border-[#CBD5E1] cursor-pointer bg-transparent"
-                    />
-                  </label>
+                    <p className="text-[11px] text-[#334155] leading-relaxed">
+                      تم حصر لوحة الألوان في الأنساق المعتمدة لملف الهوية البصرية (الخلفية الفاتحة + الكحلي + الأزرق التقني + التطوير الزمردي) مع دعم التدرج الثابت، لمنع الخروج عن هوية الاتحاد.
+                    </p>
+                  </div>
                 </div>
               </section>
 
@@ -982,11 +954,11 @@ export function HomeCustomizerPanel({
                 {heroLayout !== 'banner' && (
                   <div className="space-y-2 pt-2 border-t border-[#F1F5F9]">
                     <div className="text-xs font-semibold text-[#334155]">خلفية صندوق الترحيب:</div>
-                    <div className="grid grid-cols-3 gap-2.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                       {(
                         [
+                          { id: 'primary_band', title: 'كحلي الهوية الأساسي (موصى به)' },
                           { id: 'surface', title: 'أبيض نظيف (60%)' },
-                          { id: 'primary_band', title: 'بلون الهوية الأساسي (30%)' },
                           { id: 'tinted', title: 'درجة ناعمة من الهوية' },
                         ] as const
                       ).map((s) => (
@@ -1741,7 +1713,7 @@ export function HomeCustomizerPanel({
               <div
                 className="h-[3px] w-full"
                 style={{
-                  background: `linear-gradient(90deg, ${previewTokens.interactiveHex} 0%, ${previewTokens.interactiveHex} 18%, ${previewTokens.primaryHex} 18%, ${previewTokens.primaryHex} 100%)`,
+                  background: `linear-gradient(90deg, #10B981 0%, ${previewTokens.interactiveHex} 26%, ${previewTokens.primaryHex} 72%, ${previewTokens.primaryHex} 100%)`,
                 }}
               />
               <div
@@ -1750,6 +1722,9 @@ export function HomeCustomizerPanel({
                   backgroundColor: previewIsPrimaryHeader
                     ? previewTokens.primaryHex
                     : previewTokens.surfaceHex,
+                  backgroundImage: previewIsPrimaryHeader
+                    ? `linear-gradient(135deg, ${previewTokens.primaryHex} 0%, #0B2545 48%, ${previewTokens.interactiveHex} 100%)`
+                    : undefined,
                   color: previewIsPrimaryHeader
                     ? previewTokens.primaryContrastTextHex
                     : previewTokens.primaryHex,
@@ -1775,6 +1750,7 @@ export function HomeCustomizerPanel({
                     className={`px-2.5 py-1.5 ${previewRadius} flex items-center justify-between gap-2 text-[9px]`}
                     style={{
                       backgroundColor: previewTokens.primaryHex,
+                      backgroundImage: `linear-gradient(135deg, ${previewTokens.primaryHex} 0%, #0B2545 48%, ${previewTokens.interactiveHex} 100%)`,
                       color: previewTokens.primaryContrastTextHex,
                     }}
                   >
@@ -1782,8 +1758,8 @@ export function HomeCustomizerPanel({
                     <span
                       className="px-1.5 py-0.5 rounded font-bold shrink-0"
                       style={{
-                        backgroundColor: previewTokens.interactiveHex,
-                        color: previewTokens.interactiveContrastTextHex,
+                        backgroundColor: '#047857',
+                        color: '#FFFFFF',
                       }}
                     >
                       {spotlightLinkLabel || 'عرض'}
@@ -1800,6 +1776,11 @@ export function HomeCustomizerPanel({
                       : heroSurfaceStyle === 'tinted'
                         ? previewTokens.primarySoftHex
                         : previewTokens.surfaceHex,
+                    backgroundImage: previewIsDarkHero
+                      ? `linear-gradient(135deg, ${previewTokens.primaryHex} 0%, #0B2545 48%, ${previewTokens.interactiveHex} 100%)`
+                      : heroSurfaceStyle === 'tinted'
+                        ? `linear-gradient(135deg, ${previewTokens.primarySoftHex} 0%, ${previewTokens.interactiveSoftHex} 100%)`
+                        : undefined,
                     color: previewIsDarkHero
                       ? previewTokens.primaryContrastTextHex
                       : previewTokens.primaryHex,
@@ -1943,6 +1924,9 @@ export function HomeCustomizerPanel({
                   backgroundColor: previewUsePrimaryFooter
                     ? previewTokens.primaryHex
                     : previewTokens.surfaceHex,
+                  backgroundImage: previewUsePrimaryFooter
+                    ? `linear-gradient(135deg, ${previewTokens.primaryHex} 0%, #0B2545 48%, ${previewTokens.interactiveHex} 100%)`
+                    : undefined,
                   color: previewUsePrimaryFooter
                     ? previewTokens.primaryMutedOnContrastHex
                     : previewTokens.mutedTextHex,

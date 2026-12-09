@@ -1,4 +1,6 @@
 import {
+  ArrowLeft,
+  ArrowRight,
   BookOpen,
   Camera,
   CheckCircle2,
@@ -16,6 +18,7 @@ import {
   RotateCcw,
   ShieldAlert,
   UserCheck,
+  X,
 } from 'lucide-react';
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
@@ -50,6 +53,7 @@ import {
   isBootstrappedAdminEmail,
   UNION_BYLAWS_ITEMS,
   validateLostCardRequestInput,
+  validateMembershipInput,
   validateMembershipRegistrationWithCredentials,
   validatePersonalPhotoDataUrl,
   validateProfileChangeRequestInput,
@@ -76,6 +80,8 @@ interface MembershipCardSectionProps {
   profileChangeRequests: ProfileChangeRequest[];
   lostCardRequests: LostCardRequest[];
   emailNotifications?: EmailNotificationRecord[];
+  preselectedCommitteeName?: string | null;
+  onClearPreselectedCommittee?: () => void;
   onRequireAuth: () => void;
 }
 
@@ -98,11 +104,14 @@ export function MembershipCardSection({
   profileChangeRequests,
   lostCardRequests,
   emailNotifications = [],
+  preselectedCommitteeName = null,
+  onClearPreselectedCommittee,
   onRequireAuth,
 }: MembershipCardSectionProps) {
   const confirm = useConfirm();
 
-  // Registration form states
+  // Registration form states (2-step progressive flow)
+  const [formStep, setFormStep] = useState<1 | 2>(1);
   const [fullName, setFullName] = useState(userName ?? '');
   const [email, setEmail] = useState(userEmail ?? '');
   const [username, setUsername] = useState('');
@@ -113,9 +122,9 @@ export function MembershipCardSection({
   const [department, setDepartment] = useState<DepartmentName>(
     departments[0] ?? 'علوم الحاسوب'
   );
-  const [semester, setSemester] = useState('الفصل السادس');
+  const [semester, setSemester] = useState('');
   const [phone, setPhone] = useState('');
-  const [committeeInterest, setCommitteeInterest] = useState('');
+  const [committeeInterest, setCommitteeInterest] = useState(preselectedCommitteeName ?? '');
   const [showGuideAccordion, setShowGuideAccordion] = useState(false);
 
   // Resubmission states for rejected applicants
@@ -244,6 +253,31 @@ export function MembershipCardSection({
     }
   }, [departments, pcrDepartment]);
 
+  useEffect(() => {
+    if (preselectedCommitteeName) {
+      setCommitteeInterest(preselectedCommitteeName);
+      setFormStep(1);
+    }
+  }, [preselectedCommitteeName]);
+
+  const handleAdvanceToStepTwo = () => {
+    setFormError(null);
+    setFormSuccess(null);
+    const stepOneErr = validateMembershipInput({
+      fullName,
+      studentId,
+      department,
+      semester,
+      phone,
+      allowedDepartments: departments,
+    });
+    if (stepOneErr) {
+      setFormError(stepOneErr);
+      return;
+    }
+    setFormStep(2);
+  };
+
   const syncChangeRequestDefaults = (profile: UserProfile) => {
     setPcrFullName(profile.fullName);
     setPcrStudentId(profile.studentId);
@@ -310,7 +344,7 @@ export function MembershipCardSection({
           committeeInterest,
         });
         setFormSuccess(
-          'تم إنشاء حسابك وإرسال استمارة العضوية للمراجعة. بعد قبول طلبك ستتمكن من رفع صورتك الشخصية وفتح بقية النوافذ.'
+          'تم إنشاء حسابك وإرسال استمارة العضوية للمراجعة. بعد اعتماد طلبك ستتمكن من رفع صورتك الشخصية والحصول على بطاقتك الرقمية.'
         );
       } else if (userUid && userEmail) {
         const isAdmin = isBootstrappedAdminEmail(userEmail);
@@ -334,9 +368,10 @@ export function MembershipCardSection({
         setFormSuccess(
           isAdmin
             ? 'تم تفعيل عضوية رئاسة الاتحاد بنجاح.'
-            : 'تم إرسال طلب العضوية بنجاح. ستُفتح لك نافذة رفع الصورة الشخصية وبقية المزايا فور اعتماد الطلب.'
+            : 'تم إرسال طلب العضوية بنجاح. ستُفتح لك نافذة رفع الصورة الشخصية وإصدار البطاقة فور اعتماد الطلب.'
         );
       }
+      onClearPreselectedCommittee?.();
     } catch (err) {
       setFormError(formatFirestoreUiError(err, 'تعذر إرسال طلب العضوية.'));
     } finally {
@@ -593,11 +628,11 @@ export function MembershipCardSection({
       <div className="border-b border-[#E2E8F0] pb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="space-y-1.5">
           <div className="text-xs font-semibold text-[#0369A1]">
-            نظام الانتساب والحماية الثنائية للبطاقات · ITSU
+            العضوية والبطاقة الإلكترونية · ITSU
           </div>
           <h1 className="font-display text-3xl font-extrabold text-[#0F172A]">
             {isApprovedMember
-              ? 'ملف العضوية المقيد والبطاقة المختصرة'
+              ? 'ملف العضوية والبطاقة الإلكترونية'
               : 'استمارة التقديم لعضوية اتحاد الطلبة'}
           </h1>
           <p className="text-sm text-[#475569] max-w-2xl">
@@ -607,7 +642,7 @@ export function MembershipCardSection({
           </p>
         </div>
         <div className="text-xs font-medium text-[#475569] shrink-0">
-          التسليم يداً بيد · حماية السجلات
+          التسليم يداً بيد في الكلية
         </div>
       </div>
 
@@ -684,6 +719,76 @@ export function MembershipCardSection({
                 )}
               </div>
 
+              {preselectedCommitteeName && (
+                <div
+                  role="status"
+                  className="p-3 rounded-lg bg-[#F0F9FF] border border-[#BAE6FD] text-xs text-[#0369A1] flex items-center justify-between gap-3"
+                >
+                  <span>
+                    تم اختيار اللجنة التطوعية تلقائياً:{' '}
+                    <strong className="text-[#0F172A]">{preselectedCommitteeName}</strong>
+                  </span>
+                  {onClearPreselectedCommittee && (
+                    <button
+                      type="button"
+                      onClick={onClearPreselectedCommittee}
+                      className="p-1 rounded hover:bg-[#E0F2FE] text-[#0369A1]"
+                      aria-label="إلغاء تثبيت اللجنة المختارة"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {/* 2-Step Progress Switcher */}
+              <div
+                aria-label="خطوات استمارة العضوية"
+                className="grid grid-cols-2 gap-2.5 text-xs"
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFormStep(1);
+                    setFormError(null);
+                  }}
+                  className={`p-3 rounded-lg border text-right transition-colors ${
+                    formStep === 1
+                      ? 'border-[#0284C7] bg-[#F0F9FF] text-[#0F172A]'
+                      : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] hover:border-[#CBD5E1]'
+                  }`}
+                >
+                  <div className="font-bold flex items-center gap-1.5">
+                    <GraduationCap className="w-3.5 h-3.5 text-[#047857]" aria-hidden="true" />
+                    <span>1. البيانات الأكاديمية</span>
+                  </div>
+                  <div className="text-[11px] text-[#475569] mt-0.5">
+                    الاسم، القيد، القسم، اللجنة
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (formStep === 1) {
+                      handleAdvanceToStepTwo();
+                    }
+                  }}
+                  className={`p-3 rounded-lg border text-right transition-colors ${
+                    formStep === 2
+                      ? 'border-[#0284C7] bg-[#F0F9FF] text-[#0F172A]'
+                      : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] hover:border-[#CBD5E1]'
+                  }`}
+                >
+                  <div className="font-bold flex items-center gap-1.5">
+                    <KeyRound className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
+                    <span>2. الحساب والإرسال</span>
+                  </div>
+                  <div className="text-[11px] text-[#475569] mt-0.5">
+                    البريد، اسم المستخدم، التأكيد
+                  </div>
+                </button>
+              </div>
+
               {isClosedForNewApplicants && (
                 <div
                   role="status"
@@ -719,262 +824,300 @@ export function MembershipCardSection({
               )}
 
               <form onSubmit={handleApplySubmit} className="grid grid-cols-1 sm:grid-cols-2 gap-4" noValidate>
-                <div className="sm:col-span-2 flex items-center gap-2 text-xs font-bold text-[#0369A1] pt-1">
-                  <KeyRound className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  <span>أولاً: بيانات الحساب والدخول</span>
-                </div>
-
-                <div className="sm:col-span-2">
-                  <label htmlFor="mem-fullname" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
-                    الاسم الكامل للطالب
-                  </label>
-                  <input
-                    id="mem-fullname"
-                    type="text"
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    placeholder="مثال: طارق محمد الغرياني"
-                    className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="mem-email" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
-                    البريد الإلكتروني
-                  </label>
-                  <input
-                    id="mem-email"
-                    type="email"
-                    dir="ltr"
-                    value={effectiveEmail}
-                    disabled={Boolean(userEmail)}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="student@fit.sebhau.edu.ly"
-                    className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-sm font-mono-tabular text-left disabled:bg-[#F8FAFC] focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="mem-username" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
-                    {userUid ? 'اسم المستخدم (اختياري لحساب Google)' : 'اسم المستخدم (بالإنجليزية للدخول)'}
-                  </label>
-                  <input
-                    id="mem-username"
-                    type="text"
-                    dir="ltr"
-                    value={username}
-                    onChange={(e) => setUsername(e.target.value)}
-                    placeholder="tariq_2026"
-                    className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-sm font-mono-tabular text-left focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
-                  />
-                </div>
-
-                {!userUid && (
+                {formStep === 1 ? (
                   <>
-                    <div>
-                      <label htmlFor="mem-pass" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
-                        الرمز السري (6 خانات على الأقل)
+                    <div className="sm:col-span-2">
+                      <label htmlFor="mem-fullname" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                        الاسم الكامل للطالب
                       </label>
-                      <div className="relative">
-                        <input
-                          id="mem-pass"
-                          type={showPassword ? 'text' : 'password'}
-                          dir="ltr"
-                          value={password}
-                          onChange={(e) => setPassword(e.target.value)}
-                          placeholder="••••••••"
-                          className="w-full rounded-lg border border-[#CBD5E1] pl-10 pr-3.5 py-2.5 text-sm font-mono-tabular text-left focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowPassword((prev) => !prev)}
-                          className="absolute left-2.5 top-1/2 -translate-y-1/2 p-1 text-[#475569] hover:text-[#0F172A]"
-                          aria-label={showPassword ? 'إخفاء الرمز' : 'إظهار الرمز'}
-                        >
-                          {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                        </button>
-                      </div>
+                      <input
+                        id="mem-fullname"
+                        type="text"
+                        value={fullName}
+                        onChange={(e) => setFullName(e.target.value)}
+                        placeholder="مثال: الاسم الثلاثي أو الرباعي"
+                        className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                      />
                     </div>
 
                     <div>
-                      <label htmlFor="mem-pass-confirm" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
-                        تأكيد الرمز السري
+                      <label htmlFor="mem-sid" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                        رقم القيد الجامعي
                       </label>
                       <input
-                        id="mem-pass-confirm"
-                        type={showPassword ? 'text' : 'password'}
+                        id="mem-sid"
+                        type="text"
                         dir="ltr"
-                        value={confirmPassword}
-                        onChange={(e) => setConfirmPassword(e.target.value)}
-                        placeholder="••••••••"
+                        value={studentId}
+                        onChange={(e) => setStudentId(e.target.value)}
+                        placeholder="20241088"
                         className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-sm font-mono-tabular text-left focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
                       />
                     </div>
-                  </>
-                )}
 
-                <div className="sm:col-span-2 flex items-center gap-2 text-xs font-bold text-[#047857] pt-3 border-t border-[#E2E8F0]">
-                  <GraduationCap className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  <span>ثانياً: البيانات الأكاديمية واللجنة</span>
-                </div>
+                    <div>
+                      <label htmlFor="mem-dept" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                        القسم العلمي
+                      </label>
+                      <select
+                        id="mem-dept"
+                        value={department}
+                        onChange={(e) => setDepartment(e.target.value as DepartmentName)}
+                        className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-sm bg-white focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                      >
+                        {departments.map((dept) => (
+                          <option key={dept} value={dept}>
+                            {dept}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
 
-                <div>
-                  <label htmlFor="mem-sid" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
-                    رقم القيد الجامعي
-                  </label>
-                  <input
-                    id="mem-sid"
-                    type="text"
-                    value={studentId}
-                    onChange={(e) => setStudentId(e.target.value)}
-                    placeholder="20241088"
-                    className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-sm font-mono-tabular focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
-                  />
-                </div>
+                    <div>
+                      <label htmlFor="mem-sem" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                        الفصل الدراسي
+                      </label>
+                      <input
+                        id="mem-sem"
+                        type="text"
+                        value={semester}
+                        onChange={(e) => setSemester(e.target.value)}
+                        placeholder="مثال: الفصل الرابع"
+                        className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                      />
+                    </div>
 
-                <div>
-                  <label htmlFor="mem-dept" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
-                    القسم العلمي
-                  </label>
-                  <select
-                    id="mem-dept"
-                    value={department}
-                    onChange={(e) => setDepartment(e.target.value as DepartmentName)}
-                    className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-sm bg-white focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
-                  >
-                    {departments.map((dept) => (
-                      <option key={dept} value={dept}>
-                        {dept}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                    <div>
+                      <label htmlFor="mem-phone" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                        رقم الهاتف (اختياري)
+                      </label>
+                      <input
+                        id="mem-phone"
+                        type="tel"
+                        dir="ltr"
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                        placeholder="091XXXXXXX"
+                        className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-sm font-mono-tabular text-left focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                      />
+                    </div>
 
-                <div>
-                  <label htmlFor="mem-sem" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
-                    الفصل الدراسي
-                  </label>
-                  <input
-                    id="mem-sem"
-                    type="text"
-                    value={semester}
-                    onChange={(e) => setSemester(e.target.value)}
-                    placeholder="الفصل السادس"
-                    className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
-                  />
-                </div>
+                    <div className="sm:col-span-2">
+                      <label htmlFor="mem-committee" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                        اختيار اللجنة التطوعية المفضلة (اختياري)
+                      </label>
+                      <select
+                        id="mem-committee"
+                        value={committeeInterest}
+                        onChange={(e) => setCommitteeInterest(e.target.value)}
+                        className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-sm bg-white focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                      >
+                        <option value="">دون تفضيل محدد (تتولى الإدارة التوزيع)</option>
+                        {activeCommittees.map((comm) => (
+                          <option key={comm.id} value={comm.name}>
+                            {comm.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
 
-                <div>
-                  <label htmlFor="mem-phone" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
-                    رقم الهاتف (اختياري)
-                  </label>
-                  <input
-                    id="mem-phone"
-                    type="tel"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="091XXXXXXX"
-                    className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-sm font-mono-tabular focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
-                  />
-                </div>
+                    {/* Collapsible Bylaws & Committees Guide */}
+                    <div className="sm:col-span-2 border border-[#E2E8F0] rounded-lg bg-[#F8FAFC]">
+                      <button
+                        type="button"
+                        onClick={() => setShowGuideAccordion((prev) => !prev)}
+                        aria-expanded={showGuideAccordion}
+                        className="w-full px-4 py-3 flex items-center justify-between gap-3 text-xs font-bold text-[#0F172A] hover:bg-[#F1F5F9]/70 rounded-lg transition-colors"
+                      >
+                        <span className="inline-flex items-center gap-2">
+                          <BookOpen className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
+                          <span>شروط الانتساب واللوائح ودليل اللجان قبل التقديم</span>
+                        </span>
+                        {showGuideAccordion ? (
+                          <ChevronUp className="w-4 h-4 text-[#475569]" aria-hidden="true" />
+                        ) : (
+                          <ChevronDown className="w-4 h-4 text-[#475569]" aria-hidden="true" />
+                        )}
+                      </button>
 
-                <div className="sm:col-span-2">
-                  <label htmlFor="mem-committee" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
-                    اختيار اللجنة التطوعية المفضلة (اختياري)
-                  </label>
-                  <select
-                    id="mem-committee"
-                    value={committeeInterest}
-                    onChange={(e) => setCommitteeInterest(e.target.value)}
-                    className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-sm bg-white focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
-                  >
-                    <option value="">دون تفضيل محدد (تتولى الإدارة التوزيع)</option>
-                    {activeCommittees.map((comm) => (
-                      <option key={comm.id} value={comm.name}>
-                        {comm.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* Collapsible Bylaws & Committees Guide */}
-                <div className="sm:col-span-2 border border-[#E2E8F0] rounded-lg bg-[#F8FAFC]">
-                  <button
-                    type="button"
-                    onClick={() => setShowGuideAccordion((prev) => !prev)}
-                    aria-expanded={showGuideAccordion}
-                    className="w-full px-4 py-3 flex items-center justify-between gap-3 text-xs font-bold text-[#0F172A] hover:bg-[#F1F5F9]/70 rounded-lg transition-colors"
-                  >
-                    <span className="inline-flex items-center gap-2">
-                      <BookOpen className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
-                      <span>شروط الانتساب واللوائح ودليل اللجان قبل التقديم</span>
-                    </span>
-                    {showGuideAccordion ? (
-                      <ChevronUp className="w-4 h-4 text-[#475569]" aria-hidden="true" />
-                    ) : (
-                      <ChevronDown className="w-4 h-4 text-[#475569]" aria-hidden="true" />
-                    )}
-                  </button>
-
-                  {showGuideAccordion && (
-                    <div className="px-4 pb-4 pt-2 border-t border-[#E2E8F0] space-y-4 text-xs text-[#475569]">
-                      <div className="space-y-2">
-                        <div className="font-bold text-[#0F172A]">ضوابط وشروط الانتساب والاعتماد:</div>
-                        <ul className="space-y-1.5 list-disc pr-4 leading-relaxed">
-                          {UNION_BYLAWS_ITEMS.map((item) => (
-                            <li key={item.title}>
-                              <strong className="text-[#0F172A]">{item.title}:</strong> {item.details}
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-
-                      {activeCommittees.length > 0 && (
-                        <div className="space-y-2 pt-2 border-t border-[#E2E8F0]">
-                          <div className="font-bold text-[#0F172A]">اللجان المتاحة داخل الاتحاد:</div>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                            {activeCommittees.map((comm) => (
-                              <div key={comm.id} className="p-2.5 rounded-lg bg-white border border-[#E2E8F0]">
-                                <div className="font-semibold text-[#0F172A]">{comm.name}</div>
-                                <div className="text-[11px] text-[#475569] mt-0.5 line-clamp-2">
-                                  {comm.description}
-                                </div>
-                              </div>
-                            ))}
+                      {showGuideAccordion && (
+                        <div className="px-4 pb-4 pt-2 border-t border-[#E2E8F0] space-y-4 text-xs text-[#475569]">
+                          <div className="space-y-2">
+                            <div className="font-bold text-[#0F172A]">ضوابط وشروط الانتساب والاعتماد:</div>
+                            <ul className="space-y-1.5 list-disc pr-4 leading-relaxed">
+                              {UNION_BYLAWS_ITEMS.map((item) => (
+                                <li key={item.title}>
+                                  <strong className="text-[#0F172A]">{item.title}:</strong> {item.details}
+                                </li>
+                              ))}
+                            </ul>
                           </div>
+
+                          {activeCommittees.length > 0 && (
+                            <div className="space-y-2 pt-2 border-t border-[#E2E8F0]">
+                              <div className="font-bold text-[#0F172A]">اللجان المتاحة داخل الاتحاد:</div>
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                {activeCommittees.map((comm) => (
+                                  <div key={comm.id} className="p-2.5 rounded-lg bg-white border border-[#E2E8F0]">
+                                    <div className="font-semibold text-[#0F172A]">{comm.name}</div>
+                                    <div className="text-[11px] text-[#475569] mt-0.5 line-clamp-2">
+                                      {comm.description}
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
                         </div>
                       )}
                     </div>
-                  )}
-                </div>
 
-                <div className="sm:col-span-2 p-3.5 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] text-xs text-[#475569] leading-relaxed space-y-1">
-                  <p>
-                    لا يُطلب رفع الصورة الشخصية أثناء التسجيل المبدئي؛ تُطلب بعد اعتماد العضوية لإصدار البطاقة الرسمية.
-                  </p>
-                  <p>
-                    بعد اعتماد طلبك من الإدارة، يمكنك متابعة لجنتك المفضلة أو يتولى رئيس الاتحاد والمخوّل التوزيع النهائي.
-                  </p>
-                </div>
+                    <div className="sm:col-span-2 pt-3 border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-3">
+                      <span className="text-xs text-[#475569]">
+                        الخطوة 1 من 2 · لن يُطلب منك رفع صورة الآن.
+                      </span>
+                      <button
+                        type="button"
+                        disabled={isClosedForNewApplicants}
+                        onClick={handleAdvanceToStepTwo}
+                        className="min-h-[44px] inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-[#047857] text-white text-sm font-semibold hover:bg-[#065F46] disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
+                      >
+                        <span>{isClosedForNewApplicants ? 'باب التسجيل مغلق' : 'المتابعة لبيانات الحساب'}</span>
+                        <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="sm:col-span-2 p-3.5 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] flex flex-wrap items-center justify-between gap-3 text-xs">
+                      <div className="space-y-0.5 text-[#475569]">
+                        <div className="font-bold text-[#0F172A]">
+                          {fullName.trim()} ·{' '}
+                          <span className="font-mono-tabular">{studentId.trim()}</span>
+                        </div>
+                        <div>
+                          قسم {department} · {semester.trim()}
+                          {committeeInterest ? ` · ${committeeInterest}` : ''}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFormStep(1);
+                          setFormError(null);
+                        }}
+                        className="inline-flex items-center gap-1 font-semibold text-[#0369A1] hover:underline shrink-0"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>تعديل البيانات</span>
+                      </button>
+                    </div>
 
-                <div className="sm:col-span-2 pt-3 border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-3">
-                  <span className="text-xs text-[#475569]">
-                    {userUid
-                      ? `مسجل حالياً بحساب: ${userEmail}`
-                      : 'سيتم إنشاء حسابك فوراً وإحالة الطلب للاعتماد.'}
-                  </span>
-                  <button
-                    type="submit"
-                    disabled={submitting || isClosedForNewApplicants}
-                    className="px-6 py-2.5 rounded-lg bg-[#047857] text-white text-sm font-semibold hover:bg-[#065F46] disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
-                  >
-                    {isClosedForNewApplicants
-                      ? 'باب التسجيل مغلق'
-                      : submitting
-                        ? 'جارٍ الإرسال...'
-                        : 'إرسال طلب العضوية للمراجعة'}
-                  </button>
-                </div>
+                    <div>
+                      <label htmlFor="mem-email" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                        البريد الإلكتروني
+                      </label>
+                      <input
+                        id="mem-email"
+                        type="email"
+                        dir="ltr"
+                        value={effectiveEmail}
+                        disabled={Boolean(userEmail)}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="student@fit.sebhau.edu.ly"
+                        className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-sm font-mono-tabular text-left disabled:bg-[#F8FAFC] focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                      />
+                    </div>
+
+                    <div>
+                      <label htmlFor="mem-username" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                        {userUid ? 'اسم المستخدم (اختياري لحساب Google)' : 'اسم المستخدم (بالإنجليزية للدخول)'}
+                      </label>
+                      <input
+                        id="mem-username"
+                        type="text"
+                        dir="ltr"
+                        value={username}
+                        onChange={(e) => setUsername(e.target.value)}
+                        placeholder="student_2026"
+                        className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-sm font-mono-tabular text-left focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                      />
+                    </div>
+
+                    {!userUid && (
+                      <>
+                        <div>
+                          <label htmlFor="mem-pass" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                            الرمز السري (6 خانات على الأقل)
+                          </label>
+                          <div className="relative">
+                            <input
+                              id="mem-pass"
+                              type={showPassword ? 'text' : 'password'}
+                              dir="ltr"
+                              value={password}
+                              onChange={(e) => setPassword(e.target.value)}
+                              placeholder="••••••••"
+                              className="w-full rounded-lg border border-[#CBD5E1] pl-10 pr-3.5 py-2.5 text-sm font-mono-tabular text-left focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowPassword((prev) => !prev)}
+                              className="absolute left-2.5 top-1/2 -translate-y-1/2 p-1 text-[#475569] hover:text-[#0F172A]"
+                              aria-label={showPassword ? 'إخفاء الرمز' : 'إظهار الرمز'}
+                            >
+                              {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                            </button>
+                          </div>
+                        </div>
+
+                        <div>
+                          <label htmlFor="mem-pass-confirm" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                            تأكيد الرمز السري
+                          </label>
+                          <input
+                            id="mem-pass-confirm"
+                            type={showPassword ? 'text' : 'password'}
+                            dir="ltr"
+                            value={confirmPassword}
+                            onChange={(e) => setConfirmPassword(e.target.value)}
+                            placeholder="••••••••"
+                            className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-sm font-mono-tabular text-left focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                          />
+                        </div>
+                      </>
+                    )}
+
+                    <div className="sm:col-span-2 p-3.5 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] text-xs text-[#475569] leading-relaxed">
+                      تُرفع الصورة الشخصية ويصدر رقم البطاقة الرسمي بعد موافقة لجنة العضويات على طلبك.
+                    </div>
+
+                    <div className="sm:col-span-2 pt-3 border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-3">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFormStep(1);
+                          setFormError(null);
+                        }}
+                        className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[#CBD5E1] bg-white text-xs font-semibold text-[#0F172A] hover:bg-[#F8FAFC] transition-colors"
+                      >
+                        <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>العودة للبيانات الأكاديمية</span>
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={submitting || isClosedForNewApplicants}
+                        className="min-h-[44px] px-6 py-2.5 rounded-lg bg-[#047857] text-white text-sm font-semibold hover:bg-[#065F46] disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
+                      >
+                        {isClosedForNewApplicants
+                          ? 'باب التسجيل مغلق'
+                          : submitting
+                            ? 'جارٍ الإرسال...'
+                            : 'إرسال طلب العضوية للمراجعة'}
+                      </button>
+                    </div>
+                  </>
+                )}
               </form>
             </>
           )}
@@ -1717,11 +1860,11 @@ export function MembershipCardSection({
           )}
         </section>
 
-        {/* Right Column: Tier-1 Simple Non-Printable Member Digital Card Only */}
+        {/* Right Column: Live Card Preview / Approved Member Card */}
         <section className="lg:col-span-5 bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="font-display text-lg font-bold text-[#0F172A]">
-              البطاقة الإلكترونية البسيطة
+              {isApprovedMember ? 'البطاقة الإلكترونية' : 'معاينة البطاقة الإلكترونية'}
             </h2>
           </div>
 
@@ -1729,7 +1872,7 @@ export function MembershipCardSection({
             <div className="print:hidden space-y-3">
               <div
                 className="relative overflow-hidden rounded-xl border border-[#1E293B] bg-[#0F172A] text-white p-5 space-y-4"
-                aria-label="البطاقة الإلكترونية البسيطة للعضو"
+                aria-label="البطاقة الإلكترونية للعضو"
               >
                 <div
                   className="pointer-events-none absolute inset-0 itsu-dot-grid opacity-30"
@@ -1801,41 +1944,94 @@ export function MembershipCardSection({
               )}
             </div>
           ) : (
-            <div className="space-y-3 py-2" aria-label="حالة اعتماد العضوية">
-              <div className="flex items-center gap-2.5 text-[#0F172A]">
-                {userProfile?.membershipStatus === 'suspended' ||
-                userProfile?.membershipStatus === 'rejected' ? (
-                  <ShieldAlert className="w-5 h-5 text-[#B91C1C] shrink-0" aria-hidden="true" />
-                ) : (
-                  <Clock3 className="w-5 h-5 text-[#0284C7] shrink-0" aria-hidden="true" />
-                )}
-                <h3 className="font-display text-base font-bold">
-                  {userProfile?.membershipStatus === 'rejected'
-                    ? 'تم رفض طلب العضوية'
-                    : userProfile?.membershipStatus === 'suspended'
-                      ? 'العضوية موقوفة مؤقتاً'
-                      : userProfile?.membershipStatus === 'pending'
-                        ? 'طلبك قيد المراجعة والاعتماد'
-                        : 'يُصدر رقم البطاقة بعد قبول الطلب'}
-                </h3>
-              </div>
-              <p className="text-xs text-[#475569] leading-relaxed">
-                {userProfile?.membershipStatus === 'rejected'
-                  ? 'لم تتم الموافقة على الطلب؛ يرجى مراجعة الأمانة العامة أو بوابة الشكاوى.'
-                  : userProfile?.membershipStatus === 'suspended'
-                    ? 'تم إيقاف هذه العضوية من قبل الإدارة؛ يرجى التواصل عبر بوابة الشكاوى والدعم.'
-                    : userProfile?.membershipStatus === 'pending'
-                      ? 'تم استلام استمارتك بنجاح. فور اعتماد الطلب من المخول بالقبول، سيصدر رمز بطاقتك وتُفتح لك نافذة رفع الصورة الشخصية.'
-                      : 'بعد تعبئة استمارة الانتساب وإنشاء اسم المستخدم والرمز، يُحال طلبك للمراجعة قبل إصدار أي رمز بطاقة.'}
-              </p>
-              {userProfile?.studentId && (
-                <div className="pt-3 border-t border-[#E2E8F0] flex items-center justify-between text-xs">
-                  <span className="text-[#475569]">رقم القيد المسجل</span>
-                  <span className="font-mono-tabular font-semibold text-[#0F172A]">
-                    {userProfile.studentId}
+            <div className="space-y-4" aria-label="معاينة البطاقة وحالة الاعتماد">
+              {/* Interactive Live Preview Card */}
+              <div className="relative overflow-hidden rounded-xl border border-[#1E293B] bg-[#0F172A] text-white p-5 space-y-4">
+                <div
+                  className="pointer-events-none absolute inset-0 itsu-dot-grid opacity-25"
+                  aria-hidden="true"
+                />
+                <div className="relative flex items-center justify-between gap-2 text-xs text-slate-300 border-b border-white/10 pb-2.5">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <ItsuMark className="w-5 h-5 shrink-0" theme="light" />
+                    <span className="truncate font-medium">اتحاد طلبة تقنية المعلومات · ITSU</span>
+                  </div>
+                  <span
+                    className={`font-semibold shrink-0 ${
+                      userProfile?.membershipStatus === 'rejected' ||
+                      userProfile?.membershipStatus === 'suspended'
+                        ? 'text-rose-300'
+                        : 'text-sky-300'
+                    }`}
+                  >
+                    {userProfile?.membershipStatus === 'rejected'
+                      ? 'طلب مرفوض'
+                      : userProfile?.membershipStatus === 'suspended'
+                        ? 'موقوفة'
+                        : userProfile?.membershipStatus === 'pending'
+                          ? 'قيد المراجعة'
+                          : 'معاينة فورية'}
                   </span>
                 </div>
-              )}
+
+                <div className="relative space-y-1.5">
+                  <div className="font-display text-base font-bold text-white">
+                    {userProfile?.fullName || fullName.trim() || 'اسم الطالب الكامل'}
+                  </div>
+                  <div className="text-xs text-slate-300">
+                    قسم {userProfile?.department || department}
+                    {userProfile?.semester || semester.trim()
+                      ? ` · ${userProfile?.semester || semester.trim()}`
+                      : ''}
+                  </div>
+                  {(userProfile?.committeeInterest || committeeInterest) && (
+                    <div className="text-xs text-emerald-300 font-medium">
+                      {userProfile?.committeeInterest || committeeInterest}
+                    </div>
+                  )}
+                </div>
+
+                <div className="relative pt-3 border-t border-white/10 flex items-center justify-between gap-3 text-xs">
+                  <div>
+                    <div className="text-slate-400">رقم القيد الجامعي</div>
+                    <div className="font-mono-tabular font-bold text-white" dir="ltr">
+                      {userProfile?.studentId || studentId.trim() || '2024XXXX'}
+                    </div>
+                  </div>
+                  <div className="px-2.5 py-1.5 rounded-lg border border-dashed border-white/25 text-[11px] text-slate-300 text-center">
+                    QR يصدر بعد الاعتماد
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-2 py-1">
+                <div className="flex items-center gap-2 text-[#0F172A]">
+                  {userProfile?.membershipStatus === 'suspended' ||
+                  userProfile?.membershipStatus === 'rejected' ? (
+                    <ShieldAlert className="w-4 h-4 text-[#B91C1C] shrink-0" aria-hidden="true" />
+                  ) : (
+                    <Clock3 className="w-4 h-4 text-[#0284C7] shrink-0" aria-hidden="true" />
+                  )}
+                  <h3 className="font-display text-sm font-bold">
+                    {userProfile?.membershipStatus === 'rejected'
+                      ? 'تم رفض طلب العضوية'
+                      : userProfile?.membershipStatus === 'suspended'
+                        ? 'العضوية موقوفة مؤقتاً'
+                        : userProfile?.membershipStatus === 'pending'
+                          ? 'طلبك قيد المراجعة والاعتماد'
+                          : 'خطوات تفعيل البطاقة'}
+                  </h3>
+                </div>
+                <p className="text-xs text-[#475569] leading-relaxed">
+                  {userProfile?.membershipStatus === 'rejected'
+                    ? 'لم تتم الموافقة على الطلب؛ يمكنك تعديل بياناتك وإعادة التقديم أو التواصل عبر الشكاوى.'
+                    : userProfile?.membershipStatus === 'suspended'
+                      ? 'تم إيقاف هذه العضوية من قبل الإدارة؛ يرجى التواصل عبر بوابة الشكاوى والدعم.'
+                      : userProfile?.membershipStatus === 'pending'
+                        ? 'تم استلام استمارتك بنجاح. فور اعتماد الطلب، سيصدر رمز بطاقتك وتُفتح لك نافذة رفع الصورة الشخصية.'
+                        : 'تتحدث هذه البطاقة مباشرة مع كتابتك، ويصدر رمز التحقق الفعلي فور مراجعة واعتماد طلبك.'}
+                </p>
+              </div>
             </div>
           )}
 

@@ -42,79 +42,6 @@ interface DigitalAndSignageStudioProps {
 
 type StudioSubView = 'brand_ref' | 'cards_envelope' | 'social_slides' | 'signage' | 'email_sig';
 
-function EmbeddedLogoMarkSvg({
-  x = 0,
-  y = 0,
-  scale = 1,
-  appearance = 'color',
-}: {
-  x?: number;
-  y?: number;
-  scale?: number;
-  appearance?: ItsuMarkAppearance;
-}) {
-  const isMonoLight = appearance === 'mono-light';
-  const isMonoDark = appearance === 'mono-dark';
-
-  const hexFill = isMonoLight ? '#0F172A' : '#FFFFFF';
-  const hexStroke = isMonoLight ? '#FFFFFF' : '#0F172A';
-  const nodeFill = isMonoLight ? '#FFFFFF' : isMonoDark ? '#0F172A' : '#0284C7';
-  const circuitColor = isMonoLight ? '#FFFFFF' : '#0F172A';
-  const chevronPrimary = isMonoLight ? '#FFFFFF' : isMonoDark ? '#0F172A' : '#10B981';
-  const chevronBevel = isMonoLight ? '#E2E8F0' : isMonoDark ? '#0F172A' : '#059669';
-  const chevronHalo = isMonoLight ? '#0F172A' : '#FFFFFF';
-
-  return (
-    <g transform={`translate(${x}, ${y}) scale(${scale})`}>
-      <polygon
-        points="32,4.5 56,18.2 56,45.8 32,59.5 8,45.8 8,18.2"
-        fill={hexFill}
-        stroke={hexStroke}
-        strokeWidth="4.6"
-        strokeLinejoin="round"
-      />
-      <g
-        stroke={circuitColor}
-        strokeWidth="1.5"
-        strokeDasharray="2.3 2.1"
-        strokeLinecap="round"
-        strokeOpacity={isMonoLight ? 0.9 : 0.82}
-      >
-        <line x1="32" y1="15.5" x2="20" y2="24.5" />
-        <line x1="32" y1="15.5" x2="44" y2="24.5" />
-        <line x1="20" y1="24.5" x2="12.5" y2="41" />
-        <line x1="44" y1="24.5" x2="51.5" y2="41" />
-        <line x1="20" y1="24.5" x2="32" y2="46.8" />
-        <line x1="44" y1="24.5" x2="32" y2="46.8" />
-        <line x1="32" y1="46.8" x2="14" y2="43.5" />
-        <line x1="32" y1="46.8" x2="50" y2="43.5" />
-      </g>
-      <circle cx="32" cy="15.5" r="2.75" fill={nodeFill} />
-      <circle cx="20" cy="24.5" r="2.75" fill={nodeFill} />
-      <circle cx="44" cy="24.5" r="2.75" fill={nodeFill} />
-      <circle cx="32" cy="46.8" r="2.75" fill={nodeFill} />
-      <path
-        d="M11 40.6 L32 22.8 L53 40.6 L53 47.4 L32 30.0 L11 47.4 Z"
-        fill={chevronHalo}
-        stroke={chevronHalo}
-        strokeWidth="2.2"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M11 40.6 L32 22.8 L53 40.6 L53 46.6 L32 29.4 L11 46.6 Z"
-        fill={chevronPrimary}
-        strokeLinejoin="round"
-      />
-      {!isMonoDark && !isMonoLight && (
-        <path
-          d="M11 44.3 L32 27.3 L53 44.3 L53 46.8 L32 29.9 L11 46.8 Z"
-          fill={chevronBevel}
-        />
-      )}
-    </g>
-  );
-}
-
 export function DigitalAndSignageStudio({
   presidentName = 'محمد أبوشريدة',
   onlyIdentityTools = false,
@@ -149,7 +76,7 @@ export function DigitalAndSignageStudio({
   // Email Signature State
   const [sigName, setSigName] = useState(presidentName);
   const [sigRole, setSigRole] = useState('رئيس اتحاد الطلبة · كلية تقنية المعلومات');
-  const [sigEmail, setSigEmail] = useState('itsu@it.edu.ly');
+  const [sigEmail, setSigEmail] = useState('itsu@fit.sebhau.edu.ly');
   const [sigDomain, setSigDomain] = useState(OFFICIAL_PORTAL_DISPLAY);
   const [sigLocation, setSigLocation] = useState('مبنى الأنشطة الطلابية · جامعة سبها');
   const [copiedSig, setCopiedSig] = useState<'html' | 'plain' | null>(null);
@@ -217,7 +144,7 @@ export function DigitalAndSignageStudio({
     return `<table cellpadding="0" cellspacing="0" border="0" dir="rtl" style="font-family: 'IBM Plex Sans Arabic', Cairo, Arial, sans-serif; border-collapse: collapse; background: #ffffff; border: 1px solid #E2E8F0; border-radius: 10px;">
   <tr>
     <td style="padding: 16px 20px; border-left: 3px solid #0284C7; text-align: center; vertical-align: middle;">
-      <div style="font-weight: 800; font-size: 16px; color: #0F172A;">اتحاد الطلبة</div>
+      <div style="font-weight: 800; font-size: 16px; color: #0F172A;">اتحاد طلبة تقنية المعلومات</div>
       <div style="font-size: 11px; color: #475569; margin-top: 2px;">كلية تقنية المعلومات</div>
       <div style="font-family: monospace; font-size: 11px; font-weight: 700; color: #0284C7; letter-spacing: 2px; margin-top: 4px;">ITSU</div>
     </td>
@@ -612,15 +539,15 @@ export function DigitalAndSignageStudio({
           {/* Color Palette & Quick Guidelines */}
           <div className="bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-4">
             <h3 className="font-display text-base font-bold text-[#0F172A]">
-              لوحة الألوان المعتمدة (قاعدة التوزيع 60% محايد · 30% أزرق · 10% أخضر)
+              لوحة الألوان المعتمدة (60% محايد · 30% أزرق داكن · 10% سماوي + ~2% زمردي)
             </h3>
             <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3 text-xs">
               {[
-                { hex: '#0F172A', name: 'أزرق داكن عميق', role: 'أساسي (17:1)' },
-                { hex: '#0284C7', name: 'أزرق سماوي تقني', role: 'ثانوي عناصر' },
+                { hex: '#0F172A', name: 'كحلي مؤسسي', role: 'أساسي 30% (17:1)' },
+                { hex: '#0284C7', name: 'أزرق سماوي تقني', role: 'ثانوي تفاعلي 10%' },
                 { hex: '#0369A1', name: 'سماوي نصي', role: 'روابط (5.9:1)' },
-                { hex: '#10B981', name: 'أخضر زمردي', role: 'تمييز وشعار' },
-                { hex: '#047857', name: 'أخضر غامق', role: 'أزرار (5.5:1)' },
+                { hex: '#10B981', name: 'أخضر زمردي', role: 'تمييز ~2% وشعار' },
+                { hex: '#047857', name: 'أخضر غامق', role: 'نجاح (5.5:1)' },
                 { hex: '#F8FAFC', name: 'أبيض ثلجي', role: 'خلفية 60%' },
                 { hex: '#475569', name: 'رمادي أردوازي', role: 'نصوص فرعية' },
                 { hex: '#E2E8F0', name: 'رمادي فاتح', role: 'حدود 1px' },
@@ -1049,7 +976,7 @@ export function DigitalAndSignageStudio({
               <div className="pt-2.5 border-t-2 border-[#0284C7] flex items-center justify-between text-[11px] text-[#475569]">
                 <span>{envDeptLabel}</span>
                 <span className="font-mono-tabular text-[#0369A1]" dir="ltr">
-                  itsu@it.edu.ly
+                  itsu@fit.sebhau.edu.ly
                 </span>
               </div>
             </div>

@@ -1,0 +1,856 @@
+import {
+  KeyRound,
+  Lock,
+  Search,
+  Shield,
+  Trash2,
+  UserCog,
+  Vote,
+  X,
+} from 'lucide-react';
+import { useEffect, useState, type FormEvent } from 'react';
+import {
+  assignUserRoleAndPermissions,
+  castSafetyValveVote,
+  deleteUserAccount,
+  saveSafetyValveGuardians,
+  setEmergencyRecoveryKey,
+} from '../../services/itsuService';
+import type {
+  Committee,
+  PermissionKey,
+  RoleAssignment,
+  SafetyValveGovernance,
+  UserProfile,
+  UserRole,
+} from '../../types/itsu';
+import { formatFirestoreUiError } from '../../utils/errorMessages';
+import {
+  canAssignRoles,
+  canChangeUserRole,
+  canDeleteUserAccount,
+  canEditPresidentAccount,
+  canParticipateInSafetyValveVote,
+  getRoleLabel,
+  PERMISSION_DEFINITIONS,
+  ROLE_PERMISSIONS_MATRIX,
+} from '../../utils/rbac';
+import { useConfirm } from '../ConfirmDialog';
+
+interface DashboardRbacSafetyTabProps {
+  userUid: string | null;
+  userRole: UserRole;
+  allUsers: UserProfile[];
+  allRoles: RoleAssignment[];
+  committees: Committee[];
+  safetyValveGovernance: SafetyValveGovernance | null;
+  safetyValveEval: ReturnType<typeof canParticipateInSafetyValveVote>;
+  onFeedback: (msg: string) => void;
+}
+
+export function DashboardRbacSafetyTab({
+  userUid,
+  userRole,
+  allUsers,
+  allRoles,
+  committees,
+  safetyValveGovernance,
+  safetyValveEval,
+  onFeedback,
+}: DashboardRbacSafetyTabProps) {
+  const confirm = useConfirm();
+  const [rbacError, setRbacError] = useState<string | null>(null);
+  const [rbacSearch, setRbacSearch] = useState('');
+  const [visibleRbacLimit, setVisibleRbacLimit] = useState(20);
+  const [deletingUid, setDeletingUid] = useState<string | null>(null);
+
+  const [guardianDraftUids, setGuardianDraftUids] = useState<string[]>(
+    safetyValveGovernance?.selectedGuardianUids ?? []
+  );
+  const [savingGuardians, setSavingGuardians] = useState(false);
+  const [emergencyPassphraseInput, setEmergencyPassphraseInput] = useState('');
+  const [emergencyConfirmInput, setEmergencyConfirmInput] = useState('');
+  const [savingEmergencyKey, setSavingEmergencyKey] = useState(false);
+  const [voteCandidateUid, setVoteCandidateUid] = useState('');
+  const [castingVote, setCastingVote] = useState(false);
+
+  useEffect(() => {
+    setVisibleRbacLimit(20);
+  }, [rbacSearch]);
+
+  useEffect(() => {
+    setGuardianDraftUids(safetyValveGovernance?.selectedGuardianUids ?? []);
+  }, [safetyValveGovernance?.selectedGuardianUids]);
+
+  const sortedCommittees = committees.slice().sort((a, b) => a.order - b.order);
+
+  const handleRoleAndPermsUpdate = async (
+    targetUser: UserProfile,
+    nextRole: UserRole,
+    nextPermissions: PermissionKey[],
+    committeeId?: string
+  ) => {
+    if (!userUid) return;
+    setRbacError(null);
+    const existingRoleDoc = allRoles.find((r) => r.uid === targetUser.uid);
+    const currentTargetRole: UserRole = existingRoleDoc?.role ?? 'student';
+    const check = canChangeUserRole({
+      actorRole: userRole,
+      actorUid: userUid,
+      targetUid: targetUser.uid,
+      currentTargetRole,
+      nextRole,
+      allRoles,
+    });
+    if (!check.allowed) {
+      setRbacError(check.reason ?? 'لا يمكن تعديل هذا الدور حالياً.');
+      return;
+    }
+
+    const resolvedCommitteeId =
+      nextRole === 'committee_head' || nextRole === 'council_member'
+        ? committeeId !== undefined
+          ? committeeId
+          : existingRoleDoc?.committeeId
+        : undefined;
+
+    const confirmed = await confirm({
+      title: 'تأكيد تعديل الدور والأذونات',
+      message: `هل تريد اعتماد الدور الإداري (${getRoleLabel(nextRole)}) والأذونات المحددة للحساب «${targetUser.fullName}»؟`,
+      confirmLabel: 'حفظ الصلاحيات',
+    });
+    if (!confirmed) return;
+
+    try {
+      await assignUserRoleAndPermissions({
+        targetUid: targetUser.uid,
+        targetName: targetUser.fullName,
+        targetDepartment: targetUser.department,
+        targetCommitteeInterest: targetUser.committeeInterest,
+        targetMembershipStatus: targetUser.membershipStatus,
+        role: nextRole,
+        grantedPermissions: nextPermissions,
+        committeeId: resolvedCommitteeId,
+        assignedByUid: userUid,
+        handoffToUid: check.handoffToUid,
+      });
+      onFeedback('تم حفظ الدور الإداري والأذونات المخصصة بنجاح.');
+    } catch (error) {
+      setRbacError(formatFirestoreUiError(error, 'تعذر تحديث الدور الإداري.'));
+    }
+  };
+
+  const handleDeleteUserAccountFromRbac = async (targetUser: UserProfile) => {
+    if (!userUid) return;
+    setRbacError(null);
+    const targetRoleDoc = allRoles.find((r) => r.uid === targetUser.uid);
+    const targetRole: UserRole = targetRoleDoc?.role ?? 'student';
+    const check = canDeleteUserAccount({
+      actorRole: userRole,
+      actorUid: userUid,
+      targetUid: targetUser.uid,
+      targetRole,
+      allRoles,
+    });
+    if (!check.allowed) {
+      setRbacError(check.reason ?? 'لا يمكن حذف هذا الحساب حالياً.');
+      return;
+    }
+
+    const confirmed = await confirm({
+      title: 'تأكيد حذف الحساب نهائياً',
+      message: `سيتم حذف حساب «${targetUser.fullName}» (${targetUser.email}) وبطاقته وجميع طلباته من بوابة الاتحاد نهائياً. هل تريد المتابعة؟`,
+      confirmLabel: 'حذف الحساب نهائياً',
+      tone: 'danger',
+    });
+    if (!confirmed) return;
+
+    setDeletingUid(targetUser.uid);
+    try {
+      await deleteUserAccount({
+        targetUid: targetUser.uid,
+        targetRole,
+        assignedByUid: userUid,
+        handoffToUid: check.handoffToUid,
+        cardNumber: targetUser.cardNumber,
+        username: targetUser.username,
+      });
+      onFeedback(`تم حذف حساب «${targetUser.fullName}» وتنظيف جميع سجلاته بنجاح.`);
+    } catch (error) {
+      setRbacError(formatFirestoreUiError(error, 'تعذر حذف الحساب.'));
+    } finally {
+      setDeletingUid(null);
+    }
+  };
+
+  const handleSaveGuardiansAction = async () => {
+    if (!userUid || userRole !== 'super_admin') return;
+    setRbacError(null);
+    const primaryUid = safetyValveEval.inactivity.primaryPresidentUid ?? userUid;
+    const confirmed = await confirm({
+      title: 'تأكيد حفظ أمناء صمام الأمان الثلاثة',
+      message:
+        guardianDraftUids.length > 0
+          ? `سيتم اعتماد ${guardianDraftUids.length} حساباً كأمناء لصمام الأمان في حال انقطاع نشاط الرئيس لأكثر من 14 يوماً.`
+          : 'عند ترك القائمة فارغة، سيتم اختيار أعلى 3 حسابات صلاحيات تلقائياً كصمام أمان بعد 14 يوماً من عدم النشاط.',
+      confirmLabel: 'حفظ قائمة الأمناء',
+    });
+    if (!confirmed) return;
+    setSavingGuardians(true);
+    try {
+      await saveSafetyValveGuardians({
+        primaryPresidentUid: primaryUid,
+        selectedGuardianUids: guardianDraftUids,
+        updatedByUid: userUid,
+      });
+      onFeedback('تم حفظ إعدادات أمناء صمام الأمان (14 يوماً) بنجاح.');
+    } catch (err) {
+      setRbacError(formatFirestoreUiError(err, 'تعذر حفظ أمناء صمام الأمان.'));
+    } finally {
+      setSavingGuardians(false);
+    }
+  };
+
+  const handleSetEmergencyKeySubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!userUid || userRole !== 'super_admin') return;
+    setRbacError(null);
+    if (emergencyPassphraseInput.trim().length < 8) {
+      setRbacError('عبارة الاسترداد السرية يجب أن لا تقل عن 8 خانات.');
+      return;
+    }
+    if (emergencyPassphraseInput !== emergencyConfirmInput) {
+      setRbacError('تأكيد رمز الاسترداد السري غير مطابق.');
+      return;
+    }
+    const confirmed = await confirm({
+      title: 'تأكيد حفظ رمز الاسترداد السري للرئاسة',
+      message:
+        'سيتم تشفير العبارة السرية وحفظها في خزنة الطوارئ لاسترداد صلاحيات الرئيس عند فقدان الحساب. احفظها في مكان آمن لأنها لن تُعرض مجدداً.',
+      confirmLabel: 'تشفير وحفظ الرمز',
+    });
+    if (!confirmed) return;
+
+    setSavingEmergencyKey(true);
+    try {
+      await setEmergencyRecoveryKey({
+        passphrase: emergencyPassphraseInput,
+        primaryPresidentUid: safetyValveEval.inactivity.primaryPresidentUid ?? userUid,
+        updatedByUid: userUid,
+      });
+      setEmergencyPassphraseInput('');
+      setEmergencyConfirmInput('');
+      onFeedback('تم تعيين وتشفير رمز الاسترداد السري للطوارئ بنجاح.');
+    } catch (err) {
+      setRbacError(formatFirestoreUiError(err, 'تعذر حفظ رمز الاسترداد السري.'));
+    } finally {
+      setSavingEmergencyKey(false);
+    }
+  };
+
+  const handleCastSafetyValveVoteAction = async () => {
+    if (!userUid) return;
+    setRbacError(null);
+    const chosenUid =
+      voteCandidateUid || safetyValveGovernance?.activeVote?.proposedPresidentUid || '';
+    if (!chosenUid) {
+      setRbacError('يرجى اختيار الحساب المرشح لتولي منصب رئيس الاتحاد.');
+      return;
+    }
+    const candidateUser = allUsers.find((u) => u.uid === chosenUid);
+    const candidateRole = allRoles.find((r) => r.uid === chosenUid);
+    const candidateName = candidateUser?.fullName || candidateRole?.displayName || chosenUid;
+
+    const confirmed = await confirm({
+      title: 'تأكيد التصويت في صمام الأمان',
+      message: `هل تؤيد التصويت لتنصيب «${candidateName}» رئيساً للاتحاد نظراً لتجاوز عدم نشاط الرئيس 14 يوماً؟`,
+      confirmLabel: 'تسجيل التصويت',
+    });
+    if (!confirmed) return;
+
+    setCastingVote(true);
+    try {
+      const res = await castSafetyValveVote({
+        voterUid: userUid,
+        proposedPresidentUid: chosenUid,
+        proposedPresidentName: candidateName,
+        electors: safetyValveEval.electors,
+        currentGovernance: safetyValveGovernance,
+        primaryPresidentUid: safetyValveEval.inactivity.primaryPresidentUid ?? '',
+      });
+      onFeedback(
+        res.promoted
+          ? `اكتمل النصاب (${res.currentVotes} / ${res.requiredVotes}) وتم تنصيب «${candidateName}» رئيساً للاتحاد بنجاح.`
+          : `تم تسجيل صوتك لترشيح «${candidateName}» (${res.currentVotes} / ${res.requiredVotes} أصوات مطلوبة).`
+      );
+    } catch (err) {
+      setRbacError(formatFirestoreUiError(err, 'تعذر تسجيل التصويت.'));
+    } finally {
+      setCastingVote(false);
+    }
+  };
+
+  const filteredRbacUsers = allUsers.filter((u) => {
+    const q = rbacSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      u.fullName.toLowerCase().includes(q) ||
+      u.email.toLowerCase().includes(q) ||
+      u.studentId.toLowerCase().includes(q) ||
+      (u.username ?? '').toLowerCase().includes(q)
+    );
+  });
+  const displayedRbacUsers = filteredRbacUsers.slice(0, visibleRbacLimit);
+
+  return (
+    <div className="space-y-8">
+      <div>
+        <h2 className="font-display text-xl font-bold text-[#0F172A]">
+          مصفوفة الأدوار، حماية الرئاسة، وصمام الأمان الثلاثي (14 يوماً)
+        </h2>
+        <p className="text-sm text-[#475569] mt-1">
+          لا يُعدَّل حساب رئيس الاتحاد ولا يُحذف إلا من الرئيس نفسه فقط، مع وجود صمام أمان ثلاثي بعد 14 يوماً من عدم النشاط وبروتوكول استرداد سري مشفر.
+        </p>
+      </div>
+
+      {rbacError && (
+        <div
+          role="alert"
+          className="p-3.5 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-xs font-medium text-[#B91C1C] flex items-center justify-between gap-3"
+        >
+          <span>{rbacError}</span>
+          <button
+            type="button"
+            onClick={() => setRbacError(null)}
+            aria-label="إغلاق التنبيه"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
+      <section className="bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E2E8F0] pb-4">
+          <div className="flex items-center gap-2.5">
+            <Lock className="w-5 h-5 text-[#0369A1]" aria-hidden="true" />
+            <div>
+              <h3 className="font-display text-base font-bold text-[#0F172A]">
+                حماية حساب الرئيس وصمام الأمان الثلاثي
+              </h3>
+              <p className="text-xs text-[#475569]">
+                يُفعّل التصويت الثلاثي تلقائياً فقط عند انقطاع نشاط الرئيس لمدة 14 يوماً متصلة.
+              </p>
+            </div>
+          </div>
+          <span
+            className={`text-xs font-semibold font-mono-tabular ${
+              safetyValveEval.inactivity.isInactive14Days ? 'text-[#B45309]' : 'text-[#047857]'
+            }`}
+          >
+            {safetyValveEval.inactivity.isInactive14Days
+              ? `غير نشط منذ ${safetyValveEval.inactivity.inactiveDays} يوماً — التصويت مفعّل`
+              : `نشط (متبقي ${safetyValveEval.inactivity.remainingDays} يوم من أصل 14 يوماً)`}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="space-y-3">
+            <div className="text-xs font-bold text-[#0F172A]">
+              أعضاء صمام الأمان الثلاثة المعتمدون للتصويت ({safetyValveEval.electors.length} / 3):
+            </div>
+            {safetyValveEval.electors.length === 0 ? (
+              <p className="text-xs text-[#475569]">
+                لا توجد حسابات إدارية مساعدة نشطة حالياً لتشكيل صمام الأمان.
+              </p>
+            ) : (
+              <div className="border border-[#E2E8F0] rounded-lg divide-y divide-[#E2E8F0]">
+                {safetyValveEval.electors.map((el, idx) => (
+                  <div key={el.uid} className="p-3 flex items-center justify-between gap-3 text-xs">
+                    <div>
+                      <span className="font-mono-tabular text-[#475569] ml-2">{idx + 1}.</span>
+                      <strong className="text-[#0F172A]">{el.displayName || el.uid}</strong>
+                      <span className="text-[#475569] mr-2">({getRoleLabel(el.role)})</span>
+                    </div>
+                    <span className="text-[11px] font-semibold text-[#0369A1]">
+                      {el.source === 'selected'
+                        ? 'مختار من الرئيس'
+                        : `تلقائي (${el.permissionCount} أذونات)`}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {userRole === 'super_admin' && (
+              <div className="pt-3 border-t border-[#E2E8F0] space-y-2.5">
+                <div className="text-xs font-semibold text-[#0F172A]">
+                  تحديد أو تعديل أمناء صمام الأمان (اختياري — بحد أقصى 3 حسابات):
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {allUsers
+                    .filter(
+                      (u) =>
+                        u.membershipStatus === 'active' &&
+                        allRoles.find((r) => r.uid === u.uid)?.role !== 'super_admin'
+                    )
+                    .map((u) => {
+                      const checked = guardianDraftUids.includes(u.uid);
+                      const disabled = !checked && guardianDraftUids.length >= 3;
+                      return (
+                        <label
+                          key={u.uid}
+                          className={`inline-flex items-center gap-1.5 text-xs border rounded-lg px-2.5 py-1.5 cursor-pointer ${
+                            checked
+                              ? 'border-[#047857] bg-[#ECFDF5] text-[#0F172A]'
+                              : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#475569]'
+                          } ${disabled ? 'opacity-45 cursor-not-allowed' : ''}`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            disabled={disabled}
+                            onChange={(e) => {
+                              if (e.target.checked) {
+                                setGuardianDraftUids((prev) =>
+                                  Array.from(new Set([...prev, u.uid])).slice(0, 3)
+                                );
+                              } else {
+                                setGuardianDraftUids((prev) => prev.filter((id) => id !== u.uid));
+                              }
+                            }}
+                            className="rounded border-[#CBD5E1]"
+                          />
+                          <span>{u.fullName}</span>
+                        </label>
+                      );
+                    })}
+                </div>
+                <button
+                  type="button"
+                  disabled={savingGuardians}
+                  onClick={() => void handleSaveGuardiansAction()}
+                  className="px-4 py-2 rounded-lg bg-[#0F172A] text-white text-xs font-semibold hover:bg-[#1E293B]"
+                >
+                  {savingGuardians ? 'جارٍ الحفظ...' : 'حفظ أمناء صمام الأمان'}
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div className="space-y-4">
+            {userRole === 'super_admin' && (
+              <form
+                onSubmit={handleSetEmergencyKeySubmit}
+                className="p-4 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-3"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-xs font-bold text-[#0F172A]">
+                    <KeyRound className="w-4 h-4 text-[#B45309]" aria-hidden="true" />
+                    <span>رمز الاسترداد السري للطوارئ (تشفير SHA-256)</span>
+                  </div>
+                  <span
+                    className={`text-[11px] font-semibold ${
+                      safetyValveGovernance?.isRecoveryConfigured
+                        ? 'text-[#047857]'
+                        : 'text-[#B45309]'
+                    }`}
+                  >
+                    {safetyValveGovernance?.isRecoveryConfigured
+                      ? 'مفعّل ومحفوظ'
+                      : 'غير مضبوط بعد'}
+                  </span>
+                </div>
+                <p className="text-[11px] text-[#475569] leading-relaxed">
+                  يُتيح هذا الرمز استلام كامل صلاحيات رئيس الاتحاد عند فقدان الحساب دون الحاجة لانتظار 14 يوماً. يُخزن كقيمة مشفرة ولا يُكشف نصه الأصلي في قاعدة البيانات.
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <input
+                    type="password"
+                    dir="ltr"
+                    value={emergencyPassphraseInput}
+                    onChange={(e) => setEmergencyPassphraseInput(e.target.value)}
+                    placeholder="عبارة سرية جديدة (8+ خانات)"
+                    className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs font-mono-tabular text-left"
+                  />
+                  <input
+                    type="password"
+                    dir="ltr"
+                    value={emergencyConfirmInput}
+                    onChange={(e) => setEmergencyConfirmInput(e.target.value)}
+                    placeholder="تأكيد العبارة السرية"
+                    className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs font-mono-tabular text-left"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={savingEmergencyKey}
+                  className="px-4 py-2 rounded-lg bg-[#047857] text-white text-xs font-semibold hover:bg-[#065F46]"
+                >
+                  {savingEmergencyKey
+                    ? 'جارٍ التشفير والحفظ...'
+                    : safetyValveGovernance?.isRecoveryConfigured
+                      ? 'تحديث رمز الاسترداد السري'
+                      : 'تعيين رمز الاسترداد السري'}
+                </button>
+              </form>
+            )}
+
+            {safetyValveEval.inactivity.isInactive14Days && safetyValveEval.allowed && (
+              <div className="p-4 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] space-y-3">
+                <div className="flex items-center gap-2 text-xs font-bold text-[#92400E]">
+                  <Vote className="w-4 h-4" aria-hidden="true" />
+                  <span>صندوق تصويت صمام الأمان (بعد 14 يوماً من عدم النشاط)</span>
+                </div>
+                <p className="text-xs text-[#92400E] leading-relaxed">
+                  بصفتك أحد أعضاء صمام الأمان الثلاثة، يمكنك التصويت لتنصيب رئيس جديد للاتحاد. يتحقق النصاب عند موافقة{' '}
+                  <strong className="font-mono-tabular">
+                    {safetyValveEval.quorum.requiredVotes}
+                  </strong>{' '}
+                  من الأعضاء.
+                </p>
+                {safetyValveGovernance?.activeVote && (
+                  <div className="p-2.5 rounded-lg bg-white border border-[#FDE68A] text-xs space-y-1">
+                    <div>
+                      المرشح الحالي:{' '}
+                      <strong className="text-[#0F172A]">
+                        {safetyValveGovernance.activeVote.proposedPresidentName}
+                      </strong>
+                    </div>
+                    <div className="font-mono-tabular text-[#0369A1]">
+                      الأصوات المسجلة: {safetyValveEval.quorum.currentVotes} /{' '}
+                      {safetyValveEval.quorum.requiredVotes}
+                    </div>
+                  </div>
+                )}
+                {userUid && safetyValveEval.quorum.voterUids.includes(userUid) ? (
+                  <div className="p-3 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-xs font-semibold text-[#047857]">
+                    تم تسجيل صوتك في صمام الأمان بنجاح — بانتظار استكمال النصاب من بقية الأعضاء.
+                  </div>
+                ) : (
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <select
+                      aria-label="اختيار المرشح لرئاسة الاتحاد"
+                      value={
+                        voteCandidateUid ||
+                        safetyValveGovernance?.activeVote?.proposedPresidentUid ||
+                        ''
+                      }
+                      onChange={(e) => setVoteCandidateUid(e.target.value)}
+                      className="flex-1 rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs"
+                    >
+                      <option value="">اختر المرشح لتنصيبه رئيساً...</option>
+                      {allUsers
+                        .filter(
+                          (u) =>
+                            u.membershipStatus === 'active' &&
+                            allRoles.find((r) => r.uid === u.uid)?.role !== 'super_admin'
+                        )
+                        .map((u) => (
+                          <option key={u.uid} value={u.uid}>
+                            {u.fullName}
+                          </option>
+                        ))}
+                    </select>
+                    <button
+                      type="button"
+                      disabled={castingVote}
+                      onClick={() => void handleCastSafetyValveVoteAction()}
+                      className="px-4 py-2 rounded-lg bg-[#0F172A] text-white text-xs font-semibold hover:bg-[#1E293B] whitespace-nowrap"
+                    >
+                      {castingVote ? 'جارٍ التصويت...' : 'تصويت لتنصيب الرئيس'}
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      <div className="bg-white border border-[#E2E8F0] rounded-xl overflow-x-auto">
+        <table className="w-full text-right text-xs border-collapse">
+          <thead>
+            <tr className="border-b border-[#E2E8F0] font-semibold text-[#475569]">
+              <th className="py-3.5 px-5">الدور الإداري</th>
+              <th className="py-3.5 px-3">البطاقة الرقمية</th>
+              <th className="py-3.5 px-3">ردود رسمية</th>
+              <th className="py-3.5 px-3">متابعة المهام</th>
+              <th className="py-3.5 px-3">إسناد المهام</th>
+              <th className="py-3.5 px-3">نشر الفعاليات</th>
+              <th className="py-3.5 px-3">بث التنبيهات</th>
+              <th className="py-3.5 px-3">اعتماد العضوية</th>
+              <th className="py-3.5 px-3">منح الأذونات</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[#E2E8F0]">
+            {ROLE_PERMISSIONS_MATRIX.map((row) => (
+              <tr
+                key={row.role}
+                className={row.role === userRole ? 'bg-[#ECFDF5]/60' : 'hover:bg-[#F8FAFC]'}
+              >
+                <td className="py-3.5 px-5 font-semibold text-[#0F172A]">
+                  {row.label}
+                  {row.role === userRole && (
+                    <span className="mr-2 text-[#047857]">(دورك الحالي)</span>
+                  )}
+                </td>
+                {[
+                  row.permissions.digitalCard,
+                  row.permissions.officialReplies,
+                  row.permissions.viewTasks,
+                  row.permissions.createAssignTasks,
+                  row.permissions.publishEvents,
+                  row.permissions.broadcastAlerts,
+                  row.permissions.approveMemberships,
+                  row.permissions.manageRoles,
+                ].map((allowed, idx) => (
+                  <td key={idx} className="py-3.5 px-3 font-medium">
+                    <span className={allowed ? 'text-[#047857]' : 'text-[#475569]'}>
+                      {allowed ? 'متاح' : '—'}
+                    </span>
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {canAssignRoles(userRole) && (
+        <div className="space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <UserCog className="w-5 h-5 text-[#0284C7]" aria-hidden="true" />
+              <h3 className="font-display text-lg font-bold text-[#0F172A]">
+                تعيين الأدوار والأذونات المخصصة للأعضاء (صلاحية رئيس الاتحاد)
+              </h3>
+            </div>
+            {allUsers.length > 0 && (
+              <div className="relative w-full sm:w-64">
+                <Search
+                  className="w-4 h-4 text-[#475569] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  aria-hidden="true"
+                />
+                <input
+                  type="search"
+                  value={rbacSearch}
+                  onChange={(e) => setRbacSearch(e.target.value)}
+                  placeholder="بحث بالاسم أو البريد أو القيد..."
+                  aria-label="بحث في قائمة الأعضاء والأدوار"
+                  className="w-full rounded-lg border border-[#CBD5E1] bg-white pr-9 pl-3 py-1.5 text-xs focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                />
+              </div>
+            )}
+          </div>
+
+          {allUsers.length === 0 ? (
+            <p className="text-xs text-[#475569]">
+              سيظهر الأعضاء هنا بمجرد تسجيلهم وتقديمهم لطلبات العضوية.
+            </p>
+          ) : (
+            <div className="bg-white border border-[#E2E8F0] rounded-xl divide-y divide-[#E2E8F0]">
+              {displayedRbacUsers.map((u) => {
+                const roleDoc = allRoles.find((r) => r.uid === u.uid);
+                const currentRole: UserRole = roleDoc?.role ?? 'student';
+                const currentPerms: PermissionKey[] = roleDoc?.grantedPermissions ?? [];
+                const otherSuperAdminsCount = allRoles.filter(
+                  (r) => r.role === 'super_admin' && r.uid !== u.uid
+                ).length;
+                const isProtectedSolePresident =
+                  currentRole === 'super_admin' && otherSuperAdminsCount === 0;
+                const presidentSelfLock = canEditPresidentAccount({
+                  actorUid: userUid,
+                  targetUid: u.uid,
+                  targetRole: currentRole,
+                });
+
+                const deleteCheck = canDeleteUserAccount({
+                  actorRole: userRole,
+                  actorUid: userUid,
+                  targetUid: u.uid,
+                  targetRole: currentRole,
+                  allRoles,
+                });
+
+                return (
+                  <div key={u.uid} className="p-5 space-y-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="space-y-1">
+                        <div className="font-display text-sm font-bold text-[#0F172A]">
+                          {u.fullName}
+                        </div>
+                        <div className="font-mono-tabular text-xs text-[#475569]">{u.email}</div>
+                        {currentRole === 'super_admin' && (
+                          <div
+                            className={`text-[11px] font-medium ${
+                              !presidentSelfLock.allowed || isProtectedSolePresident
+                                ? 'text-[#B45309]'
+                                : 'text-[#047857]'
+                            }`}
+                          >
+                            {!presidentSelfLock.allowed
+                              ? presidentSelfLock.reason
+                              : isProtectedSolePresident
+                                ? 'منصب محمي: لا يمكن تغيير صفة رئيس الاتحاد إلا بعد ترقية حساب آخر إلى «رئيس الاتحاد / المشرف العام» أولاً.'
+                                : 'حسابك الشخصي بصلاحية الرئيس؛ يوجد رئيس آخر ويمكنك التعديل بأمان.'}
+                          </div>
+                        )}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <select
+                          aria-label={`تعديل دور ${u.fullName}`}
+                          disabled={!presidentSelfLock.allowed}
+                          value={currentRole}
+                          onChange={(e) =>
+                            void handleRoleAndPermsUpdate(
+                              u,
+                              e.target.value as UserRole,
+                              currentPerms,
+                              roleDoc?.committeeId
+                            )
+                          }
+                          className="rounded-lg border border-[#CBD5E1] px-3 py-1.5 text-xs bg-white font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                          <option value="student" disabled={isProtectedSolePresident}>
+                            طالب مسجل
+                          </option>
+                          <option value="council_member" disabled={isProtectedSolePresident}>
+                            عضو مجلس الاتحاد
+                          </option>
+                          <option value="committee_head" disabled={isProtectedSolePresident}>
+                            رئيس لجنة متخصصة
+                          </option>
+                          <option value="executive" disabled={isProtectedSolePresident}>
+                            نائب الرئيس / أمين السر
+                          </option>
+                          <option value="super_admin">رئيس الاتحاد / المشرف العام</option>
+                        </select>
+
+                        {(currentRole === 'committee_head' ||
+                          currentRole === 'council_member') && (
+                          <select
+                            aria-label={`لجنة ${u.fullName}`}
+                            value={roleDoc?.committeeId ?? ''}
+                            onChange={(e) =>
+                              void handleRoleAndPermsUpdate(
+                                u,
+                                currentRole,
+                                currentPerms,
+                                e.target.value
+                              )
+                            }
+                            className="rounded-lg border border-[#CBD5E1] px-3 py-1.5 text-xs bg-white text-[#0F172A]"
+                          >
+                            <option value="">لجنة عامة (دون حصر)</option>
+                            {sortedCommittees.map((c) => (
+                              <option key={c.id} value={c.id}>
+                                {c.name}
+                              </option>
+                            ))}
+                          </select>
+                        )}
+
+                        {currentRole === 'executive' && (
+                          <button
+                            type="button"
+                            disabled={!presidentSelfLock.allowed}
+                            onClick={() =>
+                              void handleRoleAndPermsUpdate(
+                                u,
+                                'executive',
+                                [
+                                  'membership_approvals',
+                                  'manage_committees',
+                                  'confidential_support',
+                                  'print_official_cards',
+                                  'official_docs',
+                                  'templates',
+                                ],
+                                roleDoc?.committeeId
+                              )
+                            }
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#BAE6FD] bg-[#F0F9FF] text-[#0369A1] text-xs font-semibold hover:bg-[#E0F2FE] disabled:opacity-40 whitespace-nowrap"
+                          >
+                            <Shield className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>تفعيل صلاحيات النائب القياسية</span>
+                          </button>
+                        )}
+
+                        {userRole === 'super_admin' && (
+                          <button
+                            type="button"
+                            disabled={!deleteCheck.allowed || deletingUid === u.uid}
+                            title={deleteCheck.reason ?? `حذف حساب ${u.fullName}`}
+                            onClick={() => void handleDeleteUserAccountFromRbac(u)}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#FECACA] bg-white text-xs font-semibold text-[#B91C1C] hover:bg-[#FEF2F2] disabled:opacity-40 disabled:cursor-not-allowed"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>{deletingUid === u.uid ? 'جارٍ الحذف...' : 'حذف الحساب'}</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="pt-2 border-t border-[#E2E8F0]">
+                      <div className="text-[11px] font-semibold text-[#475569] mb-2">
+                        الأذونات الخاصة الممنوحة من رئيس الاتحاد:
+                      </div>
+                      <div className="flex flex-wrap gap-2.5">
+                        {PERMISSION_DEFINITIONS.map((permDef) => {
+                          const checked =
+                            currentRole === 'super_admin' || currentPerms.includes(permDef.key);
+                          return (
+                            <label
+                              key={permDef.key}
+                              className="inline-flex items-center gap-1.5 text-xs text-[#0F172A] cursor-pointer bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg px-2.5 py-1.5"
+                              title={permDef.description}
+                            >
+                              <input
+                                type="checkbox"
+                                disabled={
+                                  currentRole === 'super_admin' || !presidentSelfLock.allowed
+                                }
+                                checked={checked}
+                                onChange={(e) => {
+                                  const nextPerms = e.target.checked
+                                    ? Array.from(new Set([...currentPerms, permDef.key]))
+                                    : currentPerms.filter((p) => p !== permDef.key);
+                                  void handleRoleAndPermsUpdate(
+                                    u,
+                                    currentRole,
+                                    nextPerms,
+                                    roleDoc?.committeeId
+                                  );
+                                }}
+                                className="rounded border-[#CBD5E1]"
+                              />
+                              <span>{permDef.label}</span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+              {filteredRbacUsers.length > visibleRbacLimit && (
+                <div className="p-4 bg-[#F8FAFC] flex items-center justify-between gap-3 text-xs">
+                  <span className="text-[#475569]">
+                    عرض {displayedRbacUsers.length} من أصل {filteredRbacUsers.length} حساب
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setVisibleRbacLimit((prev) => prev + 20)}
+                    className="px-3.5 py-1.5 rounded-lg border border-[#CBD5E1] bg-white font-semibold text-[#0F172A] hover:bg-[#F8FAFC]"
+                  >
+                    عرض المزيد (+20)
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

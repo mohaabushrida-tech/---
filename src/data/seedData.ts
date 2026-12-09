@@ -83,7 +83,7 @@ export const SEED_UNION_SETTINGS: UnionSettings = {
     institutionLabel: 'كلية تقنية المعلومات',
     universityLabel: 'جامعة سبها',
     academicYear: '2026 / 2027',
-    officialEmail: 'itsu@it.edu.ly',
+    officialEmail: 'itsu@fit.sebhau.edu.ly',
     officialDomain: OFFICIAL_PORTAL_DISPLAY,
     neutralColorHex: '#F8FAFC',
     primaryColorHex: '#0F172A',

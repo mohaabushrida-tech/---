@@ -1,0 +1,560 @@
+import type { User } from 'firebase/auth';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { SEED_COMMITTEES, SEED_UNION_SETTINGS } from '../data/seedData';
+import {
+  fetchAllEventRsvpsForMetrics,
+  fetchUserEventRsvpIds,
+  lookupPassesByAcademicId,
+  subscribeAllInitiativeApplications,
+  subscribeAllRoles,
+  subscribeAuditLogs,
+  subscribeBudgetEntries,
+  subscribeCouncilNotifications,
+  subscribeCouncilTasks,
+  subscribeEmailNotifications,
+  subscribeExecutiveAdminData,
+  subscribeLostCardRequests,
+  subscribeMemberDirectory,
+  subscribeMemberScopedNotifications,
+  subscribeMemberWorkspaceData,
+  subscribeOfficialArchive,
+  subscribeProfileChangeRequests,
+  subscribePublicData,
+  subscribeSafetyValveGovernance,
+  subscribeScopedInitiativeNotifications,
+  subscribeUserInitiativeApplications,
+  subscribeUserSupportTickets,
+} from '../services/itsuService';
+import type {
+  AcademicEvent,
+  ArchiveDocument,
+  AuditLogEntry,
+  BudgetEntry,
+  Committee,
+  CouncilProfile,
+  CouncilTask,
+  EmailNotificationRecord,
+  EventRsvp,
+  Initiative,
+  InitiativeApplication,
+  InitiativePass,
+  LostCardRequest,
+  MediaPhoto,
+  MemberDirectoryEntry,
+  NavSection,
+  NewsPost,
+  NotificationItem,
+  PermissionKey,
+  ProfileChangeRequest,
+  RoleAssignment,
+  SafetyValveGovernance,
+  SupportTicket,
+  TaskForce,
+  UnionSettings,
+  UserProfile,
+  UserRole,
+} from '../types/itsu';
+import {
+  canApproveMembership,
+  canAssignMemberCommittee,
+  canManageInitiatives,
+  canPrintOfficialCards,
+  getActiveParticipantInitiativeIds,
+  hasAnySupportUnitAccess,
+  hasMinRole,
+  hasPermission,
+  isApprovedMemberAccess,
+  normalizeStudentId,
+} from '../utils/rbac';
+
+const ACADEMIC_SESSION_KEY = 'itsu_academic_student_id';
+
+interface UsePortalSubscriptionsParams {
+  authUser: User | null;
+  activeSection: NavSection;
+  userRole: UserRole;
+  grantedPermissions: PermissionKey[];
+  userProfile: UserProfile | null;
+  onNavigateInitiatives: () => void;
+}
+
+export function usePortalSubscriptions({
+  authUser,
+  activeSection,
+  userRole,
+  grantedPermissions,
+  userProfile,
+  onNavigateInitiatives,
+}: UsePortalSubscriptionsParams) {
+  const [academicSessionStudentId, setAcademicSessionStudentId] = useState<string | null>(() => {
+    try {
+      const saved = window.sessionStorage.getItem(ACADEMIC_SESSION_KEY);
+      return saved ? normalizeStudentId(saved) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [academicSessionPasses, setAcademicSessionPasses] = useState<InitiativePass[]>([]);
+
+  const [committees, setCommittees] = useState<Committee[]>(SEED_COMMITTEES);
+  const [taskForces, setTaskForces] = useState<TaskForce[]>([]);
+  const [mediaPhotos, setMediaPhotos] = useState<MediaPhoto[]>([]);
+  const [supportTickets, setSupportTickets] = useState<SupportTicket[]>([]);
+  const [councilProfiles, setCouncilProfiles] = useState<CouncilProfile[]>([]);
+  const [memberDirectory, setMemberDirectory] = useState<MemberDirectoryEntry[]>([]);
+  const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
+  const [budgetEntries, setBudgetEntries] = useState<BudgetEntry[]>([]);
+  const [events, setEvents] = useState<AcademicEvent[]>([]);
+  const [newsPosts, setNewsPosts] = useState<NewsPost[]>([]);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [memberScopedNotifications, setMemberScopedNotifications] = useState<NotificationItem[]>([]);
+  const [tasks, setTasks] = useState<CouncilTask[]>([]);
+  const [archiveDocs, setArchiveDocs] = useState<ArchiveDocument[]>([]);
+  const [allUsers, setAllUsers] = useState<UserProfile[]>([]);
+  const [allRoles, setAllRoles] = useState<RoleAssignment[]>([]);
+  const [safetyValveGovernance, setSafetyValveGovernance] =
+    useState<SafetyValveGovernance | null>(null);
+
+  const [persistedRsvps, setPersistedRsvps] = useState<EventRsvp[]>([]);
+  const [userEventRsvpIds, setUserEventRsvpIds] = useState<string[]>([]);
+
+  const [unionSettings, setUnionSettings] = useState<UnionSettings>(SEED_UNION_SETTINGS);
+  const [initiatives, setInitiatives] = useState<Initiative[]>([]);
+  const [userInitiativeApplications, setUserInitiativeApplications] = useState<
+    InitiativeApplication[]
+  >([]);
+  const [allInitiativeApplications, setAllInitiativeApplications] = useState<
+    InitiativeApplication[]
+  >([]);
+  const [scopedInitiativeNotifications, setScopedInitiativeNotifications] = useState<
+    NotificationItem[]
+  >([]);
+  const [profileChangeRequests, setProfileChangeRequests] = useState<ProfileChangeRequest[]>([]);
+  const [lostCardRequests, setLostCardRequests] = useState<LostCardRequest[]>([]);
+  const [emailNotifications, setEmailNotifications] = useState<EmailNotificationRecord[]>([]);
+  const [liveToast, setLiveToast] = useState<NotificationItem | null>(null);
+
+  const previousNotifIdsRef = useRef<Set<string>>(new Set());
+
+  const pushIncomingAlert = useCallback((newest: NotificationItem | undefined) => {
+    if (!newest || previousNotifIdsRef.current.has(newest.id)) return;
+    previousNotifIdsRef.current.add(newest.id);
+    setLiveToast(newest);
+    if (
+      typeof window !== 'undefined' &&
+      'Notification' in window &&
+      window.Notification.permission === 'granted'
+    ) {
+      try {
+        new window.Notification(newest.title, {
+          body: newest.body,
+          dir: 'rtl',
+          lang: 'ar',
+        });
+      } catch {
+        // Ignore platform browser notification failure
+      }
+    }
+  }, []);
+
+  const resetProtectedSlices = useCallback(() => {
+    setMemberDirectory([]);
+    setAuditLogs([]);
+    setBudgetEntries([]);
+    setAllUsers([]);
+    setAllRoles([]);
+    setSafetyValveGovernance(null);
+    setSupportTickets([]);
+    setUserInitiativeApplications([]);
+    setAllInitiativeApplications([]);
+    setProfileChangeRequests([]);
+    setLostCardRequests([]);
+    setEmailNotifications([]);
+    setMemberScopedNotifications([]);
+    setUserEventRsvpIds([]);
+    setPersistedRsvps([]);
+  }, []);
+
+  const isApprovedAccess = useMemo(
+    () =>
+      isApprovedMemberAccess({
+        isSignedIn: Boolean(authUser),
+        role: userRole,
+        membershipStatus: userProfile?.membershipStatus,
+      }),
+    [authUser, userRole, userProfile?.membershipStatus]
+  );
+
+  const publicNotifContextRef = useRef({
+    uid: null as string | null,
+    isCouncilMember: false,
+  });
+
+  useEffect(() => {
+    publicNotifContextRef.current = {
+      uid: authUser?.uid ?? null,
+      isCouncilMember: Boolean(
+        authUser && isApprovedAccess && hasMinRole(userRole, 'council_member')
+      ),
+    };
+  }, [authUser, isApprovedAccess, userRole]);
+
+  useEffect(() => {
+    const unsubs = subscribePublicData({
+      onCommittees: setCommittees,
+      onMediaGallery: setMediaPhotos,
+      onEvents: setEvents,
+      onUnionSettings: setUnionSettings,
+      onInitiatives: setInitiatives,
+      onCouncilProfiles: setCouncilProfiles,
+      onNewsPosts: setNewsPosts,
+      onPublicNotifications: (items) => {
+        const ctx = publicNotifContextRef.current;
+        if (!ctx.isCouncilMember) {
+          setNotifications(items);
+          if (ctx.uid) {
+            pushIncomingAlert(items[0]);
+          }
+        }
+      },
+    });
+    return () => {
+      unsubs.forEach((u) => u());
+    };
+  }, [pushIncomingAlert]);
+
+  useEffect(() => {
+    if (!authUser) return;
+    const unsub = subscribeUserInitiativeApplications(
+      authUser.uid,
+      setUserInitiativeApplications
+    );
+    return () => unsub();
+  }, [authUser]);
+
+  const refreshAcademicSessionPasses = useCallback(
+    async (studentIdOverride?: string | null) => {
+      const targetId = studentIdOverride ?? academicSessionStudentId;
+      if (!targetId || initiatives.length === 0) {
+        setAcademicSessionPasses([]);
+        return [];
+      }
+      const passes = await lookupPassesByAcademicId(targetId, initiatives);
+      setAcademicSessionPasses(passes);
+      return passes;
+    },
+    [academicSessionStudentId, initiatives]
+  );
+
+  useEffect(() => {
+    void refreshAcademicSessionPasses();
+  }, [refreshAcademicSessionPasses]);
+
+  const handleAcademicIdSignIn = useCallback(
+    async (studentId: string): Promise<InitiativePass[]> => {
+      const norm = normalizeStudentId(studentId);
+      setAcademicSessionStudentId(norm);
+      try {
+        window.sessionStorage.setItem(ACADEMIC_SESSION_KEY, norm);
+      } catch {
+        // Ignore storage errors
+      }
+      const passes = await lookupPassesByAcademicId(norm, initiatives);
+      setAcademicSessionPasses(passes);
+      onNavigateInitiatives();
+      return passes;
+    },
+    [initiatives, onNavigateInitiatives]
+  );
+
+  const handleAcademicIdSignOut = useCallback(() => {
+    setAcademicSessionStudentId(null);
+    setAcademicSessionPasses([]);
+    try {
+      window.sessionStorage.removeItem(ACADEMIC_SESSION_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
+  const activeParticipantInitiativeIds = useMemo(() => {
+    const authIds = getActiveParticipantInitiativeIds(userInitiativeApplications, initiatives);
+    const byId = new Map(initiatives.map((i) => [i.id, i]));
+    const passIds = academicSessionPasses
+      .filter((p) => {
+        const ini = byId.get(p.initiativeId);
+        return p.status === 'active' && ini && ini.status !== 'ended';
+      })
+      .map((p) => p.initiativeId);
+    return Array.from(new Set([...authIds, ...passIds]));
+  }, [userInitiativeApplications, academicSessionPasses, initiatives]);
+
+  useEffect(() => {
+    if (authUser && isApprovedAccess && hasMinRole(userRole, 'council_member')) {
+      setMemberScopedNotifications([]);
+      const unsub = subscribeCouncilNotifications((items) => {
+        setNotifications(items);
+        pushIncomingAlert(items[0]);
+      });
+      return () => unsub();
+    }
+
+    const unsubs: Array<() => void> = [];
+    if (authUser && isApprovedAccess) {
+      unsubs.push(
+        subscribeMemberScopedNotifications((items) => {
+          setMemberScopedNotifications(items);
+          pushIncomingAlert(items[0]);
+        })
+      );
+    } else {
+      setMemberScopedNotifications([]);
+    }
+
+    if (activeParticipantInitiativeIds.length > 0) {
+      unsubs.push(
+        subscribeScopedInitiativeNotifications(
+          activeParticipantInitiativeIds,
+          (items) => {
+            setScopedInitiativeNotifications(items);
+            pushIncomingAlert(items[0]);
+          }
+        )
+      );
+    } else {
+      setScopedInitiativeNotifications([]);
+    }
+
+    return unsubs.length > 0 ? () => unsubs.forEach((u) => u()) : undefined;
+  }, [authUser, isApprovedAccess, userRole, activeParticipantInitiativeIds, pushIncomingAlert]);
+
+  useEffect(() => {
+    if (!authUser || !isApprovedAccess || !canManageInitiatives(userRole)) {
+      return;
+    }
+    const unsub = subscribeAllInitiativeApplications(setAllInitiativeApplications);
+    return () => unsub();
+  }, [authUser, isApprovedAccess, userRole]);
+
+  useEffect(() => {
+    if (!authUser || !isApprovedAccess) return;
+    const unsubs = subscribeMemberWorkspaceData({
+      onTaskForces: setTaskForces,
+    });
+    return () => {
+      unsubs.forEach((u) => u());
+    };
+  }, [authUser, isApprovedAccess]);
+
+  useEffect(() => {
+    if (!authUser || !isApprovedAccess || !hasMinRole(userRole, 'council_member')) {
+      setMemberDirectory([]);
+      return;
+    }
+    const unsub = subscribeMemberDirectory(setMemberDirectory);
+    return () => unsub();
+  }, [authUser, isApprovedAccess, userRole]);
+
+  useEffect(() => {
+    if (
+      activeSection !== 'dashboard' ||
+      !authUser ||
+      !isApprovedAccess ||
+      !hasMinRole(userRole, 'executive')
+    ) {
+      setAuditLogs([]);
+      setBudgetEntries([]);
+      return;
+    }
+    const unsubLogs = subscribeAuditLogs(setAuditLogs);
+    const unsubBudget = subscribeBudgetEntries(setBudgetEntries);
+    return () => {
+      unsubLogs();
+      unsubBudget();
+    };
+  }, [activeSection, authUser, isApprovedAccess, userRole]);
+
+  useEffect(() => {
+    if (!authUser) return;
+    const hasFull =
+      isApprovedAccess && hasPermission(userRole, grantedPermissions, 'confidential_support');
+    const hasMale =
+      isApprovedAccess && hasPermission(userRole, grantedPermissions, 'confidential_support_male');
+    const hasFemale =
+      isApprovedAccess &&
+      hasPermission(userRole, grantedPermissions, 'confidential_support_female');
+    const supportScope: 'all' | 'male_affairs' | 'female_affairs' | 'none' =
+      hasFull || (hasMale && hasFemale)
+        ? 'all'
+        : hasMale
+          ? 'male_affairs'
+          : hasFemale
+            ? 'female_affairs'
+            : 'none';
+
+    const unsub = subscribeUserSupportTickets({
+      uid: authUser.uid,
+      canManageSupport:
+        supportScope !== 'none' && hasAnySupportUnitAccess(userRole, grantedPermissions),
+      supportScope,
+      onSupportTickets: setSupportTickets,
+    });
+    return () => unsub();
+  }, [authUser, isApprovedAccess, userRole, grantedPermissions]);
+
+  useEffect(() => {
+    if (!authUser || !isApprovedAccess || !hasMinRole(userRole, 'council_member')) {
+      return;
+    }
+    const unsub = subscribeCouncilTasks(setTasks);
+    return () => unsub();
+  }, [authUser, isApprovedAccess, userRole]);
+
+  useEffect(() => {
+    if (
+      activeSection !== 'official_templates' ||
+      !authUser ||
+      !isApprovedAccess ||
+      !hasPermission(userRole, grantedPermissions, 'official_docs')
+    ) {
+      return;
+    }
+    const unsub = subscribeOfficialArchive(setArchiveDocs);
+    return () => unsub();
+  }, [activeSection, authUser, isApprovedAccess, userRole, grantedPermissions]);
+
+  useEffect(() => {
+    const canManageMembersOrCards =
+      hasMinRole(userRole, 'executive') ||
+      canApproveMembership(userRole, grantedPermissions) ||
+      canAssignMemberCommittee(userRole, grantedPermissions) ||
+      canPrintOfficialCards(userRole, grantedPermissions);
+    if (!authUser || !isApprovedAccess) {
+      return;
+    }
+    if (canManageMembersOrCards) {
+      const unsubs = subscribeExecutiveAdminData({
+        onAllUsers: setAllUsers,
+        onAllRoles: setAllRoles,
+      });
+      return () => {
+        unsubs.forEach((u) => u());
+      };
+    }
+    if (hasMinRole(userRole, 'committee_head') || grantedPermissions.length > 0) {
+      const unsub = subscribeAllRoles(setAllRoles);
+      return () => unsub();
+    }
+    return undefined;
+  }, [authUser, isApprovedAccess, userRole, grantedPermissions]);
+
+  useEffect(() => {
+    if (
+      !authUser ||
+      !isApprovedAccess ||
+      (!hasMinRole(userRole, 'council_member') && grantedPermissions.length === 0)
+    ) {
+      return;
+    }
+    const unsub = subscribeSafetyValveGovernance(setSafetyValveGovernance);
+    return () => unsub();
+  }, [authUser, isApprovedAccess, userRole, grantedPermissions]);
+
+  useEffect(() => {
+    if (!authUser || !isApprovedAccess) {
+      return;
+    }
+    const canReviewChanges = canApproveMembership(userRole, grantedPermissions);
+    const unsubChanges = subscribeProfileChangeRequests({
+      uid: authUser.uid,
+      canReview: canReviewChanges,
+      onRequests: setProfileChangeRequests,
+    });
+    const canManageCards = canPrintOfficialCards(userRole, grantedPermissions);
+    const unsubLostCards = subscribeLostCardRequests({
+      uid: authUser.uid,
+      canManage: canManageCards,
+      onRequests: setLostCardRequests,
+    });
+    return () => {
+      unsubChanges();
+      unsubLostCards();
+    };
+  }, [authUser, isApprovedAccess, userRole, grantedPermissions]);
+
+  useEffect(() => {
+    if (!authUser) {
+      setEmailNotifications([]);
+      return;
+    }
+    const canManageEmails =
+      isApprovedAccess && canApproveMembership(userRole, grantedPermissions);
+    const unsubEmails = subscribeEmailNotifications({
+      uid: authUser.uid,
+      canManage: canManageEmails,
+      onEmailNotifications: setEmailNotifications,
+    });
+    return () => unsubEmails();
+  }, [authUser, isApprovedAccess, userRole, grantedPermissions]);
+
+  const refreshEventRsvpState = useCallback(async () => {
+    if (!authUser || events.length === 0) {
+      setUserEventRsvpIds([]);
+      setPersistedRsvps([]);
+      return;
+    }
+    const eventIds = events.map((e) => e.id);
+    const ids = await fetchUserEventRsvpIds(authUser.uid, eventIds);
+    setUserEventRsvpIds(ids);
+
+    if (isApprovedAccess && hasMinRole(userRole, 'committee_head')) {
+      const allRsvps = await fetchAllEventRsvpsForMetrics(eventIds);
+      setPersistedRsvps(allRsvps);
+    }
+  }, [authUser, isApprovedAccess, events, userRole]);
+
+  useEffect(() => {
+    void refreshEventRsvpState();
+  }, [refreshEventRsvpState]);
+
+  return {
+    isApprovedAccess,
+    committees,
+    taskForces,
+    mediaPhotos,
+    supportTickets,
+    councilProfiles,
+    memberDirectory,
+    auditLogs,
+    budgetEntries,
+    events,
+    newsPosts,
+    notifications,
+    memberScopedNotifications,
+    scopedInitiativeNotifications,
+    tasks,
+    archiveDocs,
+    allUsers,
+    allRoles,
+    safetyValveGovernance,
+    userEventRsvpIds,
+    persistedRsvps,
+    unionSettings,
+    initiatives,
+    userInitiativeApplications,
+    allInitiativeApplications,
+    profileChangeRequests,
+    lostCardRequests,
+    emailNotifications,
+    academicSessionStudentId,
+    academicSessionPasses,
+    activeParticipantInitiativeIds,
+    liveToast,
+    setLiveToast,
+    resetProtectedSlices,
+    refreshAcademicSessionPasses,
+    handleAcademicIdSignIn,
+    handleAcademicIdSignOut,
+    refreshEventRsvpState,
+  };
+}

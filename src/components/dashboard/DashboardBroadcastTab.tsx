@@ -1,0 +1,255 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { createNotificationBroadcast } from '../../services/itsuService';
+import type { Initiative, NotificationCategory, UserRole } from '../../types/itsu';
+import { formatFirestoreUiError } from '../../utils/errorMessages';
+import {
+  canBroadcastNotification,
+  getRoleLabel,
+  validateNotificationInput,
+} from '../../utils/rbac';
+import { useConfirm } from '../ConfirmDialog';
+
+interface DashboardBroadcastTabProps {
+  userUid: string | null;
+  userName: string | null;
+  userRole: UserRole;
+  initiatives: Initiative[];
+  onFeedback: (msg: string) => void;
+  onRequireAuth: () => void;
+}
+
+export function DashboardBroadcastTab({
+  userUid,
+  userName,
+  userRole,
+  initiatives,
+  onFeedback,
+  onRequireAuth,
+}: DashboardBroadcastTabProps) {
+  const confirm = useConfirm();
+  const [notifTitle, setNotifTitle] = useState('');
+  const [notifBody, setNotifBody] = useState('');
+  const [notifCategory, setNotifCategory] = useState<NotificationCategory>('تنبيه أكاديمي');
+  const [notifAudience, setNotifAudience] = useState<
+    'all_students' | 'members_only' | 'council_only' | 'initiative_participants'
+  >('members_only');
+  const [notifInitiativeId, setNotifInitiativeId] = useState(
+    initiatives.find((i) => i.status !== 'ended')?.id ?? initiatives[0]?.id ?? ''
+  );
+  const [notifUrgent, setNotifUrgent] = useState(false);
+  const [notifError, setNotifError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    const activeInitiatives = initiatives.filter((i) => i.status !== 'ended');
+    if (
+      activeInitiatives.length > 0 &&
+      !activeInitiatives.some((i) => i.id === notifInitiativeId)
+    ) {
+      setNotifInitiativeId(activeInitiatives[0].id);
+    }
+  }, [initiatives, notifInitiativeId]);
+
+  const handleBroadcastSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setNotifError(null);
+    if (!userUid) {
+      onRequireAuth();
+      return;
+    }
+    const err = validateNotificationInput({ title: notifTitle, body: notifBody });
+    if (err) {
+      setNotifError(err);
+      return;
+    }
+    const targetInit = initiatives.find((i) => i.id === notifInitiativeId);
+    if (notifAudience === 'initiative_participants' && !targetInit) {
+      setNotifError('يرجى تحديد المبادرة المستهدفة لإرسال الإشعار لمشاركيها.');
+      return;
+    }
+    const targetLabel =
+      notifAudience === 'initiative_participants' && targetInit
+        ? `مشاركي مبادرة «${targetInit.title}»`
+        : notifAudience === 'council_only'
+          ? 'أعضاء المجلس فقط'
+          : notifAudience === 'members_only'
+            ? 'أعضاء الاتحاد المعتمدين فقط'
+            : 'جميع الطلبة والزوار';
+
+    const confirmed = await confirm({
+      title: 'تأكيد بث التنبيه الفوري',
+      message: `هل تريد إرسال تنبيه «${notifTitle.trim()}» الآن إلى ${targetLabel}؟`,
+      confirmLabel: 'إرسال التنبيه',
+    });
+    if (!confirmed) return;
+
+    setSubmitting(true);
+    try {
+      await createNotificationBroadcast({
+        title: notifTitle.trim(),
+        body: notifBody.trim(),
+        category: notifCategory,
+        targetAudience: notifAudience,
+        ...(notifAudience === 'initiative_participants' && targetInit
+          ? { initiativeId: targetInit.id, initiativeTitle: targetInit.title }
+          : {}),
+        authorUid: userUid,
+        authorName: userName || getRoleLabel(userRole),
+        isUrgent: notifUrgent,
+      });
+      setNotifTitle('');
+      setNotifBody('');
+      setNotifUrgent(false);
+      onFeedback(
+        notifAudience === 'initiative_participants' && targetInit
+          ? `تم إرسال الإشعار لمشاركي مبادرة «${targetInit.title}» فقط.`
+          : `تم إرسال التنبيه إلى ${targetLabel} بنجاح.`
+      );
+    } catch (err) {
+      setNotifError(formatFirestoreUiError(err, 'تعذر بث التنبيه الفوري.'));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <section className="bg-white border border-[#E2E8F0] rounded-xl p-6 sm:p-8 max-w-2xl space-y-5">
+      <div className="border-b border-[#E2E8F0] pb-4">
+        <h2 className="font-display text-xl font-bold text-[#0F172A]">
+          إرسال تنبيه فوري لجميع الطلاب المسجلين
+        </h2>
+        <p className="text-sm text-[#475569] mt-1">
+          يصل التنبيه فورياً عبر المزامنة اللحظية إلى جميع مستخدمي المنصة أو أعضاء المجلس.
+        </p>
+      </div>
+
+      {!canBroadcastNotification(userRole) ? (
+        <div className="p-4 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] text-xs text-[#475569]">
+          صلاحية إرسال التنبيهات الفورية متاحة لرؤساء اللجان والأمانة العامة ورئيس الاتحاد فقط.
+        </div>
+      ) : (
+        <form onSubmit={handleBroadcastSubmit} className="space-y-4">
+          {notifError && (
+            <div role="alert" className="p-3 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-xs text-[#B91C1C]">
+              {notifError}
+            </div>
+          )}
+
+          <div>
+            <label htmlFor="notif-title" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+              عنوان التنبيه
+            </label>
+            <input
+              id="notif-title"
+              type="text"
+              value={notifTitle}
+              onChange={(e) => setNotifTitle(e.target.value)}
+              placeholder="مثال: تعميم عاجل بخصوص مواعيد تسليم المشاريع"
+              className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label htmlFor="notif-cat" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                التصنيف
+              </label>
+              <select
+                id="notif-cat"
+                value={notifCategory}
+                onChange={(e) => setNotifCategory(e.target.value as NotificationCategory)}
+                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm bg-white focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+              >
+                <option value="تنبيه أكاديمي">تنبيه أكاديمي</option>
+                <option value="فعالية جديدة">فعالية جديدة</option>
+                <option value="تعميم إداري">تعميم إداري</option>
+                <option value="تحديث مهمة">تحديث مهمة</option>
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="notif-aud" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                الفئة المستهدفة
+              </label>
+              <select
+                id="notif-aud"
+                value={notifAudience}
+                onChange={(e) =>
+                  setNotifAudience(
+                    e.target.value as
+                      | 'all_students'
+                      | 'members_only'
+                      | 'council_only'
+                      | 'initiative_participants'
+                  )
+                }
+                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm bg-white focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+              >
+                <option value="members_only">أعضاء الاتحاد المعتمدون فقط</option>
+                <option value="initiative_participants">مشاركو مبادرة أو دورة محددة فقط</option>
+                <option value="council_only">أعضاء المجلس فقط</option>
+                <option value="all_students">جميع الطلبة والزوار (عام)</option>
+              </select>
+            </div>
+          </div>
+
+          {notifAudience === 'initiative_participants' && (
+            <div>
+              <label htmlFor="notif-init" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                اختر المبادرة المستهدفة (يصل التنبيه لمشاركيها فقط قبل انتهائها)
+              </label>
+              <select
+                id="notif-init"
+                value={notifInitiativeId}
+                onChange={(e) => setNotifInitiativeId(e.target.value)}
+                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm bg-white focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+              >
+                {initiatives
+                  .filter((i) => i.status !== 'ended')
+                  .map((ini) => (
+                    <option key={ini.id} value={ini.id}>
+                      {ini.title} ({ini.category})
+                    </option>
+                  ))}
+              </select>
+            </div>
+          )}
+
+          <div>
+            <label htmlFor="notif-body" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+              نص التنبيه
+            </label>
+            <textarea
+              id="notif-body"
+              rows={3}
+              value={notifBody}
+              onChange={(e) => setNotifBody(e.target.value)}
+              placeholder="اكتب محتوى التنبيه بوضوح وإيجاز..."
+              className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+            />
+          </div>
+
+          <label className="inline-flex items-center gap-2 text-xs font-medium text-[#0F172A] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={notifUrgent}
+              onChange={(e) => setNotifUrgent(e.target.checked)}
+              className="rounded border-[#CBD5E1]"
+            />
+            <span>تمييز كتنبيه عاجل يظهر بشريط الإشعارات الفوري</span>
+          </label>
+
+          <div>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="px-6 py-2.5 rounded-lg bg-[#047857] text-white text-sm font-semibold hover:bg-[#065F46] transition-colors"
+            >
+              {submitting ? 'جارٍ الإرسال...' : 'إرسال التنبيه الفوري'}
+            </button>
+          </div>
+        </form>
+      )}
+    </section>
+  );
+}

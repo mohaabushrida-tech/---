@@ -1126,3 +1126,75 @@ test('two-tier template separation grants committee heads operational templates 
   assert.equal(canAccessExecutiveTemplates('council_member', ['official_docs']), true);
   assert.equal(delegateTabs.length, EXECUTIVE_TEMPLATE_TABS.length + COMMITTEE_TEMPLATE_TABS.length);
 });
+
+test('bootstrapped president auto-promotes even when stale legacy UID holds super_admin unless explicitly handed off', async () => {
+  const { resolveEffectiveUserRole, shouldAutoPromoteBootstrappedAdmin } = await import('./rbac');
+
+  assert.equal(
+    shouldAutoPromoteBootstrappedAdmin({ role: 'student' }, 'moha.abushrida@fit.sebhau.edu.ly'),
+    true
+  );
+  assert.equal(
+    shouldAutoPromoteBootstrappedAdmin(
+      { role: 'student', handoffToUid: 'successor_uid_1' },
+      'moha.abushrida@fit.sebhau.edu.ly'
+    ),
+    false
+  );
+  assert.equal(
+    shouldAutoPromoteBootstrappedAdmin({ role: 'student' }, 'student@fit.sebhau.edu.ly'),
+    false
+  );
+
+  assert.equal(
+    resolveEffectiveUserRole({ role: 'student' }, 'MOHA.ABUSHRIDA@FIT.SEBHAU.EDU.LY'),
+    'super_admin'
+  );
+  assert.equal(
+    resolveEffectiveUserRole(
+      { role: 'executive', handoffToUid: 'successor_uid_1' },
+      'moha.abushrida@fit.sebhau.edu.ly'
+    ),
+    'executive'
+  );
+  assert.equal(
+    resolveEffectiveUserRole(null, 'moha.abushrida@fit.sebhau.edu.ly'),
+    'super_admin'
+  );
+  assert.equal(resolveEffectiveUserRole({ role: 'council_member' }, 'member@fit.sebhau.edu.ly'), 'council_member');
+});
+
+test('committee_head gets dashboard visibility strictly for broadcast notifications unless granted additional permissions', async () => {
+  const { getVisibleDashboardGroups } = await import('./rbac');
+
+  const headSections = getVisibleSections({
+    isSignedIn: true,
+    role: 'committee_head',
+    membershipStatus: 'active',
+    grantedPermissions: [],
+  });
+  assert.equal(headSections.includes('dashboard'), true);
+
+  const headGroups = getVisibleDashboardGroups({
+    role: 'committee_head',
+    grantedPermissions: [],
+    canManageCommittees: false,
+    safetyValveAllowed: false,
+    isElectorListed: false,
+  });
+  assert.deepEqual(
+    headGroups.flatMap((g) => g.items),
+    ['broadcast']
+  );
+
+  // Council member without extra grants does NOT get dashboard
+  const councilSections = getVisibleSections({
+    isSignedIn: true,
+    role: 'council_member',
+    membershipStatus: 'active',
+    grantedPermissions: [],
+  });
+  assert.equal(councilSections.includes('dashboard'), false);
+});
+
+

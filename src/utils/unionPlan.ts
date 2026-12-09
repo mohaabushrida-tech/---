@@ -1,13 +1,17 @@
 import type {
+  BudgetEntry,
   Committee,
+  CouncilTask,
   Initiative,
+  MemberDirectoryEntry,
   RoleAssignment,
   SafetyValveGovernance,
   TaskForce,
   UnionSettings,
   UserProfile,
 } from '../types/itsu';
-import type { MonthlyPerformanceReport } from './metrics';
+import { OFFICIAL_PORTAL_DISPLAY } from './cardVerification';
+import { isTaskOverdue, type MonthlyPerformanceReport } from './metrics';
 import {
   getRoleLabel,
   PERMISSION_DEFINITIONS,
@@ -19,6 +23,7 @@ import {
 export interface UnionPlanDepartmentCount {
   name: string;
   count: number;
+  percentage: number;
 }
 
 export interface UnionPlanCommitteeCount {
@@ -26,350 +31,96 @@ export interface UnionPlanCommitteeCount {
   count: number;
 }
 
-export type UnionBlueprintMode = 'foundational' | 'custom';
-
-export interface UnionModuleSpec {
-  id: string;
-  name: string;
-  category: 'student_facing' | 'operations' | 'governance';
-  enabled: boolean;
-  summary: string;
+export interface UnionPlanCommitteeExecutionRow {
+  committeeId: string;
+  committeeName: string;
+  englishName: string;
+  headName: string;
+  isActive: boolean;
+  activeMembersCount: number;
+  plannedGoal: number;
+  totalTasks: number;
+  completedTasks: number;
+  inProgressTasks: number;
+  pendingTasks: number;
+  overdueTasks: number;
+  eventsCount: number;
+  completedOutcomes: number;
+  attainmentPercent: number;
+  statusLabel: string;
 }
 
-export interface UnionStructureTier {
+export interface UnionPlanBudgetSummary {
+  entriesCount: number;
+  totalAllocated: number;
+  totalSpent: number;
+  remainingBalance: number;
+  utilizationPercent: number;
+}
+
+export interface UnionPlanTasksSummary {
+  total: number;
+  completed: number;
+  inProgress: number;
+  pending: number;
+  overdue: number;
+  completionPercent: number;
+}
+
+export interface UnionPlanPortalPillar {
   id: string;
   order: number;
   title: string;
-  englishLabel: string;
-  roleSummary: string;
-  responsibilities: string[];
+  scope: string;
+  workflow: string;
 }
 
-export interface WebsiteArchitectureLayer {
-  id: string;
-  order: number;
-  title: string;
-  audience: string;
-  summary: string;
-  pages: string[];
-}
-
-export interface VisualIdentityColorSlot {
-  role: 'neutral' | 'primary' | 'secondary';
-  ratio: 60 | 30 | 10;
-  label: string;
-  hex: string;
-  usageGuidance: string;
-}
-
-export interface VisualIdentityBlueprint {
-  mixingRuleLabel: string;
-  slots: VisualIdentityColorSlot[];
-  logoVariants: {
-    title: string;
-    usage: string;
-  }[];
-  typographySystem: {
-    role: string;
-    spec: string;
-  }[];
-  printAndOutputStandards: string[];
-}
-
-export interface UnionRolloutPhase {
-  week: string;
-  title: string;
-  deliverables: string[];
-}
-
-export interface UnionBlueprintOverrides {
-  mode?: UnionBlueprintMode;
-  unionName?: string;
-  unionCode?: string;
-  institutionLabel?: string;
-  universityLabel?: string;
-  academicYear?: string;
-  officialEmail?: string;
-  officialDomain?: string;
-  presidentName?: string;
-  departments?: string[];
-  committees?: Committee[];
-  safetyValveDays?: number;
-  guardiansTargetCount?: number;
-  enabledModuleIds?: string[];
-  budgetCycleLabel?: string;
-  neutralColorHex?: string;
-  primaryColorHex?: string;
-  secondaryColorHex?: string;
-  neutralRatio?: number;
-  primaryRatio?: number;
-  secondaryRatio?: number;
-  customNotes?: string;
-}
-
-export const FOUNDATIONAL_STANDARD_COMMITTEES: Committee[] = [
+export const PORTAL_OPERATIONAL_ARCHITECTURE: UnionPlanPortalPillar[] = [
   {
-    id: 'presidency',
-    name: 'المكتب التنفيذي والرئاسة',
-    englishName: 'Executive Office',
-    description: 'القيادة التنظيمية العليا، التمثيل الرسمي للاتحاد، واعتماد الخطط والقرارات والمراسلات.',
-    headName: 'رئيس الاتحاد (يُحدد عند التأسيس)',
-    plannedGoal: 6,
+    id: 'public_portal_verification',
     order: 1,
-    isActive: true,
+    title: 'البوابة العامة والتحقق الرقمي المباشر',
+    scope: 'الواجهة الرئيسية، دليل الاتحاد، والتحقق من البطاقات',
+    workflow:
+      'يعرض الموقع حالة الانتساب والهوية المعتمدة (ITSU) والإحصائيات الحية للطلبة، ويتيح التسجيل في المبادرات برقم القيد مباشرة مع بطاقة عضوية رقمية مزوّدة برمز QR للتحقق الفوري.',
   },
   {
-    id: 'admin_gov',
-    name: 'اللجنة الإدارية والتنظيمية',
-    englishName: 'Administration & Coordination',
-    description: 'ضبط العضويات، توثيق الاجتماعات، متابعة جداول اللجان، والأرشفة التنظيمية.',
-    headName: 'منسق الشؤون الإدارية',
-    plannedGoal: 5,
+    id: 'committees_departments_taskforces',
     order: 2,
-    isActive: true,
+    title: 'هيكلة اللجان والأقسام العلمية وفرق العمل',
+    scope: 'التنظيم الأكاديمي والطلابي عبر لجان الكلية',
+    workflow:
+      'تربط المنصة الأعضاء المعتمدين بأقسام الكلية العلمية ولجانها التنفيذية ذات الأهداف الفصلية المحددة، مع فرق عمل مؤقتة عابرة للجان لتنفيذ الفعاليات الكبرى.',
   },
   {
-    id: 'academic',
-    name: 'اللجنة العلمية والأكاديمية',
-    englishName: 'Academic & Training',
-    description: 'تنظيم الورش التخصصية، الدورات التدريبية، والمسابقات العلمية والأنشطة الأكاديمية.',
-    headName: 'منسق اللجنة العلمية',
-    plannedGoal: 6,
+    id: 'tasks_archive_lifecycle',
     order: 3,
-    isActive: true,
+    title: 'المهام الرقابية ثلاثية الحالات والأرشيف السحابي',
+    scope: 'متابعة التكليفات اليومية وتوثيق المخرجات',
+    workflow:
+      'تمر كل مهمة بثلاث حالات (معلقة ← قيد التنفيذ ← مكتملة)، مع فصل تسجيل مخرجات المكلّف عن صلاحية الإغلاق والاعتماد النهائي، وحفظ الوثائق في الأرشيف السحابي.',
   },
   {
-    id: 'media',
-    name: 'لجنة الإعلام والهوية البصرية',
-    englishName: 'Media & Visual Identity',
-    description: 'تطبيق الهوية البصرية، إدارة النشر والتوثيق الإعلامي، وإعداد التقارير الدورية.',
-    headName: 'منسق الإعلام والهوية',
-    plannedGoal: 5,
+    id: 'student_affairs_analytics',
     order: 4,
-    isActive: true,
-  },
-  {
-    id: 'activities',
-    name: 'لجنة الأنشطة والفعاليات الطلابية',
-    englishName: 'Student Activities',
-    description: 'تنفيذ البرامج الثقافية والاجتماعية والرياضية وتنظيم المبادرات الطلابية.',
-    headName: 'منسق الأنشطة',
-    plannedGoal: 5,
-    order: 5,
-    isActive: true,
-  },
-  {
-    id: 'relations',
-    name: 'لجنة العلاقات والتواصل والشراكات',
-    englishName: 'Public Relations & Partnerships',
-    description: 'إدارة التواصل المؤسسي مع الجهات الداعمة وتنسيق الرعايات والشراكات الطلابية.',
-    headName: 'منسق العلاقات',
-    plannedGoal: 4,
-    order: 6,
-    isActive: true,
-  },
-];
-
-export const FOUNDATIONAL_STANDARD_DEPARTMENTS: string[] = [
-  'القسم / التخصص الأول (يُدرج حسب هيكلة الجهة)',
-  'القسم / التخصص الثاني (يُدرج حسب هيكلة الجهة)',
-  'القسم / التخصص الثالث (يُدرج حسب هيكلة الجهة)',
-  'القسم / التخصص الرابع (اختياري — قابل للزيادة أو التعديل)',
-];
-
-export const UNION_STRUCTURE_TIERS: UnionStructureTier[] = [
-  {
-    id: 'tier_executive',
-    order: 1,
-    title: 'المستوى الأول: القيادة التنفيذية والرئاسة',
-    englishLabel: 'Executive & Presidency Tier',
-    roleSummary: 'المرجعية الإدارية والقانونية العليا المسؤولة عن التمثيل المؤسسي واعتماد السياسات والخطط.',
-    responsibilities: [
-      'التمثيل الرسمي للاتحاد أمام الإدارة العليا والجهات الأكاديمية والشركاء.',
-      'اعتماد الترويسات، المحاضر، الخطط الفصلية، والتقارير الختامية والمالية.',
-      'الإشراف العام على تكامل اللجان وتفعيل أو تجميد أي لجنة حسب الحاجة التشغيلية.',
-    ],
-  },
-  {
-    id: 'tier_governance',
-    order: 2,
-    title: 'المستوى الثاني: منظومة الحوكمة وصمام الأمان',
-    englishLabel: 'Governance, RBAC & Safety Valve',
-    roleSummary: 'هيكل رقابي وإداري يوزع الصلاحيات ويحفظ استمرارية العمل عند تغيّر الإدارات أو غياب القيادة.',
-    responsibilities: [
-      'فصل الصلاحيات إلى 5 مستويات إدارية متدرجة مع 7 أذونات تفويضية مستقلة.',
-      'حماية الحساب الرئاسي ومفتاح الاسترداد المشفر (SHA-256) دون تدخل يدوي خارجي.',
-      'آلية صمام الأمان الثلاثي لتفويض الأمناء المنتخبين في حالات الغياب الطويل.',
-    ],
-  },
-  {
-    id: 'tier_committees',
-    order: 3,
-    title: 'المستوى الثالث: اللجان التنفيذية المرنة',
-    englishLabel: 'Flexible Operational Committees',
-    roleSummary: 'وحدات تنفيذية نمطية تُسمى وتُفعّل وتُجمّد بحرية تامة دون ارتباط بتخصص كلية بعينها.',
-    responsibilities: [
-      'لكل لجنة اسم عربي ومعرّف إنجليزي ومنسق مسؤول وهدف شهري قابل للقياس.',
-      'ربط مهام اللجان وفعالياتها بمؤشر الإنجاز الشهري ونسبة رضا المشاركين تلقائياً.',
-      'إمكانية إضافة لجان جديدة أو دمجها أو تجميدها في أي وقت دون تعديل برمجي.',
-    ],
-  },
-  {
-    id: 'tier_divisions_taskforces',
-    order: 4,
-    title: 'المستوى الرابع: التقسيمات الأكاديمية وفرق العمل المؤقتة',
-    englishLabel: 'Academic Divisions & Task Forces',
-    roleSummary: 'قاعدة التمثيل الطلابي حسب الأقسام، مع فرق عمل مرحلية تُغلق فور إنجاز مهمتها.',
-    responsibilities: [
-      'قائمة أقسام ديناميكية يُعرّفها كل اتحاد بنفسه لربط عضوية الطلبة وتقارير التوزيع.',
-      'إنشاء فرق عمل مؤقتة (Task Forces) للمؤتمرات أو الحملات الموسمية دون تضخيم الهيكل الدائم.',
-      'استقلالية تامة لكل قسم ولجنة في التحليل الإحصائي وتصدير تقارير الأداء.',
-    ],
-  },
-];
-
-export const WEBSITE_ARCHITECTURE_LAYERS: WebsiteArchitectureLayer[] = [
-  {
-    id: 'layer_public',
-    order: 1,
-    title: 'الطبقة الأولى: الواجهة العامة وبوابة الخدمات المفتوحة',
-    audience: 'جميع الطلبة والزوار والمجتمع الأكاديمي',
-    summary: 'بوابة تفاعلية مفتوحة تبرز نشاط الاتحاد وتوفر خدمات التسجيل والتحقق والدعم دون اشتراط عضوية مسبقة.',
-    pages: [
-      'الصفحة الرئيسية (Overview): بطاقة التعريف بالاتحاد، مؤشرات الأداء الفورية، جدول إنجاز اللجان، ومعرض التوثيق الإعلامي.',
-      'بوابة الفعاليات (Events): استعراض الأنشطة المجدولة، تأكيد الحضور الرقمي، ونظام التقييم بالنجوم (1–5).',
-      'محرك المبادرات والدورات (Initiatives): التسجيل السريع بالرقم الأكاديمي والاسم والهاتف مع حقول ديناميكية وبطاقة مشارك QR.',
-      'دليل الاتحاد والتحقق العلني (Guide & Verify): عرض هيكل اللجان واللوائح، وبوابة التحقق الفوري من صحة البطاقات والرموز.',
-      'صندوق الشكاوى والدعم السري (Confidential Support): قناة مشفرة لتقديم المقترحات والتظلمات مع عزل تام عن العرض العام.',
-    ],
-  },
-  {
-    id: 'layer_member',
-    order: 2,
-    title: 'الطبقة الثانية: بوابة العضوية الرقمية والمجتمع الداخلي',
-    audience: 'الطلبة المنتسبون وأعضاء اللجان المعتمدون',
-    summary: 'مساحة مخصصة للأعضاء المسجلين بعد التحقق من بياناتهم واعتماد عضويتهم.',
-    pages: [
-      'التسجيل المزدوج والعضوية (Membership): تقديم الطلب بالبريد أو الرقم الأكاديمي، رفع الصورة 4:5، وإصدار البطاقة الرقمية.',
-      'بطاقة التعريف والملف الشخصي (Digital ID Card): عرض بيانات العضو، اللجنة المكلفة، رمز التحقق، وطلب بدل فاقد.',
-      'مركز التنبيهات والإشعارات (Notifications): إشعارات مخصصة للأعضاء أو المجلس أو المشاركين في المبادرات وتنبيهات المتصفح الفورية.',
-    ],
-  },
-  {
-    id: 'layer_admin',
-    order: 3,
-    title: 'الطبقة الثالثة: لوحة الإدارة واستوديو الإنتاج والهوية',
-    audience: 'رئاسة الاتحاد، المكتب التنفيذي، ومنسقو اللجان المخوّلون',
-    summary: 'منظومة تشغيلية موحدة لإدارة المهام والميزانية والطباعة متعددة المقاسات والأرشفة السحابية.',
-    pages: [
-      'لوحة الإدارة الذكية (Smart Dashboard): اعتماد العضويات، تفويض الأدوار، إدارة اللجان والأقسام الديناميكية، وسجل الميزانية وتقرير الإدارة.',
-      'مهام المجلس وفرق العمل (Tasks & Task Forces): تكليف المهام، تتبع حالات التنفيذ، وإدارة الفرق المؤقتة.',
-      'معرض الإعلام والتوثيق (Media Admin): رفع الصور المضغوطة وتوثيق التغطيات الإعلامية للمشاريع.',
-      'استوديو الأوراق والقوالب والطباعة (Templates & Identity Studio): الترويسة A4، الشهادات، المحاضر، الأظرف DL، بطاقات CR80، منشورات التواصل PNG/SVG، اللافتات، الأزياء، وخطة البنية الشاملة.',
-      'التوثيق السريع والأرشيف السحابي (3-Min Doc & Archive): حفظ تلقائي لكل فعالية ووثيقة برقم إشاري دائم عبر الإدارات المتعاقبة.',
-    ],
-  },
-];
-
-export const DEFAULT_PLATFORM_MODULES: Omit<UnionModuleSpec, 'enabled'>[] = [
-  {
-    id: 'membership_cards',
-    name: 'منظومة العضوية الرقمية والبطاقات (CR80 / A4)',
-    category: 'student_facing',
-    summary: 'التسجيل المزدوج، مراجعة الطلبات، رفع الصورة بنسبة 4:5، وطباعة بطاقة التعريف بمقاس CR80 أو شيت A4.',
-  },
-  {
-    id: 'initiatives_engine',
-    name: 'محرك المبادرات والدورات باستمارة الرقم الأكاديمي',
-    category: 'student_facing',
-    summary: 'استمارة تسجيل مبسطة بالرقم الأكاديمي وحقول ديناميكية مرنة لكل نشاط مع إصدار بطاقة مشارك ورمز QR.',
-  },
-  {
-    id: 'public_guide_qr',
-    name: 'الدليل العام للاتحاد والتحقق الفوري (QR / الرمز)',
-    category: 'student_facing',
-    summary: 'صفحة تعريفية باللجان واللوائح التنظيمية مع أداة التحقق الفوري من صلاحية بطاقات الأعضاء والمشاركين.',
-  },
-  {
-    id: 'events_rsvp_ratings',
-    name: 'بوابة الفعاليات وتوثيق الحضور وتقييم الرضا (1–5)',
-    category: 'student_facing',
-    summary: 'جدولة الأنشطة، تسجيل الحضور الإلكتروني، وحساب مؤشر رضا المستفيدين آلياً في التقرير الشهري.',
-  },
-  {
-    id: 'confidential_support',
-    name: 'صندوق الشكاوى والدعم الطلابي السري',
-    category: 'student_facing',
-    summary: 'قناة مراسلة معزولة أمنياً عن العرض العام لحماية خصوصية الطالب وحصر المتابعة في المخوّلين.',
-  },
-  {
-    id: 'templates_print_studio',
-    name: 'استوديو الهوية البصرية والقوالب متعددة المقاسات',
-    category: 'operations',
-    summary: 'ترويسات A4، شهادات أفقية، محاضر اجتماعات، طلبات ميزانية، أظرف DL، منشورات PNG/SVG، لافتات، ودليل أزياء.',
-  },
-  {
-    id: 'quick_doc_archive',
-    name: 'نموذج التوثيق السريع (قاعدة 3 دقائق) والأرشيف السحابي',
-    category: 'operations',
-    summary: 'توثيق وأرشفة كل نشاط بالرقم الإشاري وكشف الحضور خلال دقائق لضمان استدامة السجلات عبر الإدارات.',
-  },
-  {
-    id: 'smart_dashboard_budget',
-    name: 'لوحة القيادة الذكية، الميزانية الشفافة، وتقارير الإدارة',
-    category: 'governance',
-    summary: 'مؤشرات الأداء، تحليل اللجان بيانياً، سجل المخصصات والمصروفات، وتقرير تنفيذي جاهز للطباعة.',
+    title: 'شؤون الطلبة السرية ومؤشرات الأداء والميزانية',
+    scope: 'قناتا الطلاب والطالبات وسجل الإنجاز المالي',
+    workflow:
+      'تعزل المنصة قناتي شؤون الطلبة (طلاب وطالبات) بأرقام تتبع سرية من 8 خانات، وتغذي لوحة المؤشرات تلقائياً بنسب الإنجاز والحضور ورضا الطلبة وسجل الميزانية.',
   },
   {
     id: 'rbac_safety_valve',
-    name: 'حوكمة الصلاحيات (RBAC) وصمام الأمان الثلاثي',
-    category: 'governance',
-    summary: '5 أدوار متدرجة و7 أذونات تفويضية مستقلة مع حماية القيادة العليا وآلية الاسترداد السري المشفر.',
-  },
-];
-
-export const VISUAL_IDENTITY_COLOR_PRESETS: {
-  id: string;
-  label: string;
-  neutralHex: string;
-  primaryHex: string;
-  secondaryHex: string;
-}[] = [
-  {
-    id: 'institutional_slate',
-    label: 'النسق المؤسسي الرصين (أزرق داكن + سماوي)',
-    neutralHex: '#F8FAFC',
-    primaryHex: '#0F172A',
-    secondaryHex: '#0284C7',
-  },
-  {
-    id: 'emerald_academic',
-    label: 'النسق الأكاديمي الحيوي (أخضر زمردي داكن + تركواز)',
-    neutralHex: '#F8FAFC',
-    primaryHex: '#064E3B',
-    secondaryHex: '#10B981',
-  },
-  {
-    id: 'royal_burgundy',
-    label: 'النسق الكلاسيكي الجامعي (عنابي داكن + ذهبي دافئ)',
-    neutralHex: '#FAF9F6',
-    primaryHex: '#581C2E',
-    secondaryHex: '#D97706',
-  },
-  {
-    id: 'indigo_modern',
-    label: 'النسق الحديث المتوازن (نيلي عميق + أزرق سماوي)',
-    neutralHex: '#F8FAFC',
-    primaryHex: '#1E1B4B',
-    secondaryHex: '#0EA5E9',
+    order: 5,
+    title: 'حوكمة الأذونات التسعة وصمام الأمان الدستوري',
+    scope: 'صلاحيات المجلس واستمرارية القيادة',
+    workflow:
+      'يوزع النظام الصلاحيات عبر هرم إداري منضبط مع 9 أذونات تفويضية مستقلة، ويحمي استمرارية الاتحاد بصمام أمان بعد 14 يوماً من غياب القيادة بتصويت 3 أمناء ومفتاح طوارئ مشفر.',
   },
 ];
 
 export interface UnionPlanSummaryData {
   generatedAtIso: string;
   generatedDateLabel: string;
-  mode: UnionBlueprintMode;
-  isCustomizedBlueprint: boolean;
   unionName: string;
   unionCode: string;
   institutionLabel: string;
@@ -378,14 +129,10 @@ export interface UnionPlanSummaryData {
   officialEmail: string;
   officialDomain: string;
   presidentName: string;
-  budgetCycleLabel: string;
-  customNotes: string;
   membershipRegistrationOpen: boolean;
   membershipClosedReason: string;
+  portalArchitecture: UnionPlanPortalPillar[];
   departments: string[];
-  unionStructureTiers: UnionStructureTier[];
-  websiteArchitectureLayers: WebsiteArchitectureLayer[];
-  visualIdentity: VisualIdentityBlueprint;
   safetyValve: {
     inactivityDaysThreshold: number;
     guardiansTargetCount: number;
@@ -394,12 +141,23 @@ export interface UnionPlanSummaryData {
     isRecoveryConfigured: boolean;
     hasActiveVote: boolean;
   };
+  governance: {
+    rolesCount: number;
+    permissionsCount: number;
+    delegatedCouncilUsersCount: number;
+    roleMatrix: typeof ROLE_PERMISSIONS_MATRIX;
+    permissionDefinitions: typeof PERMISSION_DEFINITIONS;
+  };
   committees: {
     total: number;
     activeCount: number;
     frozenCount: number;
-    items: Committee[];
+    totalPlannedGoals: number;
+    totalCompletedOutcomes: number;
+    overallAttainmentPercent: number;
+    rows: UnionPlanCommitteeExecutionRow[];
   };
+  tasksSummary: UnionPlanTasksSummary;
   taskForces: {
     total: number;
     activeCount: number;
@@ -415,6 +173,7 @@ export interface UnionPlanSummaryData {
   };
   membershipStats: {
     isDetailedAvailable: boolean;
+    sourceLabel: 'users' | 'directory' | 'none';
     totalRecords: number;
     activeCount: number;
     pendingCount: number;
@@ -423,16 +182,8 @@ export interface UnionPlanSummaryData {
     byDepartment: UnionPlanDepartmentCount[];
     byCommittee: UnionPlanCommitteeCount[];
   };
-  modules: UnionModuleSpec[];
-  rolloutPhases: UnionRolloutPhase[];
-  technicalRequirements: {
-    stack: string[];
-    securityRules: string[];
-    printingSpecs: string[];
-  };
+  budget: UnionPlanBudgetSummary;
   performance: MonthlyPerformanceReport;
-  roleMatrix: typeof ROLE_PERMISSIONS_MATRIX;
-  permissionDefinitions: typeof PERMISSION_DEFINITIONS;
 }
 
 export interface BuildUnionPlanParams {
@@ -440,14 +191,16 @@ export interface BuildUnionPlanParams {
   committees: Committee[];
   taskForces: TaskForce[];
   initiatives: Initiative[];
+  tasks?: CouncilTask[];
+  budgetEntries?: BudgetEntry[];
   allUsers: UserProfile[];
+  memberDirectory?: MemberDirectoryEntry[];
   allRoles: RoleAssignment[];
   safetyValveGovernance: SafetyValveGovernance | null;
   report?: MonthlyPerformanceReport | null;
   registeredMembersFallbackCount?: number;
   presidentName?: string | null;
   departmentsOverride?: string[];
-  overrides?: UnionBlueprintOverrides;
   nowIso?: string;
 }
 
@@ -481,149 +234,255 @@ export function resolveActivePresidentName(params: {
   return fallback && fallback.length > 0 ? fallback : 'رئيس الاتحاد';
 }
 
-function sanitizeColorRatioSet(neutral?: number, primary?: number, secondary?: number): [number, number, number] {
-  const n = typeof neutral === 'number' && neutral > 0 ? Math.round(neutral) : 60;
-  const p = typeof primary === 'number' && primary > 0 ? Math.round(primary) : 30;
-  const s = typeof secondary === 'number' && secondary > 0 ? Math.round(secondary) : 10;
-  const sum = n + p + s;
-  if (sum === 100) return [n, p, s];
-  return [60, 30, 10];
+function normalizeLookupKey(value?: string | null): string {
+  return (value ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
 }
 
-export function buildVisualIdentityBlueprint(params?: {
-  neutralColorHex?: string;
-  primaryColorHex?: string;
-  secondaryColorHex?: string;
-  neutralRatio?: number;
-  primaryRatio?: number;
-  secondaryRatio?: number;
-}): VisualIdentityBlueprint {
-  const [nRatio, pRatio, sRatio] = sanitizeColorRatioSet(
-    params?.neutralRatio,
-    params?.primaryRatio,
-    params?.secondaryRatio
-  );
-  const neutralHex = (params?.neutralColorHex?.trim() || '#F8FAFC').toUpperCase();
-  const primaryHex = (params?.primaryColorHex?.trim() || '#0F172A').toUpperCase();
-  const secondaryHex = (params?.secondaryColorHex?.trim() || '#0284C7').toUpperCase();
-
-  return {
-    mixingRuleLabel: `قاعدة دمج وتوزيع الألوان القياسية: ${nRatio}% لون محايد + ${pRatio}% لون أساسي + ${sRatio}% لون فرعي`,
-    slots: [
-      {
-        role: 'neutral',
-        ratio: nRatio as 60 | 30 | 10,
-        label: 'اللون المحايد (القاعدة البصرية ومساحات القراءة)',
-        hex: neutralHex,
-        usageGuidance:
-          'يُخصص لخلفيات الصفحات والورق الرسمي والبطاقات ومساحات القراءة لتوفير وضوح وتباين مريح للعين.',
-      },
-      {
-        role: 'primary',
-        ratio: pRatio as 60 | 30 | 10,
-        label: 'اللون الأساسي (الهوية المؤسسية للاتحاد)',
-        hex: primaryHex,
-        usageGuidance:
-          'يُختار ليعبّر عن شخصية الاتحاد ويُطبق في الترويسات، الإطارات الرئيسية، الشعار، الزي الرسمي، واللافتات.',
-      },
-      {
-        role: 'secondary',
-        ratio: sRatio as 60 | 30 | 10,
-        label: 'اللون الفرعي (التفاعل والتمييز البصري)',
-        hex: secondaryHex,
-        usageGuidance:
-          'يُدمج بنسبة مركزة في الأزرار الرئيسية، الشارات، خطوط الفصل، روابط التحقق، ومؤشرات الإنجاز.',
-      },
-    ],
-    logoVariants: [
-      {
-        title: '1. الشعار الأفقي الكامل (Horizontal Lockup)',
-        usage: 'للترويسات الرسمية (A4)، الظروف، البنرات العريضة، وشريط الموقع العلوي.',
-      },
-      {
-        title: '2. الشعار الرأسي المتمركز (Vertical Lockup)',
-        usage: 'لأغلفة التقارير، الشهادات، وبطاقات التهنئة والمطبوعات العمودية.',
-      },
-      {
-        title: '3. الأيقونة المنفردة (Standalone Icon / App Emblem)',
-        usage: 'لأيقونة المتصفح واختصارات الهواتف (PWA) وصور الحسابات الرقمية.',
-      },
-      {
-        title: '4. النسخة الأحادية الداكنة (Monochrome Dark)',
-        usage: 'للطباعة الرسمية باللون الواحد والأوراق المحايدة والوثائق القانونية.',
-      },
-      {
-        title: '5. النسخة الأحادية الفاتحة (Monochrome White)',
-        usage: 'للخلفيات الداكنة، اللافتات الميدانية، والتطريز على الأزياء الرسمية.',
-      },
-      {
-        title: '6. الختم الرسمي الدائري (Official Circular Seal)',
-        usage: 'لاعتماد المحاضر والشهادات والمراسلات بثلاثة مقاسات معيارية (38مم، 45مم، 55مم).',
-      },
-    ],
-    typographySystem: [
-      {
-        role: 'خط العناوين والشعار (Display Font)',
-        spec: 'خط هندسي واضح وحديث (مثل Cairo) للعناوين الرئيسية واللافتات وأغلفة التقارير.',
-      },
-      {
-        role: 'خط النصوص والوثائق (Body Font)',
-        spec: 'خط قراءة مريح ومنضبط (مثل IBM Plex Sans Arabic) للفقرات، المحاضر، والجداول.',
-      },
-      {
-        role: 'الخط الرقمي والأكواد (Monospace Tabular)',
-        spec: 'خط رقمي متساوي العرض (مثل JetBrains Mono) لأرقام البطاقات، الإحصائيات، والرموز المرجعية.',
-      },
-    ],
-    printAndOutputStandards: [
-      'المستندات الرسمية (A4 عمودي / أفقي): ترويسة موحدة، شهادات 300غ كوشيه، محاضر اجتماعات، وطلبات ميزانية.',
-      'بطاقات التعريف والأظرف: مقاس البطاقة القياسي CR80 (85.6 × 54 مم) والظرف الرسمي DL (220 × 110 مم) بدون قص.',
-      'المخرجات الرقمية والميدانية: حزم سوشيال ميديا PNG/SVG، لافتات Roll-up (85×200 سم)، وخلفية مسرح (300×220 سم) مع دليل الأزياء.',
-    ],
-  };
+function resolveCommitteeStatusLabel(params: {
+  isActive: boolean;
+  attainmentPercent: number;
+  totalTasks: number;
+  eventsCount: number;
+}): string {
+  if (!params.isActive) return 'مجمّدة مؤقتاً';
+  if (params.attainmentPercent >= 100) return 'مكتمل الهدف';
+  if (params.attainmentPercent >= 50) return 'على المسار';
+  if (params.totalTasks > 0 || params.eventsCount > 0) return 'قيد التنفيذ';
+  return 'بانتظار الإطلاق';
 }
 
 export function buildUnionPlanData(params: BuildUnionPlanParams): UnionPlanSummaryData {
   const nowIso = params.nowIso ?? new Date().toISOString();
+  const nowMs = Date.parse(nowIso);
+  const effectiveNowMs = Number.isFinite(nowMs) ? nowMs : Date.now();
   const generatedDateLabel = nowIso.slice(0, 10);
-  const ov = params.overrides;
-  const savedBrand = params.unionSettings.brandIdentity;
-  const mode: UnionBlueprintMode = ov?.mode ?? (savedBrand ? 'custom' : 'foundational');
+  const brand = params.unionSettings.brandIdentity;
 
-  const isCustomizedBlueprint = Boolean(
-    savedBrand ||
-      (ov &&
-        (mode === 'custom' ||
-          ov.unionName ||
-          ov.unionCode ||
-          ov.institutionLabel ||
-          ov.universityLabel ||
-          ov.departments ||
-          ov.committees ||
-          ov.primaryColorHex ||
-          ov.secondaryColorHex ||
-          ov.neutralColorHex))
+  const unionName = brand?.unionName?.trim() || 'اتحاد طلبة كلية تقنية المعلومات';
+  const unionCode = (brand?.unionCode?.trim() || 'ITSU').toUpperCase();
+  const institutionLabel = brand?.institutionLabel?.trim() || 'كلية تقنية المعلومات';
+  const universityLabel = brand?.universityLabel?.trim() || 'جامعة سبها';
+  const academicYear =
+    params.unionSettings.activeTermLabel?.trim() ||
+    brand?.academicYear?.trim() ||
+    'ربيع 2026';
+  const officialEmail = brand?.officialEmail?.trim() || 'itsu@fit.sebhau.edu.ly';
+  const officialDomain = brand?.officialDomain?.trim() || OFFICIAL_PORTAL_DISPLAY;
+
+  const departments = Array.from(
+    new Set(
+      (params.departmentsOverride && params.departmentsOverride.length > 0
+        ? params.departmentsOverride
+        : params.unionSettings.departments ?? []
+      )
+        .map((d) => d.trim())
+        .filter(Boolean)
+    )
   );
 
-  // Foundational structural defaults: completely college-agnostic and free of IT-specific or department-specific references.
-  const departments =
-    ov?.departments && ov.departments.length > 0
-      ? ov.departments
-      : mode === 'custom' && params.unionSettings.departments && params.unionSettings.departments.length > 0
-        ? params.unionSettings.departments
-        : FOUNDATIONAL_STANDARD_DEPARTMENTS;
-
-  const baseCommittees =
-    ov?.committees && ov.committees.length > 0
-      ? ov.committees
-      : mode === 'custom' && params.committees.length > 0
-        ? params.committees
-        : FOUNDATIONAL_STANDARD_COMMITTEES;
-
-  const sortedCommittees = baseCommittees.slice().sort((a, b) => a.order - b.order);
+  const sortedCommittees = params.committees.slice().sort((a, b) => a.order - b.order);
   const activeCommitteesCount = sortedCommittees.filter((c) => c.isActive !== false).length;
   const frozenCommitteesCount = sortedCommittees.length - activeCommitteesCount;
 
+  // Real active member pool (from full users or directory fallback)
+  const hasFullUsers = params.allUsers.length > 0;
+  const directoryEntries = params.memberDirectory ?? [];
+  const activeUsers = params.allUsers.filter((u) => u.membershipStatus === 'active');
+  const pendingUsers = params.allUsers.filter((u) => u.membershipStatus === 'pending');
+  const rejectedUsers = params.allUsers.filter((u) => u.membershipStatus === 'rejected');
+  const suspendedUsers = params.allUsers.filter((u) => u.membershipStatus === 'suspended');
+
+  const activeDirectoryPool = directoryEntries.filter(
+    (d) => d.membershipStatus === 'active'
+  );
+
+  const memberPool: Array<{ department?: string; committeeInterest?: string }> = hasFullUsers
+    ? activeUsers.map((u) => ({
+        department: u.department,
+        committeeInterest: u.committeeInterest,
+      }))
+    : activeDirectoryPool.map((d) => ({
+        department: d.department,
+        committeeInterest: d.committeeInterest,
+      }));
+
+  const sourceLabel: 'users' | 'directory' | 'none' = hasFullUsers
+    ? 'users'
+    : activeDirectoryPool.length > 0
+      ? 'directory'
+      : 'none';
+  const isDetailedAvailable = sourceLabel !== 'none';
+
+  const activeMembersCount = isDetailedAvailable
+    ? memberPool.length
+    : Math.max(0, params.registeredMembersFallbackCount ?? 0);
+
+  // Department member counts
+  const deptKeyToCanonical = new Map<string, string>();
+  const deptCountMap = new Map<string, number>();
+  for (const dept of departments) {
+    deptCountMap.set(dept, 0);
+    deptKeyToCanonical.set(normalizeLookupKey(dept), dept);
+  }
+  for (const member of memberPool) {
+    const rawDept = member.department?.trim() ?? '';
+    if (!rawDept) {
+      deptCountMap.set('غير محدد', (deptCountMap.get('غير محدد') ?? 0) + 1);
+      continue;
+    }
+    const matched = deptKeyToCanonical.get(normalizeLookupKey(rawDept)) ?? rawDept;
+    deptCountMap.set(matched, (deptCountMap.get(matched) ?? 0) + 1);
+  }
+
+  const byDepartment: UnionPlanDepartmentCount[] = Array.from(deptCountMap.entries()).map(
+    ([name, count]) => ({
+      name,
+      count,
+      percentage:
+        activeMembersCount > 0 ? Math.round((count / activeMembersCount) * 100) : 0,
+    })
+  );
+
+  // Committee member counts (match committee name, id, or englishName)
+  const commKeyToCanonical = new Map<string, string>();
+  const commCountMap = new Map<string, number>();
+  for (const comm of sortedCommittees) {
+    commCountMap.set(comm.name, 0);
+    commKeyToCanonical.set(normalizeLookupKey(comm.name), comm.name);
+    commKeyToCanonical.set(normalizeLookupKey(comm.id), comm.name);
+    if (comm.englishName?.trim()) {
+      commKeyToCanonical.set(normalizeLookupKey(comm.englishName), comm.name);
+    }
+  }
+
+  for (const member of memberPool) {
+    const rawComm = member.committeeInterest?.trim() ?? '';
+    if (!rawComm) {
+      commCountMap.set('غير معيّن في لجنة', (commCountMap.get('غير معيّن في لجنة') ?? 0) + 1);
+      continue;
+    }
+    const matched = commKeyToCanonical.get(normalizeLookupKey(rawComm)) ?? rawComm;
+    commCountMap.set(matched, (commCountMap.get(matched) ?? 0) + 1);
+  }
+
+  const byCommittee: UnionPlanCommitteeCount[] = Array.from(commCountMap.entries()).map(
+    ([name, count]) => ({ name, count })
+  );
+
+  // Live tasks aggregation
+  const tasksList = params.tasks ?? [];
+  const activeTermTasks =
+    params.unionSettings.activeTermLabel?.trim()
+      ? tasksList.filter(
+          (t) =>
+            !t.termLabel?.trim() ||
+            t.termLabel.trim() === params.unionSettings.activeTermLabel?.trim()
+        )
+      : tasksList;
+
+  const taskCompletedFromList = activeTermTasks.filter((t) => t.status === 'completed').length;
+  const taskInProgressFromList = activeTermTasks.filter((t) => t.status === 'in_progress').length;
+  const taskPendingFromList = activeTermTasks.filter((t) => t.status === 'pending').length;
+  const taskOverdueFromList = activeTermTasks.filter((t) =>
+    isTaskOverdue(t.dueDate, t.status, effectiveNowMs)
+  ).length;
+
+  const performance = params.report ?? EMPTY_PERFORMANCE_REPORT;
+  const totalTasks =
+    activeTermTasks.length > 0 ? activeTermTasks.length : performance.totalTasksCount;
+  const completedTasks =
+    activeTermTasks.length > 0 ? taskCompletedFromList : performance.completedTasksCount;
+  const overdueTasks =
+    activeTermTasks.length > 0 ? taskOverdueFromList : performance.overdueTasksCount;
+  const inProgressTasks =
+    activeTermTasks.length > 0
+      ? taskInProgressFromList
+      : performance.committeeRows.reduce((acc, r) => acc + r.inProgressTasks, 0);
+  const pendingTasks =
+    activeTermTasks.length > 0
+      ? taskPendingFromList
+      : performance.committeeRows.reduce((acc, r) => acc + r.pendingTasks, 0);
+
+  const tasksSummary: UnionPlanTasksSummary = {
+    total: totalTasks,
+    completed: completedTasks,
+    inProgress: inProgressTasks,
+    pending: pendingTasks,
+    overdue: overdueTasks,
+    completionPercent:
+      totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0,
+  };
+
+  // Committee execution rows connecting plannedGoal, real members, tasks, and events
+  const committeeRows: UnionPlanCommitteeExecutionRow[] = sortedCommittees.map((c) => {
+    const reportRow = performance.committeeRows.find(
+      (r) =>
+        r.committeeId === c.id ||
+        normalizeLookupKey(r.committeeName) === normalizeLookupKey(c.name)
+    );
+    const commTasks = activeTermTasks.filter(
+      (t) =>
+        t.committeeId === c.id ||
+        normalizeLookupKey(t.committeeName) === normalizeLookupKey(c.name)
+    );
+
+    const rowTotalTasks = reportRow ? reportRow.totalTasks : commTasks.length;
+    const rowCompletedTasks = reportRow
+      ? reportRow.completedTasks
+      : commTasks.filter((t) => t.status === 'completed').length;
+    const rowInProgressTasks = reportRow
+      ? reportRow.inProgressTasks
+      : commTasks.filter((t) => t.status === 'in_progress').length;
+    const rowPendingTasks = reportRow
+      ? reportRow.pendingTasks
+      : commTasks.filter((t) => t.status === 'pending').length;
+    const rowOverdueTasks = reportRow
+      ? reportRow.overdueTasks
+      : commTasks.filter((t) => isTaskOverdue(t.dueDate, t.status, effectiveNowMs)).length;
+    const eventsCount = reportRow?.eventsCount ?? 0;
+
+    const plannedGoal = Math.max(1, c.plannedGoal);
+    const completedOutcomes = rowCompletedTasks + eventsCount;
+    const attainmentPercent = Math.min(
+      100,
+      Math.round((completedOutcomes / plannedGoal) * 100)
+    );
+    const isActive = c.isActive !== false;
+
+    return {
+      committeeId: c.id,
+      committeeName: c.name,
+      englishName: c.englishName,
+      headName: c.headName,
+      isActive,
+      activeMembersCount: commCountMap.get(c.name) ?? 0,
+      plannedGoal,
+      totalTasks: rowTotalTasks,
+      completedTasks: rowCompletedTasks,
+      inProgressTasks: rowInProgressTasks,
+      pendingTasks: rowPendingTasks,
+      overdueTasks: rowOverdueTasks,
+      eventsCount,
+      completedOutcomes,
+      attainmentPercent,
+      statusLabel: resolveCommitteeStatusLabel({
+        isActive,
+        attainmentPercent,
+        totalTasks: rowTotalTasks,
+        eventsCount,
+      }),
+    };
+  });
+
+  const activeRows = committeeRows.filter((r) => r.isActive);
+  const totalPlannedGoals = activeRows.reduce((acc, r) => acc + r.plannedGoal, 0);
+  const totalCompletedOutcomes = activeRows.reduce((acc, r) => acc + r.completedOutcomes, 0);
+  const overallAttainmentPercent =
+    totalPlannedGoals > 0
+      ? Math.min(100, Math.round((totalCompletedOutcomes / totalPlannedGoals) * 100))
+      : 0;
+
+  // Task Forces & Initiatives
   const activeTaskForcesCount = params.taskForces.filter((tf) => tf.status === 'active').length;
   const completedTaskForcesCount = params.taskForces.length - activeTaskForcesCount;
 
@@ -633,28 +492,19 @@ export function buildUnionPlanData(params: BuildUnionPlanParams): UnionPlanSumma
   ).length;
   const endedInitiativesCount = params.initiatives.filter((i) => i.status === 'ended').length;
 
-  const hasDetailedUsers = params.allUsers.length > 0 && mode === 'custom';
-  const activeUsers = params.allUsers.filter((u) => u.membershipStatus === 'active');
-  const pendingUsers = params.allUsers.filter((u) => u.membershipStatus === 'pending');
-  const rejectedUsers = params.allUsers.filter((u) => u.membershipStatus === 'rejected');
-  const suspendedUsers = params.allUsers.filter((u) => u.membershipStatus === 'suspended');
+  // Budget ledger summary
+  const budgetEntries = params.budgetEntries ?? [];
+  const totalAllocated = budgetEntries
+    .filter((b) => b.type === 'allocation')
+    .reduce((acc, b) => acc + Math.max(0, Number(b.amount) || 0), 0);
+  const totalSpent = budgetEntries
+    .filter((b) => b.type === 'expense')
+    .reduce((acc, b) => acc + Math.max(0, Number(b.amount) || 0), 0);
+  const remainingBalance = totalAllocated - totalSpent;
+  const utilizationPercent =
+    totalAllocated > 0 ? Math.min(100, Math.round((totalSpent / totalAllocated) * 100)) : 0;
 
-  const deptCountMap = new Map<string, number>();
-  for (const dept of departments) {
-    deptCountMap.set(dept, 0);
-  }
-  const byDepartment: UnionPlanDepartmentCount[] = Array.from(deptCountMap.entries()).map(
-    ([name, count]) => ({ name, count })
-  );
-
-  const commCountMap = new Map<string, number>();
-  for (const comm of sortedCommittees) {
-    commCountMap.set(comm.name, 0);
-  }
-  const byCommittee: UnionPlanCommitteeCount[] = Array.from(commCountMap.entries()).map(
-    ([name, count]) => ({ name, count })
-  );
-
+  // Safety Valve & Governance
   const electors = resolveSafetyValveElectors({
     roles: params.allRoles,
     users: params.allUsers,
@@ -667,108 +517,16 @@ export function buildUnionPlanData(params: BuildUnionPlanParams): UnionPlanSumma
     fallbackName: params.presidentName,
   });
 
-  const unionName =
-    ov?.unionName?.trim() ||
-    (mode === 'custom' ? savedBrand?.unionName?.trim() : '') ||
-    'نموذج الهيكلة الأساسية الشاملة لاتحاد الطلبة';
-  const unionCode = (
-    ov?.unionCode?.trim() ||
-    (mode === 'custom' ? savedBrand?.unionCode?.trim() : '') ||
-    'UNION-STD'
-  ).toUpperCase();
-  const institutionLabel =
-    ov?.institutionLabel?.trim() ||
-    (mode === 'custom' ? savedBrand?.institutionLabel?.trim() : '') ||
-    'الكلية / المؤسسة التعليمية (يُحددها الاتحاد المستفيد)';
-  const universityLabel =
-    ov?.universityLabel?.trim() ||
-    (mode === 'custom' ? savedBrand?.universityLabel?.trim() : '') ||
-    'الجامعة / الهيئة الأم (يُحددها الاتحاد المستفيد)';
-  const academicYear =
-    ov?.academicYear?.trim() ||
-    (mode === 'custom' ? savedBrand?.academicYear?.trim() : '') ||
-    'العام الجامعي القياسي (2026 / 2027)';
-  const officialEmail =
-    ov?.officialEmail?.trim() ||
-    (mode === 'custom' ? savedBrand?.officialEmail?.trim() : '') ||
-    'union@institution.edu';
-  const officialDomain =
-    ov?.officialDomain?.trim() ||
-    (mode === 'custom' ? savedBrand?.officialDomain?.trim() : '') ||
-    'union.institution.edu';
-  const presidentName =
-    ov?.presidentName?.trim() || (mode === 'custom' ? livePresidentName : 'رئيس الاتحاد (يُحدد عند التأسيس)');
-  const budgetCycleLabel = ov?.budgetCycleLabel?.trim() || 'دورة مالية فصلية / سنوية موثقة';
-  const safetyValveDays =
-    ov?.safetyValveDays && ov.safetyValveDays >= 3
-      ? ov.safetyValveDays
-      : PRESIDENT_INACTIVITY_THRESHOLD_DAYS;
-  const guardiansTargetCount =
-    ov?.guardiansTargetCount && ov.guardiansTargetCount >= 1
-      ? ov.guardiansTargetCount
-      : 3;
-
-  const visualIdentity = buildVisualIdentityBlueprint({
-    neutralColorHex: ov?.neutralColorHex || (mode === 'custom' ? savedBrand?.neutralColorHex : undefined),
-    primaryColorHex: ov?.primaryColorHex || (mode === 'custom' ? savedBrand?.primaryColorHex : undefined),
-    secondaryColorHex: ov?.secondaryColorHex || (mode === 'custom' ? savedBrand?.secondaryColorHex : undefined),
-    neutralRatio: ov?.neutralRatio,
-    primaryRatio: ov?.primaryRatio,
-    secondaryRatio: ov?.secondaryRatio,
-  });
-
-  const enabledSet = ov?.enabledModuleIds ? new Set(ov.enabledModuleIds) : null;
-  const modules: UnionModuleSpec[] = DEFAULT_PLATFORM_MODULES.map((m) => ({
-    ...m,
-    enabled: enabledSet ? enabledSet.has(m.id) : true,
-  }));
-
-  const rolloutPhases: UnionRolloutPhase[] = [
-    {
-      week: 'المرحلة 1 (الأسبوع الأول)',
-      title: 'ضبط الهيكلة الأساسية، الهوية البصرية، وحساب القيادة',
-      deliverables: [
-        `اعتماد المسمى الرسمي (${unionName}) والرمز (${unionCode}) والبريد المؤسسي (${officialEmail}).`,
-        `اختيار ألوان الهوية ودمجها وفق قاعدة (60% محايد ${visualIdentity.slots[0].hex} · 30% أساسي ${visualIdentity.slots[1].hex} · 10% فرعي ${visualIdentity.slots[2].hex}) وتوليد نسخ الشعار الست.`,
-        `إدخال التقسيمات والأقسام (${departments.length} مسميات) وتعيين أمناء صمام الأمان (${guardiansTargetCount} أمناء) ومفتاح الاسترداد.`,
-      ],
-    },
-    {
-      week: 'المرحلة 2 (الأسبوع الثاني)',
-      title: 'تشكيل اللجان الميدانية وبناء قوالب المراسلات والطباعة',
-      deliverables: [
-        `تفعيل اللجان القياسية أو المخصصة (${activeCommitteesCount} لجنة) وتحديد منسق وهدف شهري لكل لجنة.`,
-        'اعتماد قوالب الطباعة المستقلة: الترويسة A4، الشهادات الأفقية، الأظرف DL (220×110 مم)، وبطاقات CR80 (85.6×54 مم).',
-        'توحيد توقيع البريد الإلكتروني واللافتات الميدانية وقوالب النشر الرقمي وتجهيز الأرشيف السحابي.',
-      ],
-    },
-    {
-      week: 'المرحلة 3 (الأسبوع الثالث)',
-      title: 'تشغيل بوابة العضوية ومحرك المبادرات السريع',
-      deliverables: [
-        'تفعيل بوابة الانتساب والبطاقة الرقمية، وربط رمز التحقق العلني QR بقاعدة البيانات.',
-        'إطلاق أولى المبادرات والفعاليات باستخدام الاستمارة المبسطة بالرقم الأكاديمي وتقييم الرضا.',
-        'تفعيل صندوق الشكاوى السري المعزول وتعميم دليل الاتحاد الميداني.',
-      ],
-    },
-    {
-      week: 'المرحلة 4 (الأسبوع الرابع)',
-      title: 'التدريب على التوثيق وإصدار أول تقرير قيادي ومالي',
-      deliverables: [
-        'تدريب منسقي اللجان على قاعدة التوثيق السريع (3 دقائق)، جدول المهام، وسجل الميزانية الشفافة.',
-        'مراجعة مؤشرات الأداء الشهرية (نسبة الإنجاز، عدد المستفيدين، متوسط الرضا) عبر لوحة القيادة.',
-        'اعتماد التقرير التنفيذي والمالي الدوري وتقديمه للإدارة العليا للجهة.',
-      ],
-    },
-  ];
-
-  const fallbackActiveCount = Math.max(0, params.registeredMembersFallbackCount ?? 0);
+  const delegatedCouncilUsersCount = params.allRoles.filter(
+    (r) =>
+      r.role !== 'super_admin' &&
+      Array.isArray(r.grantedPermissions) &&
+      r.grantedPermissions.length > 0
+  ).length;
 
   return {
     generatedAtIso: nowIso,
     generatedDateLabel,
-    mode,
-    isCustomizedBlueprint,
     unionName,
     unionCode,
     institutionLabel,
@@ -776,85 +534,77 @@ export function buildUnionPlanData(params: BuildUnionPlanParams): UnionPlanSumma
     academicYear,
     officialEmail,
     officialDomain,
-    presidentName,
-    budgetCycleLabel,
-    customNotes: ov?.customNotes?.trim() ?? '',
+    presidentName: livePresidentName,
     membershipRegistrationOpen: params.unionSettings.membershipRegistrationOpen,
     membershipClosedReason: params.unionSettings.membershipClosedReason?.trim() ?? '',
+    portalArchitecture: PORTAL_OPERATIONAL_ARCHITECTURE.map((pillar) => ({ ...pillar })),
     departments,
-    unionStructureTiers: UNION_STRUCTURE_TIERS,
-    websiteArchitectureLayers: WEBSITE_ARCHITECTURE_LAYERS,
-    visualIdentity,
     safetyValve: {
-      inactivityDaysThreshold: safetyValveDays,
-      guardiansTargetCount,
-      guardiansCount: mode === 'custom' ? electors.length : guardiansTargetCount,
-      guardianNames:
-        mode === 'custom'
-          ? electors.map((e) => `${e.displayName || e.uid} (${getRoleLabel(e.role)})`)
-          : [],
-      isRecoveryConfigured: mode === 'custom' ? Boolean(params.safetyValveGovernance?.isRecoveryConfigured) : false,
+      inactivityDaysThreshold: PRESIDENT_INACTIVITY_THRESHOLD_DAYS,
+      guardiansTargetCount: 3,
+      guardiansCount: electors.length,
+      guardianNames: electors.map(
+        (e) => `${e.displayName || e.uid} (${getRoleLabel(e.role)})`
+      ),
+      isRecoveryConfigured: Boolean(params.safetyValveGovernance?.isRecoveryConfigured),
       hasActiveVote: Boolean(params.safetyValveGovernance?.activeVote),
+    },
+    governance: {
+      rolesCount: ROLE_PERMISSIONS_MATRIX.length,
+      permissionsCount: PERMISSION_DEFINITIONS.length,
+      delegatedCouncilUsersCount,
+      roleMatrix: ROLE_PERMISSIONS_MATRIX,
+      permissionDefinitions: PERMISSION_DEFINITIONS,
     },
     committees: {
       total: sortedCommittees.length,
       activeCount: activeCommitteesCount,
       frozenCount: frozenCommitteesCount,
-      items: sortedCommittees,
+      totalPlannedGoals,
+      totalCompletedOutcomes,
+      overallAttainmentPercent,
+      rows: committeeRows,
     },
+    tasksSummary,
     taskForces: {
-      total: mode === 'custom' ? params.taskForces.length : 0,
-      activeCount: mode === 'custom' ? activeTaskForcesCount : 0,
-      completedCount: mode === 'custom' ? completedTaskForcesCount : 0,
-      items: mode === 'custom' ? params.taskForces : [],
+      total: params.taskForces.length,
+      activeCount: activeTaskForcesCount,
+      completedCount: completedTaskForcesCount,
+      items: params.taskForces,
     },
     initiatives: {
-      total: mode === 'custom' ? params.initiatives.length : 0,
-      openCount: mode === 'custom' ? openInitiativesCount : 0,
-      closedCount: mode === 'custom' ? closedInitiativesCount : 0,
-      endedCount: mode === 'custom' ? endedInitiativesCount : 0,
-      items: mode === 'custom' ? params.initiatives : [],
+      total: params.initiatives.length,
+      openCount: openInitiativesCount,
+      closedCount: closedInitiativesCount,
+      endedCount: endedInitiativesCount,
+      items: params.initiatives,
     },
     membershipStats: {
-      isDetailedAvailable: hasDetailedUsers,
-      totalRecords: hasDetailedUsers ? params.allUsers.length : fallbackActiveCount,
-      activeCount: hasDetailedUsers ? activeUsers.length : fallbackActiveCount,
+      isDetailedAvailable,
+      sourceLabel,
+      totalRecords: hasFullUsers ? params.allUsers.length : activeMembersCount,
+      activeCount: activeMembersCount,
       pendingCount: pendingUsers.length,
       rejectedCount: rejectedUsers.length,
       suspendedCount: suspendedUsers.length,
       byDepartment,
       byCommittee,
     },
-    modules,
-    rolloutPhases,
-    technicalRequirements: {
-      stack: [
-        'هيكلة الواجهة الأمامية: تطبيق صفحة واحدة (SPA) سريع الاستجابة بدعم أصيل للغة العربية (RTL) وتوافق الجوال.',
-        'البيانات والمصادقة: قاعدة بيانات سحابية لحظية مع قواعد تحقق أمنية تفصل بين القراءة العامة والعمليات الإدارية.',
-        'تعدد المقاسات والطباعة: عزل كل قالب بمقاسه الحقيقي (A4 عمودي/أفقي، بطاقة CR80 85.6×54مم، ظرف DL 220×110مم).',
-      ],
-      securityRules: [
-        'عزل السجلات الحساسة (صندوق الشكاوى، بيانات الحسابات، وسجل التدقيق) عن العرض العام.',
-        'حماية القيادة العليا برمز استرداد مشفر (SHA-256) ومنع أي دور أدنى من تعديل أو حذف الحساب القيادي.',
-        'فصل بيانات المشاركة في الفعاليات والمبادرات بالرقم الأكاديمي عن حسابات العضوية الرسمية.',
-      ],
-      printingSpecs: [
-        'الوثائق المطبوعة: تباين عالٍ على خلفية محايدة، ورق ترويسة 100غ، وشهادات 300غ.',
-        'اللافتات الميدانية: خامة غير عاكسة للفلاش بمقاسات قياسية (Roll-up 85×200 سم، خلفية مسرح 300×220 سم).',
-        'الشعار والختم والأزياء: ملفات متجهة (SVG) مسطحة للتطريز والطباعة، وختم دائري بثلاثة أقطار (38 / 45 / 55 مم).',
-      ],
+    budget: {
+      entriesCount: budgetEntries.length,
+      totalAllocated,
+      totalSpent,
+      remainingBalance,
+      utilizationPercent,
     },
-    performance: mode === 'custom' ? params.report ?? EMPTY_PERFORMANCE_REPORT : EMPTY_PERFORMANCE_REPORT,
-    roleMatrix: ROLE_PERMISSIONS_MATRIX,
-    permissionDefinitions: PERMISSION_DEFINITIONS,
+    performance,
   };
 }
 
 export function formatUnionPlanJson(data: UnionPlanSummaryData): string {
-  const blueprintConfig = {
-    schemaVersion: '3.0-foundational',
+  const operationalExport = {
+    schemaVersion: '1.0-itsu-operational',
     exportedAt: data.generatedAtIso,
-    mode: data.mode,
     identity: {
       unionName: data.unionName,
       unionCode: data.unionCode,
@@ -864,143 +614,137 @@ export function formatUnionPlanJson(data: UnionPlanSummaryData): string {
       officialEmail: data.officialEmail,
       officialDomain: data.officialDomain,
       presidentName: data.presidentName,
-      budgetCycleLabel: data.budgetCycleLabel,
+      membershipRegistrationOpen: data.membershipRegistrationOpen,
     },
-    visualIdentityArchitecture: {
-      mixingRule: data.visualIdentity.mixingRuleLabel,
-      colors: data.visualIdentity.slots.map((s) => ({
-        role: s.role,
-        ratioPercent: s.ratio,
-        hex: s.hex,
-        guidance: s.usageGuidance,
-      })),
-      logoVariants: data.visualIdentity.logoVariants,
-      typographySystem: data.visualIdentity.typographySystem,
+    portalArchitecture: data.portalArchitecture,
+    kpis: {
+      activeMembersCount: data.membershipStats.activeCount,
+      pendingMembersCount: data.membershipStats.pendingCount,
+      activeCommitteesCount: data.committees.activeCount,
+      overallGoalAttainmentPercent: data.committees.overallAttainmentPercent,
+      tasksCompletionPercent: data.tasksSummary.completionPercent,
+      executedEventsCount: data.performance.executedEventsCount,
+      totalBeneficiaries: data.performance.totalBeneficiaries,
+      satisfactionPercentage: data.performance.satisfactionPercentage,
+      activeTaskForcesCount: data.taskForces.activeCount,
+      openInitiativesCount: data.initiatives.openCount,
     },
-    unionStructureTiers: data.unionStructureTiers,
-    websiteArchitectureLayers: data.websiteArchitectureLayers,
-    departments: data.departments,
-    committees: data.committees.items.map((c) => ({
-      id: c.id,
-      name: c.name,
-      englishName: c.englishName,
-      headName: c.headName,
-      plannedGoal: c.plannedGoal,
-      isActive: c.isActive !== false,
-      description: c.description,
+    departments: data.membershipStats.byDepartment,
+    committeesExecution: data.committees.rows,
+    taskForces: data.taskForces.items.map((tf) => ({
+      id: tf.id,
+      title: tf.title,
+      committeeName: tf.committeeName,
+      coordinatorName: tf.coordinatorName,
+      status: tf.status,
     })),
+    initiatives: data.initiatives.items.map((init) => ({
+      id: init.id,
+      title: init.title,
+      category: init.category,
+      committeeName: init.committeeName,
+      dateLabel: init.dateLabel,
+      capacity: init.capacity,
+      acceptedCount: init.acceptedCount ?? 0,
+      status: init.status,
+    })),
+    budget: data.budget,
     governance: {
+      rolesCount: data.governance.rolesCount,
+      delegatedPermissionsCount: data.governance.permissionsCount,
+      delegatedPermissions: data.governance.permissionDefinitions.map((p) => p.key),
+      delegatedCouncilUsersCount: data.governance.delegatedCouncilUsersCount,
       safetyValveInactivityDays: data.safetyValve.inactivityDaysThreshold,
-      guardiansTargetCount: data.safetyValve.guardiansTargetCount,
-      roles: data.roleMatrix.map((r) => ({ role: r.role, label: r.label, level: r.level })),
-      delegatedPermissions: data.permissionDefinitions.map((p) => p.key),
+      guardiansCount: data.safetyValve.guardiansCount,
+      isRecoveryConfigured: data.safetyValve.isRecoveryConfigured,
     },
-    enabledModules: data.modules.filter((m) => m.enabled).map((m) => m.id),
-    rolloutPhases: data.rolloutPhases,
   };
-  return JSON.stringify(blueprintConfig, null, 2);
+  return JSON.stringify(operationalExport, null, 2);
 }
 
 export function formatUnionPlanMarkdown(data: UnionPlanSummaryData): string {
   const lines: string[] = [];
 
-  lines.push(`# وثيقة الهيكلة الأساسية الشاملة للاتحاد والموقع والهوية البصرية — ${data.unionName}`);
+  lines.push(`# الخطة التشغيلية التنفيذية — ${data.unionName} (${data.unionCode})`);
   lines.push('');
-  lines.push(`- **الجهة المستفيدة:** ${data.institutionLabel} — ${data.universityLabel}`);
-  lines.push(`- **الرمز المختصر:** ${data.unionCode}`);
-  lines.push(`- **الفترة القياسية:** ${data.academicYear}`);
-  lines.push(`- **البريد والنطاق:** ${data.officialEmail} · ${data.officialDomain}`);
-  lines.push(`- **المسؤول الأول:** ${data.presidentName}`);
-  lines.push(`- **الدورة المالية:** ${data.budgetCycleLabel}`);
-  lines.push(`- **تاريخ استخراج الوثيقة:** ${data.generatedDateLabel}`);
-  if (data.customNotes) {
-    lines.push(`- **ملاحظات التخصيص:** ${data.customNotes}`);
-  }
+  lines.push(`- **الكلية والجامعة:** ${data.institutionLabel} — ${data.universityLabel}`);
+  lines.push(`- **الفصل / العام الدراسي:** ${data.academicYear}`);
+  lines.push(`- **رئيس الاتحاد:** ${data.presidentName}`);
+  lines.push(`- **البريد والنطاق الرسمي:** ${data.officialEmail} · ${data.officialDomain}`);
+  lines.push(
+    `- **باب الانتساب:** ${
+      data.membershipRegistrationOpen
+        ? 'مفتوح للطلبة'
+        : `مغلق (${data.membershipClosedReason || 'بقرار إداري'})`
+    }`
+  );
+  lines.push(`- **تاريخ الاستخراج:** ${data.generatedDateLabel}`);
   lines.push('');
   lines.push('---');
   lines.push('');
 
-  lines.push('## 1. الوصف الشامل لهيكل الاتحاد الأساسي (4 مستويات تنظيمية)');
-  data.unionStructureTiers.forEach((tier) => {
-    lines.push(`### ${tier.title} (${tier.englishLabel})`);
-    lines.push(`${tier.roleSummary}`);
-    tier.responsibilities.forEach((r) => lines.push(`- ${r}`));
-    lines.push('');
-  });
+  lines.push('## أولاً: هيكلية المنصة وآلية عملها');
+  for (const pillar of data.portalArchitecture) {
+    lines.push(`${pillar.order}. **${pillar.title}** (${pillar.scope}): ${pillar.workflow}`);
+  }
+  lines.push('');
 
-  lines.push('### اللجان التشغيلية القياسية (قابلة للتعديل والتسمية حسب كل اتحاد)');
-  lines.push('| # | اسم اللجنة | المعرّف الإنجليزي | الدور القيادي | الهدف الشهري | الحالة |');
-  lines.push('| --- | --- | --- | --- | --- | --- |');
-  data.committees.items.forEach((c, idx) => {
+  lines.push('## ثانياً: الخطة التشغيلية والبيانات الحية');
+  lines.push('### 1. مؤشرات التنفيذ الحالية');
+  lines.push(`- **الأعضاء المعتمدون:** ${data.membershipStats.activeCount} عضو (طلبات قيد المراجعة: ${data.membershipStats.pendingCount})`);
+  lines.push(`- **اللجان التنفيذية:** ${data.committees.activeCount} مفعّلة من أصل ${data.committees.total} (نسبة تحقيق الأهداف: ${data.committees.overallAttainmentPercent}%)`);
+  lines.push(`- **مهام المجلس:** ${data.tasksSummary.completed} مكتملة من ${data.tasksSummary.total} (${data.tasksSummary.completionPercent}% · متأخرة: ${data.tasksSummary.overdue})`);
+  lines.push(`- **الفعاليات والمستفيدون:** ${data.performance.executedEventsCount} فعالية منجزة · ${data.performance.totalBeneficiaries} مستفيد · رضا ${data.performance.satisfactionPercentage}%`);
+  lines.push(`- **الميزانية التشغيلية:** المخصص ${data.budget.totalAllocated} · المصروف ${data.budget.totalSpent} · المتاح ${data.budget.remainingBalance}`);
+  lines.push('');
+
+  lines.push('### 2. خطة اللجان التنفيذية والأهداف الشهرية');
+  if (data.committees.rows.length === 0) {
+    lines.push('لا توجد لجان مسجلة حالياً.');
+  } else {
+    lines.push('| اللجنة | المنسق | الأعضاء الفعليون | المهام (مكتمل/إجمالي) | الفعاليات | الهدف | الإنجاز | الحالة |');
+    lines.push('| --- | --- | --- | --- | --- | --- | --- | --- |');
+    for (const r of data.committees.rows) {
+      lines.push(
+        `| ${r.committeeName} | ${r.headName} | ${r.activeMembersCount} | ${r.completedTasks}/${r.totalTasks} | ${r.eventsCount} | ${r.plannedGoal} | ${r.attainmentPercent}% | ${r.statusLabel} |`
+      );
+    }
+  }
+  lines.push('');
+
+  lines.push(`## 3. توزيع الأعضاء المعتمدين حسب الأقسام العلمية (${data.membershipStats.byDepartment.length})`);
+  for (const dept of data.membershipStats.byDepartment) {
+    lines.push(`- **${dept.name}:** ${dept.count} عضو (${dept.percentage}%)`);
+  }
+  lines.push('');
+
+  lines.push('## 4. فرق العمل المؤقتة والمبادرات الطلابية');
+  lines.push(`- **فرق العمل:** ${data.taskForces.activeCount} نشطة · ${data.taskForces.completedCount} منجزة (الإجمالي ${data.taskForces.total})`);
+  for (const tf of data.taskForces.items) {
+    lines.push(`  - ${tf.title} — ${tf.committeeName} (${tf.status === 'active' ? 'نشطة' : 'منجزة'})`);
+  }
+  lines.push(`- **المبادرات والدورات:** ${data.initiatives.openCount} مفتوحة · ${data.initiatives.closedCount} مغلق التسجيل · ${data.initiatives.endedCount} منتهية (الإجمالي ${data.initiatives.total})`);
+  for (const init of data.initiatives.items) {
     lines.push(
-      `| ${idx + 1} | ${c.name} | ${c.englishName} | ${c.headName} | ${c.plannedGoal} | ${
-        c.isActive !== false ? 'مفعّلة' : 'مجمّدة'
-      } |`
+      `  - ${init.title} [${init.category}] — ${init.committeeName} (${init.acceptedCount ?? 0}/${init.capacity})`
     );
-  });
-  lines.push('');
-  lines.push(`### التقسيمات الأكاديمية / التخصصات (${data.departments.length})`);
-  data.departments.forEach((dept, idx) => {
-    lines.push(`${idx + 1}. ${dept}`);
-  });
+  }
   lines.push('');
 
-  lines.push('## 2. الوصف الشامل لهيكلة الموقع والمنصة الرقمية');
-  data.websiteArchitectureLayers.forEach((layer) => {
-    lines.push(`### ${layer.title}`);
-    lines.push(`- **الفئة المستهدفة:** ${layer.audience}`);
-    lines.push(`- **الوظيفة المعمارية:** ${layer.summary}`);
-    layer.pages.forEach((p) => lines.push(`  - ${p}`));
-    lines.push('');
-  });
-
-  lines.push('### الوحدات البرمجية الأساسية للمنصة');
-  data.modules.forEach((m, idx) => {
-    lines.push(`${idx + 1}. **[${m.enabled ? 'مفعّلة' : 'اختيارية'}] ${m.name}:** ${m.summary}`);
-  });
-  lines.push('');
-
-  lines.push('## 3. هيكلة الهوية البصرية ونظام اختيار ودمج الألوان');
-  lines.push(`**${data.visualIdentity.mixingRuleLabel}**`);
-  lines.push('');
-  data.visualIdentity.slots.forEach((slot) => {
-    lines.push(`- **${slot.ratio}% — ${slot.label} (${slot.hex}):** ${slot.usageGuidance}`);
-  });
-  lines.push('');
-  lines.push('**النسخ الست المعيارية للشعار والختم:**');
-  data.visualIdentity.logoVariants.forEach((lv) => {
-    lines.push(`- **${lv.title}:** ${lv.usage}`);
-  });
-  lines.push('');
-  lines.push('**هيكلة الخطوط القياسية:**');
-  data.visualIdentity.typographySystem.forEach((tp) => {
-    lines.push(`- **${tp.role}:** ${tp.spec}`);
-  });
-  lines.push('');
-  lines.push('**معايير التطبيق والطباعة المادية:**');
-  data.visualIdentity.printAndOutputStandards.forEach((st) => lines.push(`- ${st}`));
-  lines.push('');
-
-  lines.push('## 4. حوكمة الصلاحيات (RBAC) وصمام الأمان والأمن التقني');
+  lines.push(`## 5. الحوكمة والصلاحيات (${data.governance.rolesCount} أدوار و ${data.governance.permissionsCount} أذونات تفويضية)`);
   lines.push(
-    `- **حوكمة القيادة وصمام الأمان:** ${data.safetyValve.guardiansTargetCount} أمناء صلاحيات + مهلة عدم نشاط ${data.safetyValve.inactivityDaysThreshold} يوماً + مفتاح استرداد SHA-256.`
+    `- **صمام الأمان:** ${data.safetyValve.guardiansCount} أمناء من أصل ${data.safetyValve.guardiansTargetCount} · مهلة التفعيل ${data.safetyValve.inactivityDaysThreshold} يوماً · مفتاح الاسترداد: ${
+      data.safetyValve.isRecoveryConfigured ? 'مهيأ' : 'غير مهيأ'
+    }`
   );
-  lines.push('**الأدوار الإدارية الخمسة:**');
-  data.roleMatrix.forEach((r) => {
-    lines.push(`- **${r.label}** (المستوى ${r.level})`);
-  });
+  if (data.safetyValve.guardianNames.length > 0) {
+    lines.push(`- **الأمناء المعينون:** ${data.safetyValve.guardianNames.join('، ')}`);
+  }
+  lines.push(`- **الأعضاء المفوّضون بأذونات إضافية:** ${data.governance.delegatedCouncilUsersCount}`);
   lines.push('');
-  lines.push('**الأذونات التفويضية المستقلة (7 أذونات):**');
-  data.permissionDefinitions.forEach((p, idx) => {
+  lines.push(`**الأذونات التفويضية المستقلة (${data.governance.permissionsCount} أذونات):**`);
+  data.governance.permissionDefinitions.forEach((p, idx) => {
     lines.push(`${idx + 1}. **${p.label}:** ${p.description}`);
-  });
-  lines.push('');
-
-  lines.push('## 5. خارطة التأسيس والتشغيل القياسية (4 مراحل)');
-  data.rolloutPhases.forEach((phase) => {
-    lines.push(`### ${phase.week}: ${phase.title}`);
-    phase.deliverables.forEach((del) => lines.push(`- ${del}`));
-    lines.push('');
   });
 
   return lines.join('\n');
@@ -1012,85 +756,86 @@ export function formatUnionPlanPlainText(data: UnionPlanSummaryData): string {
   const subSep = '----------------------------------------------------------------';
 
   lines.push(sep);
-  lines.push(`وثيقة الهيكلة الأساسية الشاملة للاتحاد والموقع والهوية البصرية`);
-  lines.push(`${data.unionName} (${data.unionCode})`);
+  lines.push(`الخطة التشغيلية التنفيذية — ${data.unionName} (${data.unionCode})`);
   lines.push(sep);
-  lines.push(`الجهة المستفيدة: ${data.institutionLabel} — ${data.universityLabel}`);
-  lines.push(`الفترة القياسية: ${data.academicYear}`);
+  lines.push(`الكلية والجامعة: ${data.institutionLabel} — ${data.universityLabel}`);
+  lines.push(`الفصل الدراسي: ${data.academicYear}`);
+  lines.push(`رئيس الاتحاد: ${data.presidentName}`);
   lines.push(`البريد والنطاق: ${data.officialEmail} | ${data.officialDomain}`);
-  lines.push(`المسؤول الأول: ${data.presidentName}`);
-  lines.push(`الدورة المالية: ${data.budgetCycleLabel}`);
+  lines.push(
+    `حالة الانتساب: ${
+      data.membershipRegistrationOpen ? 'مفتوح للطلبة' : 'مغلق مؤقتاً'
+    }`
+  );
   lines.push(`تاريخ التصدير: ${data.generatedDateLabel}`);
-  if (data.customNotes) {
-    lines.push(`ملاحظات التخصيص: ${data.customNotes}`);
+  lines.push('');
+
+  lines.push('أولاً: هيكلية المنصة وطريقة عملها');
+  lines.push(subSep);
+  data.portalArchitecture.forEach((pillar) => {
+    lines.push(`${pillar.order}) ${pillar.title} [${pillar.scope}]`);
+    lines.push(`   ${pillar.workflow}`);
+  });
+  lines.push('');
+
+  lines.push('ثانياً: ملخص الأداء التشغيلي والمالي الحي');
+  lines.push(subSep);
+  lines.push(
+    `الأعضاء المعتمدون: ${data.membershipStats.activeCount} (قيد المراجعة: ${data.membershipStats.pendingCount})`
+  );
+  lines.push(
+    `اللجان المفعّلة: ${data.committees.activeCount}/${data.committees.total} | تحقيق الأهداف: ${data.committees.overallAttainmentPercent}%`
+  );
+  lines.push(
+    `مهام المجلس: ${data.tasksSummary.completed}/${data.tasksSummary.total} (${data.tasksSummary.completionPercent}%) | متأخرة: ${data.tasksSummary.overdue}`
+  );
+  lines.push(
+    `الفعاليات المنجزة: ${data.performance.executedEventsCount} | المستفيدون: ${data.performance.totalBeneficiaries} | الرضا: ${data.performance.satisfactionPercentage}%`
+  );
+  lines.push(
+    `الميزانية: المخصص ${data.budget.totalAllocated} | المصروف ${data.budget.totalSpent} | المتبقي ${data.budget.remainingBalance}`
+  );
+  lines.push('');
+
+  lines.push('2. متابعة أهداف اللجان التنفيذية');
+  lines.push(subSep);
+  if (data.committees.rows.length === 0) {
+    lines.push('لا توجد لجان مسجلة حالياً.');
+  } else {
+    data.committees.rows.forEach((r, idx) => {
+      lines.push(
+        `${idx + 1}) ${r.committeeName} — المنسق: ${r.headName} | الأعضاء: ${r.activeMembersCount} | المنجز: ${r.completedOutcomes}/${r.plannedGoal} (${r.attainmentPercent}%) | ${r.statusLabel}`
+      );
+    });
   }
   lines.push('');
 
-  lines.push('1. الوصف الشامل لهيكل الاتحاد الأساسي');
+  lines.push(`3. توزيع الأعضاء حسب الأقسام العلمية (${data.membershipStats.byDepartment.length})`);
   lines.push(subSep);
-  data.unionStructureTiers.forEach((tier) => {
-    lines.push(`* ${tier.title} (${tier.englishLabel})`);
-    lines.push(`  ${tier.roleSummary}`);
-    tier.responsibilities.forEach((r) => lines.push(`  - ${r}`));
-  });
-  lines.push('');
-  lines.push(`اللجان القياسية المرنة (${data.committees.items.length}):`);
-  data.committees.items.forEach((c, idx) => {
-    lines.push(
-      `  ${idx + 1}) ${c.name} [${c.englishName}] — ${c.headName} — الهدف: ${c.plannedGoal}`
-    );
-    lines.push(`     ${c.description}`);
-  });
-  lines.push(`التقسيمات / الأقسام (${data.departments.length}):`);
-  data.departments.forEach((d, idx) => lines.push(`  ${idx + 1}) ${d}`));
-  lines.push('');
-
-  lines.push('2. الوصف الشامل لهيكلة الموقع والمنصة الرقمية');
-  lines.push(subSep);
-  data.websiteArchitectureLayers.forEach((layer) => {
-    lines.push(`* ${layer.title} [الفئة: ${layer.audience}]`);
-    lines.push(`  ${layer.summary}`);
-    layer.pages.forEach((p) => lines.push(`  - ${p}`));
-  });
-  lines.push('الوحدات البرمجية الأساسية:');
-  data.modules.forEach((m, idx) => {
-    lines.push(`  ${idx + 1}) [${m.enabled ? 'مفعّلة' : 'اختيارية'}] ${m.name}: ${m.summary}`);
+  data.membershipStats.byDepartment.forEach((d, idx) => {
+    lines.push(`${idx + 1}) ${d.name}: ${d.count} عضو (${d.percentage}%)`);
   });
   lines.push('');
 
-  lines.push('3. هيكلة الهوية البصرية ونظام دمج الألوان (60% / 30% / 10%)');
-  lines.push(subSep);
-  lines.push(data.visualIdentity.mixingRuleLabel);
-  data.visualIdentity.slots.forEach((slot) => {
-    lines.push(`  - ${slot.ratio}% | ${slot.label} [${slot.hex}]: ${slot.usageGuidance}`);
-  });
-  lines.push('نسخ الشعار والختم الست:');
-  data.visualIdentity.logoVariants.forEach((lv) => {
-    lines.push(`  - ${lv.title}: ${lv.usage}`);
-  });
-  lines.push('نظام الخطوط ومعايير الطباعة:');
-  data.visualIdentity.typographySystem.forEach((t) => lines.push(`  - ${t.role}: ${t.spec}`));
-  data.visualIdentity.printAndOutputStandards.forEach((s) => lines.push(`  - ${s}`));
-  lines.push('');
-
-  lines.push('4. حوكمة الصلاحيات وصمام الأمان والمواصفات التقنية');
+  lines.push('4. فرق العمل المؤقتة والمبادرات');
   lines.push(subSep);
   lines.push(
-    `صمام الأمان: ${data.safetyValve.guardiansTargetCount} أمناء | مهلة ${data.safetyValve.inactivityDaysThreshold} يوماً | مفتاح SHA-256`
+    `فرق العمل: ${data.taskForces.activeCount} نشطة | ${data.taskForces.completedCount} منجزة`
   );
-  data.roleMatrix.forEach((r) => lines.push(`  - ${r.label} (مستوى ${r.level})`));
-  data.permissionDefinitions.forEach((p, idx) =>
-    lines.push(`  ${idx + 1}) ${p.label}: ${p.description}`)
+  lines.push(
+    `المبادرات: ${data.initiatives.openCount} مفتوحة | ${data.initiatives.closedCount} مغلقة | ${data.initiatives.endedCount} منتهية`
   );
-  data.technicalRequirements.stack.forEach((s) => lines.push(`  - ${s}`));
-  data.technicalRequirements.securityRules.forEach((s) => lines.push(`  - ${s}`));
   lines.push('');
 
-  lines.push('5. خارطة التأسيس والتشغيل القياسية (4 مراحل)');
+  lines.push(
+    `5. حوكمة الصلاحيات (${data.governance.rolesCount} أدوار و ${data.governance.permissionsCount} أذونات) وصمام الأمان`
+  );
   lines.push(subSep);
-  data.rolloutPhases.forEach((phase) => {
-    lines.push(`* ${phase.week}: ${phase.title}`);
-    phase.deliverables.forEach((del) => lines.push(`  - ${del}`));
+  lines.push(
+    `صمام الأمان: ${data.safetyValve.guardiansCount}/${data.safetyValve.guardiansTargetCount} أمناء | المهلة ${data.safetyValve.inactivityDaysThreshold} يوماً`
+  );
+  data.governance.permissionDefinitions.forEach((p, idx) => {
+    lines.push(`${idx + 1}) ${p.label}: ${p.description}`);
   });
   lines.push(sep);
 

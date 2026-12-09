@@ -2,6 +2,7 @@ import {
   Award,
   Lock,
   MonitorPlay,
+  Paintbrush,
   Palette,
   QrCode,
   Shirt,
@@ -10,7 +11,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { SEED_UNION_SETTINGS } from '../data/seedData';
-import type { PermissionKey, UnionSettings, UserRole } from '../types/itsu';
+import type { MediaPhoto, PermissionKey, UnionSettings, UserRole } from '../types/itsu';
 import { OFFICIAL_PORTAL_URL } from '../utils/cardVerification';
 import {
   PRINT_FORMAT_SPECS,
@@ -23,6 +24,7 @@ import { hasPermission } from '../utils/rbac';
 import { ApparelShowcase } from './ApparelShowcase';
 import { useConfirm } from './ConfirmDialog';
 import { DigitalAndSignageStudio } from './DigitalAndSignageStudio';
+import { HomeCustomizerPanel } from './HomeCustomizerPanel';
 import { ItsuLogo, QrCodeSvg } from './ItsuBrand';
 import { SignageStudioSection } from './SignageStudioSection';
 import { SocialAndSlidesStudio } from './SocialAndSlidesStudio';
@@ -32,19 +34,23 @@ import {
   type PaperPresetState,
 } from './TemplatePrintToolbar';
 
+export type MediaStudioTab =
+  | 'certificates'
+  | 'apparel'
+  | 'signage'
+  | 'social_slides'
+  | 'identity_kit'
+  | 'home_customizer';
+
 interface MediaStudioSectionProps {
   userRole: UserRole;
   grantedPermissions: PermissionKey[];
   unionSettings?: UnionSettings;
   presidentName?: string;
+  mediaPhotos?: MediaPhoto[];
+  userUid?: string | null;
+  initialTab?: MediaStudioTab;
 }
-
-type MediaStudioTab =
-  | 'certificates'
-  | 'apparel'
-  | 'signage'
-  | 'social_slides'
-  | 'identity_kit';
 
 const MEDIA_STUDIO_CATEGORIES: {
   id: MediaStudioTab;
@@ -82,6 +88,12 @@ const MEDIA_STUDIO_CATEGORIES: {
     description: 'الشعارات، الختم الرسمي، بطاقات التعريف CR80، والمظاريف',
     Icon: Palette,
   },
+  {
+    id: 'home_customizer',
+    label: 'تخصيص الواجهة والألوان (60/30/10)',
+    description: 'لوحة الألوان الموحدة وتخطيط ونصوص الصفحة الرئيسية للبوابة',
+    Icon: Paintbrush,
+  },
 ];
 
 function makeDefaultCertificatePaper(): PaperPresetState {
@@ -102,6 +114,9 @@ export function MediaStudioSection({
   grantedPermissions,
   unionSettings = SEED_UNION_SETTINGS,
   presidentName = 'رئيس اتحاد الطلبة',
+  mediaPhotos = [],
+  userUid = null,
+  initialTab = 'certificates',
 }: MediaStudioSectionProps) {
   const confirm = useConfirm();
   const canAccessMediaStudio =
@@ -117,9 +132,13 @@ export function MediaStudioSection({
   const resolvedUniversity =
     brandIdentity?.universityLabel?.trim() || 'جامعة سبها';
 
-  const [activeTab, setActiveTab] = useState<MediaStudioTab>('certificates');
+  const [activeTab, setActiveTab] = useState<MediaStudioTab>(initialTab);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    setActiveTab(initialTab);
+  }, [initialTab]);
 
   const certificateRef = useRef<HTMLDivElement>(null);
   const [certPaper, setCertPaper] = useState<PaperPresetState>(makeDefaultCertificatePaper);
@@ -216,8 +235,8 @@ export function MediaStudioSection({
         </p>
       </div>
 
-      {/* 5 Clear Category Cards (Uncluttered Navigation) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+      {/* 6 Clear Category Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
         {MEDIA_STUDIO_CATEGORIES.map((category) => {
           const Icon = category.Icon;
           const active = activeTab === category.id;
@@ -535,6 +554,16 @@ export function MediaStudioSection({
           presidentName={presidentName}
           onFeedback={(msg) => setFeedback(msg)}
           onlyIdentityTools
+        />
+      )}
+
+      {/* Category 6: Canonical Home & 60/30/10 Color Customizer */}
+      {activeTab === 'home_customizer' && (
+        <HomeCustomizerPanel
+          unionSettings={unionSettings}
+          mediaPhotos={mediaPhotos}
+          userUid={userUid}
+          onFeedback={(msg) => setFeedback(msg)}
         />
       )}
     </div>

@@ -151,7 +151,7 @@ export function OfficialTemplatesSection({
     brandIdentity?.institutionLabel?.trim() || 'كلية تقنية المعلومات';
   const resolvedUniversity =
     brandIdentity?.universityLabel?.trim() || 'جامعة سبها';
-  const resolvedEmail = brandIdentity?.officialEmail?.trim() || 'itsu@it.edu.ly';
+  const resolvedEmail = brandIdentity?.officialEmail?.trim() || 'itsu@fit.sebhau.edu.ly';
 
   const [activeTab, setActiveTab] = useState<OfficialTab>(() =>
     canOfficialDocs ? 'letterhead' : 'attendance'

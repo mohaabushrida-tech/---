@@ -1,6 +1,5 @@
 import { Camera, Eye, EyeOff, ImagePlus, Paintbrush, Search, Trash2 } from 'lucide-react';
 import { useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
-import { SEED_UNION_SETTINGS } from '../data/seedData';
 import {
   deleteMediaPhoto,
   updateMediaPhotoVisibility,
@@ -10,23 +9,21 @@ import type {
   Committee,
   MediaPhoto,
   PermissionKey,
-  UnionSettings,
   UserRole,
 } from '../types/itsu';
 import { formatFirestoreUiError } from '../utils/errorMessages';
 import { hasPermission, validateMediaPhotoInput } from '../utils/rbac';
 import { useConfirm } from './ConfirmDialog';
-import { HomeCustomizerPanel } from './HomeCustomizerPanel';
 
 interface MediaGalleryAdminSectionProps {
   mediaPhotos: MediaPhoto[];
   committees?: Committee[];
-  unionSettings?: UnionSettings;
   userUid: string | null;
   userName: string | null;
   userRole: UserRole;
   grantedPermissions: PermissionKey[];
   onRequireAuth: () => void;
+  onOpenHomeCustomizer?: () => void;
 }
 
 async function compressImageFileToDataUrl(file: File): Promise<string> {
@@ -69,17 +66,16 @@ async function compressImageFileToDataUrl(file: File): Promise<string> {
 export function MediaGalleryAdminSection({
   mediaPhotos,
   committees = [],
-  unionSettings = SEED_UNION_SETTINGS,
   userUid,
   userName,
   userRole,
   grantedPermissions,
   onRequireAuth,
+  onOpenHomeCustomizer,
 }: MediaGalleryAdminSectionProps) {
   const confirm = useConfirm();
   const canManageMedia = hasPermission(userRole, grantedPermissions, 'media_gallery');
 
-  const [mediaTab, setMediaTab] = useState<'gallery' | 'home_customizer'>('gallery');
   const [title, setTitle] = useState('');
   const [projectTag, setProjectTag] = useState('لجنة الإعلام والهوية البصرية');
   const [caption, setCaption] = useState('');
@@ -239,67 +235,36 @@ export function MediaGalleryAdminSection({
 
   return (
     <div className="space-y-7">
-      {/* Editorial Header + Media/Customizer Switcher */}
-      <div className="border-b border-[#E2E8F0] pb-5 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div className="space-y-1.5">
-            <div className="text-xs font-semibold itsu-accent-text">
-              لوحة فريق الإعلام · إدارة المعرض وتخصيص الواجهة
-            </div>
-            <h1 className="font-display text-2xl sm:text-3xl font-extrabold itsu-primary-text">
-              معرض الإعلام وتخصيص الواجهة الرئيسية
-            </h1>
-            <p className="text-sm text-[#475569] max-w-2xl">
-              ارفع صور الفعاليات للمعرض العام أو خصّص ألوان ونصوص وترتيب أقسام الصفحة الرئيسية للطلبة.
-            </p>
+      {/* Editorial Header */}
+      <div className="border-b border-[#E2E8F0] pb-5 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div className="space-y-1.5">
+          <div className="text-xs font-semibold itsu-accent-text">
+            لوحة فريق الإعلام · التوثيق الفوتوغرافي للمشاريع
           </div>
-          <div className="text-xs font-mono-tabular text-[#475569] shrink-0">
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold itsu-primary-text">
+            إدارة معرض الإعلام والتوثيق
+          </h1>
+          <p className="text-sm text-[#475569] max-w-2xl">
+            ارفع صور الفعاليات والمشاريع واضبط ظهورها في المعرض العام للطلبة والزوار.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <div className="text-xs font-mono-tabular text-[#475569]">
             إجمالي المعرض: {mediaPhotos.length}
           </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="أقسام معرض الإعلام">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mediaTab === 'gallery'}
-            onClick={() => setMediaTab('gallery')}
-            className={`min-h-[42px] inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-bold border transition-colors ${
-              mediaTab === 'gallery'
-                ? 'itsu-btn-theme border-transparent'
-                : 'bg-white border-[#CBD5E1] text-[#334155] hover:border-[#0284C7]'
-            }`}
-          >
-            <Camera className="w-4 h-4" aria-hidden="true" />
-            <span>معرض الصور والتوثيق ({mediaPhotos.length})</span>
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mediaTab === 'home_customizer'}
-            onClick={() => setMediaTab('home_customizer')}
-            className={`min-h-[42px] inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-bold border transition-colors ${
-              mediaTab === 'home_customizer'
-                ? 'itsu-btn-theme border-transparent'
-                : 'bg-white border-[#CBD5E1] text-[#334155] hover:border-[#0284C7]'
-            }`}
-          >
-            <Paintbrush className="w-4 h-4" aria-hidden="true" />
-            <span>تخصيص الواجهة الرئيسية والألوان</span>
-          </button>
+          {onOpenHomeCustomizer && (
+            <button
+              type="button"
+              onClick={onOpenHomeCustomizer}
+              className="min-h-[40px] inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-xs font-bold text-[#0F172A] whitespace-nowrap"
+            >
+              <Paintbrush className="w-4 h-4 text-[#0369A1]" aria-hidden="true" />
+              <span>تخصيص الواجهة والألوان (60/30/10)</span>
+            </button>
+          )}
         </div>
       </div>
-
-      {mediaTab === 'home_customizer' ? (
-        <HomeCustomizerPanel
-          unionSettings={unionSettings}
-          mediaPhotos={mediaPhotos}
-          userUid={userUid}
-          onFeedback={(msg) => setFeedback(msg)}
-        />
-      ) : (
-        <>
       {/* Upload Form Sheet */}
       <section className="bg-white border border-[#E2E8F0] rounded-xl p-6 sm:p-8 space-y-6">
         {fileError && (
@@ -532,8 +497,6 @@ export function MediaGalleryAdminSection({
         </div>
         )}
       </section>
-        </>
-      )}
     </div>
   );
 }

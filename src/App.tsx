@@ -1,6 +1,15 @@
-import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
-import { doc, onSnapshot } from 'firebase/firestore';
-import { Bell, BookOpen, Camera, CheckSquare, Clock3, FileText, IdCard, LayoutDashboard, Palette, X } from 'lucide-react';
+import {
+  Bell,
+  BookOpen,
+  Camera,
+  CheckSquare,
+  Clock3,
+  FileText,
+  IdCard,
+  LayoutDashboard,
+  Palette,
+  X,
+} from 'lucide-react';
 import {
   Suspense,
   lazy,
@@ -12,17 +21,41 @@ import {
   type ComponentType,
 } from 'react';
 import { AdminDashboardRibbon } from './components/AdminDashboardRibbon';
-import { ConfirmDialogProvider, useConfirm } from './components/ConfirmDialog';
+import { ConfirmDialogProvider } from './components/ConfirmDialog';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { OverviewSection } from './components/OverviewSection';
 import { OfflineIndicator } from './components/PWAInstallButton';
 import { ToastProvider } from './components/ToastProvider';
 import { TopBar } from './components/TopBar';
-import { formatFirestoreUiError } from './utils/errorMessages';
+import { usePortalAuth } from './hooks/usePortalAuth';
+import { usePortalSubscriptions } from './hooks/usePortalSubscriptions';
 import {
-  resolveAccessibleThemeTokens,
-  resolveHomeCustomization,
-} from './utils/homeConfig';
+  markNotificationsRead,
+  refreshCurrentAuthUser,
+  resendUserVerificationEmail,
+} from './services/itsuService';
+import type { NavSection, NotificationItem } from './types/itsu';
+import {
+  buildPortalSectionUrl,
+  OFFICIAL_PORTAL_DISPLAY,
+  parsePortalDeepLink,
+  type GuideSectionTab,
+  type PortalDeepLink,
+} from './utils/cardVerification';
+import { resolveAccessibleThemeTokens, resolveHomeCustomization } from './utils/homeConfig';
+import { calculateMonthlyReport } from './utils/metrics';
+import {
+  canParticipateInSafetyValveVote,
+  type DashboardSubTab,
+  filterVisibleNotifications,
+  getRoleLabel,
+  getVisibleDashboardGroups,
+  getVisibleSections,
+  hasMinRole,
+  hasPermission,
+  resolveDepartments,
+} from './utils/rbac';
+import { resolveActivePresidentName } from './utils/unionPlan';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function lazyWithRetry<T extends ComponentType<any>>(
@@ -100,207 +133,131 @@ const UnionGuideSection = lazyWithRetry(() =>
     default: m.UnionGuideSection,
   }))
 );
-import {
-  SEED_COMMITTEES,
-  SEED_UNION_SETTINGS,
-} from './data/seedData';
-import { OFFICIAL_PORTAL_DISPLAY } from './utils/cardVerification';
-import { auth, db, googleProvider, handleFirestoreError, OperationType } from './lib/firebase';
-import {
-  REVOKED_ACCOUNT_ERROR_CODE,
-  ensureInitialSeedForAdmin,
-  ensureUserRoleDoc,
-  fetchAllEventRsvpsForMetrics,
-  fetchUserEventRsvpIds,
-  lookupPassesByAcademicId,
-  markNotificationsRead,
-  refreshCurrentAuthUser,
-  resendUserVerificationEmail,
-  subscribeAllInitiativeApplications,
-  subscribeAllRoles,
-  subscribeAuditLogs,
-  subscribeBudgetEntries,
-  subscribeCouncilNotifications,
-  subscribeCouncilTasks,
-  subscribeEmailNotifications,
-  subscribeExecutiveAdminData,
-  subscribeLostCardRequests,
-  subscribeMemberDirectory,
-  subscribeMemberScopedNotifications,
-  subscribeMemberWorkspaceData,
-  subscribeOfficialArchive,
-  subscribeProfileChangeRequests,
-  subscribePublicData,
-  subscribeSafetyValveGovernance,
-  subscribeScopedInitiativeNotifications,
-  subscribeUserInitiativeApplications,
-  subscribeUserSupportTickets,
-  touchUserActivity,
-} from './services/itsuService';
-import type {
-  AcademicEvent,
-  ArchiveDocument,
-  AuditLogEntry,
-  BudgetEntry,
-  Committee,
-  CouncilProfile,
-  CouncilTask,
-  EmailNotificationRecord,
-  EventRsvp,
-  Initiative,
-  InitiativeApplication,
-  InitiativePass,
-  LostCardRequest,
-  MediaPhoto,
-  MemberDirectoryEntry,
-  NavSection,
-  NewsPost,
-  NotificationItem,
-  PermissionKey,
-  ProfileChangeRequest,
-  RoleAssignment,
-  SafetyValveGovernance,
-  SupportTicket,
-  TaskForce,
-  UnionSettings,
-  UserProfile,
-  UserRole,
-} from './types/itsu';
-import {
-  buildPortalSectionUrl,
-  parsePortalDeepLink,
-  type GuideSectionTab,
-  type PortalDeepLink,
-} from './utils/cardVerification';
-import { calculateMonthlyReport } from './utils/metrics';
-import {
-  canApproveMembership,
-  canAssignMemberCommittee,
-  canManageInitiatives,
-  canParticipateInSafetyValveVote,
-  canPrintOfficialCards,
-  type DashboardSubTab,
-  filterVisibleNotifications,
-  getActiveParticipantInitiativeIds,
-  getRoleLabel,
-  getVisibleDashboardGroups,
-  getVisibleSections,
-  hasAnySupportUnitAccess,
-  hasMinRole,
-  hasPermission,
-  isApprovedMemberAccess,
-  isBootstrappedAdminEmail,
-  normalizeStudentId,
-  resolveDepartments,
-} from './utils/rbac';
-import { resolveActivePresidentName } from './utils/unionPlan';
-
-const ACADEMIC_SESSION_KEY = 'itsu_academic_student_id';
 
 function ItsuPortalApp() {
-  const confirm = useConfirm();
   const [deepLink, setDeepLink] = useState<PortalDeepLink>(() => {
     if (typeof window === 'undefined') return {};
     return parsePortalDeepLink(window.location.search);
   });
-  const [activeSection, setActiveSection] = useState<NavSection>(
-    deepLink.section ?? 'overview'
-  );
+  const [activeSection, setActiveSection] = useState<NavSection>(deepLink.section ?? 'overview');
   const [dashboardSubTab, setDashboardSubTab] = useState<DashboardSubTab>('analytics');
-  const [authUser, setAuthUser] = useState<User | null>(null);
-  const [emailVerifiedOverride, setEmailVerifiedOverride] = useState(false);
-  const [authLoading, setAuthLoading] = useState(false);
-  const [authNotice, setAuthNotice] = useState<string | null>(null);
-  const [authInitialTab, setAuthInitialTab] = useState<
-    'member' | 'academic' | 'new_initiative' | 'emergency' | undefined
-  >(() => {
-    if (typeof window === 'undefined') return undefined;
-    const params = new URLSearchParams(window.location.search);
-    return params.get('recovery') === '1' ? 'emergency' : undefined;
-  });
-
-  const [userRole, setUserRole] = useState<UserRole>('student');
-  const [userCommitteeId, setUserCommitteeId] = useState<string | undefined>(undefined);
-  const [grantedPermissions, setGrantedPermissions] = useState<PermissionKey[]>([]);
-  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
-
-  const [academicSessionStudentId, setAcademicSessionStudentId] = useState<string | null>(() => {
-    try {
-      const saved = window.sessionStorage.getItem(ACADEMIC_SESSION_KEY);
-      return saved ? normalizeStudentId(saved) : null;
-    } catch {
-      return null;
-    }
-  });
-  const [academicSessionPasses, setAcademicSessionPasses] = useState<InitiativePass[]>([]);
-
-  const [committees, setCommittees] = useState<Committee[]>(SEED_COMMITTEES);
-  const [taskForces, setTaskForces] = useState<TaskForce[]>([]);
-  const [mediaPhotos, setMediaPhotos] = useState<MediaPhoto[]>([]);
-  const [supportTickets, setSupportTickets] = useState<SupportTicket[]>([]);
-  const [councilProfiles, setCouncilProfiles] = useState<CouncilProfile[]>([]);
-  const [memberDirectory, setMemberDirectory] = useState<MemberDirectoryEntry[]>([]);
-  const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
-  const [budgetEntries, setBudgetEntries] = useState<BudgetEntry[]>([]);
-  const [events, setEvents] = useState<AcademicEvent[]>([]);
-  const [newsPosts, setNewsPosts] = useState<NewsPost[]>([]);
-  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
-  const [memberScopedNotifications, setMemberScopedNotifications] = useState<NotificationItem[]>([]);
-  const [tasks, setTasks] = useState<CouncilTask[]>([]);
-  const [archiveDocs, setArchiveDocs] = useState<ArchiveDocument[]>([]);
-  const [allUsers, setAllUsers] = useState<UserProfile[]>([]);
-  const [allRoles, setAllRoles] = useState<RoleAssignment[]>([]);
-  const [safetyValveGovernance, setSafetyValveGovernance] = useState<SafetyValveGovernance | null>(null);
-
-  const [persistedRsvps, setPersistedRsvps] = useState<EventRsvp[]>([]);
-  const [userEventRsvpIds, setUserEventRsvpIds] = useState<string[]>([]);
-
-  const [unionSettings, setUnionSettings] = useState<UnionSettings>(SEED_UNION_SETTINGS);
-  const [initiatives, setInitiatives] = useState<Initiative[]>([]);
-  const [userInitiativeApplications, setUserInitiativeApplications] = useState<InitiativeApplication[]>([]);
-  const [allInitiativeApplications, setAllInitiativeApplications] = useState<InitiativeApplication[]>([]);
-  const [scopedInitiativeNotifications, setScopedInitiativeNotifications] = useState<NotificationItem[]>([]);
-  const [profileChangeRequests, setProfileChangeRequests] = useState<ProfileChangeRequest[]>([]);
-  const [lostCardRequests, setLostCardRequests] = useState<LostCardRequest[]>([]);
-  const [emailNotifications, setEmailNotifications] = useState<EmailNotificationRecord[]>([]);
-
-  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [mediaStudioTab, setMediaStudioTab] = useState<
+    'certificates' | 'apparel' | 'signage' | 'social_slides' | 'identity_kit' | 'home_customizer'
+  >('certificates');
   const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const [liveToast, setLiveToast] = useState<NotificationItem | null>(null);
-  const previousNotifIdsRef = useRef<Set<string>>(new Set());
-  const lastActivityTouchKeyRef = useRef<string>('');
-  const hadSignedInUserRef = useRef<boolean>(false);
+  const [preselectedCommitteeName, setPreselectedCommitteeName] = useState<string | null>(null);
 
-  const pushIncomingAlert = useCallback((newest: NotificationItem | undefined) => {
-    if (!newest || previousNotifIdsRef.current.has(newest.id)) return;
-    previousNotifIdsRef.current.add(newest.id);
-    setLiveToast(newest);
-    if (
-      typeof window !== 'undefined' &&
-      'Notification' in window &&
-      window.Notification.permission === 'granted'
-    ) {
-      try {
-        new window.Notification(newest.title, {
-          body: newest.body,
-          dir: 'rtl',
-          lang: 'ar',
-        });
-      } catch {
-        // Ignore platform browser notification failure
+  const navigateToSection = useCallback((section: NavSection, guideTab?: GuideSectionTab) => {
+    setActiveSection(section);
+    setDeepLink((prev) => ({
+      section,
+      guideTab: section === 'guide' ? guideTab : undefined,
+      verifyCardCode: section === 'guide' && guideTab === 'verifier' ? prev.verifyCardCode : undefined,
+    }));
+    if (typeof window !== 'undefined') {
+      const nextUrl = buildPortalSectionUrl(window.location.href, section, guideTab);
+      const currentRelative = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+      if (nextUrl !== currentRelative) {
+        window.history.pushState({ section, guideTab }, '', nextUrl);
       }
     }
   }, []);
 
-  const isApprovedAccess = useMemo(
-    () =>
-      isApprovedMemberAccess({
-        isSignedIn: Boolean(authUser),
-        role: userRole,
-        membershipStatus: userProfile?.membershipStatus,
-      }),
-    [authUser, userRole, userProfile?.membershipStatus]
-  );
+  const resetSlicesRef = useRef<() => void>(() => {});
+  const hadAuthBeforeRef = useRef(false);
+
+  const {
+    authUser,
+    emailVerifiedOverride,
+    setEmailVerifiedOverride,
+    authLoading,
+    authNotice,
+    setAuthNotice,
+    authModalOpen,
+    setAuthModalOpen,
+    authInitialTab,
+    setAuthInitialTab,
+    userRole,
+    userCommitteeId,
+    grantedPermissions,
+    userProfile,
+    roleSyncError,
+    roleSyncRetrying,
+    retryRoleSync,
+    openAuthModal,
+    handleGoogleSignIn,
+    handleSignOut,
+  } = usePortalAuth({
+    onSignedOut: () => {
+      resetSlicesRef.current();
+      if (hadAuthBeforeRef.current) {
+        hadAuthBeforeRef.current = false;
+        navigateToSection('overview');
+      }
+    },
+  });
+
+  useEffect(() => {
+    if (authUser) {
+      hadAuthBeforeRef.current = true;
+    }
+  }, [authUser]);
+
+  const onNavigateInitiatives = useCallback(() => {
+    navigateToSection('initiatives');
+  }, [navigateToSection]);
+
+  const {
+    isApprovedAccess,
+    committees,
+    taskForces,
+    mediaPhotos,
+    supportTickets,
+    councilProfiles,
+    memberDirectory,
+    auditLogs,
+    budgetEntries,
+    events,
+    newsPosts,
+    notifications,
+    memberScopedNotifications,
+    scopedInitiativeNotifications,
+    tasks,
+    archiveDocs,
+    allUsers,
+    allRoles,
+    safetyValveGovernance,
+    userEventRsvpIds,
+    persistedRsvps,
+    unionSettings,
+    initiatives,
+    userInitiativeApplications,
+    allInitiativeApplications,
+    profileChangeRequests,
+    lostCardRequests,
+    emailNotifications,
+    academicSessionStudentId,
+    academicSessionPasses,
+    activeParticipantInitiativeIds,
+    liveToast,
+    setLiveToast,
+    resetProtectedSlices,
+    refreshAcademicSessionPasses,
+    handleAcademicIdSignIn,
+    handleAcademicIdSignOut,
+    refreshEventRsvpState,
+  } = usePortalSubscriptions({
+    authUser,
+    activeSection,
+    userRole,
+    grantedPermissions,
+    userProfile,
+    onNavigateInitiatives,
+  });
+
+  useEffect(() => {
+    resetSlicesRef.current = resetProtectedSlices;
+  }, [resetProtectedSlices]);
 
   const safetyValveEvaluation = useMemo(
     () =>
@@ -322,24 +279,14 @@ function ItsuPortalApp() {
         grantedPermissions,
         canEmergencyAppointPresident: safetyValveEvaluation.allowed,
       }),
-    [authUser, userRole, userProfile?.membershipStatus, grantedPermissions, safetyValveEvaluation.allowed]
+    [
+      authUser,
+      userRole,
+      userProfile?.membershipStatus,
+      grantedPermissions,
+      safetyValveEvaluation.allowed,
+    ]
   );
-
-  const navigateToSection = useCallback((section: NavSection, guideTab?: GuideSectionTab) => {
-    setActiveSection(section);
-    setDeepLink((prev) => ({
-      section,
-      guideTab: section === 'guide' ? guideTab : undefined,
-      verifyCardCode: section === 'guide' && guideTab === 'verifier' ? prev.verifyCardCode : undefined,
-    }));
-    if (typeof window !== 'undefined') {
-      const nextUrl = buildPortalSectionUrl(window.location.href, section, guideTab);
-      const currentRelative = `${window.location.pathname}${window.location.search}${window.location.hash}`;
-      if (nextUrl !== currentRelative) {
-        window.history.pushState({ section, guideTab }, '', nextUrl);
-      }
-    }
-  }, []);
 
   useEffect(() => {
     const handlePopState = () => {
@@ -380,458 +327,6 @@ function ItsuPortalApp() {
     root.setProperty('--itsu-interactive-text', tokens.interactiveOnBgTextHex);
     root.setProperty('--itsu-interactive-contrast', tokens.interactiveContrastTextHex);
   }, [unionSettings.brandIdentity]);
-
-  useEffect(() => {
-    const unsub = onAuthStateChanged(auth, async (user) => {
-      setAuthUser(user);
-      setEmailVerifiedOverride(false);
-      if (!user) {
-        setUserRole('student');
-        setUserCommitteeId(undefined);
-        setGrantedPermissions([]);
-        setUserProfile(null);
-        setMemberDirectory([]);
-        setAuditLogs([]);
-        setBudgetEntries([]);
-        setAllUsers([]);
-        setAllRoles([]);
-        setSafetyValveGovernance(null);
-        setSupportTickets([]);
-        setUserInitiativeApplications([]);
-        setAllInitiativeApplications([]);
-        setProfileChangeRequests([]);
-        setLostCardRequests([]);
-        setEmailNotifications([]);
-        setMemberScopedNotifications([]);
-        setUserEventRsvpIds([]);
-        setPersistedRsvps([]);
-        lastActivityTouchKeyRef.current = '';
-        if (hadSignedInUserRef.current) {
-          hadSignedInUserRef.current = false;
-          navigateToSection('overview');
-        }
-        return;
-      }
-
-      hadSignedInUserRef.current = true;
-
-      try {
-        const roleDoc = await ensureUserRoleDoc(user.uid, user.email, user.displayName);
-        setUserRole(roleDoc.role);
-        setUserCommitteeId(roleDoc.committeeId ?? undefined);
-        setGrantedPermissions(roleDoc.grantedPermissions ?? []);
-
-        if (isBootstrappedAdminEmail(user.email)) {
-          await ensureInitialSeedForAdmin(user.uid, user.email);
-        }
-      } catch (err) {
-        if (err instanceof Error && err.message === REVOKED_ACCOUNT_ERROR_CODE) {
-          await signOut(auth);
-          setAuthNotice('تم حذف أو إيقاف هذا الحساب نهائياً من قبل إدارة الاتحاد.');
-          return;
-        }
-        throw err;
-      }
-    });
-    return () => unsub();
-  }, [navigateToSection]);
-
-  useEffect(() => {
-    if (!authUser) return;
-    const resolvedName = userProfile?.fullName ?? authUser.displayName ?? '';
-    const touchKey = `${authUser.uid}:${resolvedName}`;
-    if (lastActivityTouchKeyRef.current === touchKey) return;
-    lastActivityTouchKeyRef.current = touchKey;
-    void touchUserActivity(authUser.uid, resolvedName || null);
-  }, [authUser, userProfile?.fullName]);
-
-  useEffect(() => {
-    if (!authUser) return;
-    const unsubProfile = onSnapshot(
-      doc(db, 'users', authUser.uid),
-      (snap) => {
-        if (snap.exists()) {
-          setUserProfile(snap.data() as UserProfile);
-        }
-      },
-      (err) => handleFirestoreError(err, OperationType.GET, `users/${authUser.uid}`)
-    );
-
-    const unsubRole = onSnapshot(
-      doc(db, 'roles', authUser.uid),
-      (snap) => {
-        if (snap.exists()) {
-          const data = snap.data() as RoleAssignment;
-          setUserRole(data.role);
-          setUserCommitteeId(data.committeeId ?? undefined);
-          setGrantedPermissions(data.grantedPermissions ?? []);
-        }
-      },
-      (err) => handleFirestoreError(err, OperationType.GET, `roles/${authUser.uid}`)
-    );
-
-    return () => {
-      unsubProfile();
-      unsubRole();
-    };
-  }, [authUser]);
-
-  const publicNotifContextRef = useRef({
-    uid: null as string | null,
-    isCouncilMember: false,
-  });
-
-  useEffect(() => {
-    publicNotifContextRef.current = {
-      uid: authUser?.uid ?? null,
-      isCouncilMember: Boolean(
-        authUser && isApprovedAccess && hasMinRole(userRole, 'council_member')
-      ),
-    };
-  }, [authUser, isApprovedAccess, userRole]);
-
-  useEffect(() => {
-    const unsubs = subscribePublicData({
-      onCommittees: setCommittees,
-      onMediaGallery: setMediaPhotos,
-      onEvents: setEvents,
-      onUnionSettings: setUnionSettings,
-      onInitiatives: setInitiatives,
-      onCouncilProfiles: setCouncilProfiles,
-      onNewsPosts: setNewsPosts,
-      onPublicNotifications: (items) => {
-        const ctx = publicNotifContextRef.current;
-        if (!ctx.isCouncilMember) {
-          setNotifications(items);
-          if (ctx.uid) {
-            pushIncomingAlert(items[0]);
-          }
-        }
-      },
-    });
-    return () => {
-      unsubs.forEach((u) => u());
-    };
-  }, [pushIncomingAlert]);
-
-  useEffect(() => {
-    if (!authUser) return;
-    const unsub = subscribeUserInitiativeApplications(
-      authUser.uid,
-      setUserInitiativeApplications
-    );
-    return () => unsub();
-  }, [authUser]);
-
-  const refreshAcademicSessionPasses = useCallback(
-    async (studentIdOverride?: string | null) => {
-      const targetId = studentIdOverride ?? academicSessionStudentId;
-      if (!targetId || initiatives.length === 0) {
-        setAcademicSessionPasses([]);
-        return [];
-      }
-      const passes = await lookupPassesByAcademicId(targetId, initiatives);
-      setAcademicSessionPasses(passes);
-      return passes;
-    },
-    [academicSessionStudentId, initiatives]
-  );
-
-  useEffect(() => {
-    void refreshAcademicSessionPasses();
-  }, [refreshAcademicSessionPasses]);
-
-  const handleAcademicIdSignIn = useCallback(
-    async (studentId: string): Promise<InitiativePass[]> => {
-      const norm = normalizeStudentId(studentId);
-      setAcademicSessionStudentId(norm);
-      try {
-        window.sessionStorage.setItem(ACADEMIC_SESSION_KEY, norm);
-      } catch {
-        // Ignore storage errors
-      }
-      const passes = await lookupPassesByAcademicId(norm, initiatives);
-      setAcademicSessionPasses(passes);
-      navigateToSection('initiatives');
-      return passes;
-    },
-    [initiatives, navigateToSection]
-  );
-
-  const handleAcademicIdSignOut = useCallback(() => {
-    setAcademicSessionStudentId(null);
-    setAcademicSessionPasses([]);
-    try {
-      window.sessionStorage.removeItem(ACADEMIC_SESSION_KEY);
-    } catch {
-      // Ignore storage errors
-    }
-  }, []);
-
-  const activeParticipantInitiativeIds = useMemo(() => {
-    const authIds = getActiveParticipantInitiativeIds(userInitiativeApplications, initiatives);
-    const byId = new Map(initiatives.map((i) => [i.id, i]));
-    const passIds = academicSessionPasses
-      .filter((p) => {
-        const ini = byId.get(p.initiativeId);
-        return p.status === 'active' && ini && ini.status !== 'ended';
-      })
-      .map((p) => p.initiativeId);
-    return Array.from(new Set([...authIds, ...passIds]));
-  }, [userInitiativeApplications, academicSessionPasses, initiatives]);
-
-  useEffect(() => {
-    if (authUser && isApprovedAccess && hasMinRole(userRole, 'council_member')) {
-      setMemberScopedNotifications([]);
-      const unsub = subscribeCouncilNotifications((items) => {
-        setNotifications(items);
-        pushIncomingAlert(items[0]);
-      });
-      return () => unsub();
-    }
-
-    const unsubs: Array<() => void> = [];
-    if (authUser && isApprovedAccess) {
-      unsubs.push(
-        subscribeMemberScopedNotifications((items) => {
-          setMemberScopedNotifications(items);
-          pushIncomingAlert(items[0]);
-        })
-      );
-    } else {
-      setMemberScopedNotifications([]);
-    }
-
-    if (activeParticipantInitiativeIds.length > 0) {
-      unsubs.push(
-        subscribeScopedInitiativeNotifications(
-          activeParticipantInitiativeIds,
-          (items) => {
-            setScopedInitiativeNotifications(items);
-            pushIncomingAlert(items[0]);
-          }
-        )
-      );
-    } else {
-      setScopedInitiativeNotifications([]);
-    }
-
-    return unsubs.length > 0 ? () => unsubs.forEach((u) => u()) : undefined;
-  }, [authUser, isApprovedAccess, userRole, activeParticipantInitiativeIds, pushIncomingAlert]);
-
-  useEffect(() => {
-    if (!authUser || !isApprovedAccess || !canManageInitiatives(userRole)) {
-      return;
-    }
-    const unsub = subscribeAllInitiativeApplications(setAllInitiativeApplications);
-    return () => unsub();
-  }, [authUser, isApprovedAccess, userRole]);
-
-  useEffect(() => {
-    if (!authUser || !isApprovedAccess) return;
-    const unsubs = subscribeMemberWorkspaceData({
-      onTaskForces: setTaskForces,
-    });
-    return () => {
-      unsubs.forEach((u) => u());
-    };
-  }, [authUser, isApprovedAccess]);
-
-  useEffect(() => {
-    if (!authUser || !isApprovedAccess || !hasMinRole(userRole, 'council_member')) {
-      setMemberDirectory([]);
-      return;
-    }
-    const unsub = subscribeMemberDirectory(setMemberDirectory);
-    return () => unsub();
-  }, [authUser, isApprovedAccess, userRole]);
-
-  useEffect(() => {
-    if (!authUser || !isApprovedAccess || !hasMinRole(userRole, 'executive')) {
-      setAuditLogs([]);
-      setBudgetEntries([]);
-      return;
-    }
-    const unsubLogs = subscribeAuditLogs(setAuditLogs);
-    const unsubBudget = subscribeBudgetEntries(setBudgetEntries);
-    return () => {
-      unsubLogs();
-      unsubBudget();
-    };
-  }, [authUser, isApprovedAccess, userRole]);
-
-  useEffect(() => {
-    if (!authUser) return;
-    const hasFull =
-      isApprovedAccess && hasPermission(userRole, grantedPermissions, 'confidential_support');
-    const hasMale =
-      isApprovedAccess && hasPermission(userRole, grantedPermissions, 'confidential_support_male');
-    const hasFemale =
-      isApprovedAccess && hasPermission(userRole, grantedPermissions, 'confidential_support_female');
-    const supportScope: 'all' | 'male_affairs' | 'female_affairs' | 'none' =
-      hasFull || (hasMale && hasFemale)
-        ? 'all'
-        : hasMale
-          ? 'male_affairs'
-          : hasFemale
-            ? 'female_affairs'
-            : 'none';
-
-    const unsub = subscribeUserSupportTickets({
-      uid: authUser.uid,
-      canManageSupport: supportScope !== 'none' && hasAnySupportUnitAccess(userRole, grantedPermissions),
-      supportScope,
-      onSupportTickets: setSupportTickets,
-    });
-    return () => unsub();
-  }, [authUser, isApprovedAccess, userRole, grantedPermissions]);
-
-  useEffect(() => {
-    if (!authUser || !isApprovedAccess || !hasMinRole(userRole, 'council_member')) {
-      return;
-    }
-    const unsub = subscribeCouncilTasks(setTasks);
-    return () => unsub();
-  }, [authUser, isApprovedAccess, userRole]);
-
-  useEffect(() => {
-    if (!authUser || !isApprovedAccess || !hasPermission(userRole, grantedPermissions, 'official_docs')) {
-      return;
-    }
-    const unsub = subscribeOfficialArchive(setArchiveDocs);
-    return () => unsub();
-  }, [authUser, isApprovedAccess, userRole, grantedPermissions]);
-
-  useEffect(() => {
-    const canManageMembersOrCards =
-      hasMinRole(userRole, 'executive') ||
-      canApproveMembership(userRole, grantedPermissions) ||
-      canAssignMemberCommittee(userRole, grantedPermissions) ||
-      canPrintOfficialCards(userRole, grantedPermissions);
-    if (!authUser || !isApprovedAccess) {
-      return;
-    }
-    if (canManageMembersOrCards) {
-      const unsubs = subscribeExecutiveAdminData({
-        onAllUsers: setAllUsers,
-        onAllRoles: setAllRoles,
-      });
-      return () => {
-        unsubs.forEach((u) => u());
-      };
-    }
-    if (hasMinRole(userRole, 'committee_head') || grantedPermissions.length > 0) {
-      const unsub = subscribeAllRoles(setAllRoles);
-      return () => unsub();
-    }
-    return undefined;
-  }, [authUser, isApprovedAccess, userRole, grantedPermissions]);
-
-  useEffect(() => {
-    if (
-      !authUser ||
-      !isApprovedAccess ||
-      (!hasMinRole(userRole, 'council_member') && grantedPermissions.length === 0)
-    ) {
-      return;
-    }
-    const unsub = subscribeSafetyValveGovernance(setSafetyValveGovernance);
-    return () => unsub();
-  }, [authUser, isApprovedAccess, userRole, grantedPermissions]);
-
-  useEffect(() => {
-    if (!authUser || !isApprovedAccess) {
-      return;
-    }
-    const canReviewChanges = canApproveMembership(userRole, grantedPermissions);
-    const unsubChanges = subscribeProfileChangeRequests({
-      uid: authUser.uid,
-      canReview: canReviewChanges,
-      onRequests: setProfileChangeRequests,
-    });
-    const canManageCards = canPrintOfficialCards(userRole, grantedPermissions);
-    const unsubLostCards = subscribeLostCardRequests({
-      uid: authUser.uid,
-      canManage: canManageCards,
-      onRequests: setLostCardRequests,
-    });
-    return () => {
-      unsubChanges();
-      unsubLostCards();
-    };
-  }, [authUser, isApprovedAccess, userRole, grantedPermissions]);
-
-  useEffect(() => {
-    if (!authUser) {
-      setEmailNotifications([]);
-      return;
-    }
-    const canManageEmails =
-      isApprovedAccess && canApproveMembership(userRole, grantedPermissions);
-    const unsubEmails = subscribeEmailNotifications({
-      uid: authUser.uid,
-      canManage: canManageEmails,
-      onEmailNotifications: setEmailNotifications,
-    });
-    return () => unsubEmails();
-  }, [authUser, isApprovedAccess, userRole, grantedPermissions]);
-
-  const refreshEventRsvpState = useCallback(async () => {
-    if (!authUser || events.length === 0) {
-      setUserEventRsvpIds([]);
-      setPersistedRsvps([]);
-      return;
-    }
-    const eventIds = events.map((e) => e.id);
-    const ids = await fetchUserEventRsvpIds(authUser.uid, eventIds);
-    setUserEventRsvpIds(ids);
-
-    if (isApprovedAccess && hasMinRole(userRole, 'committee_head')) {
-      const allRsvps = await fetchAllEventRsvpsForMetrics(eventIds);
-      setPersistedRsvps(allRsvps);
-    }
-  }, [authUser, isApprovedAccess, events, userRole]);
-
-  useEffect(() => {
-    void refreshEventRsvpState();
-  }, [refreshEventRsvpState]);
-
-  const openAuthModal = useCallback(() => {
-    setAuthNotice(null);
-    setAuthInitialTab(undefined);
-    setAuthModalOpen(true);
-  }, []);
-
-  useEffect(() => {
-    if (authInitialTab === 'emergency') {
-      setAuthModalOpen(true);
-    }
-  }, [authInitialTab]);
-
-  const handleGoogleSignIn = async () => {
-    setAuthNotice(null);
-    setAuthLoading(true);
-    try {
-      await signInWithPopup(auth, googleProvider);
-    } catch (error) {
-      const msg = formatFirestoreUiError(error, 'تعذر إتمام تسجيل الدخول.');
-      setAuthNotice(`ملاحظة تسجيل الدخول: ${msg}`);
-      throw error;
-    } finally {
-      setAuthLoading(false);
-    }
-  };
-
-  const handleSignOut = async () => {
-    const confirmed = await confirm({
-      title: 'تأكيد تسجيل الخروج',
-      message: 'هل أنت متأكد من رغبتك في تسجيل الخروج من بوابة اتحاد الطلبة؟',
-      confirmLabel: 'تسجيل الخروج',
-      tone: 'danger',
-    });
-    if (!confirmed) return;
-    await signOut(auth);
-  };
 
   const visibleNotifications = useMemo(() => {
     const mergedMap = new Map<string, NotificationItem>();
@@ -910,7 +405,13 @@ function ItsuPortalApp() {
         safetyValveAllowed: safetyValveEvaluation.allowed,
         isElectorListed,
       }),
-    [userRole, grantedPermissions, canManageCommittees, safetyValveEvaluation.allowed, isElectorListed]
+    [
+      userRole,
+      grantedPermissions,
+      canManageCommittees,
+      safetyValveEvaluation.allowed,
+      isElectorListed,
+    ]
   );
   const resolvedDashboardSubTab = useMemo<DashboardSubTab>(() => {
     const allVisibleTabs = visibleDashboardGroups.flatMap((g) => g.items);
@@ -996,7 +497,6 @@ function ItsuPortalApp() {
         chromeStyle={resolvedHomeChrome.chromeStyle}
       />
 
-      {/* Two-Tier Admin Dashboard Ribbon — flush beneath TopBar */}
       {activeSection === 'dashboard' && visibleSections.includes('dashboard') && (
         <AdminDashboardRibbon
           visibleGroups={visibleDashboardGroups}
@@ -1006,7 +506,6 @@ function ItsuPortalApp() {
         />
       )}
 
-      {/* Academic-ID Session Bar for Initiative Applicants / Guests */}
       {!authUser && academicSessionStudentId && (
         <div className="bg-white border-b border-[#E2E8F0]">
           <div className="max-w-[1280px] mx-auto px-4 sm:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2.5 text-xs">
@@ -1050,7 +549,6 @@ function ItsuPortalApp() {
         </div>
       )}
 
-      {/* Signed-in Pending / Unsubmitted / Scoped Initiative Participant Notice */}
       {authUser && !isApprovedAccess && (
         <div className="bg-white border-b border-[#E2E8F0]">
           <div className="max-w-[1280px] mx-auto px-4 sm:px-8 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2.5 text-xs">
@@ -1062,7 +560,7 @@ function ItsuPortalApp() {
                   : userProfile?.membershipStatus === 'suspended'
                     ? 'حالة العضوية موقوفة — يرجى مراجعة الأمانة العامة أو إرسال استفسار في الشكاوى.'
                     : userProfile?.membershipStatus === 'pending'
-                      ? 'طلب عضويتك قيد المراجعة — لا تُصدر البطاقة الرقمية ولا تُفتح بقية النوافذ إلا بعد القبول من الإدارة.'
+                      ? 'طلب عضويتك قيد المراجعة — ستصدر بطاقتك الرقمية وتُتاح المزايا الكاملة فور اعتماد الطلب.'
                       : 'يمكنك التقديم في المبادرات والدورات المفتوحة أو استكمال استمارة عضوية الاتحاد للمراجعة.'}
               </span>
             </div>
@@ -1095,7 +593,6 @@ function ItsuPortalApp() {
         </div>
       )}
 
-      {/* Architectural Sub-Header Workspace Rail for Approved Members */}
       {authUser && isApprovedAccess && (
         <div className="hidden lg:block bg-white border-b border-[#E2E8F0]">
           <div className="max-w-[1280px] mx-auto px-4 sm:px-8 h-12 flex items-center justify-between gap-6">
@@ -1149,7 +646,6 @@ function ItsuPortalApp() {
         </div>
       )}
 
-      {/* Live Incoming Notification Toast */}
       {(authUser && isApprovedAccess || hasInitiativeNotifications) && liveToast && (
         <div role="status" className="max-w-[1280px] mx-auto w-full px-4 sm:px-8 pt-4">
           <div className="bg-[#0F172A] text-white rounded-lg px-4 py-3 flex items-center justify-between gap-4 text-xs">
@@ -1193,7 +689,25 @@ function ItsuPortalApp() {
         </div>
       )}
 
-      {/* Main Content Canvas */}
+      {authUser && roleSyncError && (
+        <div role="alert" className="max-w-[1280px] mx-auto w-full px-4 sm:px-8 pt-4">
+          <div className="bg-[#FEF2F2] border border-[#FECACA] rounded-lg px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-[#991B1B]">
+            <div className="space-y-0.5 min-w-0">
+              <div className="font-bold">تعذر استكمال مزامنة الصلاحيات والإعدادات مع الخادم</div>
+              <div className="text-[#B91C1C]">{roleSyncError}</div>
+            </div>
+            <button
+              type="button"
+              disabled={roleSyncRetrying}
+              onClick={() => void retryRoleSync()}
+              className="px-3.5 py-2 rounded-lg bg-[#991B1B] text-white font-semibold hover:bg-[#7F1D1D] disabled:opacity-50 whitespace-nowrap"
+            >
+              {roleSyncRetrying ? 'جارٍ إعادة المزامنة...' : 'إعادة مزامنة الصلاحيات والإعدادات'}
+            </button>
+          </div>
+        </div>
+      )}
+
       <main className="flex-1 max-w-[1280px] mx-auto w-full px-3.5 sm:px-8 py-5 sm:py-10">
         <Suspense
           fallback={
@@ -1206,238 +720,252 @@ function ItsuPortalApp() {
             </div>
           }
         >
-        <div key={activeSection} className="itsu-section-enter">
-          {activeSection === 'overview' && (
-            <OverviewSection
-              isSignedIn={Boolean(authUser)}
-              isApprovedMember={isApprovedAccess}
-              committees={committees.filter((c) => c.isActive !== false)}
-              councilProfiles={councilProfiles}
-              activeTermLabel={unionSettings.activeTermLabel}
-              mediaPhotos={mediaPhotos}
-              newsPosts={newsPosts}
-              events={events}
-              brandIdentity={brandIdentity}
-              unionSettings={unionSettings}
-              report={report}
-              onNavigate={navigateToSection}
-              onRequireAuth={openAuthModal}
-            />
-          )}
-
-          {activeSection === 'news' && visibleSections.includes('news') && (
-            <NewsSection
-              posts={newsPosts}
-              committees={committees.filter((c) => c.isActive !== false)}
-              userUid={authUser?.uid ?? null}
-              userName={userProfile?.fullName ?? authUser?.displayName ?? null}
-              userRole={userRole}
-              userCommitteeId={userCommitteeId}
-              onRequireAuth={openAuthModal}
-            />
-          )}
-
-          {activeSection === 'guide' && visibleSections.includes('guide') && (
-            <UnionGuideSection
-              committees={committees}
-              councilProfiles={councilProfiles}
-              tasks={tasks}
-              allRoles={allRoles}
-              memberDirectory={memberDirectory}
-              brandIdentity={brandIdentity}
-              departments={departments}
-              initiatives={initiatives}
-              initialTab={deepLink.guideTab}
-              initialVerifyCode={deepLink.verifyCardCode}
-              onNavigate={navigateToSection}
-            />
-          )}
-
-          {activeSection === 'membership' && (
-            <MembershipCardSection
-              userUid={authUser?.uid ?? null}
-              userEmail={authUser?.email ?? null}
-              userName={authUser?.displayName ?? null}
-              userRole={userRole}
-              userProfile={userProfile}
-              emailVerified={Boolean(authUser?.emailVerified || emailVerifiedOverride)}
-              isPasswordProvider={
-                authUser?.providerData?.some((p) => p.providerId === 'password') ?? false
-              }
-              onResendVerificationEmail={resendUserVerificationEmail}
-              onRefreshVerification={async () => {
-                const verified = await refreshCurrentAuthUser();
-                if (verified) setEmailVerifiedOverride(true);
-                return verified;
-              }}
-              committees={committees.filter((c) => c.isActive !== false)}
-              departments={departments}
-              membershipRegistrationOpen={unionSettings.membershipRegistrationOpen}
-              membershipClosedReason={unionSettings.membershipClosedReason}
-              profileChangeRequests={profileChangeRequests.filter(
-                (r) => r.applicantUid === authUser?.uid
-              )}
-              lostCardRequests={lostCardRequests.filter(
-                (r) => r.applicantUid === authUser?.uid
-              )}
-              emailNotifications={emailNotifications.filter(
-                (item) => item.recipientUid === authUser?.uid
-              )}
-              onRequireAuth={openAuthModal}
-            />
-          )}
-
-          {activeSection === 'initiatives' && visibleSections.includes('initiatives') && (
-            <InitiativesSection
-              initiatives={initiatives}
-              userApplications={userInitiativeApplications}
-              allApplications={allInitiativeApplications}
-              notifications={visibleNotifications}
-              committees={committees.filter((c) => c.isActive !== false)}
-              departments={departments}
-              userUid={authUser?.uid ?? null}
-              userEmail={authUser?.email ?? null}
-              userName={userProfile?.fullName ?? authUser?.displayName ?? null}
-              userRole={userRole}
-              userCommitteeId={userCommitteeId}
-              activeTermLabel={unionSettings.activeTermLabel}
-              userProfile={userProfile}
-              isApprovedMember={isApprovedAccess}
-              academicSessionStudentId={academicSessionStudentId}
-              academicSessionPasses={academicSessionPasses}
-              onAcademicIdSignIn={handleAcademicIdSignIn}
-              onAcademicIdSignOut={handleAcademicIdSignOut}
-              onRefreshAcademicPasses={refreshAcademicSessionPasses}
-              onRequireAuth={openAuthModal}
-            />
-          )}
-
-          {activeSection === 'events' && visibleSections.includes('events') && (
-            <EventsSection
-              events={events}
-              committees={committees.filter((c) => c.isActive !== false)}
-              userUid={authUser?.uid ?? null}
-              userName={userProfile?.fullName ?? authUser?.displayName ?? null}
-              userRole={userRole}
-              userCommitteeId={userCommitteeId}
-              activeTermLabel={unionSettings.activeTermLabel}
-              rsvpEventIds={userEventRsvpIds}
-              onRequireAuth={openAuthModal}
-              onRsvpChanged={() => {
-                void refreshEventRsvpState();
-              }}
-            />
-          )}
-
-          {activeSection === 'support' && visibleSections.includes('support') && (
-            <ConfidentialSupportSection
-              tickets={supportTickets}
-              userUid={authUser?.uid ?? null}
-              userName={userProfile?.fullName ?? authUser?.displayName ?? null}
-              userRole={userRole}
-              grantedPermissions={grantedPermissions}
-            />
-          )}
-
-          {activeSection === 'tasks' && visibleSections.includes('tasks') && (
-            <TasksSection
-              tasks={tasks}
-              committees={committees.filter((c) => c.isActive !== false)}
-              councilProfiles={councilProfiles}
-              memberDirectory={memberDirectory}
-              allUsers={allUsers}
-              allRoles={allRoles}
-              events={events}
-              initiatives={initiatives}
-              allInitiativeApplications={allInitiativeApplications}
-              supportTickets={supportTickets}
-              grantedPermissions={grantedPermissions}
-              userUid={authUser?.uid ?? null}
-              userName={userProfile?.fullName ?? authUser?.displayName ?? null}
-              userRole={userRole}
-              userCommitteeId={userCommitteeId}
-              activeTermLabel={unionSettings.activeTermLabel}
-              onRequireAuth={openAuthModal}
-              onNavigate={navigateToSection}
-            />
-          )}
-
-          {activeSection === 'media_admin' && visibleSections.includes('media_admin') && (
-            <MediaGalleryAdminSection
-              mediaPhotos={mediaPhotos}
-              committees={committees.filter((c) => c.isActive !== false)}
-              unionSettings={unionSettings}
-              userUid={authUser?.uid ?? null}
-              userName={userProfile?.fullName ?? authUser?.displayName ?? null}
-              userRole={userRole}
-              grantedPermissions={grantedPermissions}
-              onRequireAuth={openAuthModal}
-            />
-          )}
-
-          {activeSection === 'media_studio' && visibleSections.includes('media_studio') && (
-            <MediaStudioSection
-              userRole={userRole}
-              grantedPermissions={grantedPermissions}
-              unionSettings={unionSettings}
-              presidentName={activePresidentName}
-            />
-          )}
-
-          {activeSection === 'official_templates' &&
-            visibleSections.includes('official_templates') && (
-              <OfficialTemplatesSection
-                userUid={authUser?.uid ?? null}
-                userRole={userRole}
-                userCommitteeId={userCommitteeId}
-                grantedPermissions={grantedPermissions}
-                committees={committees}
-                archiveDocs={archiveDocs}
-                unionSettings={unionSettings}
-                departments={departments}
-                taskForces={taskForces}
+          <div key={activeSection} className="itsu-section-enter">
+            {activeSection === 'overview' && (
+              <OverviewSection
+                isSignedIn={Boolean(authUser)}
+                isApprovedMember={isApprovedAccess}
+                committees={committees.filter((c) => c.isActive !== false)}
+                councilProfiles={councilProfiles}
+                activeTermLabel={unionSettings.activeTermLabel}
+                mediaPhotos={mediaPhotos}
+                newsPosts={newsPosts}
+                events={events}
                 initiatives={initiatives}
-                safetyValveGovernance={safetyValveGovernance}
-                allUsers={allUsers}
-                allRoles={allRoles}
-                memberDirectory={memberDirectory}
-                initiativeApplications={allInitiativeApplications}
+                brandIdentity={brandIdentity}
+                unionSettings={unionSettings}
                 report={report}
-                presidentName={activePresidentName}
+                onNavigate={navigateToSection}
+                onJoinCommittee={(committeeName) => {
+                  setPreselectedCommitteeName(committeeName);
+                  navigateToSection('membership');
+                }}
                 onRequireAuth={openAuthModal}
               />
             )}
 
-          {activeSection === 'dashboard' && visibleSections.includes('dashboard') && (
-            <SmartDashboardSection
-              report={report}
-              userUid={authUser?.uid ?? null}
-              userName={userProfile?.fullName ?? authUser?.displayName ?? null}
-              userRole={userRole}
-              grantedPermissions={grantedPermissions}
-              committees={committees}
-              departments={departments}
-              taskForces={taskForces}
-              councilProfiles={councilProfiles}
-              memberDirectory={memberDirectory}
-              auditLogs={auditLogs}
-              budgetEntries={budgetEntries}
-              openSupportCount={supportTickets.filter((t) => t.status !== 'resolved').length}
-              initiatives={initiatives}
-              unionSettings={unionSettings}
-              safetyValveGovernance={safetyValveGovernance}
-              allUsers={allUsers}
-              allRoles={allRoles}
-              profileChangeRequests={profileChangeRequests}
-              lostCardRequests={lostCardRequests}
-              emailNotifications={emailNotifications}
-              presidentName={activePresidentName}
-              activeSubTab={resolvedDashboardSubTab}
-              onSelectSubTab={setDashboardSubTab}
-              onRequireAuth={openAuthModal}
-            />
-          )}
-        </div>
+            {activeSection === 'news' && visibleSections.includes('news') && (
+              <NewsSection
+                posts={newsPosts}
+                committees={committees.filter((c) => c.isActive !== false)}
+                userUid={authUser?.uid ?? null}
+                userName={userProfile?.fullName ?? authUser?.displayName ?? null}
+                userRole={userRole}
+                userCommitteeId={userCommitteeId}
+                onRequireAuth={openAuthModal}
+              />
+            )}
+
+            {activeSection === 'guide' && visibleSections.includes('guide') && (
+              <UnionGuideSection
+                committees={committees}
+                councilProfiles={councilProfiles}
+                tasks={tasks}
+                allRoles={allRoles}
+                memberDirectory={memberDirectory}
+                brandIdentity={brandIdentity}
+                departments={departments}
+                initiatives={initiatives}
+                initialTab={deepLink.guideTab}
+                initialVerifyCode={deepLink.verifyCardCode}
+                onNavigate={navigateToSection}
+              />
+            )}
+
+            {activeSection === 'membership' && (
+              <MembershipCardSection
+                userUid={authUser?.uid ?? null}
+                userEmail={authUser?.email ?? null}
+                userName={authUser?.displayName ?? null}
+                userRole={userRole}
+                userProfile={userProfile}
+                emailVerified={Boolean(authUser?.emailVerified || emailVerifiedOverride)}
+                isPasswordProvider={
+                  authUser?.providerData?.some((p) => p.providerId === 'password') ?? false
+                }
+                onResendVerificationEmail={resendUserVerificationEmail}
+                onRefreshVerification={async () => {
+                  const verified = await refreshCurrentAuthUser();
+                  if (verified) setEmailVerifiedOverride(true);
+                  return verified;
+                }}
+                committees={committees.filter((c) => c.isActive !== false)}
+                departments={departments}
+                membershipRegistrationOpen={unionSettings.membershipRegistrationOpen}
+                membershipClosedReason={unionSettings.membershipClosedReason}
+                profileChangeRequests={profileChangeRequests.filter(
+                  (r) => r.applicantUid === authUser?.uid
+                )}
+                lostCardRequests={lostCardRequests.filter(
+                  (r) => r.applicantUid === authUser?.uid
+                )}
+                emailNotifications={emailNotifications.filter(
+                  (item) => item.recipientUid === authUser?.uid
+                )}
+                preselectedCommitteeName={preselectedCommitteeName}
+                onClearPreselectedCommittee={() => setPreselectedCommitteeName(null)}
+                onRequireAuth={openAuthModal}
+              />
+            )}
+
+            {activeSection === 'initiatives' && visibleSections.includes('initiatives') && (
+              <InitiativesSection
+                initiatives={initiatives}
+                userApplications={userInitiativeApplications}
+                allApplications={allInitiativeApplications}
+                notifications={visibleNotifications}
+                committees={committees.filter((c) => c.isActive !== false)}
+                departments={departments}
+                userUid={authUser?.uid ?? null}
+                userEmail={authUser?.email ?? null}
+                userName={userProfile?.fullName ?? authUser?.displayName ?? null}
+                userRole={userRole}
+                userCommitteeId={userCommitteeId}
+                activeTermLabel={unionSettings.activeTermLabel}
+                userProfile={userProfile}
+                isApprovedMember={isApprovedAccess}
+                academicSessionStudentId={academicSessionStudentId}
+                academicSessionPasses={academicSessionPasses}
+                onAcademicIdSignIn={handleAcademicIdSignIn}
+                onAcademicIdSignOut={handleAcademicIdSignOut}
+                onRefreshAcademicPasses={refreshAcademicSessionPasses}
+                onRequireAuth={openAuthModal}
+              />
+            )}
+
+            {activeSection === 'events' && visibleSections.includes('events') && (
+              <EventsSection
+                events={events}
+                committees={committees.filter((c) => c.isActive !== false)}
+                userUid={authUser?.uid ?? null}
+                userName={userProfile?.fullName ?? authUser?.displayName ?? null}
+                userRole={userRole}
+                userCommitteeId={userCommitteeId}
+                activeTermLabel={unionSettings.activeTermLabel}
+                rsvpEventIds={userEventRsvpIds}
+                onRequireAuth={openAuthModal}
+                onRsvpChanged={() => {
+                  void refreshEventRsvpState();
+                }}
+              />
+            )}
+
+            {activeSection === 'support' && visibleSections.includes('support') && (
+              <ConfidentialSupportSection
+                tickets={supportTickets}
+                userUid={authUser?.uid ?? null}
+                userName={userProfile?.fullName ?? authUser?.displayName ?? null}
+                userRole={userRole}
+                grantedPermissions={grantedPermissions}
+              />
+            )}
+
+            {activeSection === 'tasks' && visibleSections.includes('tasks') && (
+              <TasksSection
+                tasks={tasks}
+                committees={committees.filter((c) => c.isActive !== false)}
+                councilProfiles={councilProfiles}
+                memberDirectory={memberDirectory}
+                allUsers={allUsers}
+                allRoles={allRoles}
+                events={events}
+                initiatives={initiatives}
+                allInitiativeApplications={allInitiativeApplications}
+                supportTickets={supportTickets}
+                grantedPermissions={grantedPermissions}
+                userUid={authUser?.uid ?? null}
+                userName={userProfile?.fullName ?? authUser?.displayName ?? null}
+                userRole={userRole}
+                userCommitteeId={userCommitteeId}
+                activeTermLabel={unionSettings.activeTermLabel}
+                onRequireAuth={openAuthModal}
+                onNavigate={navigateToSection}
+              />
+            )}
+
+            {activeSection === 'media_admin' && visibleSections.includes('media_admin') && (
+              <MediaGalleryAdminSection
+                mediaPhotos={mediaPhotos}
+                committees={committees.filter((c) => c.isActive !== false)}
+                userUid={authUser?.uid ?? null}
+                userName={userProfile?.fullName ?? authUser?.displayName ?? null}
+                userRole={userRole}
+                grantedPermissions={grantedPermissions}
+                onRequireAuth={openAuthModal}
+                onOpenHomeCustomizer={() => {
+                  setMediaStudioTab('home_customizer');
+                  navigateToSection('media_studio');
+                }}
+              />
+            )}
+
+            {activeSection === 'media_studio' && visibleSections.includes('media_studio') && (
+              <MediaStudioSection
+                userRole={userRole}
+                grantedPermissions={grantedPermissions}
+                unionSettings={unionSettings}
+                presidentName={activePresidentName}
+                mediaPhotos={mediaPhotos}
+                userUid={authUser?.uid ?? null}
+                initialTab={mediaStudioTab}
+              />
+            )}
+
+            {activeSection === 'official_templates' &&
+              visibleSections.includes('official_templates') && (
+                <OfficialTemplatesSection
+                  userUid={authUser?.uid ?? null}
+                  userRole={userRole}
+                  userCommitteeId={userCommitteeId}
+                  grantedPermissions={grantedPermissions}
+                  committees={committees}
+                  archiveDocs={archiveDocs}
+                  unionSettings={unionSettings}
+                  departments={departments}
+                  taskForces={taskForces}
+                  initiatives={initiatives}
+                  safetyValveGovernance={safetyValveGovernance}
+                  allUsers={allUsers}
+                  allRoles={allRoles}
+                  memberDirectory={memberDirectory}
+                  initiativeApplications={allInitiativeApplications}
+                  report={report}
+                  presidentName={activePresidentName}
+                  onRequireAuth={openAuthModal}
+                />
+              )}
+
+            {activeSection === 'dashboard' && visibleSections.includes('dashboard') && (
+              <SmartDashboardSection
+                report={report}
+                userUid={authUser?.uid ?? null}
+                userName={userProfile?.fullName ?? authUser?.displayName ?? null}
+                userRole={userRole}
+                grantedPermissions={grantedPermissions}
+                tasks={tasks}
+                committees={committees}
+                departments={departments}
+                taskForces={taskForces}
+                councilProfiles={councilProfiles}
+                memberDirectory={memberDirectory}
+                auditLogs={auditLogs}
+                budgetEntries={budgetEntries}
+                openSupportCount={supportTickets.filter((t) => t.status !== 'resolved').length}
+                initiatives={initiatives}
+                unionSettings={unionSettings}
+                safetyValveGovernance={safetyValveGovernance}
+                allUsers={allUsers}
+                allRoles={allRoles}
+                profileChangeRequests={profileChangeRequests}
+                lostCardRequests={lostCardRequests}
+                emailNotifications={emailNotifications}
+                presidentName={activePresidentName}
+                activeSubTab={resolvedDashboardSubTab}
+                onSelectSubTab={setDashboardSubTab}
+                onRequireAuth={openAuthModal}
+              />
+            )}
+          </div>
         </Suspense>
       </main>
 
@@ -1472,16 +1000,15 @@ function ItsuPortalApp() {
         )}
       </Suspense>
 
-      {/* Institutional Footer aligned with 60/30/10 Visual Identity */}
       <footer
         className={`mt-14 border-t ${
           usePrimaryFooter
-            ? 'itsu-primary-bg border-white/15'
+            ? 'itsu-gradient-bg border-white/15'
             : 'itsu-surface-card itsu-border-theme itsu-neutral-text'
         }`}
       >
         <div
-          className={`h-[3px] w-full ${usePrimaryFooter ? 'itsu-accent-bar opacity-85' : 'itsu-identity-ribbon'}`}
+          className="h-[3px] w-full itsu-identity-ribbon"
           aria-hidden="true"
         />
         <div
@@ -1495,7 +1022,7 @@ function ItsuPortalApp() {
             </div>
             <div className="font-mono-tabular flex flex-wrap items-center justify-center gap-2">
               <span dir="ltr" className="inline-block">
-                {brandIdentity?.officialEmail || 'itsu@it.edu.ly'}
+                {brandIdentity?.officialEmail || 'itsu@fit.sebhau.edu.ly'}
               </span>
               <span aria-hidden="true">·</span>
               <span dir="ltr" className="inline-block">
@@ -1513,7 +1040,7 @@ function ItsuPortalApp() {
               usePrimaryFooter ? 'border-white/15 opacity-80' : 'itsu-border-theme itsu-neutral-text'
             }`}
           >
-            جميع الحقوق محفوظة © {new Date().getFullYear()} · محمد ابوشريده
+            جميع الحقوق محفوظة © {new Date().getFullYear()} · اتحاد طلبة كلية تقنية المعلومات — جامعة سبها
           </div>
         </div>
       </footer>

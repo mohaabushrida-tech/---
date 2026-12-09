@@ -16,49 +16,42 @@ interface ItsuLogoProps {
   svgId?: string;
 }
 
-export function ItsuMark({
-  theme = 'dark',
-  appearance,
-  size = 36,
-  className = '',
-  svgId,
+/**
+ * Reusable pure-SVG inner mark geometry (`64x64` coordinate space).
+ * Preserves the exact institutional hexagon, 4 network nodes, dashed circuit connectors,
+ * and upward emerald chevron across every display, navigation, seal, and print size.
+ */
+export function ItsuMarkSvgNodes({
+  appearance = 'color',
+  useExplicitHex = false,
 }: {
-  theme?: 'dark' | 'light';
   appearance?: ItsuMarkAppearance;
-  size?: number;
-  className?: string;
-  svgId?: string;
+  micro?: boolean;
+  useExplicitHex?: boolean;
 }) {
-  const resolvedAppearance: ItsuMarkAppearance =
-    appearance ?? (theme === 'light' ? 'mono-light' : 'color');
+  const isMonoLight = appearance === 'mono-light';
+  const isMonoDark = appearance === 'mono-dark';
 
-  const isMonoLight = resolvedAppearance === 'mono-light';
-  const isMonoDark = resolvedAppearance === 'mono-dark';
+  const primaryTone = useExplicitHex ? '#0F172A' : 'var(--itsu-primary, #0F172A)';
+  const interactiveTone = useExplicitHex ? '#0284C7' : 'var(--itsu-interactive, #0284C7)';
 
-  const outerHexFill = isMonoLight ? 'var(--itsu-primary, #0F172A)' : '#FFFFFF';
-  const outerHexStroke = isMonoLight ? '#FFFFFF' : 'var(--itsu-primary, #0F172A)';
+  const outerHexFill = isMonoLight ? primaryTone : '#FFFFFF';
+  const outerHexStroke = isMonoLight ? '#FFFFFF' : primaryTone;
   const nodeColor = isMonoLight
     ? '#FFFFFF'
     : isMonoDark
       ? '#0F172A'
-      : 'var(--itsu-interactive, #0284C7)';
-  const circuitColor = isMonoLight ? '#FFFFFF' : 'var(--itsu-primary, #0F172A)';
+      : interactiveTone;
+  const circuitColor = isMonoLight ? '#FFFFFF' : primaryTone;
   const chevronPrimary = isMonoLight ? '#FFFFFF' : isMonoDark ? '#0F172A' : '#10B981';
   const chevronBevel = isMonoLight ? '#E2E8F0' : isMonoDark ? '#0F172A' : '#059669';
-  const chevronHalo = isMonoLight ? 'var(--itsu-primary, #0F172A)' : '#FFFFFF';
+  const chevronHalo = isMonoLight ? primaryTone : '#FFFFFF';
+
+  const nodeRadius = 2.75;
 
   return (
-    <svg
-      id={svgId}
-      width={size}
-      height={size}
-      viewBox="0 0 64 64"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
-      className={`shrink-0 ${className}`}
-    >
-      {/* Reference Institutional Hexagon Frame */}
+    <>
+      {/* Institutional Hexagon Containment */}
       <polygon
         points="32,4.5 56,18.2 56,45.8 32,59.5 8,45.8 8,18.2"
         fill={outerHexFill}
@@ -67,11 +60,11 @@ export function ItsuMark({
         strokeLinejoin="round"
       />
 
-      {/* Dashed Network Circuit Lines */}
+      {/* Precision Network Connectors */}
       <g
         stroke={circuitColor}
         strokeWidth="1.5"
-        strokeDasharray="2.3 2.1"
+        strokeDasharray="2.4 2.0"
         strokeLinecap="round"
         strokeOpacity={isMonoLight ? 0.9 : 0.82}
       >
@@ -85,13 +78,13 @@ export function ItsuMark({
         <line x1="32" y1="46.8" x2="50" y2="43.5" />
       </g>
 
-      {/* 4 Precision Tech Network Nodes */}
-      <circle cx="32" cy="15.5" r="2.75" fill={nodeColor} />
-      <circle cx="20" cy="24.5" r="2.75" fill={nodeColor} />
-      <circle cx="44" cy="24.5" r="2.75" fill={nodeColor} />
-      <circle cx="32" cy="46.8" r="2.75" fill={nodeColor} />
+      {/* Precision Tech Network Nodes */}
+      <circle cx="32" cy="15.5" r={nodeRadius} fill={nodeColor} />
+      <circle cx="20" cy="24.5" r={nodeRadius} fill={nodeColor} />
+      <circle cx="44" cy="24.5" r={nodeRadius} fill={nodeColor} />
+      <circle cx="32" cy="46.8" r={nodeRadius} fill={nodeColor} />
 
-      {/* Clean Knockout Halo Behind Upward Chevron */}
+      {/* Clean Knockout Halo Behind Upward Growth Chevron */}
       <path
         d="M11 40.6 L32 22.8 L53 40.6 L53 47.4 L32 30.0 L11 47.4 Z"
         fill={chevronHalo}
@@ -112,6 +105,43 @@ export function ItsuMark({
           fill={chevronBevel}
         />
       )}
+    </>
+  );
+}
+
+export function ItsuMark({
+  theme = 'dark',
+  appearance,
+  size = 36,
+  className = '',
+  svgId,
+  useExplicitHex,
+}: {
+  theme?: 'dark' | 'light';
+  appearance?: ItsuMarkAppearance;
+  size?: number;
+  className?: string;
+  svgId?: string;
+  useExplicitHex?: boolean;
+}) {
+  const resolvedAppearance: ItsuMarkAppearance =
+    appearance ?? (theme === 'light' ? 'mono-light' : 'color');
+
+  return (
+    <svg
+      id={svgId}
+      width={size}
+      height={size}
+      viewBox="0 0 64 64"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+      className={`shrink-0 ${className}`}
+    >
+      <ItsuMarkSvgNodes
+        appearance={resolvedAppearance}
+        useExplicitHex={useExplicitHex ?? Boolean(svgId)}
+      />
     </svg>
   );
 }
@@ -121,7 +151,7 @@ export function ItsuLogo({
   theme = 'dark',
   appearance,
   committeeSubtitle,
-  brandName = 'اتحاد الطلبة',
+  brandName = 'اتحاد طلبة تقنية المعلومات',
   institutionSubtitle = 'كلية تقنية المعلومات',
   brandCode = 'ITSU',
   compact = false,
@@ -131,6 +161,8 @@ export function ItsuLogo({
   const isLightText = theme === 'light' || appearance === 'mono-light';
   const isMonoDark = appearance === 'mono-dark';
 
+  const resolvedBrandName =
+    brandName.trim() === 'اتحاد الطلبة' ? 'اتحاد طلبة تقنية المعلومات' : brandName;
   const resolvedSubtitle = committeeSubtitle || institutionSubtitle;
   const titleColor = isLightText ? 'text-white' : 'itsu-primary-text';
   const subColor = isLightText
@@ -154,7 +186,7 @@ export function ItsuLogo({
         <ItsuMark theme={theme} appearance={appearance} size={compact ? 42 : 54} svgId={svgId} />
         <div>
           <div className={`font-display ${compact ? 'text-sm' : 'text-lg'} font-extrabold leading-tight ${titleColor}`}>
-            {brandName}
+            {resolvedBrandName}
           </div>
           <div className={`${compact ? 'text-[10px]' : 'text-xs'} font-medium ${subColor}`}>
             {resolvedSubtitle}
@@ -173,10 +205,10 @@ export function ItsuLogo({
       <div className="leading-tight min-w-0">
         <div
           className={`font-display ${
-            compact ? 'text-[13px]' : 'text-base'
+            compact ? 'text-[12.5px]' : 'text-base'
           } font-extrabold whitespace-nowrap ${titleColor}`}
         >
-          {brandName}
+          {resolvedBrandName}
         </div>
         <div
           className={`${
@@ -196,6 +228,25 @@ export function ItsuLogo({
     </div>
   );
 }
+
+function buildSealStarPoints(cx: number, cy: number, outerR = 3.9, innerR = 1.65): string {
+  const pts: string[] = [];
+  for (let i = 0; i < 10; i += 1) {
+    const angle = (-Math.PI / 2) + (i * Math.PI) / 5;
+    const r = i % 2 === 0 ? outerR : innerR;
+    const px = cx + r * Math.cos(angle);
+    const py = cy + r * Math.sin(angle);
+    pts.push(`${px.toFixed(2)},${py.toFixed(2)}`);
+  }
+  return pts.join(' ');
+}
+
+const OFFICIAL_SEAL_STARS = [
+  buildSealStarPoints(22.8, 92.2),
+  buildSealStarPoints(36.2, 109.6),
+  buildSealStarPoints(117.2, 92.2),
+  buildSealStarPoints(103.8, 109.6),
+];
 
 export function ItsuOfficialSeal({
   size = 110,
@@ -223,18 +274,19 @@ export function ItsuOfficialSeal({
       className={`shrink-0 ${className}`}
     >
       <defs>
-        <path id={topArcId} d="M 19,70 A 51,51 0 1,1 121,70" />
-        <path id={bottomArcId} d="M 30,96 A 48,48 0 0,0 110,96" />
+        <path id={topArcId} d="M 21,72 A 49,49 0 1,1 119,72" />
+        <path id={bottomArcId} d="M 24,92 A 51.5,51.5 0 0,0 116,92" />
       </defs>
 
-      <circle cx="70" cy="70" r="66" fill="#FFFFFF" stroke="#0F172A" strokeWidth="2.5" />
-      <circle cx="70" cy="70" r="62" fill="none" stroke="#0F172A" strokeWidth="1" />
-      <circle cx="70" cy="70" r="41" fill="none" stroke="#0F172A" strokeWidth="1.5" />
+      <circle cx="70" cy="70" r="66" fill="#FFFFFF" stroke="#0F172A" strokeWidth="2.8" />
+      <circle cx="70" cy="70" r="62.2" fill="none" stroke="#0F172A" strokeWidth="1" strokeOpacity="0.9" />
+      <circle cx="70" cy="70" r="41" fill="none" stroke="#0F172A" strokeWidth="1.7" />
+      <circle cx="70" cy="70" r="38.2" fill="none" stroke="#0F172A" strokeWidth="0.7" strokeOpacity="0.45" />
 
       <text
         fill="#0F172A"
-        fontSize="9.2"
-        fontWeight="700"
+        fontSize="8.5"
+        fontWeight="800"
         fontFamily="Cairo, IBM Plex Sans Arabic, sans-serif"
       >
         <textPath href={`#${topArcId}`} startOffset="50%" textAnchor="middle">
@@ -245,8 +297,8 @@ export function ItsuOfficialSeal({
       <text
         fill="#0F172A"
         fontSize="11"
-        fontWeight="700"
-        letterSpacing="3"
+        fontWeight="800"
+        letterSpacing="3.2"
         fontFamily="JetBrains Mono, monospace"
       >
         <textPath href={`#${bottomArcId}`} startOffset="50%" textAnchor="middle">
@@ -254,54 +306,16 @@ export function ItsuOfficialSeal({
         </textPath>
       </text>
 
-      {/* Left & Right Ornamental Stars */}
-      <g fill="#0F172A" fontSize="6" textAnchor="middle">
-        <text x="19" y="79">★</text>
-        <text x="22.5" y="88.5">★</text>
-        <text x="28.5" y="96.5">★</text>
-        <text x="121" y="79">★</text>
-        <text x="117.5" y="88.5">★</text>
-        <text x="111.5" y="96.5">★</text>
+      {/* Symmetric 5-Pointed Official Seal Stars */}
+      <g fill="#0F172A">
+        {OFFICIAL_SEAL_STARS.map((points, idx) => (
+          <polygon key={idx} points={points} />
+        ))}
       </g>
 
-      {/* Inner Dark Monochrome Hexagon Mark */}
+      {/* Full Monochrome Inner Hexagon Mark */}
       <g transform="translate(38, 38)">
-        <polygon
-          points="32,4.5 56,18.2 56,45.8 32,59.5 8,45.8 8,18.2"
-          fill="#FFFFFF"
-          stroke="#0F172A"
-          strokeWidth="4.6"
-          strokeLinejoin="round"
-        />
-        <g
-          stroke="#0F172A"
-          strokeWidth="1.5"
-          strokeDasharray="2.3 2.1"
-          strokeLinecap="round"
-          strokeOpacity="0.82"
-        >
-          <line x1="32" y1="15.5" x2="20" y2="24.5" />
-          <line x1="32" y1="15.5" x2="44" y2="24.5" />
-          <line x1="20" y1="24.5" x2="12.5" y2="41" />
-          <line x1="44" y1="24.5" x2="51.5" y2="41" />
-          <line x1="20" y1="24.5" x2="32" y2="46.8" />
-          <line x1="44" y1="24.5" x2="32" y2="46.8" />
-        </g>
-        <circle cx="32" cy="15.5" r="2.75" fill="#0F172A" />
-        <circle cx="20" cy="24.5" r="2.75" fill="#0F172A" />
-        <circle cx="44" cy="24.5" r="2.75" fill="#0F172A" />
-        <circle cx="32" cy="46.8" r="2.75" fill="#0F172A" />
-        <path
-          d="M11 40.6 L32 22.8 L53 40.6 L53 47.4 L32 30.0 L11 47.4 Z"
-          fill="#FFFFFF"
-          stroke="#FFFFFF"
-          strokeWidth="2.2"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M11 40.6 L32 22.8 L53 40.6 L53 46.6 L32 29.4 L11 46.6 Z"
-          fill="#0F172A"
-        />
+        <ItsuMarkSvgNodes appearance="mono-dark" useExplicitHex />
       </g>
     </svg>
   );
@@ -487,4 +501,3 @@ export function EmbeddedDynamicQrSlot({
     </g>
   );
 }
-

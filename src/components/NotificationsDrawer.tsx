@@ -1,5 +1,6 @@
 import { Bell, BellRing, CheckCheck, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useRef, useState } from 'react';
+import { useAccessibleDialog } from '../hooks/useAccessibleDialog';
 import type { NotificationItem } from '../types/itsu';
 
 interface NotificationsDrawerProps {
@@ -38,17 +39,9 @@ export function NotificationsDrawer({
     () => (browserSupported ? window.Notification.permission : 'unsupported')
   );
   const [requestingPermission, setRequestingPermission] = useState(false);
+  const drawerPanelRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  useAccessibleDialog(isOpen, drawerPanelRef, onClose);
 
   if (!isOpen) return null;
 
@@ -76,7 +69,9 @@ export function NotificationsDrawer({
       onClick={onClose}
     >
       <div
-        className="itsu-sheet-enter w-full sm:max-w-md bg-white h-[85dvh] sm:h-full rounded-t-2xl sm:rounded-none border-t sm:border-t-0 sm:border-r border-[#E2E8F0] flex flex-col pb-[env(safe-area-inset-bottom)] sm:pb-0 shadow-2xl"
+        ref={drawerPanelRef}
+        tabIndex={-1}
+        className="itsu-sheet-enter w-full sm:max-w-md bg-white h-[85dvh] sm:h-full rounded-t-2xl sm:rounded-none border-t sm:border-t-0 sm:border-r border-[#E2E8F0] flex flex-col pb-[env(safe-area-inset-bottom)] sm:pb-0 shadow-2xl focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="w-10 h-1 rounded-full bg-[#CBD5E1] mx-auto mt-2.5 sm:hidden shrink-0" aria-hidden="true" />

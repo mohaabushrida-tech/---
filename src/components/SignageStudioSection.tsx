@@ -11,9 +11,9 @@ import {
   Ruler,
 } from 'lucide-react';
 import { useId, useRef, useState, type ReactNode } from 'react';
-import acrylicDoorWallImg from '../assets/images/signage_acrylic_door_wall_1796219101962.jpg';
-import atriumRollupSceneImg from '../assets/images/signage_atrium_rollup_scene_1796219101630.jpg';
-import stageHallMockupImg from '../assets/images/signage_stage_hall_mockup_1796219100990.jpg';
+import acrylicDoorWallImg from '../assets/images/signage_acrylic_door_wall.webp';
+import atriumRollupSceneImg from '../assets/images/signage_atrium_rollup_scene.webp';
+import stageHallMockupImg from '../assets/images/signage_stage_hall_mockup.webp';
 import {
   downloadSvgElementAsPng,
   downloadSvgElementAsSvg,
@@ -24,7 +24,7 @@ import {
 } from '../utils/printSystem';
 import { OFFICIAL_PORTAL_DISPLAY, OFFICIAL_PORTAL_URL } from '../utils/cardVerification';
 import { calculateSignageExportPixels, formatCmDimensions } from '../utils/studioSpecs';
-import { EmbeddedDynamicQrSlot, type ItsuMarkAppearance } from './ItsuBrand';
+import { EmbeddedDynamicQrSlot, ItsuMarkSvgNodes, type ItsuMarkAppearance } from './ItsuBrand';
 
 type SignageFilter = 'all' | 'stage_hall' | 'stands_wayfinding';
 type SignageViewMode = 'staged' | 'press';
@@ -51,64 +51,9 @@ function EmbeddedSignageLogoMark({
   scale?: number;
   appearance?: ItsuMarkAppearance;
 }) {
-  const isMonoLight = appearance === 'mono-light';
-  const isMonoDark = appearance === 'mono-dark';
-
-  const hexFill = isMonoLight ? '#0F172A' : '#FFFFFF';
-  const hexStroke = isMonoLight ? '#FFFFFF' : '#0F172A';
-  const nodeFill = isMonoLight ? '#FFFFFF' : isMonoDark ? '#0F172A' : '#0284C7';
-  const circuitColor = isMonoLight ? '#FFFFFF' : '#0F172A';
-  const chevronPrimary = isMonoLight ? '#FFFFFF' : isMonoDark ? '#0F172A' : '#10B981';
-  const chevronBevel = isMonoLight ? '#E2E8F0' : isMonoDark ? '#0F172A' : '#059669';
-  const chevronHalo = isMonoLight ? '#0F172A' : '#FFFFFF';
-
   return (
     <g transform={`translate(${x}, ${y}) scale(${scale})`}>
-      <polygon
-        points="32,4.5 56,18.2 56,45.8 32,59.5 8,45.8 8,18.2"
-        fill={hexFill}
-        stroke={hexStroke}
-        strokeWidth="4.6"
-        strokeLinejoin="round"
-      />
-      <g
-        stroke={circuitColor}
-        strokeWidth="1.5"
-        strokeDasharray="2.3 2.1"
-        strokeLinecap="round"
-        strokeOpacity={isMonoLight ? 0.9 : 0.82}
-      >
-        <line x1="32" y1="15.5" x2="20" y2="24.5" />
-        <line x1="32" y1="15.5" x2="44" y2="24.5" />
-        <line x1="20" y1="24.5" x2="12.5" y2="41" />
-        <line x1="44" y1="24.5" x2="51.5" y2="41" />
-        <line x1="20" y1="24.5" x2="32" y2="46.8" />
-        <line x1="44" y1="24.5" x2="32" y2="46.8" />
-        <line x1="32" y1="46.8" x2="14" y2="43.5" />
-        <line x1="32" y1="46.8" x2="50" y2="43.5" />
-      </g>
-      <circle cx="32" cy="15.5" r="2.75" fill={nodeFill} />
-      <circle cx="20" cy="24.5" r="2.75" fill={nodeFill} />
-      <circle cx="44" cy="24.5" r="2.75" fill={nodeFill} />
-      <circle cx="32" cy="46.8" r="2.75" fill={nodeFill} />
-      <path
-        d="M11 40.6 L32 22.8 L53 40.6 L53 47.4 L32 30.0 L11 47.4 Z"
-        fill={chevronHalo}
-        stroke={chevronHalo}
-        strokeWidth="2.2"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M11 40.6 L32 22.8 L53 40.6 L53 46.6 L32 29.4 L11 46.6 Z"
-        fill={chevronPrimary}
-        strokeLinejoin="round"
-      />
-      {!isMonoDark && !isMonoLight && (
-        <path
-          d="M11 44.3 L32 27.3 L53 44.3 L53 46.8 L32 29.9 L11 46.8 Z"
-          fill={chevronBevel}
-        />
-      )}
+      <ItsuMarkSvgNodes appearance={appearance} micro={scale <= 0.5} useExplicitHex />
     </g>
   );
 }

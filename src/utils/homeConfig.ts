@@ -29,7 +29,7 @@ export const HOME_SECTION_META: Record<
   { label: string; defaultKicker: string; defaultTitle: string; description: string }
 > = {
   services: {
-    label: 'شريط الخدمات السريعة (4 بطاقات)',
+    label: 'شريط الخدمات السريعة',
     defaultKicker: 'بوابة الخدمات المباشرة',
     defaultTitle: 'الخدمات الرئيسية السريعة',
     description: 'اختصارات مباشرة للأخبار والمبادرات والعضوية والشكاوى السرية.',
@@ -72,22 +72,22 @@ export const HOME_CTA_TARGETS: { id: HomeCtaTarget; label: string }[] = [
 export const DEFAULT_HOME_SERVICE_CARDS: HomeServiceCardConfig[] = [
   {
     id: 'news_events',
-    title: 'الأخبار والفعاليات',
-    description: 'أحدث البيانات والإعلانات والندوات المفتوحة بالكلية.',
+    title: 'الأخبار والبيانات',
+    description: 'أحدث إعلانات الكلية وبيانات الاتحاد الرسمية والمنشورات.',
     target: 'news',
     visible: true,
   },
   {
     id: 'initiatives',
     title: 'المبادرات برقم القيد',
-    description: 'سجّل في الدورات والورش واحصل على بطاقتك بدون كلمة مرور.',
+    description: 'سجّل في الدورات والورش وتابع بطاقتك برقم القيد الجامعي.',
     target: 'initiatives',
     visible: true,
   },
   {
     id: 'membership',
-    title: 'العضوية ودخول الأعضاء',
-    description: 'قدّم طلب انتساب جديد أو تابع حالة بطاقتك الرقمية.',
+    title: 'العضوية الرقمية',
+    description: 'قدّم طلب انتساب جديد أو تابع حالة بطاقتك الإلكترونية.',
     target: 'membership',
     visible: true,
   },
@@ -162,12 +162,12 @@ export function normalizeHomeThemePresetId(presetId?: string | null): HomeThemeP
 export const DEFAULT_HERO_COPY = {
   badgePrefix: 'بوابة الطلبة',
   subtitle:
-    'أخبار الكلية وفعالياتها، الدورات برقم القيد، وطلبات العضوية والشكاوى السرية في مكان واحد.',
+    'أخبار الكلية وفعالياتها، المبادرات والدورات برقم القيد، العضوية الرقمية، والشكاوى السرية في بوابة واحدة.',
   primaryCtaLabelGuest: 'طلب عضوية الاتحاد',
   primaryCtaLabelMember: 'بطاقتي الرقمية',
   secondaryCtaLabelGuest: 'دخول الأعضاء أو برقم القيد',
   secondaryCtaLabelMember: 'المبادرات والدورات',
-  heroImageCaption: 'الحرم الجامعي · خدمات وأنشطة الطلبة',
+  heroImageCaption: 'مختبرات الكلية · مشاريع وأنشطة الطلبة',
 };
 
 export interface ResolvedHomeCustomization {
@@ -310,7 +310,9 @@ export function resolveHomeCustomization(
   const defaultSecondaryCta = options?.isSignedIn
     ? DEFAULT_HERO_COPY.secondaryCtaLabelMember
     : DEFAULT_HERO_COPY.secondaryCtaLabelGuest;
-  const defaultFooter = `${unionName} — ${institutionLabel} (${unionCode}) · ${universityLabel} · مبنى الأنشطة الطلابية`;
+  const defaultFooter = unionName.includes(institutionLabel)
+    ? `${unionName} (${unionCode}) · ${universityLabel} · مبنى الأنشطة الطلابية`
+    : `${unionName} — ${institutionLabel} (${unionCode}) · ${universityLabel} · مبنى الأنشطة الطلابية`;
 
   const resolvedVisibility: Record<HomeSectionKey, boolean> = {
     services: cfg?.visibleSections?.services ?? true,
@@ -369,7 +371,7 @@ export function resolveHomeCustomization(
     heroImageCaption:
       cfg?.heroImageCaption?.trim() || DEFAULT_HERO_COPY.heroImageCaption,
     heroLayout: cfg?.heroLayout ?? 'split',
-    heroSurfaceStyle: cfg?.heroSurfaceStyle ?? 'surface',
+    heroSurfaceStyle: cfg?.heroSurfaceStyle ?? 'primary_band',
     showHeroStatsBar: cfg?.showHeroStatsBar ?? true,
     spotlightBanner: {
       enabled: spotlightEnabled,
@@ -630,7 +632,7 @@ export function sanitizeBrandIdentityConfig(
     ),
     universityLabel: clampTextWithFallback(brand.universityLabel, 'جامعة سبها', 2, 140),
     ...(academicYear ? { academicYear } : {}),
-    officialEmail: clampTextWithFallback(brand.officialEmail, 'itsu@it.edu.ly', 3, 160),
+    officialEmail: clampTextWithFallback(brand.officialEmail, 'itsu@fit.sebhau.edu.ly', 3, 160),
     officialDomain: clampTextWithFallback(
       brand.officialDomain,
       OFFICIAL_PORTAL_DISPLAY,
@@ -734,7 +736,7 @@ export function sanitizeHomeCustomizationConfig(
       : { heroLayout: 'split' }),
     ...(cfg.heroSurfaceStyle && VALID_HERO_SURFACES.has(cfg.heroSurfaceStyle)
       ? { heroSurfaceStyle: cfg.heroSurfaceStyle }
-      : { heroSurfaceStyle: 'surface' }),
+      : { heroSurfaceStyle: 'primary_band' }),
     showHeroStatsBar: cfg.showHeroStatsBar ?? true,
     ...(spotlightBanner ? { spotlightBanner } : {}),
     ...(cfg.footerSummary?.trim()

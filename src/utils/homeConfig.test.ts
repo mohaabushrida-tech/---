@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { OFFICIAL_PORTAL_DISPLAY } from './cardVerification';
+import { OFFICIAL_PORTAL_DISPLAY, OFFICIAL_PORTAL_URL } from './cardVerification';
 import {
+  DEFAULT_HERO_COPY,
   DEFAULT_HOME_SECTION_ORDER,
+  DEFAULT_HOME_SERVICE_CARDS,
   HOME_THEME_PRESETS,
   computeReadableContrastColor,
   ensureAccessibleTextHex,
@@ -18,6 +20,7 @@ import {
   sanitizeBrandIdentityConfig,
   sanitizeHomeCustomizationConfig,
 } from './homeConfig';
+import { validateMembershipInput } from './rbac';
 import type { UnionSettings } from '../types/itsu';
 
 test('resolveHomeCustomization provides clean defaults and merges custom values', () => {
@@ -264,9 +267,171 @@ test('sanitizeBrandIdentityConfig guarantees valid ITSU fallbacks, domain, and h
   });
   assert.equal(sanitized.unionName, 'اتحاد طلبة كلية تقنية المعلومات');
   assert.equal(sanitized.unionCode, 'ITSU');
-  assert.equal(sanitized.officialEmail, 'itsu@it.edu.ly');
+  assert.equal(sanitized.officialEmail, 'itsu@fit.sebhau.edu.ly');
   assert.equal(sanitized.officialDomain, OFFICIAL_PORTAL_DISPLAY);
   assert.equal(sanitized.neutralColorHex, '#F8FAFC');
   assert.equal(sanitized.primaryColorHex, '#0F172A');
   assert.equal(sanitized.secondaryColorHex, '#0284C7');
 });
+
+test('default home customization resolves primary_band navy anchor hero safely', () => {
+  const resolvedDefault = resolveHomeCustomization(null, { isApprovedMember: false });
+  assert.equal(resolvedDefault.heroSurfaceStyle, 'primary_band');
+  assert.equal(resolvedDefault.heroLayout, 'split');
+  assert.deepEqual(resolvedDefault.sectionOrder, DEFAULT_HOME_SECTION_ORDER);
+
+  const sanitizedEmpty = sanitizeHomeCustomizationConfig({});
+  assert.equal(sanitizedEmpty.heroSurfaceStyle, 'primary_band');
+});
+
+test('sanitized homeConfig and brandIdentity strictly satisfy firestore.rules schemas', () => {
+  const allowedBrandKeys = new Set([
+    'unionName',
+    'unionCode',
+    'institutionLabel',
+    'universityLabel',
+    'academicYear',
+    'officialEmail',
+    'officialDomain',
+    'neutralColorHex',
+    'primaryColorHex',
+    'secondaryColorHex',
+  ]);
+  const requiredBrandKeys = [
+    'unionName',
+    'unionCode',
+    'institutionLabel',
+    'universityLabel',
+    'officialEmail',
+    'officialDomain',
+    'neutralColorHex',
+    'primaryColorHex',
+    'secondaryColorHex',
+  ];
+
+  const brand = sanitizeBrandIdentityConfig({
+    unionName: '  ',
+    unionCode: 'itsu',
+    institutionLabel: 'كلية تقنية المعلومات',
+    universityLabel: 'جامعة سبها',
+    academicYear: '2026 / 2027 '.repeat(10),
+    officialEmail: 'a',
+    officialDomain: '',
+    neutralColorHex: '#f8fafc',
+    primaryColorHex: 'invalid',
+    secondaryColorHex: '#0284c7',
+  });
+  for (const req of requiredBrandKeys) {
+    assert.ok(req in brand, `Missing required brand key: ${req}`);
+  }
+  for (const key of Object.keys(brand)) {
+    assert.ok(allowedBrandKeys.has(key), `Unexpected brand key: ${key}`);
+  }
+  assert.match(brand.neutralColorHex, /^#[0-9A-Fa-f]{6}$/);
+  assert.match(brand.primaryColorHex, /^#[0-9A-Fa-f]{6}$/);
+  assert.match(brand.secondaryColorHex, /^#[0-9A-Fa-f]{6}$/);
+  assert.ok((brand.academicYear?.length ?? 0) <= 60);
+
+  const allowedHomeKeys = new Set([
+    'heroBadge',
+    'heroTitle',
+    'heroSubtitle',
+    'heroPrimaryCtaLabel',
+    'heroPrimaryCtaTarget',
+    'heroSecondaryCtaLabel',
+    'heroSecondaryCtaTarget',
+    'heroImageUrl',
+    'heroImageCaption',
+    'heroLayout',
+    'heroSurfaceStyle',
+    'showHeroStatsBar',
+    'spotlightBanner',
+    'footerSummary',
+    'themePresetId',
+    'chromeStyle',
+    'cardRadius',
+    'mediaLayout',
+    'newsLimit',
+    'eventsLimit',
+    'committeesLimit',
+    'mediaLimit',
+    'showCommitteeSupervisor',
+    'servicesGridColumns',
+    'serviceCards',
+    'sectionHeadings',
+    'hideEmptyPublicSections',
+    'visibleSections',
+    'sectionOrder',
+  ]);
+
+  const home = sanitizeHomeCustomizationConfig({
+    heroBadge: 'x'.repeat(200),
+    heroTitle: 'ت'.repeat(200),
+    heroSubtitle: 'و'.repeat(400),
+    heroPrimaryCtaLabel: 'ز'.repeat(100),
+    heroPrimaryCtaTarget: 'membership',
+    heroSecondaryCtaLabel: 'د'.repeat(100),
+    heroSecondaryCtaTarget: 'auth',
+    heroImageUrl: '',
+    heroImageCaption: 'ص'.repeat(200),
+    spotlightBanner: {
+      enabled: true,
+      text: 'إعلان'.repeat(60),
+      linkLabel: 'اضغط'.repeat(20),
+      target: 'initiatives',
+    },
+    serviceCards: [
+      { id: 'news_events', title: '', description: '', target: 'news', visible: true },
+    ],
+    sectionHeadings: {
+      services: { kicker: '', title: '' },
+      committees: { kicker: 'ك'.repeat(120), title: 'ع'.repeat(160) },
+    },
+    newsLimit: 99,
+    eventsLimit: -5,
+    committeesLimit: 100,
+    mediaLimit: 0,
+    servicesGridColumns: 4,
+  });
+
+  for (const key of Object.keys(home)) {
+    assert.ok(allowedHomeKeys.has(key), `Unexpected homeConfig key: ${key}`);
+  }
+  assert.ok((home.heroBadge?.length ?? 0) <= 120);
+  assert.ok((home.heroTitle?.length ?? 0) <= 160);
+  assert.ok((home.heroSubtitle?.length ?? 0) <= 320);
+  assert.ok((home.spotlightBanner?.text.length ?? 0) <= 200);
+  assert.ok((home.spotlightBanner?.linkLabel?.length ?? 0) <= 64);
+  assert.ok(home.serviceCards && home.serviceCards.length >= 1 && home.serviceCards.length <= 4);
+  assert.ok(home.serviceCards[0].title.length >= 1 && home.serviceCards[0].title.length <= 80);
+  assert.ok(home.serviceCards[0].description.length >= 1 && home.serviceCards[0].description.length <= 160);
+  assert.ok(!('services' in (home.sectionHeadings ?? {})));
+  assert.ok((home.sectionHeadings?.committees?.kicker?.length ?? 0) <= 100);
+  assert.ok((home.sectionHeadings?.committees?.title?.length ?? 0) <= 140);
+  assert.ok(home.newsLimit! >= 1 && home.newsLimit! <= 6);
+  assert.ok(home.eventsLimit! >= 1 && home.eventsLimit! <= 6);
+  assert.ok(home.committeesLimit! >= 2 && home.committeesLimit! <= 12);
+  assert.ok(home.mediaLimit! >= 1 && home.mediaLimit! <= 9);
+  assert.ok(home.sectionOrder && home.sectionOrder.length >= 1 && home.sectionOrder.length <= 10);
+});
+
+test('institutional portal defaults use official domain/email and enforce required semester input', () => {
+  assert.equal(OFFICIAL_PORTAL_DISPLAY, 'itsu.fit.sebhau.edu.ly');
+  assert.equal(OFFICIAL_PORTAL_URL, 'https://itsu.fit.sebhau.edu.ly/');
+  assert.ok(!DEFAULT_HERO_COPY.heroImageCaption.includes('ITSU ·'));
+  assert.equal(DEFAULT_HOME_SERVICE_CARDS.length, 4);
+
+  const brand = sanitizeBrandIdentityConfig({});
+  assert.equal(brand.officialEmail, 'itsu@fit.sebhau.edu.ly');
+  assert.equal(brand.officialDomain, 'itsu.fit.sebhau.edu.ly');
+
+  const emptySemErr = validateMembershipInput({
+    fullName: 'محمد عبدالله',
+    studentId: '20241088',
+    department: 'علوم الحاسوب',
+    semester: '',
+  });
+  assert.ok(emptySemErr && emptySemErr.includes('الفصل'));
+});
+
+
