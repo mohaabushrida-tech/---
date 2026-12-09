@@ -16,6 +16,7 @@ import type {
   HomeChromeStyle,
   HomeCtaTarget,
   HomeCustomizationConfig,
+  HomeDisplaySystem,
   HomeGradientBlendMode,
   HomeHeroLayout,
   HomeHeroSurfaceStyle,
@@ -93,6 +94,9 @@ export function HomeCustomizerPanel({
   const [gradientBlendMode, setGradientBlendMode] = useState<HomeGradientBlendMode>(
     savedHome.gradientBlendMode
   );
+  const [displaySystem, setDisplaySystem] = useState<HomeDisplaySystem>(
+    savedHome.displaySystem
+  );
   const [neutralColorHex, setNeutralColorHex] = useState(savedBrand.neutralColorHex);
   const [primaryColorHex, setPrimaryColorHex] = useState(savedBrand.primaryColorHex);
   const [secondaryColorHex, setSecondaryColorHex] = useState(savedBrand.secondaryColorHex);
@@ -166,6 +170,7 @@ export function HomeCustomizerPanel({
     setSecondaryColorHex(savedBrand.secondaryColorHex);
     setThemePresetId(savedHome.themePresetId);
     setGradientBlendMode(savedHome.gradientBlendMode);
+    setDisplaySystem(savedHome.displaySystem);
     setChromeStyle(savedHome.chromeStyle);
     setCardRadius(savedHome.cardRadius);
     setHeroLayout(savedHome.heroLayout);
@@ -230,6 +235,7 @@ export function HomeCustomizerPanel({
         secondaryColorHex: savedBrand.secondaryColorHex,
         themePresetId: savedHome.themePresetId,
         gradientBlendMode: savedHome.gradientBlendMode,
+        displaySystem: savedHome.displaySystem,
         chromeStyle: savedHome.chromeStyle,
         cardRadius: savedHome.cardRadius,
         heroLayout: savedHome.heroLayout,
@@ -273,6 +279,7 @@ export function HomeCustomizerPanel({
         secondaryColorHex,
         themePresetId,
         gradientBlendMode,
+        displaySystem,
         chromeStyle,
         cardRadius,
         heroLayout,
@@ -311,6 +318,7 @@ export function HomeCustomizerPanel({
       secondaryColorHex,
       themePresetId,
       gradientBlendMode,
+      displaySystem,
       chromeStyle,
       cardRadius,
       heroLayout,
@@ -391,6 +399,7 @@ export function HomeCustomizerPanel({
     const defaults = getDefaultCustomizerHeroCopy(unionSettings);
     setThemePresetId(fallbackPreset.id);
     setGradientBlendMode('tri_brand');
+    setDisplaySystem('sovereign_hex');
     setNeutralColorHex(fallbackPreset.neutralColorHex);
     setPrimaryColorHex(fallbackPreset.primaryColorHex);
     setSecondaryColorHex(fallbackPreset.secondaryColorHex);
@@ -494,6 +503,7 @@ export function HomeCustomizerPanel({
         footerSummary: footerSummary.trim(),
         themePresetId,
         gradientBlendMode,
+        displaySystem,
         chromeStyle,
         cardRadius,
         mediaLayout,
@@ -664,6 +674,7 @@ export function HomeCustomizerPanel({
             <ThemeGradientTab
               themePresetId={themePresetId}
               gradientBlendMode={gradientBlendMode}
+              displaySystem={displaySystem}
               chromeStyle={chromeStyle}
               cardRadius={cardRadius}
               previewTokens={previewTokens}
@@ -671,6 +682,10 @@ export function HomeCustomizerPanel({
               onApplyPreset={handleApplyPreset}
               onSelectGradientBlend={(mode) => {
                 setGradientBlendMode(mode);
+                setSavedMsg(null);
+              }}
+              onSelectDisplaySystem={(system) => {
+                setDisplaySystem(system);
                 setSavedMsg(null);
               }}
               onSelectChromeStyle={setChromeStyle}
@@ -768,6 +783,7 @@ export function HomeCustomizerPanel({
           previewDevice={previewDevice}
           onChangeDevice={setPreviewDevice}
           previewTokens={previewTokens}
+          displaySystem={displaySystem}
           chromeStyle={chromeStyle}
           cardRadius={cardRadius}
           heroLayout={heroLayout}

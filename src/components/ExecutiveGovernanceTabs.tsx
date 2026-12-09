@@ -658,7 +658,8 @@ export function PrintableExecutiveReportButton({
             </div>
 
             <div className="flex-1 overflow-y-auto p-6 sm:p-10 bg-white space-y-6">
-              <div ref={deanReportRef} className="bg-white border border-[#CBD5E1] rounded-xl p-6 space-y-6">
+              <div ref={deanReportRef} className="itsu-fullpage-sheet bg-white border border-[#CBD5E1] rounded-xl p-6 flex flex-col justify-between gap-6">
+                <div className="space-y-6">
                 {/* Official Letterhead */}
                 <div className="flex items-start justify-between gap-4 border-b border-[#E2E8F0] pb-4">
                   <ItsuLogo
@@ -783,19 +784,16 @@ export function PrintableExecutiveReportButton({
                   </div>
                 </div>
 
-                {/* Official Signature & Blank Physical Seal Frame */}
+                </div>
+
+                {/* Official Signature & Unmarked Stamp Area */}
                 <div className="grid grid-cols-2 gap-4 pt-4 border-t border-[#E2E8F0] text-xs">
                   <div className="space-y-1">
                     <div className="font-bold text-[#0F172A]">توقيع رئيس اتحاد الطلبة</div>
                     <div className="text-[#475569]">{presidentName || 'رئيس الاتحاد'}</div>
                     <div className="h-10 border-b border-dashed border-[#CBD5E1] w-48" />
                   </div>
-                  <div className="flex justify-end">
-                    <div className="w-40 h-20 rounded-lg border border-dashed border-[#CBD5E1] bg-[#F8FAFC] flex flex-col items-center justify-center text-[11px] text-[#64748B] text-center px-2">
-                      <span className="font-semibold text-[#475569]">موضع الختم الرسمي</span>
-                      <span>يُختم يدوياً بعد الطباعة</span>
-                    </div>
-                  </div>
+                  <div className="h-16" aria-hidden="true" />
                 </div>
               </div>
             </div>

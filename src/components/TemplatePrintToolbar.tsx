@@ -20,6 +20,7 @@ interface TemplatePrintToolbarProps {
   onPrint?: () => void;
   printButtonLabel?: string;
   compact?: boolean;
+  showOrientationQuickSwitch?: boolean;
 }
 
 export function TemplatePrintToolbar({
@@ -29,6 +30,7 @@ export function TemplatePrintToolbar({
   onPrint,
   printButtonLabel,
   compact = false,
+  showOrientationQuickSwitch = false,
 }: TemplatePrintToolbarProps) {
   const resolved = resolvePrintSettings(value.format, value.custom);
   const spec = PRINT_FORMAT_SPECS[value.format];
@@ -76,7 +78,33 @@ export function TemplatePrintToolbar({
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {showOrientationQuickSwitch && (
+            <div className="inline-flex rounded-lg border border-[#CBD5E1] bg-white overflow-hidden">
+              <button
+                type="button"
+                onClick={() => handleFormatChange('a4-landscape')}
+                className={`px-2.5 py-1.5 text-[11px] font-bold transition-colors ${
+                  resolved.orientation === 'landscape'
+                    ? 'bg-[#0284C7] text-white'
+                    : 'text-[#475569] hover:text-[#0F172A]'
+                }`}
+              >
+                أفقي
+              </button>
+              <button
+                type="button"
+                onClick={() => handleFormatChange('a4-portrait')}
+                className={`px-2.5 py-1.5 text-[11px] font-bold transition-colors ${
+                  resolved.orientation === 'portrait'
+                    ? 'bg-[#0284C7] text-white'
+                    : 'text-[#475569] hover:text-[#0F172A]'
+                }`}
+              >
+                عمودي
+              </button>
+            </div>
+          )}
           <button
             type="button"
             onClick={handleReset}
@@ -236,8 +264,11 @@ interface DocumentDimensionFrameProps {
 
 export function DocumentDimensionFrame({ paperState, children }: DocumentDimensionFrameProps) {
   const resolved = resolvePrintSettings(paperState.format, paperState.custom);
-  // Compute clean proportional preview max-width so A5 looks compact, A4 balanced, A3/landscape wider
+  // Compute proportional preview frame dimensions so users see full-page layout parity (e.g. A4 vertical vs horizontal)
   const maxPreviewWidthPx = Math.min(920, Math.max(460, Math.round((resolved.widthMm / 210) * 680)));
+  const previewMinHeightPx = Math.round(
+    maxPreviewWidthPx * (resolved.heightMm / Math.max(1, resolved.widthMm)) * 0.94
+  );
   const previewPaddingPx = Math.round(14 + resolved.marginMm * 1.35);
 
   return (
@@ -250,7 +281,8 @@ export function DocumentDimensionFrame({ paperState, children }: DocumentDimensi
         <div className="flex items-center gap-3 font-mono-tabular text-[#CBD5E1]">
           <span>{resolved.dimensionsLabel}</span>
           <span>هامش {resolved.marginMm} مم</span>
-          <span>تكبير {resolved.scalePercent}%</span>
+          <span>مقياس {resolved.scalePercent}%</span>
+          <span className="text-[#10B981]">ملء كامل الصفحة 100%</span>
         </div>
       </div>
       <div
@@ -262,6 +294,7 @@ export function DocumentDimensionFrame({ paperState, children }: DocumentDimensi
           style={{
             fontSize: `${resolved.scalePercent}%`,
             ['--itsu-preview-pad' as string]: `${previewPaddingPx}px`,
+            ['--itsu-preview-min-h' as string]: `${previewMinHeightPx}px`,
           }}
         >
           {children}

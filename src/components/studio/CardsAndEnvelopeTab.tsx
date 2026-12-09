@@ -3,7 +3,7 @@ import { useRef, useState } from 'react';
 import { buildCardSerialQrPayload } from '../../utils/cardVerification';
 import { triggerIsolatedPrint } from '../../utils/printSystem';
 import { useConfirm } from '../ConfirmDialog';
-import { ItsuLogo, QrCodeSvg } from '../ItsuBrand';
+import { ItsuLogo, ItsuMark, QrCodeSvg } from '../ItsuBrand';
 
 export function CardsAndEnvelopeTab() {
   const confirm = useConfirm();
@@ -17,17 +17,18 @@ export function CardsAndEnvelopeTab() {
   const [idQrManuallyEdited, setIdQrManuallyEdited] = useState(false);
   const [envRecipient, setEnvRecipient] = useState('السيد / عميد كلية تقنية المعلومات — جامعة سبها');
   const [envDeptLabel, setEnvDeptLabel] = useState('كلية تقنية المعلومات · جامعة سبها');
+  const [cardPrintSide, setCardPrintSide] = useState<'both' | 'front' | 'back'>('both');
 
   const idCardRef = useRef<HTMLDivElement>(null);
   const dlEnvelopeRef = useRef<HTMLDivElement>(null);
 
   const handlePrintIdCard = async (mode: 'cr80-card' | 'cr80-sheet') => {
     const confirmed = await confirm({
-      title: mode === 'cr80-card' ? 'طباعة بطاقة التعريف (CR80)' : 'طباعة / حفظ PDF على ورقة A4',
+      title: mode === 'cr80-card' ? 'طباعة بطاقة التعريف CR80 (85.6×54 مم)' : 'تجميع على ورقة A4 للقص (اختياري)',
       message:
         mode === 'cr80-card'
-          ? 'سيتم إعداد الصفحة بمقاس البطاقة البلاستيكية الفعلي (85.6 × 54 مم) بدون هوامش أو قص.'
-          : 'سيتم طباعة البطاقة أو حفظها كـ PDF بأبعادها الحقيقية (85.6 × 54 مم) على ورقة A4 مع حدود قص دقيقة.',
+          ? 'سيتم إعداد الصفحة بمقاس البطاقة البلاستيكية الفعلي (85.6 × 54 مم) مباشرة دون فرض ورقة A4.'
+          : 'سيتم ترتيب البطاقة بأبعادها الحقيقية (85.6 × 54 مم) على ورقة A4 للقص اليدوي.',
       confirmLabel: 'متابعة للطباعة / PDF',
     });
     if (!confirmed) return;
@@ -178,46 +179,99 @@ export function CardsAndEnvelopeTab() {
           </div>
         </div>
 
-        {/* Live Unclipped CR80 Card Preview */}
-        <div className="flex justify-center py-2">
-          <div
-            ref={idCardRef}
-            dir="rtl"
-            className="itsu-cr80-card-surface relative overflow-hidden rounded-xl border border-[#CBD5E1] bg-white w-full max-w-[340px] aspect-[85.6/54] flex"
-          >
-            {/* Compact Multi-Color Gradient Spine */}
-            <div className="w-6 itsu-gradient-bg text-white flex items-center justify-center shrink-0">
-              <span
-                className="font-mono-tabular text-[9px] font-bold tracking-[0.2em] text-[#10B981] whitespace-nowrap"
-                style={{ writingMode: 'vertical-rl' }}
+        {/* Live Two-Sided CR80 Card Preview */}
+        <div className="space-y-3">
+          <div className="grid grid-cols-3 gap-1.5 bg-[#F8FAFC] p-1 rounded-lg border border-[#E2E8F0] text-[11px]">
+            {(
+              [
+                { id: 'both', label: 'الوجهان معاً' },
+                { id: 'front', label: 'الأمامي فقط' },
+                { id: 'back', label: 'الخلفي فقط' },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setCardPrintSide(opt.id)}
+                className={`py-1.5 px-2 rounded-md font-bold transition-colors ${
+                  cardPrintSide === opt.id
+                    ? 'bg-[#0284C7] text-white'
+                    : 'text-[#475569] hover:text-[#0F172A]'
+                }`}
               >
-                ITSU 2026
-              </span>
-            </div>
+                {opt.label}
+              </button>
+            ))}
+          </div>
 
-            <div className="flex-1 min-w-0 p-3 flex flex-col justify-between">
-              <div className="flex items-start justify-between gap-2">
-                <ItsuLogo variant="horizontal" appearance="color" compact />
-                <span className="font-mono-tabular text-[10px] font-bold text-[#0369A1] bg-[#F8FAFC] border border-[#E2E8F0] px-1.5 py-0.5 rounded shrink-0">
-                  {idBadgeCode}
-                </span>
-              </div>
+          <div ref={idCardRef} className="itsu-cr80-print-stack flex flex-col items-center gap-3 py-1">
+            {(cardPrintSide === 'both' || cardPrintSide === 'front') && (
+              <div
+                dir="rtl"
+                className="itsu-cr80-print-page itsu-cr80-card-surface relative overflow-hidden rounded-xl border border-[#CBD5E1] bg-white w-full max-w-[340px] aspect-[85.6/54] flex"
+              >
+                {/* Compact Multi-Color Gradient Spine */}
+                <div className="w-6 itsu-gradient-bg itsu-hex-grid text-white flex items-center justify-center shrink-0">
+                  <span
+                    className="font-mono-tabular text-[9px] font-bold tracking-[0.2em] text-[#10B981] whitespace-nowrap"
+                    style={{ writingMode: 'vertical-rl' }}
+                  >
+                    ITSU 2026
+                  </span>
+                </div>
 
-              <div className="flex items-end justify-between gap-2 pt-1.5 border-t border-[#F1F5F9]">
-                <div className="min-w-0 space-y-0.5">
-                  <div className="font-display text-[13px] font-extrabold text-[#0F172A] truncate">
-                    {idHolderName}
+                <div className="flex-1 min-w-0 p-3 flex flex-col justify-between">
+                  <div className="flex items-start justify-between gap-2">
+                    <ItsuLogo variant="horizontal" appearance="color" compact />
+                    <span className="font-mono-tabular text-[10px] font-bold text-[#0369A1] bg-[#F8FAFC] border border-[#E2E8F0] px-1.5 py-0.5 rounded shrink-0">
+                      {idBadgeCode}
+                    </span>
                   </div>
-                  <div className="text-[10px] font-semibold text-[#0369A1] truncate">
-                    {idHolderRole}
-                  </div>
-                  <div className="text-[9px] text-[#475569] truncate">
-                    جامعة سبها · {idYear}
+
+                  <div className="flex items-end justify-between gap-2 pt-1.5 border-t border-[#F1F5F9]">
+                    <div className="min-w-0 space-y-0.5">
+                      <div className="font-display text-[13px] font-extrabold text-[#0F172A] truncate">
+                        {idHolderName}
+                      </div>
+                      <div className="text-[10px] font-semibold text-[#0369A1] truncate">
+                        {idHolderRole}
+                      </div>
+                      <div className="text-[9px] text-[#475569] truncate">
+                        جامعة سبها · {idYear}
+                      </div>
+                    </div>
                   </div>
                 </div>
-                <QrCodeSvg value={idQrData.trim() || buildCardSerialQrPayload(idBadgeCode)} size={44} />
               </div>
-            </div>
+            )}
+
+            {(cardPrintSide === 'both' || cardPrintSide === 'back') && (
+              <div
+                dir="rtl"
+                className="itsu-cr80-print-page itsu-cr80-card-surface itsu-gradient-bg itsu-hex-grid relative overflow-hidden rounded-xl border border-[#0F172A] text-white w-full max-w-[340px] aspect-[85.6/54] p-3 flex flex-col justify-between"
+              >
+                <div className="flex items-center justify-between gap-2 border-b border-white/20 pb-1">
+                  <div className="flex items-center gap-1.5">
+                    <ItsuMark appearance="mono-light" size={20} />
+                    <span className="font-display text-[10px] font-bold">بطاقة اللجان · الوجه الخلفي</span>
+                  </div>
+                  <span className="font-mono-tabular text-[9px] text-[#10B981]">{idBadgeCode}</span>
+                </div>
+                <div className="flex items-center justify-between gap-2.5">
+                  <div className="text-[8.5px] text-[#E2E8F0] leading-relaxed space-y-0.5">
+                    <div className="font-bold text-white">رمز التحقق من الصفة والعضوية</div>
+                    <div>اتحاد طلبة كلية تقنية المعلومات · جامعة سبها</div>
+                  </div>
+                  <div className="bg-white p-1 rounded-md shrink-0">
+                    <QrCodeSvg value={idQrData.trim() || buildCardSerialQrPayload(idBadgeCode)} size={46} />
+                  </div>
+                </div>
+                <div className="flex items-center justify-between text-[8px] font-mono-tabular text-[#BAE6FD] border-t border-white/20 pt-1">
+                  <span>{idYear}</span>
+                  <span dir="ltr">itsu@fit.sebhau.edu.ly</span>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
@@ -228,15 +282,15 @@ export function CardsAndEnvelopeTab() {
             className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#0F172A] text-white text-xs font-semibold hover:bg-[#1E293B]"
           >
             <Printer className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>طباعة بمقاس البطاقة (CR80)</span>
+            <span>طباعة بمقاس البطاقة (CR80 85.6×54 مم)</span>
           </button>
           <button
             type="button"
             onClick={() => void handlePrintIdCard('cr80-sheet')}
-            className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg border border-[#CBD5E1] bg-white text-[#0F172A] text-xs font-semibold hover:bg-[#F8FAFC]"
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-lg border border-[#CBD5E1] bg-white text-[#475569] text-xs font-semibold hover:text-[#0F172A]"
           >
             <FileText className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
-            <span>حفظ PDF / طباعة A4</span>
+            <span>شيت A4 (اختياري)</span>
           </button>
         </div>
       </section>
@@ -289,9 +343,7 @@ export function CardsAndEnvelopeTab() {
         >
           <div className="flex items-start justify-between gap-4">
             <ItsuLogo variant="horizontal" appearance="color" compact />
-            <div className="w-24 h-11 rounded-md border border-dashed border-[#CBD5E1] bg-[#F8FAFC] flex items-center justify-center text-[10px] text-[#64748B]">
-              الطابع / الختم
-            </div>
+            <div className="w-24 h-11" aria-hidden="true" />
           </div>
 
           <div className="py-1 text-center text-xs font-semibold text-[#0F172A]">

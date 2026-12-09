@@ -146,6 +146,7 @@ export type HomeHeroSurfaceStyle = 'surface' | 'primary_band' | 'tinted';
 export type HomeChromeStyle = 'primary_footer' | 'dual_primary' | 'light_clean';
 export type HomeCardRadiusStyle = 'sharp' | 'balanced' | 'soft';
 export type HomeMediaLayout = 'editorial' | 'grid' | 'compact';
+export type HomeDisplaySystem = 'sovereign_hex' | 'clean_editorial' | 'impact_showcase';
 export type HomeCtaTarget =
   | 'membership'
   | 'initiatives'
@@ -191,6 +192,7 @@ export interface HomeCustomizationConfig {
   footerSummary?: string;
   themePresetId?: HomeThemePresetId;
   gradientBlendMode?: HomeGradientBlendMode;
+  displaySystem?: HomeDisplaySystem;
   chromeStyle?: HomeChromeStyle;
   cardRadius?: HomeCardRadiusStyle;
   mediaLayout?: HomeMediaLayout;

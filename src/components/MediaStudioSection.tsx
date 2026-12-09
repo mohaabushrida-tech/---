@@ -122,6 +122,18 @@ export function MediaStudioSection({
   const canAccessMediaStudio =
     hasPermission(userRole, grantedPermissions, 'templates') ||
     hasPermission(userRole, grantedPermissions, 'media_gallery');
+  const isPresident = userRole === 'super_admin';
+
+  const resolvedCategories = MEDIA_STUDIO_CATEGORIES.map((category) => {
+    if (category.id !== 'identity_kit') return category;
+    return isPresident
+      ? category
+      : {
+          ...category,
+          label: 'الهوية البصرية والبطاقات',
+          description: 'الشعارات، الأيقونة السداسية، بطاقات التعريف CR80 ذات الوجهين، والمظاريف',
+        };
+  });
 
   const brandIdentity = unionSettings.brandIdentity;
   const resolvedUnionName =
@@ -216,8 +228,24 @@ export function MediaStudioSection({
   };
 
   const currentCategory =
-    MEDIA_STUDIO_CATEGORIES.find((cat) => cat.id === activeTab) ??
-    MEDIA_STUDIO_CATEGORIES[0];
+    resolvedCategories.find((cat) => cat.id === activeTab) ??
+    resolvedCategories[0];
+
+  const handleSelectCertificateOrientation = (orientation: 'landscape' | 'portrait') => {
+    const targetFormat: PrintFormatId =
+      orientation === 'landscape' ? 'a4-landscape' : 'a4-portrait';
+    const spec = PRINT_FORMAT_SPECS[targetFormat];
+    setCertPaper({
+      format: targetFormat,
+      custom: {
+        widthMm: spec.widthMm,
+        heightMm: spec.heightMm,
+        marginMm: spec.defaultMarginMm,
+        scalePercent: certPaper.custom.scalePercent ?? 100,
+        orientation,
+      },
+    });
+  };
 
   return (
     <div className="space-y-6">
@@ -237,7 +265,7 @@ export function MediaStudioSection({
 
       {/* 6 Clear Category Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-        {MEDIA_STUDIO_CATEGORIES.map((category) => {
+        {resolvedCategories.map((category) => {
           const Icon = category.Icon;
           const active = activeTab === category.id;
           return (
@@ -447,10 +475,43 @@ export function MediaStudioSection({
                   className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
                 />
               </div>
+              <div className="rounded-lg border border-[#BAE6FD] bg-[#F0F9FF] p-3 space-y-2">
+                <div className="text-[11px] font-bold text-[#0369A1]">
+                  اتجاه الشهادة وملء الورقة (100% من الصفحة)
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleSelectCertificateOrientation('landscape')}
+                    aria-pressed={certPaper.format === 'a4-landscape'}
+                    className={`px-3 py-2 rounded-lg border text-xs font-bold transition-colors ${
+                      certPaper.format === 'a4-landscape'
+                        ? 'bg-[#0F172A] text-white border-[#0F172A]'
+                        : 'bg-white text-[#0F172A] border-[#CBD5E1] hover:border-[#0284C7]'
+                    }`}
+                  >
+                    أفقي (A4 عرضي)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleSelectCertificateOrientation('portrait')}
+                    aria-pressed={certPaper.format === 'a4-portrait'}
+                    className={`px-3 py-2 rounded-lg border text-xs font-bold transition-colors ${
+                      certPaper.format === 'a4-portrait'
+                        ? 'bg-[#0F172A] text-white border-[#0F172A]'
+                        : 'bg-white text-[#0F172A] border-[#CBD5E1] hover:border-[#0284C7]'
+                    }`}
+                  >
+                    عمودي (A4 طولي)
+                  </button>
+                </div>
+              </div>
+
               <TemplatePrintToolbar
                 value={certPaper}
                 defaultFormat="a4-landscape"
                 compact
+                showOrientationQuickSwitch
                 onChange={setCertPaper}
                 onPrint={() => void handlePrintCertificate()}
               />
@@ -460,8 +521,11 @@ export function MediaStudioSection({
               <DocumentDimensionFrame paperState={certPaper}>
                 <div
                   ref={certificateRef}
-                  className="relative overflow-hidden bg-white border-4 border-double border-[#0F172A] rounded-xl text-center space-y-6"
-                  style={{ padding: 'var(--itsu-preview-pad, 32px)' }}
+                  className="itsu-certificate-sheet itsu-fullpage-sheet relative overflow-hidden bg-white border-4 border-double border-[#0F172A] rounded-xl text-center flex flex-col justify-between gap-6"
+                  style={{
+                    padding: 'var(--itsu-preview-pad, 32px)',
+                    minHeight: 'var(--itsu-preview-min-h, 480px)',
+                  }}
                 >
                   <div
                     className="pointer-events-none absolute top-0 left-0 w-36 h-36 itsu-dot-grid-sky opacity-70"
@@ -489,17 +553,17 @@ export function MediaStudioSection({
                     </div>
                   </div>
 
-                  <div className="relative space-y-2.5 py-3">
+                  <div className="relative space-y-3 py-6 my-auto">
                     <div className="text-xs font-bold tracking-widest text-[#0369A1]">
                       شهادة شكر وتقدير
                     </div>
                     <p className="text-sm text-[#475569]">
                       يتقدم {resolvedUnionName} بخالص الشكر والتقدير إلى:
                     </p>
-                    <div className="font-display text-3xl font-extrabold text-[#0F172A] py-2">
+                    <div className="font-display text-3xl sm:text-4xl font-extrabold text-[#0F172A] py-2">
                       {certRecipient}
                     </div>
-                    <p className="text-sm text-[#0F172A] max-w-xl mx-auto leading-relaxed">
+                    <p className="text-sm sm:text-base text-[#0F172A] max-w-xl mx-auto leading-relaxed">
                       {certRole} ضمن فعاليات <strong>{certEvent}</strong>، متمنين له دوام التوفيق
                       والتميز الأكاديمي.
                     </p>
@@ -512,12 +576,7 @@ export function MediaStudioSection({
                       <div className="h-8 border-b border-dashed border-[#CBD5E1] w-36" />
                     </div>
 
-                    <div className="flex justify-center">
-                      <div className="w-32 h-16 rounded-lg border border-dashed border-[#CBD5E1] bg-[#F8FAFC] flex flex-col items-center justify-center text-[10px] text-[#64748B] px-2">
-                        <span className="font-semibold text-[#475569]">موضع الختم الرسمي</span>
-                        <span>يُختم يدوياً</span>
-                      </div>
-                    </div>
+                    <div className="h-14" aria-hidden="true" />
 
                     <div className="text-left space-y-1">
                       <div className="font-bold text-[#0F172A]">{certCommitteeHead}</div>
@@ -548,10 +607,11 @@ export function MediaStudioSection({
         />
       )}
 
-      {/* Category 5: Core Identity Assets (Logo, Seal, CR80 Card, Envelope, Email Sig) */}
+      {/* Category 5: Core Identity Assets (Logo, President-only Seal, CR80 Card, Envelope, Email Sig) */}
       {activeTab === 'identity_kit' && (
         <DigitalAndSignageStudio
           presidentName={presidentName}
+          isPresident={isPresident}
           onFeedback={(msg) => setFeedback(msg)}
           onlyIdentityTools
         />

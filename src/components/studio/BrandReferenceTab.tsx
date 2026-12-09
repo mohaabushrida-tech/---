@@ -5,6 +5,7 @@ import { ItsuLogo, ItsuMark, ItsuOfficialSeal } from '../ItsuBrand';
 
 interface BrandReferenceTabProps {
   uid: string;
+  canManageOfficialSeal?: boolean;
   onPrintElement: (
     el: HTMLElement | null,
     format: PrintFormatId,
@@ -28,6 +29,7 @@ const OFFICIAL_COLOR_SWATCHES = [
 
 export function BrandReferenceTab({
   uid,
+  canManageOfficialSeal = false,
   onPrintElement,
   onDownloadSvg,
   onDownloadPng,
@@ -287,53 +289,78 @@ export function BrandReferenceTab({
           </div>
         </article>
 
-        {/* Official Seal */}
-        <article className="bg-white border border-[#E2E8F0] rounded-xl p-5 flex flex-col justify-between gap-4">
-          <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-4 flex items-center justify-center min-h-[140px]">
-            <ItsuOfficialSeal size={114} svgId={`brand-svg-seal-${uid}`} />
-          </div>
-          <div className="space-y-3">
-            <div>
-              <h3 className="font-display text-sm font-bold text-[#0F172A]">الختم الرسمي المعتمد</h3>
-              <p className="text-xs text-[#475569]">لاعتماد الأوراق الرسمية والشهادات</p>
+        {/* Official Seal (Strictly President / super_admin only) vs Hex Gradient Swatch for general studio */}
+        {canManageOfficialSeal ? (
+          <article className="bg-white border border-[#E2E8F0] rounded-xl p-5 flex flex-col justify-between gap-4">
+            <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-4 flex items-center justify-center min-h-[140px]">
+              <ItsuOfficialSeal size={114} svgId={`brand-svg-seal-${uid}`} />
             </div>
-            <div className="flex flex-wrap gap-1.5">
-              <button
-                type="button"
-                onClick={() => onDownloadSvg(`brand-svg-seal-${uid}`, 'ITSU-Official-Seal')}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#0F172A] hover:bg-[#F8FAFC]"
-              >
-                <Download className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
-                <span>SVG</span>
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  void onDownloadPng(`brand-svg-seal-${uid}`, 'ITSU-Official-Seal-1024', 1024)
-                }
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#0F172A] hover:bg-[#F8FAFC]"
-              >
-                <ImageIcon className="w-3.5 h-3.5 text-[#047857]" aria-hidden="true" />
-                <span>PNG</span>
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  void onPrintElement(
-                    sealProofSheetRef.current,
-                    'a4-portrait',
-                    'طباعة / PDF ورقة الختم الرسمي',
-                    'سيتم تجهيز ورقة الختم الرسمي بثلاثة مقاسات كاملة (38مم، 45مم، 55مم) بدون أي نقص أو اقتطاع.'
-                  )
-                }
-                className="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#0F172A] text-white text-xs font-semibold hover:bg-[#1E293B]"
-              >
-                <FileText className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>PDF</span>
-              </button>
+            <div className="space-y-3">
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="font-display text-sm font-bold text-[#0F172A]">الختم الرسمي المعتمد</h3>
+                  <span className="text-[10px] font-bold text-[#0369A1] bg-[#F0F9FF] border border-[#BAE6FD] rounded px-1.5 py-0.5">
+                    حصر الرئيس
+                  </span>
+                </div>
+                <p className="text-xs text-[#475569]">لإصدار الختم الحبري المعتمد فقط (محجوب عن الأعضاء)</p>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => onDownloadSvg(`brand-svg-seal-${uid}`, 'ITSU-Official-Seal')}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#0F172A] hover:bg-[#F8FAFC]"
+                >
+                  <Download className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
+                  <span>SVG</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    void onDownloadPng(`brand-svg-seal-${uid}`, 'ITSU-Official-Seal-1024', 1024)
+                  }
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#0F172A] hover:bg-[#F8FAFC]"
+                >
+                  <ImageIcon className="w-3.5 h-3.5 text-[#047857]" aria-hidden="true" />
+                  <span>PNG</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    void onPrintElement(
+                      sealProofSheetRef.current,
+                      'a4-portrait',
+                      'طباعة / PDF ورقة الختم الرسمي',
+                      'سيتم تجهيز ورقة الختم الرسمي بثلاثة مقاسات كاملة (38مم، 45مم، 55مم) لتسليمها لصانع الأختام الحبرية.'
+                    )
+                  }
+                  className="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#0F172A] text-white text-xs font-semibold hover:bg-[#1E293B]"
+                >
+                  <FileText className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>PDF</span>
+                </button>
+              </div>
             </div>
-          </div>
-        </article>
+          </article>
+        ) : (
+          <article className="bg-white border border-[#E2E8F0] rounded-xl p-5 flex flex-col justify-between gap-4">
+            <div className="itsu-gradient-bg itsu-hex-grid rounded-lg p-5 flex flex-col items-center justify-center min-h-[140px] text-white relative overflow-hidden">
+              <ItsuMark appearance="mono-light" size={56} />
+              <div className="mt-2 text-[10px] font-mono-tabular tracking-widest text-[#BAE6FD]">
+                HEX LATTICE · ITSU IDENTITY
+              </div>
+            </div>
+            <div className="space-y-2">
+              <h3 className="font-display text-sm font-bold text-[#0F172A]">البصمة السداسية والتدرج الرسمي</h3>
+              <p className="text-xs text-[#475569]">
+                الخلفية المعيارية للشهادات والبطاقات والمنشورات الإعلامية
+              </p>
+              <div className="text-[11px] font-semibold text-[#0369A1] bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg px-2.5 py-1.5">
+                ملاحظة: الختم الرسمي الحبري محفوظ لرئاسة الاتحاد ولا يُتاح للنسخ.
+              </div>
+            </div>
+          </article>
+        )}
       </div>
 
       {/* Color Palette & Official Multi-Color Gradient Strip */}
@@ -381,53 +408,70 @@ export function BrandReferenceTab({
       {/* HIDDEN PRINT SHEETS FOR LOGOS & OFFICIAL SEAL */}
       <div className="hidden" aria-hidden="true">
         {/* Full 6-Variant A4 Brand Sheet */}
-        <div ref={brandGuideSheetRef} dir="rtl" className="bg-white p-6 space-y-5 text-[#0F172A]">
-          <div className="flex items-center justify-between border-b-2 border-[#0F172A] pb-4">
-            <div>
-              <div className="text-xs font-bold text-[#0369A1]">جامعة سبها · كلية تقنية المعلومات</div>
-              <h2 className="font-display text-xl font-extrabold text-[#0F172A]">
-                ورقة الاعتماد المرجعي للشعار الرسمي والختم (ITSU 2026)
-              </h2>
+        <div ref={brandGuideSheetRef} dir="rtl" className="itsu-fullpage-sheet bg-white p-6 space-y-5 text-[#0F172A]">
+          <div>
+            <div className="flex items-center justify-between border-b-2 border-[#0F172A] pb-4">
+              <div>
+                <div className="text-xs font-bold text-[#0369A1]">جامعة سبها · كلية تقنية المعلومات</div>
+                <h2 className="font-display text-xl font-extrabold text-[#0F172A]">
+                  {canManageOfficialSeal
+                    ? 'ورقة الاعتماد المرجعي للشعار الرسمي والختم (ITSU 2026)'
+                    : 'ورقة الاعتماد المرجعي للهوية البصرية والشعارات (ITSU 2026)'}
+                </h2>
+              </div>
+              {canManageOfficialSeal ? (
+                <ItsuOfficialSeal size={64} />
+              ) : (
+                <ItsuMark appearance="color" size={56} />
+              )}
             </div>
-            <ItsuOfficialSeal size={64} />
-          </div>
 
-          <div className="grid grid-cols-3 gap-4">
-            <div className="border border-[#CBD5E1] rounded-xl p-4 flex flex-col items-center justify-between gap-3">
-              <div className="min-h-[96px] flex items-center justify-center">
-                <ItsuLogo variant="horizontal" appearance="color" />
+            <div className="grid grid-cols-3 gap-4 mt-5">
+              <div className="border border-[#CBD5E1] rounded-xl p-4 flex flex-col items-center justify-between gap-3">
+                <div className="min-h-[96px] flex items-center justify-center">
+                  <ItsuLogo variant="horizontal" appearance="color" />
+                </div>
+                <div className="text-xs font-bold">1. الشعار الأفقي الملون</div>
               </div>
-              <div className="text-xs font-bold">1. الشعار الأفقي الملون</div>
-            </div>
-            <div className="border border-[#CBD5E1] rounded-xl p-4 flex flex-col items-center justify-between gap-3">
-              <div className="min-h-[96px] flex items-center justify-center">
-                <ItsuLogo variant="vertical" appearance="color" compact />
+              <div className="border border-[#CBD5E1] rounded-xl p-4 flex flex-col items-center justify-between gap-3">
+                <div className="min-h-[96px] flex items-center justify-center">
+                  <ItsuLogo variant="vertical" appearance="color" compact />
+                </div>
+                <div className="text-xs font-bold">2. الشعار الرأسي الملون</div>
               </div>
-              <div className="text-xs font-bold">2. الشعار الرأسي الملون</div>
-            </div>
-            <div className="border border-[#CBD5E1] rounded-xl p-4 flex flex-col items-center justify-between gap-3">
-              <div className="min-h-[96px] flex items-center justify-center">
-                <ItsuMark appearance="color" size={68} />
+              <div className="border border-[#CBD5E1] rounded-xl p-4 flex flex-col items-center justify-between gap-3">
+                <div className="min-h-[96px] flex items-center justify-center">
+                  <ItsuMark appearance="color" size={68} />
+                </div>
+                <div className="text-xs font-bold">3. الأيقونة المنفردة</div>
               </div>
-              <div className="text-xs font-bold">3. الأيقونة المنفردة</div>
-            </div>
-            <div className="border border-[#CBD5E1] rounded-xl p-4 flex flex-col items-center justify-between gap-3">
-              <div className="min-h-[96px] flex items-center justify-center">
-                <ItsuLogo variant="horizontal" appearance="mono-dark" />
+              <div className="border border-[#CBD5E1] rounded-xl p-4 flex flex-col items-center justify-between gap-3">
+                <div className="min-h-[96px] flex items-center justify-center">
+                  <ItsuLogo variant="horizontal" appearance="mono-dark" />
+                </div>
+                <div className="text-xs font-bold">4. النسخة الأحادية الداكنة</div>
               </div>
-              <div className="text-xs font-bold">4. النسخة الأحادية الداكنة</div>
-            </div>
-            <div className="border border-[#0F172A] bg-[#0F172A] rounded-xl p-4 flex flex-col items-center justify-between gap-3 text-white">
-              <div className="min-h-[96px] flex items-center justify-center">
-                <ItsuLogo variant="horizontal" appearance="mono-light" />
+              <div className="border border-[#0F172A] bg-[#0F172A] rounded-xl p-4 flex flex-col items-center justify-between gap-3 text-white">
+                <div className="min-h-[96px] flex items-center justify-center">
+                  <ItsuLogo variant="horizontal" appearance="mono-light" />
+                </div>
+                <div className="text-xs font-bold">5. النسخة الأحادية البيضاء</div>
               </div>
-              <div className="text-xs font-bold">5. النسخة الأحادية البيضاء</div>
-            </div>
-            <div className="border border-[#CBD5E1] rounded-xl p-4 flex flex-col items-center justify-between gap-3">
-              <div className="min-h-[96px] flex items-center justify-center">
-                <ItsuOfficialSeal size={92} />
-              </div>
-              <div className="text-xs font-bold">6. الختم الرسمي المعتمد</div>
+              {canManageOfficialSeal ? (
+                <div className="border border-[#CBD5E1] rounded-xl p-4 flex flex-col items-center justify-between gap-3">
+                  <div className="min-h-[96px] flex items-center justify-center">
+                    <ItsuOfficialSeal size={92} />
+                  </div>
+                  <div className="text-xs font-bold">6. الختم الرسمي المعتمد</div>
+                </div>
+              ) : (
+                <div className="border border-[#CBD5E1] rounded-xl p-4 flex flex-col items-center justify-between gap-3">
+                  <div className="w-full min-h-[96px] rounded-lg itsu-gradient-bg itsu-hex-grid flex items-center justify-center text-white text-[11px] font-mono-tabular font-bold">
+                    HEX · GRADIENT
+                  </div>
+                  <div className="text-xs font-bold">6. التدرج والنسيج السداسي</div>
+                </div>
+              )}
             </div>
           </div>
 
@@ -437,55 +481,59 @@ export function BrandReferenceTab({
           </div>
         </div>
 
-        {/* Official Seal 3-Scale Calibration Sheet */}
-        <div ref={sealProofSheetRef} dir="rtl" className="bg-white p-6 space-y-6 text-[#0F172A]">
-          <div className="flex items-center justify-between border-b-2 border-[#0F172A] pb-4">
+        {/* Official Seal 3-Scale Calibration Sheet (President Only) */}
+        {canManageOfficialSeal && (
+          <div ref={sealProofSheetRef} dir="rtl" className="itsu-fullpage-sheet bg-white p-6 space-y-6 text-[#0F172A]">
             <div>
-              <div className="text-xs font-bold text-[#0369A1]">جامعة سبها · كلية تقنية المعلومات · ITSU</div>
-              <h2 className="font-display text-xl font-extrabold text-[#0F172A]">
-                ورقة معايرة وطباعة الختم الرسمي لاتحاد الطلبة (حجم فعلي)
-              </h2>
-            </div>
-            <ItsuMark appearance="mono-dark" size={44} />
-          </div>
+              <div className="flex items-center justify-between border-b-2 border-[#0F172A] pb-4">
+                <div>
+                  <div className="text-xs font-bold text-[#0369A1]">جامعة سبها · كلية تقنية المعلومات · ITSU</div>
+                  <h2 className="font-display text-xl font-extrabold text-[#0F172A]">
+                    ورقة معايرة وطباعة الختم الرسمي لاتحاد الطلبة (حجم فعلي)
+                  </h2>
+                </div>
+                <ItsuMark appearance="mono-dark" size={44} />
+              </div>
 
-          <div className="grid grid-cols-3 gap-5 items-center text-center pt-4">
-            <div className="border border-[#CBD5E1] rounded-xl p-5 flex flex-col items-center gap-4">
-              <div style={{ width: '38mm', height: '38mm' }} className="flex items-center justify-center">
-                <ItsuOfficialSeal size={143} />
-              </div>
-              <div className="space-y-1">
-                <div className="font-display text-sm font-bold">مقاس 38 × 38 مم</div>
-                <div className="text-[11px] text-[#475569]">ختم اللجان والمراسلات اليومية</div>
+              <div className="grid grid-cols-3 gap-5 items-center text-center pt-6">
+                <div className="border border-[#CBD5E1] rounded-xl p-5 flex flex-col items-center gap-4">
+                  <div style={{ width: '38mm', height: '38mm' }} className="flex items-center justify-center">
+                    <ItsuOfficialSeal size={143} />
+                  </div>
+                  <div className="space-y-1">
+                    <div className="font-display text-sm font-bold">مقاس 38 × 38 مم</div>
+                    <div className="text-[11px] text-[#475569]">ختم اللجان والمراسلات اليومية</div>
+                  </div>
+                </div>
+                <div className="border-2 border-[#0284C7] bg-[#F8FAFC] rounded-xl p-5 flex flex-col items-center gap-4">
+                  <div style={{ width: '45mm', height: '45mm' }} className="flex items-center justify-center">
+                    <ItsuOfficialSeal size={170} />
+                  </div>
+                  <div className="space-y-1">
+                    <div className="font-display text-sm font-bold text-[#0369A1]">مقاس 45 × 45 مم (المعتمد)</div>
+                    <div className="text-[11px] text-[#475569]">الختم الرسمي لرئاسة الاتحاد</div>
+                  </div>
+                </div>
+                <div className="border border-[#CBD5E1] rounded-xl p-5 flex flex-col items-center gap-4">
+                  <div style={{ width: '55mm', height: '55mm' }} className="flex items-center justify-center">
+                    <ItsuOfficialSeal size={208} />
+                  </div>
+                  <div className="space-y-1">
+                    <div className="font-display text-sm font-bold">مقاس 55 × 55 مم</div>
+                    <div className="text-[11px] text-[#475569]">ختم الشهادات والاعتماد المكبر</div>
+                  </div>
+                </div>
               </div>
             </div>
-            <div className="border-2 border-[#0284C7] bg-[#F8FAFC] rounded-xl p-5 flex flex-col items-center gap-4">
-              <div style={{ width: '45mm', height: '45mm' }} className="flex items-center justify-center">
-                <ItsuOfficialSeal size={170} />
-              </div>
-              <div className="space-y-1">
-                <div className="font-display text-sm font-bold text-[#0369A1]">مقاس 45 × 45 مم (المعتمد)</div>
-                <div className="text-[11px] text-[#475569]">الختم الرسمي لرئاسة الاتحاد</div>
-              </div>
-            </div>
-            <div className="border border-[#CBD5E1] rounded-xl p-5 flex flex-col items-center gap-4">
-              <div style={{ width: '55mm', height: '55mm' }} className="flex items-center justify-center">
-                <ItsuOfficialSeal size={208} />
-              </div>
-              <div className="space-y-1">
-                <div className="font-display text-sm font-bold">مقاس 55 × 55 مم</div>
-                <div className="text-[11px] text-[#475569]">ختم الشهادات والاعتماد المكبر</div>
-              </div>
-            </div>
-          </div>
 
-          <div className="rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] p-4 text-xs text-[#475569] space-y-1">
-            <div className="font-bold text-[#0F172A]">ملاحظة مطبعية وصناعة الأختام:</div>
-            <p>
-              يطبع الختم بلون حبر أزرق رسمي أو أسود داكن (#0F172A) بنسبة 100% دون تدرجات ظلية، مع ترك هامش أمان 2 مم حول الحلقة الخارجية للختم.
-            </p>
+            <div className="rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] p-4 text-xs text-[#475569] space-y-1">
+              <div className="font-bold text-[#0F172A]">ملاحظة مطبعية وصناعة الأختام:</div>
+              <p>
+                يطبع الختم بلون حبر أزرق رسمي أو أسود داكن (#0F172A) بنسبة 100% دون تدرجات ظلية، مع ترك هامش أمان 2 مم حول الحلقة الخارجية للختم.
+              </p>
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Individual A4 Brand Proof Cards */}
         {[

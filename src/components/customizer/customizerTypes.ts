@@ -30,6 +30,7 @@ export function buildHomeCustomizerSnapshot(params: {
   secondaryColorHex: string;
   themePresetId: string;
   gradientBlendMode: string;
+  displaySystem: string;
   chromeStyle: string;
   cardRadius: string;
   heroLayout: string;
@@ -68,6 +69,7 @@ export function buildHomeCustomizerSnapshot(params: {
     secondaryColorHex: params.secondaryColorHex.trim().toUpperCase(),
     themePresetId: params.themePresetId,
     gradientBlendMode: params.gradientBlendMode,
+    displaySystem: params.displaySystem,
     chromeStyle: params.chromeStyle,
     cardRadius: params.cardRadius,
     heroLayout: params.heroLayout,

@@ -22,6 +22,7 @@ import { EmailSignatureTab } from './studio/EmailSignatureTab';
 interface DigitalAndSignageStudioProps {
   presidentName?: string;
   onlyIdentityTools?: boolean;
+  isPresident?: boolean;
   onFeedback?: (msg: string) => void;
 }
 
@@ -30,6 +31,7 @@ type StudioSubView = 'brand_ref' | 'cards_envelope' | 'social_slides' | 'signage
 export function DigitalAndSignageStudio({
   presidentName = 'محمد أبوشريدة',
   onlyIdentityTools = false,
+  isPresident = false,
   onFeedback,
 }: DigitalAndSignageStudioProps) {
   const uid = useId().replace(/:/g, '');
@@ -70,7 +72,11 @@ export function DigitalAndSignageStudio({
   };
 
   const allTabs: { id: StudioSubView; label: string; icon: typeof Palette }[] = [
-    { id: 'brand_ref', label: 'الشعار المرجعي والختم (PDF/SVG)', icon: Palette },
+    {
+      id: 'brand_ref',
+      label: isPresident ? 'الشعار المرجعي والختم (PDF/SVG)' : 'دليل الشعارات والهوية (PDF/SVG)',
+      icon: Palette,
+    },
     { id: 'cards_envelope', label: 'بطاقة التعريف والظرف (CR80 / DL)', icon: Printer },
     { id: 'social_slides', label: 'منشورات التواصل والعروض (21 قالب)', icon: MonitorPlay },
     { id: 'signage', label: 'اللافتات الميدانية والبنرات (7 قوالب)', icon: Signpost },
@@ -90,10 +96,14 @@ export function DigitalAndSignageStudio({
             استوديو الهوية والمقاسات المعتمدة · جامعة سبها
           </div>
           <h2 className="font-display text-xl font-extrabold text-[#0F172A]">
-            الشعار والختم، البطاقات (CR80)، الأظرف (DL)، المنشورات، واللافتات الميدانية
+            {isPresident
+              ? 'الشعار والختم، البطاقات (CR80)، الأظرف (DL)، المنشورات، واللافتات الميدانية'
+              : 'دليل الشعارات، البطاقات (CR80)، الأظرف (DL)، وتوقيع البريد الموحد'}
           </h2>
           <p className="text-xs text-[#475569] max-w-3xl">
-            كل قالب يعمل بمقاسه الحقيقي المعزول أو بحفظ PDF/PNG نظيف: الشعارات والختم بثلاثة قياسات معايرة، البطاقات بمقاس 85.6×54 مم بدون قص أو تمدد، واللافتات بتصدير PNG/SVG مباشر خالٍ من أخطاء المتصفح.
+            {isPresident
+              ? 'كل قالب يعمل بمقاسه الحقيقي المعزول أو بحفظ PDF/PNG نظيف: الشعارات والختم بثلاثة قياسات معايرة، البطاقات بمقاس 85.6×54 مم بدون قص أو تمدد، واللافتات بتصدير PNG/SVG مباشر خالٍ من أخطاء المتصفح.'
+              : 'كل قالب يعمل بمقاسه الحقيقي المعزول أو بحفظ PDF/PNG نظيف: الشعارات الرسمية المعتمدة وبطاقات التعريف بمقاس 85.6×54 مم بوجهين جاهزة للطباعة الفورية.'}
           </p>
         </div>
 
@@ -119,10 +129,11 @@ export function DigitalAndSignageStudio({
         </div>
       </div>
 
-      {/* 1. Reference Brand Marks & Official Seal Print/PDF System */}
+      {/* 1. Reference Brand Marks & President-Only Official Seal Print/PDF System */}
       {subView === 'brand_ref' && (
         <BrandReferenceTab
           uid={uid}
+          canManageOfficialSeal={isPresident}
           onPrintElement={handlePrintElement}
           onDownloadSvg={handleDownloadBrandSvg}
           onDownloadPng={handleDownloadBrandPng}

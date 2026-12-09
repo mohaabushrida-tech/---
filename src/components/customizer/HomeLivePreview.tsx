@@ -3,6 +3,7 @@ import heroCampusImg from '../../assets/images/hero_itsu_tech_lab.webp';
 import type {
   HomeCardRadiusStyle,
   HomeChromeStyle,
+  HomeDisplaySystem,
   HomeHeroLayout,
   HomeHeroSurfaceStyle,
   HomeSectionHeadingOverride,
@@ -16,6 +17,7 @@ interface HomeLivePreviewProps {
   previewDevice: 'desktop' | 'mobile';
   onChangeDevice: (device: 'desktop' | 'mobile') => void;
   previewTokens: ResolvedPreviewTokens;
+  displaySystem: HomeDisplaySystem;
   chromeStyle: HomeChromeStyle;
   cardRadius: HomeCardRadiusStyle;
   heroLayout: HomeHeroLayout;
@@ -47,6 +49,7 @@ export function HomeLivePreview({
   previewDevice,
   onChangeDevice,
   previewTokens,
+  displaySystem,
   chromeStyle,
   cardRadius,
   heroLayout,
@@ -170,12 +173,29 @@ export function HomeLivePreview({
                 >
                   {spotlightLinkLabel || 'عرض'}
                 </span>
-              </div>
+                {displaySystem === 'sovereign_hex' && (
+                <div
+                  className={`relative pt-2 border-t flex flex-wrap items-center gap-x-2 gap-y-1 text-[8px] font-semibold ${
+                    previewIsDarkHero ? 'border-white/15 text-white/85' : 'border-[#E2E8F0] text-[#334155]'
+                  }`}
+                >
+                  <span>• الهوية الثابتة</span>
+                  <span>• رقم القيد</span>
+                  <span>• الشفافية والأثر</span>
+                </div>
+              )}
+              {displaySystem === 'impact_showcase' && (
+                <div
+                  className="relative h-1 rounded-full w-full"
+                  style={{ backgroundImage: previewTokens.accentBarGradientCss }}
+                />
+              )}
+            </div>
             )}
 
             {/* Preview Hero */}
             <div
-              className={`${previewRadius} border overflow-hidden p-3 space-y-2`}
+              className={`relative ${previewRadius} border overflow-hidden p-3 space-y-2`}
               style={{
                 backgroundColor: previewIsDarkHero
                   ? previewTokens.primaryHex
@@ -193,8 +213,16 @@ export function HomeLivePreview({
                 borderColor: previewTokens.borderHex,
               }}
             >
+              {displaySystem !== 'clean_editorial' && (
+                <div
+                  className={`pointer-events-none absolute inset-0 ${
+                    previewIsDarkHero ? 'itsu-hex-grid opacity-30' : 'itsu-hex-grid-sky opacity-25'
+                  }`}
+                  aria-hidden="true"
+                />
+              )}
               <div
-                className={`grid gap-2.5 items-center ${
+                className={`relative grid gap-2.5 items-center ${
                   heroLayout === 'split' && previewDevice === 'desktop'
                     ? 'grid-cols-12'
                     : 'grid-cols-1'
@@ -268,6 +296,23 @@ export function HomeLivePreview({
                   </div>
                 )}
               </div>
+              {displaySystem === 'sovereign_hex' && (
+                <div
+                  className={`relative pt-2 border-t flex flex-wrap items-center gap-x-2 gap-y-1 text-[8px] font-semibold ${
+                    previewIsDarkHero ? 'border-white/15 text-white/85' : 'border-[#E2E8F0] text-[#334155]'
+                  }`}
+                >
+                  <span>• الهوية الثابتة</span>
+                  <span>• رقم القيد</span>
+                  <span>• الشفافية والأثر</span>
+                </div>
+              )}
+              {displaySystem === 'impact_showcase' && (
+                <div
+                  className="relative h-1 rounded-full w-full"
+                  style={{ backgroundImage: previewTokens.accentBarGradientCss }}
+                />
+              )}
             </div>
 
             {visibleSections.services && (

@@ -99,51 +99,48 @@ export function OfficialArchiveTab({
           aria-labelledby="official-doc-preview-title"
         >
           <div className="bg-white border border-[#E2E8F0] rounded-xl max-w-2xl w-full p-6 sm:p-8 space-y-5 shadow-xl max-h-[92vh] overflow-y-auto">
-            <div ref={archivePreviewRef} className="space-y-6 bg-white p-2">
-              <div className="flex items-start justify-between border-b-2 border-[#0284C7] pb-5">
-                <ItsuLogo
-                  variant="horizontal"
-                  theme="dark"
-                  brandName={brand.resolvedUnionName}
-                  institutionSubtitle={brand.resolvedInstitution}
-                  brandCode={brand.resolvedUnionCode}
-                  committeeSubtitle={previewDoc.committeeName}
-                />
-                <div className="flex items-center gap-3 text-left">
-                  <div className="text-xs text-[#475569] space-y-1">
-                    <div className="font-mono-tabular font-semibold text-[#0F172A]">
-                      {previewDoc.refNumber}
+            <div ref={archivePreviewRef} className="itsu-fullpage-sheet flex flex-col justify-between gap-6 bg-white p-2">
+              <div className="space-y-6">
+                <div className="flex items-start justify-between border-b-2 border-[#0284C7] pb-5">
+                  <ItsuLogo
+                    variant="horizontal"
+                    theme="dark"
+                    brandName={brand.resolvedUnionName}
+                    institutionSubtitle={brand.resolvedInstitution}
+                    brandCode={brand.resolvedUnionCode}
+                    committeeSubtitle={previewDoc.committeeName}
+                  />
+                  <div className="flex items-center gap-3 text-left">
+                    <div className="text-xs text-[#475569] space-y-1">
+                      <div className="font-mono-tabular font-semibold text-[#0F172A]">
+                        {previewDoc.refNumber}
+                      </div>
+                      <div>{previewDoc.dateLabel}</div>
                     </div>
-                    <div>{previewDoc.dateLabel}</div>
+                    <QrCodeSvg value={`ITSU-ARC:${previewDoc.refNumber}`} size={44} />
                   </div>
-                  <QrCodeSvg value={`ITSU-ARC:${previewDoc.refNumber}`} size={44} />
-                </div>
-              </div>
-
-              <div className="space-y-4">
-                <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-4">
-                  <div className="text-xs text-[#0369A1] font-semibold mb-1">
-                    {previewDoc.docType} · {previewDoc.committeeName}
-                  </div>
-                  <h3 id="official-doc-preview-title" className="font-display text-lg font-bold text-[#0F172A]">
-                    الموضوع: {previewDoc.title}
-                  </h3>
                 </div>
 
-                <p className="text-sm text-[#0F172A] leading-loose">{previewDoc.summary}</p>
+                <div className="space-y-4">
+                  <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-4">
+                    <div className="text-xs text-[#0369A1] font-semibold mb-1">
+                      {previewDoc.docType} · {previewDoc.committeeName}
+                    </div>
+                    <h3 id="official-doc-preview-title" className="font-display text-lg font-bold text-[#0F172A]">
+                      الموضوع: {previewDoc.title}
+                    </h3>
+                  </div>
+
+                  <p className="text-sm text-[#0F172A] leading-loose">{previewDoc.summary}</p>
+                </div>
               </div>
 
               <div className="grid grid-cols-2 items-end gap-4 pt-6 border-t border-[#E2E8F0]">
-                <div className="text-xs text-[#475569]">
+                <div className="text-xs text-[#475569] space-y-1">
                   <div className="font-bold text-[#0F172A]">أمانة اتحاد الطلبة</div>
                   <div>{brand.resolvedInstitution} ({brand.resolvedUnionCode}) · {brand.resolvedUniversity}</div>
                 </div>
-                <div className="flex justify-end">
-                  <div className="w-36 h-16 rounded-lg border border-dashed border-[#CBD5E1] bg-[#F8FAFC] flex flex-col items-center justify-center text-[10px] text-[#64748B] px-2 text-center">
-                    <span className="font-semibold text-[#475569]">موضع الختم الرسمي</span>
-                    <span>يُختم يدوياً عند الطباعة</span>
-                  </div>
-                </div>
+                <div className="h-14" aria-hidden="true" />
               </div>
             </div>
 

@@ -1,22 +1,29 @@
-import { Check, ShieldCheck, Sparkles } from 'lucide-react';
+import { Check, Hexagon, ShieldCheck, Sparkles } from 'lucide-react';
 import type {
   HomeCardRadiusStyle,
   HomeChromeStyle,
+  HomeDisplaySystem,
   HomeGradientBlendMode,
   HomeThemePresetId,
 } from '../../types/itsu';
-import { HOME_GRADIENT_PRESETS, HOME_THEME_PRESETS } from '../../utils/homeConfig';
+import {
+  HOME_DISPLAY_SYSTEMS,
+  HOME_GRADIENT_PRESETS,
+  HOME_THEME_PRESETS,
+} from '../../utils/homeConfig';
 import { SAFE_DEFAULT_BRAND, type ResolvedPreviewTokens } from './customizerTypes';
 
 interface ThemeGradientTabProps {
   themePresetId: HomeThemePresetId;
   gradientBlendMode: HomeGradientBlendMode;
+  displaySystem: HomeDisplaySystem;
   chromeStyle: HomeChromeStyle;
   cardRadius: HomeCardRadiusStyle;
   previewTokens: ResolvedPreviewTokens;
   contrastRatioPrimaryOnBg: number;
   onApplyPreset: (presetId: Exclude<HomeThemePresetId, 'custom'>) => void;
   onSelectGradientBlend: (mode: HomeGradientBlendMode) => void;
+  onSelectDisplaySystem: (system: HomeDisplaySystem) => void;
   onSelectChromeStyle: (style: HomeChromeStyle) => void;
   onSelectCardRadius: (radius: HomeCardRadiusStyle) => void;
 }
@@ -24,17 +31,81 @@ interface ThemeGradientTabProps {
 export function ThemeGradientTab({
   themePresetId,
   gradientBlendMode,
+  displaySystem,
   chromeStyle,
   cardRadius,
   previewTokens,
   contrastRatioPrimaryOnBg,
   onApplyPreset,
   onSelectGradientBlend,
+  onSelectDisplaySystem,
   onSelectChromeStyle,
   onSelectCardRadius,
 }: ThemeGradientTabProps) {
   return (
     <>
+      {/* Curated Portal Display System Selector */}
+      <section className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] pb-3">
+          <div>
+            <h3 className="font-display text-sm sm:text-base font-bold text-[#0F172A] inline-flex items-center gap-1.5">
+              <Hexagon className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
+              <span>اختيار نظام العرض العام للموقع</span>
+            </h3>
+            <p className="text-xs text-[#475569] mt-0.5">
+              اختر الصيغة البصرية التي يظهر بها الاتحاد أمام الطلبة والزوار في البوابة الرئيسية ومعرض الصور.
+            </p>
+          </div>
+          <span className="px-2.5 py-1 rounded-md bg-[#F0F9FF] border border-[#BAE6FD] text-[11px] font-bold text-[#0369A1]">
+            {HOME_DISPLAY_SYSTEMS.find((s) => s.id === displaySystem)?.label.split(' (')[0]}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3">
+          {HOME_DISPLAY_SYSTEMS.map((sys) => {
+            const selected = displaySystem === sys.id;
+            return (
+              <button
+                key={sys.id}
+                type="button"
+                onClick={() => onSelectDisplaySystem(sys.id)}
+                aria-pressed={selected}
+                className={`text-right rounded-xl border p-4 transition-colors space-y-2 ${
+                  selected
+                    ? 'border-[#0284C7] bg-[#F0F9FF] ring-1 ring-[#0284C7]'
+                    : 'border-[#E2E8F0] bg-[#F8FAFC] hover:bg-white hover:border-[#94A3B8]'
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="font-display text-xs sm:text-sm font-bold text-[#0F172A] flex items-center gap-1.5">
+                    <span>{sys.label}</span>
+                    {selected && <Check className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />}
+                  </div>
+                  <span
+                    className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
+                      selected
+                        ? 'bg-[#0F172A] text-white'
+                        : 'bg-white border border-[#E2E8F0] text-[#475569]'
+                    }`}
+                  >
+                    {sys.badge}
+                  </span>
+                </div>
+                <p className="text-xs text-[#475569] leading-relaxed">{sys.description}</p>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-[11px] font-semibold text-[#0369A1]">
+                  {sys.highlights.map((item) => (
+                    <span key={item} className="inline-flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]" aria-hidden="true" />
+                      <span>{item}</span>
+                    </span>
+                  ))}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
       {/* 60 / 30 / 10 Color Distribution Visualizer */}
       <section className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] pb-3">

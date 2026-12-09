@@ -581,10 +581,12 @@ export function OverviewPublicSections({
         <div
           className={`relative overflow-hidden itsu-gradient-bg border border-white/15 ${radiusClass} shadow-[0_6px_24px_rgba(15,23,42,0.1)]`}
         >
-          <div
-            className="pointer-events-none absolute top-0 left-0 w-40 h-40 itsu-dot-grid opacity-25"
-            aria-hidden="true"
-          />
+          {resolvedHome.displaySystem !== 'clean_editorial' && (
+            <div
+              className="pointer-events-none absolute top-0 left-0 w-56 h-56 itsu-hex-grid opacity-30"
+              aria-hidden="true"
+            />
+          )}
           <div className="relative grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x md:divide-x-reverse divide-white/10">
             <article className="p-5 sm:p-6 space-y-2.5">
               <div className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#7DD3FC]">
@@ -679,12 +681,20 @@ export function OverviewPublicSections({
       return null;
     }
 
+    const showMediaFrame = resolvedHome.displaySystem !== 'clean_editorial';
+    const isImpactShowcase = resolvedHome.displaySystem === 'impact_showcase';
+
     const renderPhotoCard = (photo: MediaPhoto, aspect = 'aspect-[16/10]') => (
       <article
         key={photo.id}
-        className={`group itsu-surface-card border itsu-card-hover transition-colors ${radiusClass} overflow-hidden shadow-[0_1px_3px_rgba(15,23,42,0.04)] flex flex-col justify-between`}
+        className={`group itsu-surface-card border itsu-card-hover transition-colors ${radiusClass} overflow-hidden ${
+          isImpactShowcase ? 'border-[#BAE6FD] shadow-[0_3px_14px_rgba(2,132,199,0.08)]' : 'shadow-[0_1px_3px_rgba(15,23,42,0.04)]'
+        } flex flex-col justify-between`}
       >
         <div>
+          {showMediaFrame && (
+            <div className={`${isImpactShowcase ? 'h-1.5' : 'h-1'} w-full itsu-gradient-bar`} aria-hidden="true" />
+          )}
           <button
             type="button"
             onClick={() => onSelectPhoto(photo)}
@@ -699,6 +709,11 @@ export function OverviewPublicSections({
               referrerPolicy="no-referrer"
               className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-200"
             />
+            {showMediaFrame && (
+              <span className="absolute top-3 right-3 px-2 py-0.5 rounded bg-[#0F172A]/85 border border-white/20 font-mono-tabular text-[10px] font-bold tracking-wider text-white">
+                ITSU
+              </span>
+            )}
             <span className="absolute bottom-3 left-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-md itsu-primary-bg text-xs font-medium opacity-90">
               <Maximize2 className="w-3 h-3" aria-hidden="true" />
               <span>تكبير</span>
@@ -781,29 +796,40 @@ export function OverviewPublicSections({
           <div className="space-y-5">
             {leadPhoto && (
               <article
-                className={`itsu-surface-card border itsu-card-hover transition-colors ${radiusClass} overflow-hidden shadow-[0_1px_3px_rgba(15,23,42,0.04)] grid grid-cols-1 lg:grid-cols-12 items-stretch`}
+                className={`itsu-surface-card border itsu-card-hover transition-colors ${radiusClass} overflow-hidden ${
+                  isImpactShowcase ? 'border-[#BAE6FD] shadow-[0_4px_16px_rgba(2,132,199,0.1)]' : 'shadow-[0_1px_3px_rgba(15,23,42,0.04)]'
+                }`}
               >
-                <button
-                  type="button"
-                  onClick={() => onSelectPhoto(leadPhoto)}
-                  className="lg:col-span-7 relative aspect-[16/10] lg:aspect-auto lg:min-h-[280px] itsu-primary-bg overflow-hidden group text-right"
-                  aria-label={`تكبير صورة ${leadPhoto.title}`}
-                >
-                  <img
-                    src={leadPhoto.imageDataUrl}
-                    alt={leadPhoto.title}
-                    loading="lazy"
-                    decoding="async"
-                    referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-200"
-                  />
-                  <span className="absolute bottom-3 left-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-md itsu-primary-bg text-xs font-medium opacity-90">
-                    <Maximize2 className="w-3 h-3" aria-hidden="true" />
-                    <span>تكبير</span>
-                  </span>
-                </button>
+                {showMediaFrame && (
+                  <div className={`${isImpactShowcase ? 'h-1.5' : 'h-1'} w-full itsu-gradient-bar`} aria-hidden="true" />
+                )}
+                <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
+                  <button
+                    type="button"
+                    onClick={() => onSelectPhoto(leadPhoto)}
+                    className="lg:col-span-7 relative aspect-[16/10] lg:aspect-auto lg:min-h-[280px] itsu-primary-bg overflow-hidden group text-right"
+                    aria-label={`تكبير صورة ${leadPhoto.title}`}
+                  >
+                    <img
+                      src={leadPhoto.imageDataUrl}
+                      alt={leadPhoto.title}
+                      loading="lazy"
+                      decoding="async"
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-200"
+                    />
+                    {showMediaFrame && (
+                      <span className="absolute top-3 right-3 px-2.5 py-1 rounded bg-[#0F172A]/85 border border-white/20 font-mono-tabular text-[10px] font-bold tracking-wider text-white">
+                        ITSU · توثيق معتمد
+                      </span>
+                    )}
+                    <span className="absolute bottom-3 left-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-md itsu-primary-bg text-xs font-medium opacity-90">
+                      <Maximize2 className="w-3 h-3" aria-hidden="true" />
+                      <span>تكبير</span>
+                    </span>
+                  </button>
 
-                <div className="lg:col-span-5 p-5 sm:p-7 flex flex-col justify-between gap-4">
+                  <div className="lg:col-span-5 p-5 sm:p-7 flex flex-col justify-between gap-4">
                   <div className="space-y-2.5">
                     <div className="text-[13px] itsu-neutral-text flex items-center gap-2">
                       <span className="font-semibold itsu-accent-text">
@@ -830,6 +856,7 @@ export function OverviewPublicSections({
                       عرض التوثيق
                     </button>
                   </div>
+                </div>
                 </div>
               </article>
             )}

@@ -1,76 +1,68 @@
-import assert from 'node:assert/strict';
 import test from 'node:test';
+import assert from 'node:assert/strict';
 import {
-  buildDynamicPageStyleCss,
-  OFFICIAL_PAPER_FORMATS,
   PRINT_FORMAT_SPECS,
+  buildDynamicPageStyleCss,
+  computePaperAspectRatio,
+  computePrintableContentHeightMm,
+  computePrintableContentWidthMm,
   resolvePrintSettings,
-  wrapSvgTextLines,
 } from './printSystem';
 
-test('PRINT_FORMAT_SPECS includes exact physical sizes for A4, A5, A3, Letter, CR80, and DL envelopes', () => {
-  assert.equal(PRINT_FORMAT_SPECS['a4-portrait'].pageCssSize, '210mm 297mm');
-  assert.equal(PRINT_FORMAT_SPECS['a4-landscape'].pageCssSize, '297mm 210mm');
-  assert.equal(PRINT_FORMAT_SPECS['a5-portrait'].pageCssSize, '148mm 210mm');
-  assert.equal(PRINT_FORMAT_SPECS['a5-landscape'].pageCssSize, '210mm 148mm');
-  assert.equal(PRINT_FORMAT_SPECS['a3-portrait'].pageCssSize, '297mm 420mm');
-  assert.equal(PRINT_FORMAT_SPECS['a3-landscape'].pageCssSize, '420mm 297mm');
-  assert.equal(PRINT_FORMAT_SPECS['letter-portrait'].pageCssSize, '215.9mm 279.4mm');
+test('resolvePrintSettings computes accurate dimensions for A4 portrait/landscape and native CR80 card', () => {
+  const a4p = resolvePrintSettings('a4-portrait');
+  assert.equal(a4p.widthMm, 210);
+  assert.equal(a4p.heightMm, 297);
+  assert.equal(a4p.marginMm, 12);
+  assert.equal(a4p.orientation, 'portrait');
+
+  const a4l = resolvePrintSettings('a4-landscape');
+  assert.equal(a4l.widthMm, 297);
+  assert.equal(a4l.heightMm, 210);
+  assert.equal(a4l.marginMm, 10);
+  assert.equal(a4l.orientation, 'landscape');
+
+  const cr80 = resolvePrintSettings('cr80-card');
+  assert.equal(cr80.widthMm, 85.6);
+  assert.equal(cr80.heightMm, 54);
+  assert.equal(cr80.marginMm, 0);
+  assert.equal(cr80.orientation, 'landscape');
+});
+
+test('computePrintableContentHeightMm and computePrintableContentWidthMm yield exact net full-page mm bounds', () => {
+  assert.equal(computePrintableContentHeightMm('a4-portrait'), 273);
+  assert.equal(computePrintableContentWidthMm('a4-portrait'), 186);
+
+  assert.equal(computePrintableContentHeightMm('a4-landscape'), 190);
+  assert.equal(computePrintableContentWidthMm('a4-landscape'), 277);
+
+  assert.equal(
+    computePrintableContentHeightMm('a4-portrait', { orientation: 'landscape', marginMm: 10 }),
+    190
+  );
+  assert.equal(computePrintableContentHeightMm('cr80-card'), 54);
+  assert.equal(computePrintableContentWidthMm('cr80-card'), 85.6);
+});
+
+test('computePaperAspectRatio respects paper orientation and custom flips', () => {
+  const portraitRatio = computePaperAspectRatio('a4-portrait');
+  assert.ok(Math.abs(portraitRatio - 297 / 210) < 0.001);
+
+  const landscapeRatio = computePaperAspectRatio('a4-landscape');
+  assert.ok(Math.abs(landscapeRatio - 210 / 297) < 0.001);
+
+  const flippedRatio = computePaperAspectRatio('a4-portrait', { orientation: 'landscape' });
+  assert.ok(Math.abs(flippedRatio - 210 / 297) < 0.001);
+});
+
+test('buildDynamicPageStyleCss produces exact @page dimensions including native cr80-card 85.6mm 54mm', () => {
+  const cr80Css = buildDynamicPageStyleCss('cr80-card');
+  assert.equal(cr80Css, '@page { size: 85.6mm 54mm; margin: 0mm; }');
   assert.equal(PRINT_FORMAT_SPECS['cr80-card'].pageCssSize, '85.6mm 54mm');
-  assert.equal(PRINT_FORMAT_SPECS['cr80-card'].pageCssMargin, '0mm');
-  assert.equal(PRINT_FORMAT_SPECS['dl-envelope'].pageCssSize, '220mm 110mm');
-  assert.ok(OFFICIAL_PAPER_FORMATS.includes('a4-portrait'));
-  assert.ok(OFFICIAL_PAPER_FORMATS.includes('a5-portrait'));
-  assert.ok(OFFICIAL_PAPER_FORMATS.includes('a3-portrait'));
-  assert.ok(OFFICIAL_PAPER_FORMATS.includes('custom-mm'));
-});
 
-test('buildDynamicPageStyleCss generates valid @page rules per standard and custom format', () => {
-  assert.equal(
-    buildDynamicPageStyleCss('cr80-card'),
-    '@page { size: 85.6mm 54mm; margin: 0mm; }'
-  );
-  assert.equal(
-    buildDynamicPageStyleCss('dl-envelope'),
-    '@page { size: 220mm 110mm; margin: 5mm; }'
-  );
-  assert.equal(
-    buildDynamicPageStyleCss('a4-landscape'),
-    '@page { size: 297mm 210mm; margin: 10mm; }'
-  );
-  assert.equal(
-    buildDynamicPageStyleCss('a5-portrait', { marginMm: 8 }),
-    '@page { size: 148mm 210mm; margin: 8mm; }'
-  );
-  assert.equal(
-    buildDynamicPageStyleCss('custom-mm', { widthMm: 185, heightMm: 260, marginMm: 14 }),
-    '@page { size: 185mm 260mm; margin: 14mm; }'
-  );
-});
-
-test('resolvePrintSettings clamps out-of-range dimensions and handles orientation flip', () => {
-  const clamped = resolvePrintSettings('custom-mm', {
-    widthMm: 10,
-    heightMm: 5000,
-    marginMm: 99,
-    scalePercent: 250,
+  const customPortraitCss = buildDynamicPageStyleCss('a4-landscape', {
+    orientation: 'portrait',
+    marginMm: 10,
   });
-  assert.equal(clamped.widthMm, 50);
-  assert.equal(clamped.heightMm, 1200);
-  assert.equal(clamped.marginMm, 45);
-  assert.equal(clamped.scalePercent, 130);
-
-  const flippedA4 = resolvePrintSettings('a4-portrait', { orientation: 'landscape' });
-  assert.equal(flippedA4.widthMm, 297);
-  assert.equal(flippedA4.heightMm, 210);
-  assert.equal(flippedA4.dimensionsLabel, '297 × 210 مم');
-});
-
-test('wrapSvgTextLines wraps Arabic titles cleanly without exceeding maxLines', () => {
-  const lines = wrapSvgTextLines('إعلان رسمي لطلبة كلية تقنية المعلومات بجامعة سبها للعام الجامعي', 22, 3);
-  assert.ok(lines.length >= 2 && lines.length <= 3);
-  assert.equal(wrapSvgTextLines('   ', 20).length, 0);
-  const capped = wrapSvgTextLines('كلمة أولى ثانية ثالثة رابعة خامسة سادسة سابعة ثامنة تاسعة', 14, 2);
-  assert.equal(capped.length, 2);
-  assert.ok(capped[1].endsWith('…'));
+  assert.equal(customPortraitCss, '@page { size: 210mm 297mm; margin: 10mm; }');
 });

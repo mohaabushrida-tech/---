@@ -227,6 +227,16 @@
   background-size: 16px 16px;
 }
 
+.itsu-hex-grid {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='98' viewBox='0 0 56 98'%3E%3Cpath d='M28 0L56 16.33V49L28 65.33L0 49V16.33L28 0ZM0 49L28 65.33V98L0 81.67V49ZM56 49L28 65.33V98L56 81.67V49Z' fill='none' stroke='%23ffffff' stroke-opacity='0.14' stroke-width='1.1'/%3E%3C/svg%3E");
+  background-size: 42px 73.5px;
+}
+
+.itsu-hex-grid-sky {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='98' viewBox='0 0 56 98'%3E%3Cpath d='M28 0L56 16.33V49L28 65.33L0 49V16.33L28 0ZM0 49L28 65.33V98L0 81.67V49ZM56 49L28 65.33V98L56 81.67V49Z' fill='none' stroke='%230284C7' stroke-opacity='0.11' stroke-width='1.1'/%3E%3C/svg%3E");
+  background-size: 42px 73.5px;
+}
+
 @keyframes itsuFadeSlide {
   from {
     opacity: 0;
@@ -306,24 +316,56 @@
   }
 
   body.itsu-printing-isolated #itsu-print-host[data-print-format="cr80-card"] {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
+    display: block !important;
+    width: 85.6mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  body.itsu-printing-isolated #itsu-print-host[data-print-format="cr80-card"] > * {
+    width: 85.6mm !important;
+    max-width: 85.6mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  body.itsu-printing-isolated #itsu-print-host[data-print-format="cr80-card"] .itsu-cr80-print-stack {
+    display: block !important;
+    width: 85.6mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  body.itsu-printing-isolated #itsu-print-host[data-print-format="cr80-card"] .itsu-cr80-print-page {
     width: 85.6mm !important;
     height: 54mm !important;
     margin: 0 !important;
     padding: 0 !important;
+    overflow: hidden !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    break-after: page !important;
+    page-break-after: always !important;
+  }
+
+  body.itsu-printing-isolated #itsu-print-host[data-print-format="cr80-card"] .itsu-cr80-print-page:last-child {
+    break-after: auto !important;
+    page-break-after: auto !important;
   }
 
   body.itsu-printing-isolated #itsu-print-host[data-print-format="cr80-card"] .itsu-cr80-card-surface {
     width: 85.6mm !important;
     height: 54mm !important;
+    min-width: 85.6mm !important;
     max-width: 85.6mm !important;
+    min-height: 54mm !important;
     max-height: 54mm !important;
     border-radius: 0 !important;
+    border: 0 !important;
     aspect-ratio: auto !important;
     overflow: hidden !important;
     box-sizing: border-box !important;
+    margin: 0 !important;
   }
 
   body.itsu-printing-isolated #itsu-print-host[data-print-format="cr80-sheet"] {
@@ -350,19 +392,43 @@
     border-radius: 0 !important;
   }
 
-  body.itsu-printing-isolated #itsu-print-host[data-print-format="a4-portrait"] > *,
-  body.itsu-printing-isolated #itsu-print-host[data-print-format="a4-landscape"] > *,
-  body.itsu-printing-isolated #itsu-print-host[data-print-format="a5-portrait"] > *,
-  body.itsu-printing-isolated #itsu-print-host[data-print-format="a5-landscape"] > *,
-  body.itsu-printing-isolated #itsu-print-host[data-print-format="a3-portrait"] > *,
-  body.itsu-printing-isolated #itsu-print-host[data-print-format="a3-landscape"] > *,
-  body.itsu-printing-isolated #itsu-print-host[data-print-format="letter-portrait"] > *,
-  body.itsu-printing-isolated #itsu-print-host[data-print-format="custom-mm"] > * {
+  body.itsu-printing-isolated #itsu-print-host[data-print-format="a4-portrait"] > *:not(.itsu-certificate-sheet):not(.itsu-keep-print-frame),
+  body.itsu-printing-isolated #itsu-print-host[data-print-format="a4-landscape"] > *:not(.itsu-certificate-sheet):not(.itsu-keep-print-frame),
+  body.itsu-printing-isolated #itsu-print-host[data-print-format="a5-portrait"] > *:not(.itsu-certificate-sheet):not(.itsu-keep-print-frame),
+  body.itsu-printing-isolated #itsu-print-host[data-print-format="a5-landscape"] > *:not(.itsu-certificate-sheet):not(.itsu-keep-print-frame),
+  body.itsu-printing-isolated #itsu-print-host[data-print-format="a3-portrait"] > *:not(.itsu-certificate-sheet):not(.itsu-keep-print-frame),
+  body.itsu-printing-isolated #itsu-print-host[data-print-format="a3-landscape"] > *:not(.itsu-certificate-sheet):not(.itsu-keep-print-frame),
+  body.itsu-printing-isolated #itsu-print-host[data-print-format="letter-portrait"] > *:not(.itsu-certificate-sheet):not(.itsu-keep-print-frame),
+  body.itsu-printing-isolated #itsu-print-host[data-print-format="custom-mm"] > *:not(.itsu-certificate-sheet):not(.itsu-keep-print-frame) {
     width: 100% !important;
     max-width: 100% !important;
     border: 0 !important;
     border-radius: 0 !important;
     padding: 0 !important;
+    box-shadow: none !important;
+  }
+
+  body.itsu-printing-isolated #itsu-print-host .itsu-fullpage-sheet {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-height: var(--itsu-print-content-height, 273mm) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    box-sizing: border-box !important;
+  }
+
+  body.itsu-printing-isolated #itsu-print-host .itsu-certificate-sheet {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-height: var(--itsu-print-content-height, 190mm) !important;
+    border: 4px double #0F172A !important;
+    border-radius: 10px !important;
+    padding: 12mm 14mm !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    box-sizing: border-box !important;
     box-shadow: none !important;
   }
 

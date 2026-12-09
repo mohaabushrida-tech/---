@@ -93,56 +93,101 @@ export function OverviewHeroSection({
     </div>
   );
 
-  const renderHeroMetaBar = () => {
-    if (!resolvedHome.showHeroStatsBar) return null;
-    return (
-      <div
-        className={`pt-4 border-t flex flex-wrap items-center justify-between gap-2 sm:gap-4 text-xs sm:text-[13px] ${
-          isPrimaryBandHero
-            ? 'border-white/15 itsu-primary-muted'
-            : 'itsu-border-theme itsu-neutral-text'
-        }`}
-      >
-        <div className="flex flex-wrap items-center gap-x-3.5 sm:gap-x-5 gap-y-1.5">
-          <span>
-            الهوية المعتمدة:{' '}
-            <strong
-              className={`font-mono-tabular ${
-                isPrimaryBandHero ? 'text-inherit' : 'itsu-primary-text'
-              }`}
-            >
-              {brandCode}
-            </strong>
-          </span>
-          <span
-            aria-hidden="true"
-            className={`hidden sm:inline ${isPrimaryBandHero ? 'opacity-40' : 'opacity-50'}`}
-          >
-            |
-          </span>
-          <span>
-            اللجان الفعّالة:{' '}
-            <strong
-              className={`font-mono-tabular ${
-                isPrimaryBandHero ? 'text-inherit' : 'itsu-primary-text'
-              }`}
-            >
-              {activeCommitteesCount}
-            </strong>{' '}
-            لجان
-          </span>
-        </div>
+  const useHexBackdrop = resolvedHome.displaySystem !== 'clean_editorial';
+  const showReformPillars = resolvedHome.displaySystem === 'sovereign_hex';
 
-        <button
-          type="button"
-          onClick={onNavigateSupport}
-          className={`min-h-[44px] inline-flex items-center gap-1.5 text-[13px] font-semibold hover:underline whitespace-nowrap ${
-            isPrimaryBandHero ? 'text-white' : 'itsu-accent-text'
-          }`}
-        >
-          <MessageSquareWarning className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>تقديم شكوى أو مقترح سري</span>
-        </button>
+  const renderHeroMetaBar = () => {
+    if (!resolvedHome.showHeroStatsBar && !showReformPillars) return null;
+    return (
+      <div className="space-y-3">
+        {resolvedHome.showHeroStatsBar && (
+          <div
+            className={`pt-4 border-t flex flex-wrap items-center justify-between gap-2 sm:gap-4 text-xs sm:text-[13px] ${
+              isPrimaryBandHero
+                ? 'border-white/15 itsu-primary-muted'
+                : 'itsu-border-theme itsu-neutral-text'
+            }`}
+          >
+            <div className="flex flex-wrap items-center gap-x-3.5 sm:gap-x-5 gap-y-1.5">
+              <span>
+                الهوية المعتمدة:{' '}
+                <strong
+                  className={`font-mono-tabular ${
+                    isPrimaryBandHero ? 'text-inherit' : 'itsu-primary-text'
+                  }`}
+                >
+                  {brandCode}
+                </strong>
+              </span>
+              <span
+                aria-hidden="true"
+                className={`hidden sm:inline ${isPrimaryBandHero ? 'opacity-40' : 'opacity-50'}`}
+              >
+                |
+              </span>
+              <span>
+                اللجان الفعّالة:{' '}
+                <strong
+                  className={`font-mono-tabular ${
+                    isPrimaryBandHero ? 'text-inherit' : 'itsu-primary-text'
+                  }`}
+                >
+                  {activeCommitteesCount}
+                </strong>{' '}
+                لجان
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={onNavigateSupport}
+              className={`min-h-[44px] inline-flex items-center gap-1.5 text-[13px] font-semibold hover:underline whitespace-nowrap ${
+                isPrimaryBandHero ? 'text-white' : 'itsu-accent-text'
+              }`}
+            >
+              <MessageSquareWarning className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>تقديم شكوى أو مقترح سري</span>
+            </button>
+          </div>
+        )}
+
+        {showReformPillars && (
+          <div
+            className={`pt-3 border-t grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3 text-[11px] sm:text-xs ${
+              isPrimaryBandHero
+                ? 'border-white/15 text-white/90'
+                : 'itsu-border-theme itsu-primary-text'
+            }`}
+          >
+            <div className="flex items-center gap-2">
+              <span
+                className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                  isPrimaryBandHero ? 'bg-[#6EE7B7]' : 'bg-[#10B981]'
+                }`}
+                aria-hidden="true"
+              />
+              <span className="font-semibold">الهوية المؤسسية الثابتة</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span
+                className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                  isPrimaryBandHero ? 'bg-[#7DD3FC]' : 'bg-[#0284C7]'
+                }`}
+                aria-hidden="true"
+              />
+              <span className="font-semibold">المشاركة المباشرة برقم القيد</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span
+                className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                  isPrimaryBandHero ? 'bg-[#6EE7B7]' : 'bg-[#10B981]'
+                }`}
+                aria-hidden="true"
+              />
+              <span className="font-semibold">توثيق الأثر والشفافية</span>
+            </div>
+          </div>
+        )}
       </div>
     );
   };
@@ -176,10 +221,12 @@ export function OverviewHeroSection({
         <section
           className={`relative overflow-hidden itsu-gradient-bg border border-white/15 ${heroRadiusClass} shadow-[0_8px_28px_rgba(15,23,42,0.14)]`}
         >
-          <div
-            className="pointer-events-none absolute top-0 left-0 w-56 h-56 itsu-dot-grid opacity-30"
-            aria-hidden="true"
-          />
+          {useHexBackdrop && (
+            <div
+              className="pointer-events-none absolute inset-0 itsu-hex-grid opacity-30"
+              aria-hidden="true"
+            />
+          )}
           <div className="relative p-6 sm:p-10 lg:p-12">
             {!heroImgFailed && (
               <>
@@ -214,9 +261,11 @@ export function OverviewHeroSection({
         <section
           className={`relative overflow-hidden ${heroWrapperSurfaceClass} ${heroRadiusClass} shadow-[0_6px_26px_rgba(15,23,42,0.08)]`}
         >
-          {isPrimaryBandHero && (
+          {useHexBackdrop && (
             <div
-              className="pointer-events-none absolute top-0 left-0 w-44 h-44 itsu-dot-grid opacity-25"
+              className={`pointer-events-none absolute top-0 left-0 w-64 h-64 ${
+                isPrimaryBandHero ? 'itsu-hex-grid opacity-30' : 'itsu-hex-grid-sky opacity-40'
+              }`}
               aria-hidden="true"
             />
           )}
@@ -241,9 +290,11 @@ export function OverviewHeroSection({
         <section
           className={`relative overflow-hidden ${heroWrapperSurfaceClass} ${heroRadiusClass} shadow-[0_8px_28px_rgba(15,23,42,0.1)]`}
         >
-          {isPrimaryBandHero && (
+          {useHexBackdrop && (
             <div
-              className="pointer-events-none absolute top-0 left-0 w-52 h-52 itsu-dot-grid opacity-25"
+              className={`pointer-events-none absolute top-0 left-0 w-72 h-72 ${
+                isPrimaryBandHero ? 'itsu-hex-grid opacity-30' : 'itsu-hex-grid-sky opacity-35'
+              }`}
               aria-hidden="true"
             />
           )}

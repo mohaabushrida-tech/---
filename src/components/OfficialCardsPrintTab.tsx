@@ -1,5 +1,6 @@
 import {
   Camera,
+  Download,
   FileWarning,
   Lock,
   Printer,
@@ -24,10 +25,10 @@ import type {
 import { buildCardSerialQrPayload } from '../utils/cardVerification';
 import { compressImageFileToDataUrl } from '../utils/imageCompression';
 import { formatFirestoreUiError } from '../utils/errorMessages';
-import { triggerIsolatedPrint } from '../utils/printSystem';
+import { downloadCr80CardPng, triggerIsolatedPrint } from '../utils/printSystem';
 import { canPrintOfficialCards, getRoleLabel } from '../utils/rbac';
 import { useConfirm } from './ConfirmDialog';
-import { ItsuLogo, QrCodeSvg } from './ItsuBrand';
+import { ItsuLogo, ItsuMark, QrCodeSvg } from './ItsuBrand';
 
 interface OfficialCardsPrintTabProps {
   userUid: string | null;
@@ -40,8 +41,9 @@ interface OfficialCardsPrintTabProps {
 }
 
 type CardFilter = 'all' | 'ready' | 'delivered' | 'missing_photo';
+type CardPrintSide = 'both' | 'front' | 'back';
 
-function OfficialFullCardGraphic({
+function OfficialFullCardFrontGraphic({
   member,
   roleTitle,
 }: {
@@ -50,56 +52,113 @@ function OfficialFullCardGraphic({
 }) {
   return (
     <div
-      className="itsu-cr80-card-surface relative overflow-hidden rounded-xl border border-[#CBD5E1] bg-white p-3.5 aspect-[85.6/54] w-full max-w-[380px] flex flex-col justify-between"
-      aria-label={`البطاقة الرسمية للعضو ${member.fullName}`}
+      className="itsu-cr80-card-surface relative overflow-hidden rounded-xl border border-[#CBD5E1] bg-white aspect-[85.6/54] w-full max-w-[380px] flex flex-col justify-between"
+      aria-label={`الوجه الأمامي للبطاقة الرسمية ${member.fullName}`}
     >
       <div
-        className="pointer-events-none absolute top-0 left-0 w-24 h-24 itsu-dot-grid-dark opacity-70"
+        className="pointer-events-none absolute inset-0 itsu-hex-grid-sky opacity-60"
         aria-hidden="true"
       />
-      <div className="relative flex items-start justify-between gap-2 pb-1.5 border-b border-[#E2E8F0]">
-        <ItsuLogo variant="horizontal" theme="dark" compact />
+
+      {/* Top Official Gradient Stripe */}
+      <div className="relative itsu-gradient-bg itsu-hex-grid px-3 py-2 flex items-center justify-between gap-2 text-white">
+        <ItsuLogo variant="horizontal" appearance="mono-light" compact />
         <div className="text-left shrink-0">
-          <div className="font-mono-tabular text-[10px] font-bold text-[#0369A1]">
+          <div className="font-mono-tabular text-[9.5px] font-bold text-[#BAE6FD]">
             {member.cardNumber}
           </div>
-          <div className="text-[9px] font-semibold text-[#047857] whitespace-nowrap">
+          <div className="text-[8.5px] font-semibold text-[#10B981] whitespace-nowrap">
             عضوية رسمية · 2026 / 2027
           </div>
         </div>
       </div>
 
-      <div className="relative flex items-end justify-between gap-2.5 pt-1.5">
-        <div className="flex items-end gap-2.5 min-w-0">
+      {/* Main Front Content */}
+      <div className="relative flex items-center justify-between gap-3 px-3.5 py-2 flex-1">
+        <div className="flex items-center gap-2.5 min-w-0">
           {member.photoDataUrl ? (
             <img
               src={member.photoDataUrl}
               alt={`صورة ${member.fullName}`}
-              className="w-14 h-[70px] rounded-md object-cover border border-[#CBD5E1] bg-[#F8FAFC] shrink-0"
+              className="w-14 h-[68px] rounded-md object-cover border border-[#CBD5E1] bg-[#F8FAFC] shrink-0"
             />
           ) : (
-            <div className="w-14 h-[70px] rounded-md border border-dashed border-[#CBD5E1] bg-[#F8FAFC] flex items-center justify-center text-[8.5px] text-[#475569] text-center p-1 shrink-0">
+            <div className="w-14 h-[68px] rounded-md border border-dashed border-[#CBD5E1] bg-[#F8FAFC] flex items-center justify-center text-[8.5px] text-[#475569] text-center p-1 shrink-0">
               بدون صورة
             </div>
           )}
 
           <div className="min-w-0 space-y-0.5">
-            <div className="font-display text-sm font-bold text-[#0F172A] truncate">
+            <div className="font-display text-sm font-extrabold text-[#0F172A] truncate">
               {member.fullName}
             </div>
-            <div className="text-[10.5px] font-semibold text-[#0369A1] truncate">
+            <div className="text-[10.5px] font-bold text-[#0369A1] truncate">
               {roleTitle}
             </div>
             <div className="text-[10px] text-[#475569] truncate">
               قسم {member.department}
             </div>
-            <div className="font-mono-tabular text-[9.5px] text-[#475569]">
+            <div className="font-mono-tabular text-[9.5px] text-[#0F172A] font-semibold">
               القيد: {member.studentId}
             </div>
           </div>
         </div>
+      </div>
 
-        <QrCodeSvg value={buildCardSerialQrPayload(member.cardNumber)} size={50} />
+      {/* Clean Bottom Stripe */}
+      <div className="relative px-3.5 py-1.5 bg-[#F8FAFC] border-t border-[#E2E8F0] flex items-center justify-between text-[8.5px]">
+        <span className="font-semibold text-[#047857]">اتحاد طلبة كلية تقنية المعلومات · جامعة سبها</span>
+        <span className="font-mono-tabular font-bold text-[#0369A1]">{member.cardNumber}</span>
+      </div>
+    </div>
+  );
+}
+
+function OfficialFullCardBackGraphic({
+  member,
+}: {
+  member: UserProfile;
+}) {
+  return (
+    <div
+      className="itsu-cr80-card-surface itsu-gradient-bg itsu-hex-grid relative overflow-hidden rounded-xl border border-[#0F172A] text-white p-3.5 aspect-[85.6/54] w-full max-w-[380px] flex flex-col justify-between"
+      aria-label={`الوجه الخلفي للبطاقة الرسمية ${member.fullName}`}
+    >
+      <div className="relative flex items-center justify-between gap-2 border-b border-white/20 pb-1.5">
+        <div className="flex items-center gap-2 min-w-0">
+          <ItsuMark appearance="mono-light" size={24} />
+          <div className="min-w-0">
+            <div className="font-display text-[11px] font-bold truncate">
+              بطاقة التعريف الرسمية · التحقق الرقمي
+            </div>
+            <div className="text-[8.5px] text-[#BAE6FD] truncate">
+              اتحاد طلبة كلية تقنية المعلومات · جامعة سبها
+            </div>
+          </div>
+        </div>
+        <span className="font-mono-tabular text-[9px] font-bold text-[#10B981] shrink-0">
+          ITSU · BACK
+        </span>
+      </div>
+
+      <div className="relative flex items-center justify-between gap-3 py-1.5">
+        <div className="min-w-0 space-y-1 text-[9px] text-[#E2E8F0] leading-relaxed">
+          <div className="font-bold text-white text-[10px]">
+            تُقرأ بالماسح الضوئي للتحقق من سريان العضوية
+          </div>
+          <p>• هذه البطاقة ملك لاتحاد طلبة كلية تقنية المعلومات.</p>
+          <p>• تُبرز لإثبات الصفة الطلابية والعضوية النشطة في الفعاليات.</p>
+          <p>• يُرجى تسليمها لأمانة الاتحاد في حال العثور عليها.</p>
+        </div>
+
+        <div className="bg-white p-1.5 rounded-lg shrink-0 shadow-xs">
+          <QrCodeSvg value={buildCardSerialQrPayload(member.cardNumber)} size={54} />
+        </div>
+      </div>
+
+      <div className="relative pt-1.5 border-t border-white/20 flex items-center justify-between text-[8.5px] font-mono-tabular">
+        <span className="text-white font-bold">SERIAL: {member.cardNumber}</span>
+        <span className="text-[#BAE6FD]" dir="ltr">itsu@fit.sebhau.edu.ly</span>
       </div>
     </div>
   );
@@ -117,13 +176,16 @@ export function OfficialCardsPrintTab({
   const confirm = useConfirm();
   const canPrint = canPrintOfficialCards(userRole, grantedPermissions);
   const [filter, setFilter] = useState<CardFilter>('all');
+  const [cardSide, setCardSide] = useState<CardPrintSide>('both');
   const [selectedPrintUid, setSelectedPrintUid] = useState<string | null>(null);
   const [batchUids, setBatchUids] = useState<string[]>([]);
   const [printMode, setPrintMode] = useState<'single' | 'batch'>('single');
   const [lostNotes, setLostNotes] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
   const [photoUploadError, setPhotoUploadError] = useState<string | null>(null);
-  const singleCardRef = useRef<HTMLDivElement>(null);
+  const singleCardPrintRef = useRef<HTMLDivElement>(null);
+  const singleBackWrapperRef = useRef<HTMLDivElement>(null);
+  const batchCardPrintRef = useRef<HTMLDivElement>(null);
   const batchSheetRef = useRef<HTMLDivElement>(null);
 
   if (!canPrint) {
@@ -267,35 +329,77 @@ export function OfficialCardsPrintTab({
 
   const triggerSinglePrint = async (uid: string, format: 'cr80-card' | 'cr80-sheet' = 'cr80-card') => {
     const member = approvedMembers.find((m) => m.uid === uid);
+    const sideLabel =
+      cardSide === 'both' ? 'الوجهان (صفحتان)' : cardSide === 'front' ? 'الوجه الأمامي' : 'الوجه الخلفي';
     const confirmed = await confirm({
-      title: format === 'cr80-card' ? 'طباعة بطاقة CR80 (85.6×54 مم)' : 'طباعة البطاقة على ورقة A4',
-      message: `هل تريد طباعة البطاقة الرسمية الكاملة للعضو «${member?.fullName ?? 'المحدد'}» بالمقاس المختار؟`,
-      confirmLabel: 'طباعة البطاقة',
+      title:
+        format === 'cr80-card'
+          ? `طباعة بمقاس البطاقة الفعلي CR80 — ${sideLabel}`
+          : 'طباعة / تجميع على ورقة A4 (اختياري)',
+      message:
+        format === 'cr80-card'
+          ? `سيتم طباعة البطاقة الرسمية للعضو «${member?.fullName ?? 'المحدد'}» بمقاس 85.6 × 54 مم (${sideLabel}) مباشرة دون ورقة A4.`
+          : `سيتم تجهيز البطاقة للعضو «${member?.fullName ?? 'المحدد'}» على ورقة A4 بمقاس قص 85.6 × 54 مم.`,
+      confirmLabel: 'متابعة للطباعة / PDF',
     });
     if (!confirmed) return;
     setSelectedPrintUid(uid);
     setPrintMode('single');
     setTimeout(() => {
-      if (singleCardRef.current) {
-        triggerIsolatedPrint(singleCardRef.current, format);
+      if (singleCardPrintRef.current) {
+        triggerIsolatedPrint(singleCardPrintRef.current, format);
       }
     }, 60);
   };
 
-  const triggerBatchPrint = async () => {
+  const triggerBatchPrint = async (format: 'cr80-card' | 'cr80-sheet' = 'cr80-card') => {
     if (batchUids.length === 0) return;
     const confirmed = await confirm({
-      title: 'تأكيد الطباعة المجمعة للبطاقات (A4)',
-      message: `هل تريد طباعة الدفعة المحددة (${batchUids.length} بطاقة) في شبكة A4 معزولة جاهزة للقص؟`,
+      title:
+        format === 'cr80-card'
+          ? 'طباعة الدفعة بمقاس البطاقة الفعلي CR80 (85.6×54 مم)'
+          : 'تأكيد طباعة الدفعة على ورق A4 (اختياري)',
+      message:
+        format === 'cr80-card'
+          ? `سيتم توليد صفحات بمقاس البطاقة الفعلي (85.6 × 54 مم) للدفعة المحددة (${batchUids.length} عضو) جاهزة لطابعات البطاقات أو PDF مباشر.`
+          : `سيتم تجميع الدفعة المحددة (${batchUids.length} عضو) داخل ورق A4 للقص اليدوي.`,
       confirmLabel: 'طباعة الدفعة',
     });
     if (!confirmed) return;
     setPrintMode('batch');
     setTimeout(() => {
-      if (batchSheetRef.current) {
-        triggerIsolatedPrint(batchSheetRef.current, 'cr80-sheet');
+      const target = format === 'cr80-card' ? batchCardPrintRef.current : batchSheetRef.current;
+      if (target) {
+        triggerIsolatedPrint(target, format);
       }
     }, 60);
+  };
+
+  const handleDownloadCardPng = async (member: UserProfile, side: 'front' | 'back') => {
+    const qrSvgEl = singleBackWrapperRef.current?.querySelector('svg[data-qr="1"], svg:not([data-mark="1"])') as
+      | SVGSVGElement
+      | null;
+    const allSvgs = singleBackWrapperRef.current?.querySelectorAll('svg');
+    const resolvedQrSvg =
+      (allSvgs && allSvgs.length > 0 ? (allSvgs[allSvgs.length - 1] as SVGSVGElement) : qrSvgEl) ??
+      null;
+
+    const ok = await downloadCr80CardPng({
+      side,
+      filename: `ITSU-Card-${member.cardNumber}-${side}`,
+      fullName: member.fullName,
+      roleTitle: getRoleLabel(getRoleForUser(member.uid)),
+      department: member.department,
+      studentId: member.studentId,
+      cardNumber: member.cardNumber,
+      photoDataUrl: member.photoDataUrl,
+      qrSvgElement: resolvedQrSvg,
+    });
+    if (ok) {
+      onFeedback(
+        `تم تصدير ${side === 'front' ? 'الوجه الأمامي' : 'الوجه الخلفي'} للبطاقة (${member.cardNumber}) بصيغة PNG عالية الدقة (85.6×54 مم).`
+      );
+    }
   };
 
   const toggleBatchUid = (uid: string) => {
@@ -444,10 +548,10 @@ export function OfficialCardsPrintTab({
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div className="space-y-1">
             <h2 className="font-display text-xl font-bold text-[#0F172A]">
-              مكتب طباعة البطاقات الرسمية الكاملة والتسليم يداً بيد
+              مكتب طباعة البطاقات الرسمية ذات الوجهين (CR80 85.6 × 54 مم)
             </h2>
             <p className="text-xs text-[#475569]">
-              هذا القسم حصري للمخول بالطباعة؛ يُمكّنك من معاينة البطاقة الكاملة بالصورة الشخصية ورمز QR وطباعتها فردياً أو مجمعة (A4) ثم توثيق التسليم يداً بيد.
+              تُطبع البطاقة الرسمية بوجهين بمقاس البطاقة الفعلي (85.6×54 مم) مباشرة للطابعات أو PDF/PNG بدون إجبار ورق A4.
             </p>
           </div>
 
@@ -477,12 +581,21 @@ export function OfficialCardsPrintTab({
             <button
               type="button"
               disabled={batchUids.length === 0}
-              onClick={() => void triggerBatchPrint()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#0284C7] text-white text-[13px] font-semibold hover:bg-[#0369A1] disabled:opacity-40"
+              onClick={() => void triggerBatchPrint('cr80-card')}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#0F172A] text-white text-[13px] font-semibold hover:bg-[#1E293B] disabled:opacity-40"
             >
               <Printer className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>طباعة الدفعة المحددة ({batchUids.length})</span>
+              <span>طباعة الدفعة CR80 ({batchUids.length})</span>
             </button>
+            {batchUids.length > 0 && (
+              <button
+                type="button"
+                onClick={() => void triggerBatchPrint('cr80-sheet')}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] bg-white text-[11px] font-semibold text-[#475569] hover:text-[#0F172A]"
+              >
+                <span>شيت A4 للقص (اختياري)</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -606,42 +719,106 @@ export function OfficialCardsPrintTab({
             )}
           </div>
 
-          {/* Official Printable Card Preview */}
+          {/* Official Two-Sided Printable Card Preview */}
           <div className="lg:col-span-5 bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] pb-3">
-              <h3 className="font-display text-base font-bold text-[#0F172A]">
-                معاينة البطاقة الرسمية الكاملة (85.6 × 54 مم)
-              </h3>
+              <div>
+                <h3 className="font-display text-base font-bold text-[#0F172A]">
+                  معاينة البطاقة الرسمية (وجهان · 85.6 × 54 مم)
+                </h3>
+                <p className="text-[11px] text-[#475569]">
+                  البطاقة المطبوعة تصدر بوجهين منفصلين بمقاس البطاقة الفعلي
+                </p>
+              </div>
               {activeSingleMember && (
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => void triggerSinglePrint(activeSingleMember.uid, 'cr80-card')}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#0F172A] text-white text-[11px] font-semibold hover:bg-[#1E293B]"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-[#0F172A] text-white text-[11px] font-semibold hover:bg-[#1E293B]"
                   >
                     <Printer className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>CR80 مباشر</span>
+                    <span>طباعة CR80 (85.6×54 مم)</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => void triggerSinglePrint(activeSingleMember.uid, 'cr80-sheet')}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[#CBD5E1] text-[11px] font-semibold text-[#0F172A] hover:bg-[#F8FAFC]"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-[#CBD5E1] text-[11px] font-semibold text-[#475569] hover:text-[#0F172A]"
                   >
-                    <Printer className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
-                    <span>A4 / PDF</span>
+                    <span>A4 للقص (اختياري)</span>
                   </button>
                 </div>
               )}
             </div>
 
+            {/* Print Side Mode Selector */}
+            <div className="grid grid-cols-3 gap-1.5 bg-[#F8FAFC] p-1 rounded-lg border border-[#E2E8F0] text-[11px]">
+              {(
+                [
+                  { id: 'both', label: 'الوجهان معاً' },
+                  { id: 'front', label: 'الأمامي فقط' },
+                  { id: 'back', label: 'الخلفي فقط' },
+                ] as { id: CardPrintSide; label: string }[]
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setCardSide(opt.id)}
+                  className={`py-1.5 px-2 rounded-md font-bold transition-colors ${
+                    cardSide === opt.id
+                      ? 'bg-[#0284C7] text-white'
+                      : 'text-[#475569] hover:text-[#0F172A]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+
             {activeSingleMember ? (
               <div className="space-y-4">
-                <div ref={singleCardRef} className="inline-block w-full max-w-[380px]">
-                  <OfficialFullCardGraphic
-                    member={activeSingleMember}
-                    roleTitle={getRoleLabel(getRoleForUser(activeSingleMember.uid))}
-                  />
+                <div ref={singleCardPrintRef} className="itsu-cr80-print-stack space-y-3">
+                  {(cardSide === 'both' || cardSide === 'front') && (
+                    <div className="itsu-cr80-print-page space-y-1">
+                      <div className="print:hidden text-[11px] font-bold text-[#0369A1]">
+                        الوجه الأمامي (بيانات العضو)
+                      </div>
+                      <OfficialFullCardFrontGraphic
+                        member={activeSingleMember}
+                        roleTitle={getRoleLabel(getRoleForUser(activeSingleMember.uid))}
+                      />
+                    </div>
+                  )}
+                  {(cardSide === 'both' || cardSide === 'back') && (
+                    <div ref={singleBackWrapperRef} className="itsu-cr80-print-page space-y-1">
+                      <div className="print:hidden text-[11px] font-bold text-[#047857]">
+                        الوجه الخلفي (التحقق QR والبصمة السداسية)
+                      </div>
+                      <OfficialFullCardBackGraphic member={activeSingleMember} />
+                    </div>
+                  )}
                 </div>
+
+                {/* High-Res PNG Export Buttons */}
+                <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#E2E8F0]">
+                  <button
+                    type="button"
+                    onClick={() => void handleDownloadCardPng(activeSingleMember, 'front')}
+                    className="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#0F172A] hover:bg-[#F8FAFC]"
+                  >
+                    <Download className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
+                    <span>تصدير PNG الأمامي</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleDownloadCardPng(activeSingleMember, 'back')}
+                    className="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#0F172A] hover:bg-[#F8FAFC]"
+                  >
+                    <Download className="w-3.5 h-3.5 text-[#047857]" aria-hidden="true" />
+                    <span>تصدير PNG الخلفي</span>
+                  </button>
+                </div>
+
                 <div className="text-xs text-[#475569] flex items-center justify-between pt-2 border-t border-[#E2E8F0]">
                   <span>حالة التسليم الفعلي</span>
                   <strong
@@ -657,34 +834,65 @@ export function OfficialCardsPrintTab({
               </div>
             ) : (
               <p className="text-xs text-[#475569]">
-                اختر عضواً من القائمة لمعاينة بطاقته الرسمية الكاملة وطباعتها.
+                اختر عضواً من القائمة لمعاينة بطاقته الرسمية ذات الوجهين وطباعتها.
               </p>
             )}
           </div>
         </div>
 
-        {/* Batch Sheet Preview / Print Host Source */}
+        {/* Batch Preview & Hidden Native CR80 Print Stack */}
         {batchMembers.length > 0 && (
           <div className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-3">
             <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2.5">
               <div className="text-xs font-bold text-[#0F172A]">
-                معاينة ورقة الطباعة المجمعة ({batchMembers.length} بطاقة · شبكة A4)
+                معاينة الدفعة المحددة ({batchMembers.length} عضو · مقاس البطاقة 85.6 × 54 مم)
               </div>
               <span className="text-[11px] font-mono-tabular text-[#0369A1]">
-                {printMode === 'batch' ? 'جاهز للطباعة المجمعة' : 'محدد للدفعة'}
+                {printMode === 'batch' ? 'جاهز للطباعة المجمعة CR80' : 'محدد للدفعة'}
               </span>
             </div>
+
+            {/* Optional A4 Cutting Sheet Source */}
             <div
               ref={batchSheetRef}
               className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-white p-2"
             >
               {batchMembers.map((member) => (
-                <OfficialFullCardGraphic
-                  key={member.uid}
-                  member={member}
-                  roleTitle={getRoleLabel(getRoleForUser(member.uid))}
-                />
+                <div key={member.uid} className="space-y-2">
+                  {(cardSide === 'both' || cardSide === 'front') && (
+                    <OfficialFullCardFrontGraphic
+                      member={member}
+                      roleTitle={getRoleLabel(getRoleForUser(member.uid))}
+                    />
+                  )}
+                  {(cardSide === 'both' || cardSide === 'back') && (
+                    <OfficialFullCardBackGraphic member={member} />
+                  )}
+                </div>
               ))}
+            </div>
+
+            {/* Native CR80 Multi-Page Print Stack */}
+            <div className="hidden" aria-hidden="true">
+              <div ref={batchCardPrintRef} className="itsu-cr80-print-stack">
+                {batchMembers.map((member) => (
+                  <div key={member.uid} className="contents">
+                    {(cardSide === 'both' || cardSide === 'front') && (
+                      <div className="itsu-cr80-print-page">
+                        <OfficialFullCardFrontGraphic
+                          member={member}
+                          roleTitle={getRoleLabel(getRoleForUser(member.uid))}
+                        />
+                      </div>
+                    )}
+                    {(cardSide === 'both' || cardSide === 'back') && (
+                      <div className="itsu-cr80-print-page">
+                        <OfficialFullCardBackGraphic member={member} />
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         )}

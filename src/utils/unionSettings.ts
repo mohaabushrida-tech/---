@@ -88,6 +88,7 @@ const ALLOWED_HOME_CONFIG_KEYS = new Set<string>([
   'footerSummary',
   'themePresetId',
   'gradientBlendMode',
+  'displaySystem',
   'chromeStyle',
   'cardRadius',
   'mediaLayout',
@@ -476,6 +477,13 @@ export function hasLegacyOrInvalidUnionSettingsFields(
       'gradientBlendMode' in hc &&
       (typeof hc.gradientBlendMode !== 'string' ||
         !['tri_brand', 'navy_sky', 'sky_emerald', 'horizon_mesh'].includes(hc.gradientBlendMode))
+    ) {
+      return true;
+    }
+    if (
+      'displaySystem' in hc &&
+      (typeof hc.displaySystem !== 'string' ||
+        !['sovereign_hex', 'clean_editorial', 'impact_showcase'].includes(hc.displaySystem))
     ) {
       return true;
     }

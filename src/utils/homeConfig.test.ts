@@ -5,6 +5,7 @@ import {
   DEFAULT_HERO_COPY,
   DEFAULT_HOME_SECTION_ORDER,
   DEFAULT_HOME_SERVICE_CARDS,
+  HOME_DISPLAY_SYSTEMS,
   HOME_GRADIENT_PRESETS,
   HOME_THEME_PRESETS,
   computeReadableContrastColor,
@@ -13,6 +14,7 @@ import {
   getContrastRatio,
   isAllowedHeroImageUrl,
   moveHomeSectionOrder,
+  normalizeHomeDisplaySystem,
   normalizeHomeGradientBlendMode,
   normalizeHomeThemePresetId,
   normalizeSectionOrder,
@@ -366,6 +368,7 @@ test('sanitized homeConfig and brandIdentity strictly satisfy firestore.rules sc
     'footerSummary',
     'themePresetId',
     'gradientBlendMode',
+    'displaySystem',
     'chromeStyle',
     'cardRadius',
     'mediaLayout',
@@ -451,5 +454,22 @@ test('institutional portal defaults use official domain/email and enforce requir
   });
   assert.ok(emptySemErr && emptySemErr.includes('الفصل'));
 });
+
+test('HOME_DISPLAY_SYSTEMS and normalizeHomeDisplaySystem default cleanly to sovereign_hex and sanitize valid modes', () => {
+  assert.equal(HOME_DISPLAY_SYSTEMS.length, 3);
+  assert.equal(normalizeHomeDisplaySystem(undefined), 'sovereign_hex');
+  assert.equal(normalizeHomeDisplaySystem('invalid_system'), 'sovereign_hex');
+  assert.equal(normalizeHomeDisplaySystem('clean_editorial'), 'clean_editorial');
+  assert.equal(normalizeHomeDisplaySystem('impact_showcase'), 'impact_showcase');
+
+  const clean = sanitizeHomeCustomizationConfig({
+    displaySystem: 'impact_showcase',
+  });
+  assert.equal(clean.displaySystem, 'impact_showcase');
+
+  const resolved = resolveHomeCustomization(null, { isApprovedMember: false });
+  assert.equal(resolved.displaySystem, 'sovereign_hex');
+});
+
 
 

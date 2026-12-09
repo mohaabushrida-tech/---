@@ -4,6 +4,7 @@ import type {
   HomeChromeStyle,
   HomeCtaTarget,
   HomeCustomizationConfig,
+  HomeDisplaySystem,
   HomeGradientBlendMode,
   HomeHeroLayout,
   HomeHeroSurfaceStyle,
@@ -216,6 +217,54 @@ export function normalizeHomeGradientBlendMode(
   return 'tri_brand';
 }
 
+export interface HomeDisplaySystemPreset {
+  id: HomeDisplaySystem;
+  label: string;
+  badge: string;
+  description: string;
+  highlights: string[];
+}
+
+export const HOME_DISPLAY_SYSTEMS: HomeDisplaySystemPreset[] = [
+  {
+    id: 'sovereign_hex',
+    label: 'النظام المؤسسي السداسي (المعتمد للاتحاد)',
+    badge: 'النظام القياسي الجديد',
+    description:
+      'يعكس الشبكة السداسية المستوحاة من شعار الاتحاد مع إبراز ركائز الإصلاح المؤسسي وتأطير التغطيات الإعلامية تلقائياً.',
+    highlights: ['نقش سداسي دقيق في الواجهة', 'شريط ركائز التطوير الثلاث', 'تأطير إعلامي موحد للصور'],
+  },
+  {
+    id: 'clean_editorial',
+    label: 'النظام التحريري الهادئ',
+    badge: 'تركيز القراءة والأخبار',
+    description:
+      'مساحات صافية خالية من النقوش الخلفية للتركيز التام على البيانات الرسمية والأخبار الأكاديمية والمحتوى النصي.',
+    highlights: ['خلفيات نقية عالية الهدوء', 'أولوية قصوى للنصوص والبيانات', 'بطاقات صور بدون إطارات إضافية'],
+  },
+  {
+    id: 'impact_showcase',
+    label: 'نظام التوثيق والأثر الإعلامي',
+    badge: 'إبراز المنجزات والمعرض',
+    description:
+      'يسلط الضوء على التغطيات الميدانية ومؤشرات الإنجاز بأشرطة هوية علوية على الصور والبطاقات الهندسية السداسية.',
+    highlights: ['أشرطة هوية علوية بارزة للصور', 'شبكة سداسية في البطاقات القيادية', 'إبراز تفاعلي للمشاريع الموثقة'],
+  },
+];
+
+const VALID_DISPLAY_SYSTEMS = new Set<HomeDisplaySystem>([
+  'sovereign_hex',
+  'clean_editorial',
+  'impact_showcase',
+]);
+
+export function normalizeHomeDisplaySystem(mode?: string | null): HomeDisplaySystem {
+  if (mode && VALID_DISPLAY_SYSTEMS.has(mode as HomeDisplaySystem)) {
+    return mode as HomeDisplaySystem;
+  }
+  return 'sovereign_hex';
+}
+
 export const DEFAULT_HERO_COPY = {
   badgePrefix: 'بوابة الطلبة',
   subtitle:
@@ -244,6 +293,7 @@ export interface ResolvedHomeCustomization {
   footerSummary: string;
   themePresetId: HomeThemePresetId;
   gradientBlendMode: HomeGradientBlendMode;
+  displaySystem: HomeDisplaySystem;
   chromeStyle: HomeChromeStyle;
   cardRadius: HomeCardRadiusStyle;
   mediaLayout: HomeMediaLayout;
@@ -440,6 +490,7 @@ export function resolveHomeCustomization(
     footerSummary: cfg?.footerSummary?.trim() || defaultFooter,
     themePresetId: normalizeHomeThemePresetId(cfg?.themePresetId),
     gradientBlendMode: normalizeHomeGradientBlendMode(cfg?.gradientBlendMode),
+    displaySystem: normalizeHomeDisplaySystem(cfg?.displaySystem),
     chromeStyle: cfg?.chromeStyle ?? 'primary_footer',
     cardRadius: cfg?.cardRadius ?? 'balanced',
     mediaLayout: cfg?.mediaLayout ?? 'editorial',
@@ -884,6 +935,7 @@ export function sanitizeHomeCustomizationConfig(
       : {}),
     themePresetId: normalizeHomeThemePresetId(cfg.themePresetId),
     gradientBlendMode: normalizeHomeGradientBlendMode(cfg.gradientBlendMode),
+    displaySystem: normalizeHomeDisplaySystem(cfg.displaySystem),
     chromeStyle:
       cfg.chromeStyle && VALID_CHROME_STYLES.has(cfg.chromeStyle)
         ? cfg.chromeStyle
