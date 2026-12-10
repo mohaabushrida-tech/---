@@ -1,4 +1,4 @@
-import { Mail } from 'lucide-react';
+import { IdCard, Mail } from 'lucide-react';
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   registerMemberWithCredentials,
@@ -39,6 +39,7 @@ import {
 import { MembershipCardPreviewColumn } from './membership/MembershipCardPreviewColumn';
 import { MembershipRegistrationForm } from './membership/MembershipRegistrationForm';
 import { PendingRejectedMembershipPanel } from './membership/PendingRejectedMembershipPanel';
+import { SectionVisualBanner } from './SectionVisualBanner';
 
 interface MembershipCardSectionProps {
   userUid: string | null;
@@ -94,7 +95,7 @@ export function MembershipCardSection({
   const [showPassword, setShowPassword] = useState(false);
   const [studentId, setStudentId] = useState('');
   const [department, setDepartment] = useState<DepartmentName>(
-    departments[0] ?? 'علوم الحاسوب'
+    departments[0] ?? 'الاتجاه العام'
   );
   const [semester, setSemester] = useState('');
   const [phone, setPhone] = useState('');
@@ -105,7 +106,7 @@ export function MembershipCardSection({
   const [resubmitFullName, setResubmitFullName] = useState('');
   const [resubmitStudentId, setResubmitStudentId] = useState('');
   const [resubmitDepartment, setResubmitDepartment] = useState<DepartmentName>(
-    departments[0] ?? 'علوم الحاسوب'
+    departments[0] ?? 'الاتجاه العام'
   );
   const [resubmitSemester, setResubmitSemester] = useState('');
   const [resubmitPhone, setResubmitPhone] = useState('');
@@ -133,7 +134,7 @@ export function MembershipCardSection({
   const [pcrFullName, setPcrFullName] = useState(userProfile?.fullName ?? '');
   const [pcrStudentId, setPcrStudentId] = useState(userProfile?.studentId ?? '');
   const [pcrDepartment, setPcrDepartment] = useState<DepartmentName>(
-    userProfile?.department ?? departments[0] ?? 'علوم الحاسوب'
+    userProfile?.department ?? departments[0] ?? 'الاتجاه العام'
   );
   const [pcrSemester, setPcrSemester] = useState(userProfile?.semester ?? '');
   const [pcrPhone, setPcrPhone] = useState(userProfile?.phone ?? '');
@@ -588,26 +589,25 @@ export function MembershipCardSection({
 
   return (
     <div className="space-y-8">
-      <div className="border-b border-[#E2E8F0] pb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div className="space-y-1.5">
-          <div className="text-xs font-semibold text-[#0369A1]">
-            العضوية والبطاقة الإلكترونية · ITSU
+      <SectionVisualBanner
+        section="membership"
+        icon={IdCard}
+        titleOverride={
+          isApprovedMember
+            ? 'ملف العضوية والبطاقة الإلكترونية'
+            : 'استمارة التقديم لعضوية اتحاد الطلبة'
+        }
+        subtitleOverride={
+          isApprovedMember
+            ? 'بياناتك محفوظة بعد الاعتماد؛ يمكنك رفع الصورة الشخصية أو تقديم طلب تعديل أو بدل فاقد.'
+            : 'قدّم طلبك في خطوتين لإنشاء حسابك وإصدار بطاقة العضوية بعد موافقة اللجنة.'
+        }
+        rightSlot={
+          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/15 border border-white/25 text-xs font-medium text-white shrink-0">
+            <span>التسليم يداً بيد في الكلية</span>
           </div>
-          <h1 className="font-display text-3xl font-extrabold text-[#0F172A]">
-            {isApprovedMember
-              ? 'ملف العضوية والبطاقة الإلكترونية'
-              : 'استمارة التقديم لعضوية اتحاد الطلبة'}
-          </h1>
-          <p className="text-sm text-[#475569] max-w-2xl">
-            {isApprovedMember
-              ? 'بياناتك محفوظة بعد الاعتماد؛ يمكنك رفع الصورة الشخصية أو تقديم طلب تعديل أو بدل فاقد.'
-              : 'قدّم طلبك في خطوتين لإنشاء حسابك وإصدار بطاقة العضوية بعد موافقة اللجنة.'}
-          </p>
-        </div>
-        <div className="text-xs font-medium text-[#475569] shrink-0">
-          التسليم يداً بيد في الكلية
-        </div>
-      </div>
+        }
+      />
 
       {!isApprovedMember && <MembershipJourneyIllustration />}
 
@@ -640,7 +640,7 @@ export function MembershipCardSection({
               type="button"
               disabled={verifyBusy}
               onClick={() => void handleResendVerification()}
-              className="px-3.5 py-2 rounded-lg bg-[#0F172A] text-white font-semibold hover:bg-[#1E293B] disabled:opacity-60 transition-colors"
+              className="px-3.5 py-2 rounded-lg itsu-btn-sovereign-gradient font-semibold disabled:opacity-60"
             >
               {verifyBusy ? 'جارٍ الإرسال...' : 'إعادة إرسال رابط التأكيد'}
             </button>
@@ -649,7 +649,7 @@ export function MembershipCardSection({
                 type="button"
                 disabled={verifyBusy}
                 onClick={() => void handleRefreshVerificationStatus()}
-                className="px-3.5 py-2 rounded-lg border border-[#CBD5E1] bg-white text-[#0F172A] font-semibold hover:bg-[#F8FAFC] disabled:opacity-60 transition-colors"
+                className="px-3.5 py-2 rounded-lg itsu-btn-soft-theme font-semibold disabled:opacity-60"
               >
                 تحققت من بريدي (تحديث)
               </button>
@@ -659,7 +659,7 @@ export function MembershipCardSection({
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        <section className="lg:col-span-7 bg-white border border-[#E2E8F0] rounded-xl p-6 sm:p-8 space-y-6">
+        <section className="lg:col-span-7 itsu-card-sovereign border rounded-xl p-6 sm:p-8 space-y-6">
           {!userProfile && (
             <MembershipRegistrationForm
               userUid={userUid}

@@ -90,7 +90,7 @@ export function InitiativeCatalogTab({
 }: InitiativeCatalogTabProps) {
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="itsu-panel-tinted border rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-2 text-[13px]">
           {(
             [
@@ -107,10 +107,10 @@ export function InitiativeCatalogTab({
                 key={cat.id}
                 type="button"
                 onClick={() => setCategoryFilter(cat.id)}
-                className={`min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border transition-colors font-semibold whitespace-nowrap ${
+                className={`min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border transition-all font-semibold whitespace-nowrap ${
                   categoryFilter === cat.id
-                    ? 'bg-[#F0F9FF] text-[#0369A1] border-[#0284C7]'
-                    : 'bg-white text-[#475569] border-[#E2E8F0] hover:text-[#0F172A]'
+                    ? 'itsu-btn-growth-gradient text-white border-transparent'
+                    : 'itsu-btn-surface-tint'
                 }`}
               >
                 <CatIcon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -131,7 +131,7 @@ export function InitiativeCatalogTab({
             onChange={(e) => setCatalogSearchQuery(e.target.value)}
             placeholder="بحث في المبادرات والدورات..."
             aria-label="بحث في المبادرات"
-            className="w-full rounded-lg border border-[#CBD5E1] bg-white pr-9 pl-3 py-2 text-[13px] focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+            className="w-full rounded-lg border border-[#C8DFEF] bg-white/85 pr-9 pl-3 py-2 text-[13px] focus:bg-white focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
           />
         </div>
       </div>
@@ -156,7 +156,7 @@ export function InitiativeCatalogTab({
         />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          <div className="lg:col-span-5 bg-white border border-[#E2E8F0] rounded-xl divide-y divide-[#E2E8F0]">
+          <div className="lg:col-span-5 itsu-surface-card border rounded-xl overflow-hidden divide-y divide-[#D4E6F4]">
             {filteredInitiatives.map((ini) => {
               const isSelected = selectedInitiative?.id === ini.id;
               const myApp = myPassRecords.find((a) => a.initiativeId === ini.id);
@@ -169,7 +169,9 @@ export function InitiativeCatalogTab({
                   type="button"
                   onClick={() => onSelectInitiative(ini)}
                   className={`w-full text-right p-5 space-y-2 transition-colors block ${
-                    isSelected ? 'bg-[#F8FAFC]' : 'bg-white hover:bg-[#F8FAFC]/70'
+                    isSelected
+                      ? 'bg-gradient-to-l from-[#E2F7EE]/85 via-[#F0F9FF]/85 to-white'
+                      : 'bg-white/60 hover:bg-[#F1F9FF]'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2 text-xs">
@@ -208,7 +210,7 @@ export function InitiativeCatalogTab({
 
           <div className="lg:col-span-7">
             {selectedInitiative ? (
-              <section className="bg-white border border-[#E2E8F0] rounded-xl divide-y divide-[#E2E8F0]">
+              <section className="itsu-card-growth border rounded-xl overflow-hidden divide-y divide-[#CBE7DD]">
                 <div className="p-6 sm:p-8 space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
                     <div className="flex flex-wrap items-center gap-2">
@@ -563,7 +565,7 @@ export function InitiativeCatalogTab({
                       <button
                         type="submit"
                         disabled={submitting}
-                        className="px-6 py-2.5 rounded-lg bg-[#047857] text-white text-sm font-semibold hover:bg-[#065F46] transition-colors whitespace-nowrap"
+                        className="px-6 py-2.5 rounded-lg itsu-btn-growth-gradient text-sm font-semibold whitespace-nowrap disabled:opacity-60"
                       >
                         {submitting ? 'جارٍ الإرسال...' : 'إرسال طلب المشاركة'}
                       </button>

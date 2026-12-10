@@ -235,7 +235,7 @@ export function StandsWayfindingPanels({
 
   // 7. Directional Wayfinding Stand State
   const [wayTitle, setWayTitle] = useState('قاعة المناقشات والورش الرئيسية (A1)');
-  const [wayDetail, setWayDetail] = useState('الدور الثاني · الجناح الشرقي لعلوم الحاسوب');
+  const [wayDetail, setWayDetail] = useState('الدور الثاني · الجناح الشرقي لتقنية المعلومات');
   const [wayDistance, setWayDistance] = useState('25 م · يساراً');
   const [wayDir, setWayDir] = useState<ArrowDirection>('left');
   const [wayW, setWayW] = useState(60);

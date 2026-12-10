@@ -25,7 +25,7 @@ export function usePortalAuth({ onSignedOut }: UsePortalAuthParams) {
   const [authNotice, setAuthNotice] = useState<string | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authInitialTab, setAuthInitialTab] = useState<
-    'member' | 'academic' | 'new_initiative' | 'emergency' | undefined
+    'member' | 'academic' | 'new_initiative' | 'support_tracker' | 'emergency' | undefined
   >(() => {
     if (typeof window === 'undefined') return undefined;
     const params = new URLSearchParams(window.location.search);
@@ -152,11 +152,14 @@ export function usePortalAuth({ onSignedOut }: UsePortalAuthParams) {
     };
   }, [authUser]);
 
-  const openAuthModal = useCallback(() => {
-    setAuthNotice(null);
-    setAuthInitialTab(undefined);
-    setAuthModalOpen(true);
-  }, []);
+  const openAuthModal = useCallback(
+    (tab?: 'member' | 'academic' | 'new_initiative' | 'support_tracker' | 'emergency') => {
+      setAuthNotice(null);
+      setAuthInitialTab(typeof tab === 'string' ? tab : undefined);
+      setAuthModalOpen(true);
+    },
+    []
+  );
 
   const handleGoogleSignIn = useCallback(async () => {
     setAuthNotice(null);

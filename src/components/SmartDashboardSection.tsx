@@ -7,6 +7,8 @@ import {
   ClipboardList,
   CreditCard,
   FileSpreadsheet,
+  LayoutDashboard,
+  Paintbrush,
   Shield,
   Users,
   Wallet,
@@ -22,6 +24,7 @@ import type {
   EmailNotificationRecord,
   Initiative,
   LostCardRequest,
+  MediaPhoto,
   MemberDirectoryEntry,
   PermissionKey,
   ProfileChangeRequest,
@@ -47,6 +50,8 @@ import {
 } from './ExecutiveGovernanceTabs';
 import { MembershipApprovalsTab } from './MembershipApprovalsTab';
 import { OfficialCardsPrintTab } from './OfficialCardsPrintTab';
+import { HomeCustomizerPanel } from './HomeCustomizerPanel';
+import { SectionVisualBanner } from './SectionVisualBanner';
 import { UnionPlanSection } from './UnionPlanSection';
 import { DashboardAnalyticsTab } from './dashboard/DashboardAnalyticsTab';
 import { DashboardBroadcastTab } from './dashboard/DashboardBroadcastTab';
@@ -76,6 +81,7 @@ interface SmartDashboardSectionProps {
   profileChangeRequests: ProfileChangeRequest[];
   lostCardRequests: LostCardRequest[];
   emailNotifications?: EmailNotificationRecord[];
+  mediaPhotos?: MediaPhoto[];
   presidentName?: string;
   activeSubTab?: DashboardSubTab;
   onSelectSubTab?: (tab: DashboardSubTab) => void;
@@ -105,6 +111,7 @@ export function SmartDashboardSection({
   profileChangeRequests,
   lostCardRequests,
   emailNotifications = [],
+  mediaPhotos = [],
   presidentName,
   activeSubTab,
   onSelectSubTab,
@@ -254,6 +261,21 @@ export function SmartDashboardSection({
       }),
     },
     {
+      id: 'appearance',
+      label: DASHBOARD_TAB_META.appearance.label,
+      description: DASHBOARD_TAB_META.appearance.description,
+      group: DASHBOARD_TAB_META.appearance.group,
+      icon: Paintbrush,
+      visible: isDashboardSubTabVisible({
+        tab: 'appearance',
+        role: userRole,
+        grantedPermissions,
+        canManageCommittees,
+        safetyValveAllowed: safetyValveEval.allowed,
+        isElectorListed,
+      }),
+    },
+    {
       id: 'rbac',
       label: DASHBOARD_TAB_META.rbac.label,
       description: DASHBOARD_TAB_META.rbac.description,
@@ -295,34 +317,26 @@ export function SmartDashboardSection({
 
   return (
     <div className="space-y-6">
-      <div className="border-b border-[#E2E8F0] pb-5 space-y-4">
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-          <div className="space-y-1.5">
-            <div className="text-xs font-semibold text-[#0369A1]">
-              الإدارة المركزية المبسطة · ITSU
+      <div className="space-y-4">
+        <SectionVisualBanner
+          section="dashboard"
+          icon={LayoutDashboard}
+          rightSlot={
+            <div className="text-xs text-[#0F172A] shrink-0 itsu-panel-tinted border rounded-lg px-3.5 py-2">
+              صلاحيتك الحالية: <strong className="text-[#0369A1]">{getRoleLabel(userRole)}</strong>
             </div>
-            <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0F172A]">
-              لوحة الإدارة واللجان
-            </h1>
-            <p className="text-sm text-[#475569] max-w-2xl">
-              استخدم الشريط العلوي للتنقل بين المتابعة والتقارير، الأعضاء واللجان، والإدارة العليا.
-            </p>
-          </div>
-
-          <div className="text-xs text-[#475569] shrink-0 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg px-3 py-2">
-            صلاحيتك الحالية: <strong className="text-[#0F172A]">{getRoleLabel(userRole)}</strong>
-          </div>
-        </div>
+          }
+        />
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div className="bg-white border border-[#E2E8F0] rounded-xl px-4 py-3 flex items-center justify-between">
+          <div className="itsu-surface-card border rounded-xl px-4 py-3 flex items-center justify-between">
             <div>
               <div className="text-[11px] font-semibold text-[#475569]">الأعضاء المعتمدون</div>
               <div className="font-mono-tabular text-xl font-extrabold text-[#0F172A]">
                 {activeMembersTotal}
               </div>
             </div>
-            <span className="w-9 h-9 rounded-lg bg-[#F0F9FF] text-[#0284C7] flex items-center justify-center">
+            <span className="w-9 h-9 rounded-lg bg-[#E8F4FE] text-[#0369A1] flex items-center justify-center">
               <Users className="w-4 h-4" aria-hidden="true" />
             </span>
           </div>
@@ -331,7 +345,7 @@ export function SmartDashboardSection({
             type="button"
             disabled={!subTabs.some((t) => t.id === 'memberships')}
             onClick={() => setSubTab('memberships')}
-            className="text-right bg-white border border-[#E2E8F0] hover:border-[#0284C7] disabled:hover:border-[#E2E8F0] rounded-xl px-4 py-3 flex items-center justify-between transition-colors"
+            className="text-right itsu-surface-card itsu-card-hover border rounded-xl px-4 py-3 flex items-center justify-between transition-all"
           >
             <div>
               <div className="text-[11px] font-semibold text-[#475569]">طلبات بانتظار الاعتماد</div>
@@ -343,12 +357,12 @@ export function SmartDashboardSection({
                 {pendingMembershipsCount}
               </div>
             </div>
-            <span className="w-9 h-9 rounded-lg bg-[#ECFDF5] text-[#047857] flex items-center justify-center">
+            <span className="w-9 h-9 rounded-lg bg-[#DCFCE7] text-[#047857] flex items-center justify-center">
               <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
             </span>
           </button>
 
-          <div className="bg-white border border-[#E2E8F0] rounded-xl px-4 py-3 flex items-center justify-between">
+          <div className="itsu-surface-card border rounded-xl px-4 py-3 flex items-center justify-between">
             <div>
               <div className="text-[11px] font-semibold text-[#475569]">شكاوى واستفسارات مفتوحة</div>
               <div
@@ -373,7 +387,7 @@ export function SmartDashboardSection({
             <button
               type="button"
               onClick={() => setSubTab('memberships')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E2E8F0] bg-white hover:border-[#0284C7] text-xs font-semibold text-[#0F172A] transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg itsu-btn-surface-tint text-xs font-semibold"
             >
               <CheckCircle2 className="w-3.5 h-3.5 text-[#047857]" aria-hidden="true" />
               <span>مراجعة العضويات ({pendingMembershipsCount})</span>
@@ -383,9 +397,9 @@ export function SmartDashboardSection({
             <button
               type="button"
               onClick={() => setSubTab('committees')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#BAE6FD] bg-[#F0F9FF] hover:bg-[#E0F2FE] text-xs font-bold text-[#0369A1] transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg itsu-btn-soft-theme text-xs font-bold"
             >
-              <Building2 className="w-3.5 h-3.5" aria-hidden="true" />
+              <Building2 className="w-3.5 h-3.5 text-[#0369A1]" aria-hidden="true" />
               <span>إدارة اللجان والتخصصات</span>
             </button>
           )}
@@ -393,21 +407,31 @@ export function SmartDashboardSection({
             <button
               type="button"
               onClick={() => setSubTab('broadcast')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E2E8F0] bg-white hover:border-[#0284C7] text-xs font-semibold text-[#0F172A] transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg itsu-btn-surface-tint text-xs font-semibold"
             >
               <BellPlus className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
               <span>إرسال إشعار عام</span>
+            </button>
+          )}
+          {subTabs.some((t) => t.id === 'appearance') && (
+            <button
+              type="button"
+              onClick={() => setSubTab('appearance')}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg itsu-btn-growth-gradient text-xs font-bold"
+            >
+              <Paintbrush className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>تخصيص المظهر والألوان</span>
             </button>
           )}
         </div>
       </div>
 
       {activeTabItem && (
-        <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-4 py-3 flex items-center gap-2.5">
+        <div className="itsu-panel-tinted border rounded-xl px-4 py-3 flex items-center gap-2.5">
           <activeTabItem.icon className="w-4 h-4 text-[#0284C7] shrink-0" aria-hidden="true" />
           <div className="text-xs">
             <strong className="text-[#0F172A]">{activeTabItem.label}:</strong>{' '}
-            <span className="text-[#475569]">{activeTabItem.description}</span>
+            <span className="text-[#334155]">{activeTabItem.description}</span>
           </div>
         </div>
       )}
@@ -502,6 +526,15 @@ export function SmartDashboardSection({
           allRoles={allRoles}
           lostCardRequests={lostCardRequests}
           onFeedback={setStatusFeedback}
+        />
+      )}
+
+      {resolvedSubTab === 'appearance' && (
+        <HomeCustomizerPanel
+          unionSettings={unionSettings}
+          mediaPhotos={mediaPhotos}
+          userUid={userUid}
+          onFeedback={(msg) => setStatusFeedback(msg)}
         />
       )}
 

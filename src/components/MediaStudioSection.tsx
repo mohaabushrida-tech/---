@@ -2,7 +2,6 @@ import {
   Award,
   Lock,
   MonitorPlay,
-  Paintbrush,
   Palette,
   QrCode,
   Shirt,
@@ -24,8 +23,8 @@ import { hasPermission } from '../utils/rbac';
 import { ApparelShowcase } from './ApparelShowcase';
 import { useConfirm } from './ConfirmDialog';
 import { DigitalAndSignageStudio } from './DigitalAndSignageStudio';
-import { HomeCustomizerPanel } from './HomeCustomizerPanel';
 import { ItsuLogo, QrCodeSvg } from './ItsuBrand';
+import { SectionVisualBanner } from './SectionVisualBanner';
 import { SignageStudioSection } from './SignageStudioSection';
 import { SocialAndSlidesStudio } from './SocialAndSlidesStudio';
 import {
@@ -39,8 +38,7 @@ export type MediaStudioTab =
   | 'apparel'
   | 'signage'
   | 'social_slides'
-  | 'identity_kit'
-  | 'home_customizer';
+  | 'identity_kit';
 
 interface MediaStudioSectionProps {
   userRole: UserRole;
@@ -87,12 +85,6 @@ const MEDIA_STUDIO_CATEGORIES: {
     label: 'الشعار والختم والبطاقات',
     description: 'الشعارات، الختم الرسمي، بطاقات التعريف CR80، والمظاريف',
     Icon: Palette,
-  },
-  {
-    id: 'home_customizer',
-    label: 'تخصيص الواجهة والألوان (60/30/10)',
-    description: 'لوحة الألوان الموحدة وتخطيط ونصوص الصفحة الرئيسية للبوابة',
-    Icon: Paintbrush,
   },
 ];
 
@@ -249,19 +241,11 @@ export function MediaStudioSection({
 
   return (
     <div className="space-y-6">
-      {/* Clear Editorial Section Header */}
-      <div className="border-b border-[#E2E8F0] pb-5 space-y-2">
-        <div className="text-xs font-semibold text-[#0369A1]">
-          مركز الإنتاج الإعلامي والهوية البصرية · {resolvedUniversity}
-        </div>
-        <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0F172A]">
-          استوديو الإعلام وشهادات الشكر
-        </h1>
-        <p className="text-sm text-[#475569] max-w-3xl">
-          قوالب الإعلام والهوية البصرية مفصولة بالكامل عن المحاضر والقرارات الإدارية لتسهيل العمل:
-          اختر الفئة المطلوبة أدناه للوصول المباشر إليها.
-        </p>
-      </div>
+      <SectionVisualBanner
+        section="media_studio"
+        icon={Palette}
+        subtitleOverride={`استوديو العلامات والشهادات والأزياء واللافتات · ${resolvedUniversity}`}
+      />
 
       {/* 6 Clear Category Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -278,18 +262,18 @@ export function MediaStudioSection({
                 setErrorMsg(null);
               }}
               aria-pressed={active}
-              className={`text-right rounded-xl border p-3.5 transition-colors flex flex-col gap-2 min-h-[92px] ${
+              className={`text-right rounded-xl border p-3.5 transition-all flex flex-col gap-2 min-h-[92px] ${
                 active
-                  ? 'border-[#0284C7] bg-[#F0F9FF] shadow-xs'
-                  : 'border-[#E2E8F0] bg-white hover:border-[#94A3B8]'
+                  ? 'itsu-btn-soft-theme border-[#0284C7] shadow-sm'
+                  : 'itsu-surface-card itsu-card-hover'
               }`}
             >
               <div className="flex items-center gap-2">
                 <span
                   className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
                     active
-                      ? 'bg-[#0284C7] text-white'
-                      : 'bg-[#F1F5F9] text-[#0F172A]'
+                      ? 'itsu-btn-theme-gradient text-white'
+                      : 'bg-[#EEF6FD] text-[#0369A1]'
                   }`}
                 >
                   <Icon className="w-4 h-4" aria-hidden="true" />
@@ -331,12 +315,12 @@ export function MediaStudioSection({
       )}
 
       {/* Active Category Banner */}
-      <div className="flex flex-wrap items-center justify-between gap-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 itsu-panel-tinted border rounded-xl px-4 py-3">
         <div className="flex items-center gap-2.5">
           <currentCategory.Icon className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
           <div>
             <div className="text-xs font-bold text-[#0F172A]">{currentCategory.label}</div>
-            <div className="text-[11px] text-[#475569]">{currentCategory.description}</div>
+            <div className="text-[11px] text-[#334155]">{currentCategory.description}</div>
           </div>
         </div>
       </div>
@@ -344,7 +328,7 @@ export function MediaStudioSection({
       {/* Category 1: Appreciation Certificates A4 */}
       {activeTab === 'certificates' && (
         <div className="space-y-4">
-          <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="itsu-card-news border rounded-xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div className="flex items-start gap-2.5">
               <div className="w-8 h-8 rounded-lg bg-[#F0F9FF] border border-[#BAE6FD] flex items-center justify-center shrink-0">
                 <QrCode className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
@@ -614,16 +598,6 @@ export function MediaStudioSection({
           isPresident={isPresident}
           onFeedback={(msg) => setFeedback(msg)}
           onlyIdentityTools
-        />
-      )}
-
-      {/* Category 6: Canonical Home & 60/30/10 Color Customizer */}
-      {activeTab === 'home_customizer' && (
-        <HomeCustomizerPanel
-          unionSettings={unionSettings}
-          mediaPhotos={mediaPhotos}
-          userUid={userUid}
-          onFeedback={(msg) => setFeedback(msg)}
         />
       )}
     </div>

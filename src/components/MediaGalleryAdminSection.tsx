@@ -14,6 +14,7 @@ import type {
 import { formatFirestoreUiError } from '../utils/errorMessages';
 import { hasPermission, validateMediaPhotoInput } from '../utils/rbac';
 import { useConfirm } from './ConfirmDialog';
+import { SectionVisualBanner } from './SectionVisualBanner';
 
 interface MediaGalleryAdminSectionProps {
   mediaPhotos: MediaPhoto[];
@@ -235,38 +236,29 @@ export function MediaGalleryAdminSection({
 
   return (
     <div className="space-y-7">
-      {/* Editorial Header */}
-      <div className="border-b border-[#E2E8F0] pb-5 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div className="space-y-1.5">
-          <div className="text-xs font-semibold itsu-accent-text">
-            لوحة فريق الإعلام · التوثيق الفوتوغرافي للمشاريع
+      <SectionVisualBanner
+        section="media_admin"
+        icon={Camera}
+        rightSlot={
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <div className="px-3.5 py-2 rounded-lg itsu-panel-tinted border text-xs font-mono-tabular font-semibold text-[#0F172A]">
+              إجمالي المعرض: {mediaPhotos.length}
+            </div>
+            {onOpenHomeCustomizer && (
+              <button
+                type="button"
+                onClick={onOpenHomeCustomizer}
+                className="min-h-[40px] inline-flex items-center gap-2 px-4 py-2 rounded-lg itsu-btn-theme-gradient text-xs font-bold whitespace-nowrap"
+              >
+                <Paintbrush className="w-4 h-4 text-white" aria-hidden="true" />
+                <span>المظهر والهوية والألوان</span>
+              </button>
+            )}
           </div>
-          <h1 className="font-display text-2xl sm:text-3xl font-extrabold itsu-primary-text">
-            إدارة معرض الإعلام والتوثيق
-          </h1>
-          <p className="text-sm text-[#475569] max-w-2xl">
-            ارفع صور الفعاليات والمشاريع واضبط ظهورها في المعرض العام للطلبة والزوار.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3 shrink-0">
-          <div className="text-xs font-mono-tabular text-[#475569]">
-            إجمالي المعرض: {mediaPhotos.length}
-          </div>
-          {onOpenHomeCustomizer && (
-            <button
-              type="button"
-              onClick={onOpenHomeCustomizer}
-              className="min-h-[40px] inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-xs font-bold text-[#0F172A] whitespace-nowrap"
-            >
-              <Paintbrush className="w-4 h-4 text-[#0369A1]" aria-hidden="true" />
-              <span>تخصيص الواجهة والألوان (60/30/10)</span>
-            </button>
-          )}
-        </div>
-      </div>
+        }
+      />
       {/* Upload Form Sheet */}
-      <section className="bg-white border border-[#E2E8F0] rounded-xl p-6 sm:p-8 space-y-6">
+      <section className="itsu-card-news border rounded-xl p-6 sm:p-8 space-y-6">
         {fileError && (
           <div role="alert" className="p-3.5 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-xs font-medium text-[#B91C1C]">
             {fileError}
@@ -364,7 +356,7 @@ export function MediaGalleryAdminSection({
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-[#047857] text-white text-sm font-semibold hover:bg-[#065F46] disabled:opacity-60 transition-colors"
+                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg itsu-btn-growth-gradient text-sm font-semibold disabled:opacity-60"
               >
                 <ImagePlus className="w-4 h-4" aria-hidden="true" />
                 <span>{submitting ? 'جارٍ الرفع...' : 'رفع الصورة إلى المعرض'}</span>
@@ -426,7 +418,7 @@ export function MediaGalleryAdminSection({
         </div>
 
         {filteredPhotos.length === 0 ? (
-          <div className="bg-white border border-[#E2E8F0] rounded-xl p-8 text-center text-xs text-[#475569]">
+          <div className="itsu-surface-card border rounded-xl p-8 text-center text-xs text-[#475569]">
             لا توجد صور مطابقة لمعايير البحث والتصفية.
           </div>
         ) : (
@@ -434,7 +426,7 @@ export function MediaGalleryAdminSection({
           {filteredPhotos.map((photo) => (
             <article
               key={photo.id}
-              className="bg-white border border-[#E2E8F0] rounded-xl overflow-hidden flex flex-col justify-between"
+              className="itsu-surface-card itsu-card-hover border rounded-xl overflow-hidden flex flex-col justify-between transition-all"
             >
               <div>
                 <img

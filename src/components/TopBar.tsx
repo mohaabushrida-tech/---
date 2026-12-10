@@ -172,10 +172,10 @@ export function TopBar({
   return (
     <>
       <header
-        className={`sticky top-0 z-40 border-b itsu-border-theme shadow-[0_1px_2px_rgba(15,23,42,0.04)] print:hidden ${
+        className={`sticky top-0 z-40 border-b itsu-border-theme shadow-[0_2px_10px_rgba(2,132,199,0.06)] print:hidden ${
           isPrimaryHeader
             ? 'itsu-gradient-bg border-white/15'
-            : 'bg-white/95 backdrop-blur-md itsu-primary-text'
+            : 'bg-gradient-to-l from-[#EEF7FF]/92 via-white/95 to-[#ECFDF5]/92 backdrop-blur-md itsu-primary-text'
         }`}
       >
         <div className="h-[3px] w-full itsu-identity-ribbon" aria-hidden="true" />
@@ -250,7 +250,7 @@ export function TopBar({
               className={`relative min-h-[44px] min-w-[44px] lg:min-w-0 inline-flex items-center justify-center gap-1.5 px-2.5 lg:px-3 py-2 rounded-lg border text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                 isPrimaryHeader
                   ? 'border-white/25 bg-white/10 text-white hover:bg-white/20'
-                  : 'itsu-border-theme bg-[#F8FAFC] itsu-accent-text itsu-card-hover'
+                  : 'itsu-btn-soft-theme itsu-accent-text'
               }`}
               aria-label={`${notificationButtonLabel} (${notificationBadgeCount})`}
             >
@@ -305,7 +305,7 @@ export function TopBar({
               className={`relative lg:hidden min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border transition-colors ${
                 isPrimaryHeader
                   ? 'border-white/25 bg-white/10 text-white hover:bg-white/20'
-                  : 'itsu-primary-text bg-[#F8FAFC] hover:bg-[#F1F5F9] itsu-border-theme'
+                  : 'itsu-primary-text itsu-btn-surface-tint'
               }`}
               aria-label={mobileOpen ? 'إغلاق القائمة' : 'فتح القائمة'}
               aria-expanded={mobileOpen}
@@ -326,7 +326,7 @@ export function TopBar({
       {/* Fixed Mobile Bottom Thumb Navigation Bar (Strictly 4 direct sections — zero drawer duplication) */}
       <nav
         aria-label="شريط التنقل السريع للهاتف"
-        className="fixed bottom-0 left-0 right-0 z-40 lg:hidden bg-white/95 backdrop-blur-md border-t border-[#E2E8F0] shadow-[0_-2px_10px_rgba(15,23,42,0.05)] pb-[env(safe-area-inset-bottom)] print:hidden"
+        className="fixed bottom-0 left-0 right-0 z-40 lg:hidden bg-gradient-to-t from-white/96 via-[#F5FAFF]/95 to-[#EEF9F5]/95 backdrop-blur-md border-t border-[#C8DFEF] shadow-[0_-3px_14px_rgba(2,132,199,0.08)] pb-[env(safe-area-inset-bottom)] print:hidden"
       >
         <div className="grid grid-cols-4 h-[58px] max-w-lg mx-auto">
           {bottomNavItems.map(({ id, label }) => {

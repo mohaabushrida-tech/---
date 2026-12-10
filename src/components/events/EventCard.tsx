@@ -49,7 +49,7 @@ export function EventCard({
   const nextTransitions = canManageThis ? getEventStatusTransitionOptions(evt.status) : [];
 
   return (
-    <article className="bg-white border border-[#E2E8F0] rounded-xl p-6 flex flex-col justify-between gap-5">
+    <article className="itsu-card-growth border itsu-card-hover rounded-xl p-6 flex flex-col justify-between gap-5 transition-all">
       <div>
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div className="flex flex-wrap items-center gap-2 text-[13px] text-[#475569]">
@@ -138,10 +138,10 @@ export function EventCard({
               </div>
               <span className="font-mono-tabular text-[#0369A1] font-semibold">{occupancy}%</span>
             </div>
-            <div className="w-full h-1.5 rounded-full bg-[#E2E8F0] overflow-hidden">
+            <div className="w-full h-1.5 rounded-full bg-[#DCE9F2] overflow-hidden">
               <div
                 className={`h-full rounded-full transition-all duration-300 ${
-                  occupancy >= 90 ? 'bg-[#B91C1C]' : 'bg-[#0284C7]'
+                  occupancy >= 90 ? 'bg-[#B91C1C]' : 'itsu-gradient-bar'
                 }`}
                 style={{ width: `${occupancy}%` }}
               />
@@ -167,7 +167,7 @@ export function EventCard({
                 type="button"
                 disabled={submitting}
                 onClick={() => onRsvp(evt)}
-                className="px-4 py-2 rounded-lg text-[13px] font-semibold transition-colors whitespace-nowrap bg-[#0284C7] text-white hover:bg-[#0369A1] disabled:opacity-50"
+                className="px-4 py-2 rounded-lg text-[13px] font-semibold whitespace-nowrap itsu-btn-growth-gradient disabled:opacity-50"
               >
                 تسجيل الحضور
               </button>

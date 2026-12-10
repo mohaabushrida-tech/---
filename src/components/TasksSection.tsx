@@ -1,4 +1,5 @@
 import {
+  CheckSquare,
   Columns3,
   Edit3,
   Lock,
@@ -51,6 +52,7 @@ import {
 import { CommitteeMarker } from './CommitteeMarker';
 import { useConfirm } from './ConfirmDialog';
 import { CoordinatorDeskPanel } from './CoordinatorDeskPanel';
+import { SectionVisualBanner } from './SectionVisualBanner';
 import { TaskCardItem, TASK_PRIORITY_LABELS } from './tasks/TaskCardItem';
 import { TaskDetailModal } from './tasks/TaskDetailModal';
 import { TaskEditorModal, type AssignableTaskMember } from './tasks/TaskEditorModal';
@@ -494,59 +496,51 @@ export function TasksSection({
         </div>
       )}
 
-      <div className="border-b border-[#E2E8F0] pb-6 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-        <div className="space-y-1.5">
-          <div className="text-xs font-semibold text-[#0369A1]">
-            لوحة متابعة المهام · إسناد حقيقي وتحديث مباشر
-          </div>
-          <h1 className="font-display text-3xl font-extrabold text-[#0F172A]">
-            نظام مهام أعضاء مجلس الاتحاد
-          </h1>
-          <p className="text-sm text-[#475569] max-w-2xl">
-            متابعة تنفيذ التكليفات الدورية لكل لجنة وإسنادها لأعضاء المجلس الحقيقيين حسب الموعد النهائي والأولوية.
-          </p>
-        </div>
+      <SectionVisualBanner
+        section="tasks"
+        icon={CheckSquare}
+        rightSlot={
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="inline-flex items-center p-1 itsu-panel-tinted border rounded-xl">
+              <button
+                type="button"
+                onClick={() => setViewMode('board')}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-semibold whitespace-nowrap transition-all ${
+                  viewMode === 'board'
+                    ? 'itsu-btn-growth-gradient'
+                    : 'text-[#334155] hover:text-[#0F172A] hover:bg-white/60'
+                }`}
+              >
+                <Columns3 className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>لوحة الحالات</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('table')}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-semibold whitespace-nowrap transition-all ${
+                  viewMode === 'table'
+                    ? 'itsu-btn-growth-gradient'
+                    : 'text-[#334155] hover:text-[#0F172A] hover:bg-white/60'
+                }`}
+              >
+                <Table2 className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>عرض الجدول</span>
+              </button>
+            </div>
 
-        <div className="flex flex-wrap items-center gap-3 self-start lg:self-auto">
-          <div className="inline-flex items-center p-1 bg-white border border-[#E2E8F0] rounded-lg">
-            <button
-              type="button"
-              onClick={() => setViewMode('board')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[13px] font-semibold whitespace-nowrap transition-colors ${
-                viewMode === 'board'
-                  ? 'bg-[#F0F9FF] text-[#0369A1]'
-                  : 'text-[#475569] hover:text-[#0F172A]'
-              }`}
-            >
-              <Columns3 className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>لوحة الحالات</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('table')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[13px] font-semibold whitespace-nowrap transition-colors ${
-                viewMode === 'table'
-                  ? 'bg-[#F0F9FF] text-[#0369A1]'
-                  : 'text-[#475569] hover:text-[#0F172A]'
-              }`}
-            >
-              <Table2 className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>عرض الجدول</span>
-            </button>
+            {canManageTasks && (
+              <button
+                type="button"
+                onClick={openCreateModal}
+                className="min-h-[40px] inline-flex items-center gap-1.5 px-4 py-2 rounded-lg itsu-btn-growth-gradient text-[13px] font-bold whitespace-nowrap"
+              >
+                <Plus className="w-4 h-4 text-white" aria-hidden="true" />
+                <span>إسناد مهمة جديدة</span>
+              </button>
+            )}
           </div>
-
-          {canManageTasks && (
-            <button
-              type="button"
-              onClick={openCreateModal}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#047857] text-white text-[13px] font-semibold hover:bg-[#065F46] whitespace-nowrap"
-            >
-              <Plus className="w-4 h-4" aria-hidden="true" />
-              <span>إسناد مهمة جديدة</span>
-            </button>
-          )}
-        </div>
-      </div>
+        }
+      />
 
       {hasCouncilAccess && (
         <CoordinatorDeskPanel
@@ -565,7 +559,7 @@ export function TasksSection({
       )}
 
       {!hasCouncilAccess && (
-        <div className="p-4 rounded-xl bg-white border border-[#E2E8F0] flex items-center justify-between gap-4 text-[13px] text-[#475569]">
+        <div className="p-4 rounded-xl itsu-panel-tinted border flex items-center justify-between gap-4 text-[13px] text-[#334155]">
           <div className="flex items-center gap-2.5">
             <Lock className="w-4 h-4 text-[#0284C7] shrink-0" aria-hidden="true" />
             <span>
@@ -576,7 +570,7 @@ export function TasksSection({
             <button
               type="button"
               onClick={onRequireAuth}
-              className="text-[#0369A1] font-semibold hover:underline whitespace-nowrap"
+              className="px-3 py-1.5 rounded-lg itsu-btn-soft-theme text-xs font-bold whitespace-nowrap"
             >
               تسجيل دخول المجلس
             </button>
@@ -589,10 +583,10 @@ export function TasksSection({
           <button
             type="button"
             onClick={() => setCommitteeFilter('all')}
-            className={`px-3.5 py-2 rounded-lg text-[13px] font-semibold border whitespace-nowrap transition-colors ${
+            className={`px-3.5 py-2 rounded-lg text-[13px] font-semibold whitespace-nowrap transition-all ${
               committeeFilter === 'all'
-                ? 'bg-[#F0F9FF] text-[#0369A1] border-[#0284C7]'
-                : 'bg-white text-[#475569] border-[#E2E8F0] hover:text-[#0F172A]'
+                ? 'itsu-btn-growth-gradient border border-transparent'
+                : 'itsu-btn-surface-tint'
             }`}
           >
             جميع اللجان
@@ -602,10 +596,10 @@ export function TasksSection({
               key={c.id}
               type="button"
               onClick={() => setCommitteeFilter(c.id)}
-              className={`px-3.5 py-2 rounded-lg text-[13px] font-semibold border whitespace-nowrap transition-colors ${
+              className={`px-3.5 py-2 rounded-lg text-[13px] font-semibold whitespace-nowrap transition-all ${
                 committeeFilter === c.id
-                  ? 'bg-[#F0F9FF] text-[#0369A1] border-[#0284C7]'
-                  : 'bg-white text-[#475569] border-[#E2E8F0] hover:text-[#0F172A]'
+                  ? 'itsu-btn-growth-gradient border border-transparent'
+                  : 'itsu-btn-surface-tint'
               }`}
             >
               {c.name}
@@ -618,7 +612,7 @@ export function TasksSection({
             aria-label="تصفية حسب الأولوية"
             value={priorityFilter}
             onChange={(e) => setPriorityFilter(e.target.value as 'all' | TaskPriority)}
-            className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs font-medium text-[#0F172A]"
+            className="rounded-lg border border-[#C8DFEF] bg-white/95 px-3 py-2 text-xs font-medium text-[#0F172A]"
           >
             <option value="all">جميع الأولويات</option>
             <option value="high">أولوية عالية</option>
@@ -630,7 +624,7 @@ export function TasksSection({
             aria-label="تصفية حسب الحالة"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as 'all' | TaskStatus)}
-            className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs font-medium text-[#0F172A]"
+            className="rounded-lg border border-[#C8DFEF] bg-white/95 px-3 py-2 text-xs font-medium text-[#0F172A]"
           >
             <option value="all">جميع الحالات</option>
             <option value="pending">قيد الإعداد</option>
@@ -641,7 +635,7 @@ export function TasksSection({
       </div>
 
       {viewMode === 'board' ? (
-        <div className="bg-white border border-[#E2E8F0] rounded-xl overflow-hidden grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x lg:divide-x-reverse divide-[#E2E8F0]">
+        <div className="itsu-surface-card border rounded-xl overflow-hidden grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x lg:divide-x-reverse divide-[#D4E3EF]">
           {STATUS_COLUMNS.map((col) => {
             const colTasks = filteredTasks.filter((t) => t.status === col.status);
             return (

@@ -43,6 +43,7 @@ import {
 } from './initiatives/initiativeHelpers';
 import { InitiativeManageTab } from './initiatives/InitiativeManageTab';
 import { InitiativeMyPassesTab } from './initiatives/InitiativeMyPassesTab';
+import { SectionVisualBanner } from './SectionVisualBanner';
 import { type QrScanOutcome } from './QrAttendanceScanner';
 
 interface InitiativesSectionProps {
@@ -692,31 +693,23 @@ export function InitiativesSection({
 
   return (
     <div className="space-y-8">
-      <div className="border-b border-[#E2E8F0] pb-6 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-        <div className="space-y-1.5">
-          <div className="text-xs font-semibold text-[#0369A1]">
-            المبادرات الأكاديمية والدورات وورش العمل · تسجيل مبسط برقم القيد فقط
+      <SectionVisualBanner
+        section="initiatives"
+        icon={BookOpen}
+        rightSlot={
+          <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-white/15 border border-white/25 text-xs text-white shrink-0">
+            <Sparkles className="w-3.5 h-3.5 text-[#6EE7B7]" aria-hidden="true" />
+            <span>مبادراتك النشطة:</span>
+            <strong className="font-mono-tabular text-white">
+              {activePassRecords.length}
+            </strong>
           </div>
-          <h1 className="font-display text-3xl font-extrabold text-[#0F172A]">
-            التسجيل في المبادرات والدورات التدريبية
-          </h1>
-          <p className="text-sm text-[#475569] max-w-2xl">
-            سجّل في المبادرات والدورات برقم قيدك فقط، وتابع بطاقتك وإشعاراتك بدون كلمة مرور.
-          </p>
-        </div>
-
-        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white border border-[#E2E8F0] text-xs text-[#475569] shrink-0">
-          <Sparkles className="w-3.5 h-3.5 text-[#047857]" aria-hidden="true" />
-          <span>مبادراتك النشطة:</span>
-          <strong className="font-mono-tabular text-[#0F172A]">
-            {activePassRecords.length}
-          </strong>
-        </div>
-      </div>
+        }
+      />
 
       <InitiativesFlowIllustration />
 
-      <div className="border-b border-[#E2E8F0] flex items-center gap-6 overflow-x-auto itsu-hide-scrollbar snap-x snap-mandatory">
+      <div className="itsu-panel-tinted border rounded-xl px-4 flex items-center gap-6 overflow-x-auto itsu-hide-scrollbar snap-x snap-mandatory">
         <button
           type="button"
           onClick={() => setActiveTab('catalog')}

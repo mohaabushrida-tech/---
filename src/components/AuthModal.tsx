@@ -7,6 +7,7 @@ import {
   Lock,
   MailCheck,
   ShieldAlert,
+  ShieldCheck,
   UserCheck,
   UserPlus,
   X,
@@ -31,6 +32,7 @@ interface AuthModalProps {
   onClose: () => void;
   onGoogleSignIn: () => Promise<void>;
   onNavigateToMembership: () => void;
+  onNavigateToSupport?: () => void;
   onAcademicIdSignIn: (studentId: string) => Promise<InitiativePass[]>;
   initiatives?: Initiative[];
   userUid: string | null;
@@ -38,9 +40,17 @@ interface AuthModalProps {
   authLoading: boolean;
 }
 
-type AuthTab = 'member' | 'academic' | 'new_initiative' | 'emergency';
+type AuthTab = 'member' | 'academic' | 'new_initiative' | 'support_tracker' | 'emergency';
 
 const ACADEMIC_THROTTLE_STORAGE_KEY = 'itsu_academic_lookup_throttle_v1';
+
+const VALID_AUTH_TABS = new Set<AuthTab>([
+  'member',
+  'academic',
+  'new_initiative',
+  'support_tracker',
+  'emergency',
+]);
 
 export function AuthModal({
   isOpen,
@@ -48,6 +58,7 @@ export function AuthModal({
   onClose,
   onGoogleSignIn,
   onNavigateToMembership,
+  onNavigateToSupport,
   onAcademicIdSignIn,
   initiatives = [],
   userUid,
@@ -55,11 +66,15 @@ export function AuthModal({
   authLoading,
 }: AuthModalProps) {
   const confirm = useConfirm();
-  const [tab, setTab] = useState<AuthTab>(initialTab ?? 'member');
+  const [tab, setTab] = useState<AuthTab>(
+    typeof initialTab === 'string' && VALID_AUTH_TABS.has(initialTab) ? initialTab : 'member'
+  );
 
   useEffect(() => {
-    if (isOpen && initialTab) {
-      setTab(initialTab);
+    if (isOpen) {
+      setTab(
+        typeof initialTab === 'string' && VALID_AUTH_TABS.has(initialTab) ? initialTab : 'member'
+      );
     }
   }, [isOpen, initialTab]);
 
@@ -325,25 +340,25 @@ export function AuthModal({
         className="itsu-sheet-enter w-full sm:max-w-lg max-h-[90dvh] flex flex-col bg-white border border-[#E2E8F0] rounded-t-2xl sm:rounded-2xl overflow-hidden shadow-xl pb-[env(safe-area-inset-bottom)] sm:pb-0 focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
-        <div className="bg-[#0F172A] text-white">
+        {/* Header with Tri-Brand Blended Gradient */}
+        <div className="itsu-gradient-bg text-white">
           <div className="w-10 h-1 rounded-full bg-white/30 mx-auto mt-2.5 sm:hidden" aria-hidden="true" />
           <div className="px-5 sm:px-6 py-4 sm:py-5 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <ItsuMark theme="light" size={30} />
               <div>
                 <h2 id="auth-modal-title" className="font-display text-base font-bold">
-                  بوابة الدخول الموحدة · ITSU
+                  بوابة الدخول الموحدة لكل الخدمات · ITSU
                 </h2>
-                <p className="text-xs text-slate-300">
-                  دخول الأعضاء، ومتابعة المبادرات والدورات بالرقم الأكاديمي
+                <p className="text-xs text-[#E2E8F0]">
+                  دخول الأعضاء والمجلس، المشاركين برقم القيد، أو متابعة البلاغات السرية
                 </p>
               </div>
             </div>
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors"
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-[#E2E8F0] hover:text-white hover:bg-white/10 transition-colors"
               aria-label="إغلاق نافذة الدخول"
             >
               <X className="w-5 h-5" />
@@ -351,37 +366,62 @@ export function AuthModal({
           </div>
         </div>
 
-        {/* Clean 2-Tab Mode Switcher */}
-        <div className="border-b border-[#E2E8F0] px-4 sm:px-5 flex items-center gap-x-6 overflow-x-auto itsu-hide-scrollbar bg-[#F8FAFC] shrink-0">
+        {/* Clean 3-Path Unified Access Switcher */}
+        <div
+          role="tablist"
+          aria-label="مسارات الدخول الموحدة"
+          className="border-b border-[#E2E8F0] px-4 sm:px-5 flex items-center gap-x-5 overflow-x-auto itsu-hide-scrollbar bg-[#F8FAFC] shrink-0"
+        >
           <button
             type="button"
+            role="tab"
+            aria-selected={tab === 'member' || tab === 'emergency'}
             onClick={() => {
               setTab('member');
               resetMessages();
             }}
-            className={`min-h-[44px] inline-flex items-center gap-2 py-2.5 text-[13px] font-semibold whitespace-nowrap border-b-2 transition-colors ${
-              tab === 'member'
+            className={`min-h-[44px] inline-flex items-center gap-1.5 py-2.5 text-xs sm:text-[13px] font-semibold whitespace-nowrap border-b-2 transition-colors ${
+              tab === 'member' || tab === 'emergency'
                 ? 'border-[#0284C7] text-[#0F172A]'
                 : 'border-transparent text-[#475569] hover:text-[#0F172A]'
             }`}
           >
-            <UserCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>دخول الأعضاء</span>
+            <UserCheck className="w-4 h-4 shrink-0 text-[#0284C7]" aria-hidden="true" />
+            <span>الأعضاء والمجلس</span>
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={tab === 'academic' || tab === 'new_initiative'}
             onClick={() => {
               setTab('academic');
               resetMessages();
             }}
-            className={`min-h-[44px] inline-flex items-center gap-2 py-2.5 text-[13px] font-semibold whitespace-nowrap border-b-2 transition-colors ${
+            className={`min-h-[44px] inline-flex items-center gap-1.5 py-2.5 text-xs sm:text-[13px] font-semibold whitespace-nowrap border-b-2 transition-colors ${
               tab === 'academic' || tab === 'new_initiative'
-                ? 'border-[#0284C7] text-[#0F172A]'
+                ? 'border-[#059669] text-[#0F172A]'
                 : 'border-transparent text-[#475569] hover:text-[#0F172A]'
             }`}
           >
-            <IdCard className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <IdCard className="w-4 h-4 shrink-0 text-[#059669]" aria-hidden="true" />
             <span>برقم القيد للمبادرات</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'support_tracker'}
+            onClick={() => {
+              setTab('support_tracker');
+              resetMessages();
+            }}
+            className={`min-h-[44px] inline-flex items-center gap-1.5 py-2.5 text-xs sm:text-[13px] font-semibold whitespace-nowrap border-b-2 transition-colors ${
+              tab === 'support_tracker'
+                ? 'border-[#0F172A] text-[#0F172A]'
+                : 'border-transparent text-[#475569] hover:text-[#0F172A]'
+            }`}
+          >
+            <ShieldCheck className="w-4 h-4 shrink-0 text-[#0F172A]" aria-hidden="true" />
+            <span>متابعة بلاغ سري</span>
           </button>
         </div>
 
@@ -797,7 +837,7 @@ export function AuthModal({
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="w-full min-h-[46px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#0284C7] text-white text-sm font-semibold hover:bg-[#0369A1] disabled:opacity-60 transition-colors"
+                    className="w-full min-h-[46px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg itsu-btn-growth-gradient text-white text-sm font-semibold disabled:opacity-60 transition-colors"
                   >
                     <FilePlus2 className="w-4 h-4" aria-hidden="true" />
                     <span>
@@ -809,6 +849,34 @@ export function AuthModal({
                 </>
               )}
             </form>
+          )}
+
+          {tab === 'support_tracker' && (
+            <div className="space-y-4">
+              <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#CBD5E1] space-y-2.5 text-xs text-[#475569] leading-relaxed">
+                <div className="flex items-center gap-2 font-bold text-[#0F172A] text-sm">
+                  <ShieldCheck className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
+                  <span>بوابة الشكاوى والمقترحات السرية (بدون حساب)</span>
+                </div>
+                <p>
+                  حفاظاً على خصوصيتك التامة، تتم متابعة الشكاوى والرد عليها عبر{' '}
+                  <strong className="text-[#0F172A]">رقم المتابعة + رمز التحقق السري</strong> الذي استلمته عند إرسال البلاغ، دون ربطها بأي حساب دخول.
+                </p>
+                <div className="pt-1 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onNavigateToSupport?.();
+                    }}
+                    className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg itsu-btn-sovereign-gradient text-white text-xs sm:text-sm font-semibold"
+                  >
+                    <ShieldCheck className="w-4 h-4" aria-hidden="true" />
+                    <span>الانتقال إلى متابعة البلاغ أو رفع شكوى جديدة</span>
+                  </button>
+                </div>
+              </div>
+            </div>
           )}
 
           {tab === 'emergency' && (

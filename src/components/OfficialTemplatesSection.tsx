@@ -42,6 +42,7 @@ import {
   resolvePrintSettings,
   triggerIsolatedPrint,
 } from '../utils/printSystem';
+import { SectionVisualBanner } from './SectionVisualBanner';
 import {
   canAccessCommitteeTemplates,
   canAccessExecutiveTemplates,
@@ -683,34 +684,26 @@ export function OfficialTemplatesSection({
 
   return (
     <div className="space-y-8">
-      {/* Editorial Section Header with Explicit Two-Tier Hierarchy */}
-      <div className="border-b border-[#E2E8F0] pb-5 space-y-5">
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-          <div className="space-y-1.5">
-            <div className="text-xs font-semibold text-[#0369A1] inline-flex items-center gap-1.5">
-              {canOfficialDocs ? (
-                <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
-              ) : (
-                <UserCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
-              )}
-              <span>
-                {canOfficialDocs
-                  ? `إدارة الوثائق السيادية وقوالب اللجان · ${brandMeta.resolvedUniversity}`
-                  : `قوالب اللجان والأنشطة التشغيلية${scopedCommitteeName ? ` — ${scopedCommitteeName}` : ''} · ${brandMeta.resolvedUniversity}`}
-              </span>
-            </div>
-            <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0F172A]">
-              {canOfficialDocs
-                ? 'القوالب الإدارية والوثائق الرسمية والأرشيف'
-                : 'قوالب اللجان وكشوف الحضور والتوثيق'}
-            </h1>
-            <p className="text-sm text-[#475569] max-w-3xl">
-              {canOfficialDocs
-                ? 'فصل تنظيمي واضح بين قوالب اللجان والأنشطة اليومية وبين الوثائق السيادية للإدارة العليا (الترويسة، القرار الإداري، محضر الاجتماع، طلب الميزانية، والأرشيف).'
-                : 'إعداد وطباعة كشوف الحضور بالكاميرا، بطاقات الدعوة والتعميم للأنشطة، وتوثيق الفعاليات بصيغة A4 جاهزة للطباعة والتصدير.'}
-            </p>
-          </div>
-        </div>
+      <div className="space-y-5">
+        <SectionVisualBanner
+          section="official_templates"
+          icon={canOfficialDocs ? ShieldCheck : UserCheck}
+          kickerOverride={
+            canOfficialDocs
+              ? `إدارة الوثائق السيادية وقوالب اللجان · ${brandMeta.resolvedUniversity}`
+              : `قوالب اللجان والأنشطة التشغيلية${scopedCommitteeName ? ` — ${scopedCommitteeName}` : ''} · ${brandMeta.resolvedUniversity}`
+          }
+          titleOverride={
+            canOfficialDocs
+              ? 'القوالب الإدارية والوثائق الرسمية والأرشيف'
+              : 'قوالب اللجان وكشوف الحضور والتوثيق'
+          }
+          subtitleOverride={
+            canOfficialDocs
+              ? 'فصل تنظيمي واضح بين قوالب اللجان والأنشطة اليومية وبين الوثائق السيادية للإدارة العليا (الترويسة، القرار الإداري، محضر الاجتماع، طلب الميزانية، والأرشيف).'
+              : 'إعداد وطباعة كشوف الحضور بالكاميرا، بطاقات الدعوة والتعميم للأنشطة، وتوثيق الفعاليات بصيغة A4 جاهزة للطباعة والتصدير.'
+          }
+        />
 
         {/* Clean Two-Tier Grouped Template Switcher */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
@@ -718,23 +711,23 @@ export function OfficialTemplatesSection({
           <div
             className={`${
               canOfficialDocs ? 'lg:col-span-5' : 'lg:col-span-12'
-            } bg-white border border-[#E2E8F0] rounded-xl p-3 space-y-2`}
+            } itsu-card-growth border rounded-xl p-3 space-y-2`}
           >
             <div className="flex items-center justify-between px-1">
               <span className="text-[11px] font-bold text-[#047857]">
                 قوالب اللجان والأنشطة التشغيلية
               </span>
-              <span className="text-[11px] text-[#64748B]">لرؤساء اللجان والإدارة</span>
+              <span className="text-[11px] text-[#475569]">لرؤساء اللجان والإدارة</span>
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => setActiveTab('attendance')}
                 aria-pressed={activeTab === 'attendance'}
-                className={`min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors border ${
+                className={`min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-all border ${
                   activeTab === 'attendance'
-                    ? 'bg-[#047857] text-white border-[#047857]'
-                    : 'bg-[#F8FAFC] text-[#334155] border-[#E2E8F0] hover:border-[#047857] hover:text-[#0F172A]'
+                    ? 'itsu-btn-growth-gradient border-transparent'
+                    : 'itsu-btn-surface-tint'
                 }`}
               >
                 <UserCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -744,10 +737,10 @@ export function OfficialTemplatesSection({
                 type="button"
                 onClick={() => setActiveTab('invitation')}
                 aria-pressed={activeTab === 'invitation'}
-                className={`min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors border ${
+                className={`min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-all border ${
                   activeTab === 'invitation'
-                    ? 'bg-[#047857] text-white border-[#047857]'
-                    : 'bg-[#F8FAFC] text-[#334155] border-[#E2E8F0] hover:border-[#047857] hover:text-[#0F172A]'
+                    ? 'itsu-btn-growth-gradient border-transparent'
+                    : 'itsu-btn-surface-tint'
                 }`}
               >
                 <CalendarCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -757,10 +750,10 @@ export function OfficialTemplatesSection({
                 type="button"
                 onClick={() => setActiveTab('quick_doc')}
                 aria-pressed={activeTab === 'quick_doc'}
-                className={`min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors border ${
+                className={`min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-all border ${
                   activeTab === 'quick_doc'
-                    ? 'bg-[#047857] text-white border-[#047857]'
-                    : 'bg-[#F8FAFC] text-[#334155] border-[#E2E8F0] hover:border-[#047857] hover:text-[#0F172A]'
+                    ? 'itsu-btn-growth-gradient border-transparent'
+                    : 'itsu-btn-surface-tint'
                 }`}
               >
                 <Clock3 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -771,7 +764,7 @@ export function OfficialTemplatesSection({
 
           {/* Group 2: Sovereign Executive Documents */}
           {canOfficialDocs ? (
-            <div className="lg:col-span-7 bg-[#F8FAFC] border border-[#CBD5E1] rounded-xl p-3 space-y-2">
+            <div className="lg:col-span-7 itsu-card-sovereign border rounded-xl p-3 space-y-2">
               <div className="flex items-center justify-between px-1">
                 <span className="text-[11px] font-bold text-[#0F172A] inline-flex items-center gap-1">
                   <ShieldCheck className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
@@ -786,10 +779,10 @@ export function OfficialTemplatesSection({
                   type="button"
                   onClick={() => setActiveTab('letterhead')}
                   aria-pressed={activeTab === 'letterhead'}
-                  className={`min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors border ${
+                  className={`min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-all border ${
                     activeTab === 'letterhead'
-                      ? 'bg-[#0F172A] text-white border-[#0F172A]'
-                      : 'bg-white text-[#334155] border-[#CBD5E1] hover:border-[#0284C7] hover:text-[#0F172A]'
+                      ? 'itsu-btn-sovereign-gradient border-transparent'
+                      : 'itsu-btn-surface-tint'
                   }`}
                 >
                   <FileText className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -799,10 +792,10 @@ export function OfficialTemplatesSection({
                   type="button"
                   onClick={() => setActiveTab('decision')}
                   aria-pressed={activeTab === 'decision'}
-                  className={`min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors border ${
+                  className={`min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-all border ${
                     activeTab === 'decision'
-                      ? 'bg-[#0F172A] text-white border-[#0F172A]'
-                      : 'bg-white text-[#334155] border-[#CBD5E1] hover:border-[#0284C7] hover:text-[#0F172A]'
+                      ? 'itsu-btn-sovereign-gradient border-transparent'
+                      : 'itsu-btn-surface-tint'
                   }`}
                 >
                   <FileCheck2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -812,10 +805,10 @@ export function OfficialTemplatesSection({
                   type="button"
                   onClick={() => setActiveTab('minutes')}
                   aria-pressed={activeTab === 'minutes'}
-                  className={`min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors border ${
+                  className={`min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-all border ${
                     activeTab === 'minutes'
-                      ? 'bg-[#0F172A] text-white border-[#0F172A]'
-                      : 'bg-white text-[#334155] border-[#CBD5E1] hover:border-[#0284C7] hover:text-[#0F172A]'
+                      ? 'itsu-btn-sovereign-gradient border-transparent'
+                      : 'itsu-btn-surface-tint'
                   }`}
                 >
                   <ClipboardList className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -825,10 +818,10 @@ export function OfficialTemplatesSection({
                   type="button"
                   onClick={() => setActiveTab('budget_request')}
                   aria-pressed={activeTab === 'budget_request'}
-                  className={`min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors border ${
+                  className={`min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-all border ${
                     activeTab === 'budget_request'
-                      ? 'bg-[#0F172A] text-white border-[#0F172A]'
-                      : 'bg-white text-[#334155] border-[#CBD5E1] hover:border-[#0284C7] hover:text-[#0F172A]'
+                      ? 'itsu-btn-sovereign-gradient border-transparent'
+                      : 'itsu-btn-surface-tint'
                   }`}
                 >
                   <Wallet className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -838,10 +831,10 @@ export function OfficialTemplatesSection({
                   type="button"
                   onClick={() => setActiveTab('archive')}
                   aria-pressed={activeTab === 'archive'}
-                  className={`min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors border ${
+                  className={`min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-all border ${
                     activeTab === 'archive'
-                      ? 'bg-[#0F172A] text-white border-[#0F172A]'
-                      : 'bg-white text-[#334155] border-[#CBD5E1] hover:border-[#0284C7] hover:text-[#0F172A]'
+                      ? 'itsu-btn-sovereign-gradient border-transparent'
+                      : 'itsu-btn-surface-tint'
                   }`}
                 >
                   <Archive className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />

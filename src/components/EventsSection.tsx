@@ -29,6 +29,7 @@ import { EventCard } from './events/EventCard';
 import { EventEditorModal } from './events/EventEditorModal';
 import { EventRatingModal } from './events/EventRatingModal';
 import { type QrScanOutcome } from './QrAttendanceScanner';
+import { SectionVisualBanner } from './SectionVisualBanner';
 import { useToast } from './ToastProvider';
 
 interface EventsSectionProps {
@@ -505,32 +506,24 @@ export function EventsSection({
 
   return (
     <div className="space-y-8">
-      <div className="border-b border-[#E2E8F0] pb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div className="space-y-1.5">
-          <div className="text-xs font-semibold text-[#0369A1]">
-            التحديثات الأكاديمية المستمرة · ITSU
-          </div>
-          <h1 className="font-display text-3xl font-extrabold text-[#0F172A]">
-            الأنشطة والفعاليات الأكاديمية
-          </h1>
-          <p className="text-sm text-[#475569] max-w-2xl">
-            تصفّح الورش والندوات القادمة، واحجز مقعدك أو قيّم الفعالية بضغطة واحدة.
-          </p>
-        </div>
+      <SectionVisualBanner
+        section="events"
+        icon={Calendar}
+        rightSlot={
+          canManageEvents ? (
+            <button
+              type="button"
+              onClick={openCreateModal}
+              className="min-h-[42px] inline-flex items-center gap-2 px-5 py-2 rounded-lg itsu-btn-soft-theme text-xs sm:text-sm font-bold whitespace-nowrap shrink-0"
+            >
+              <Plus className="w-4 h-4 text-[#047857]" aria-hidden="true" />
+              <span>نشر فعالية جديدة</span>
+            </button>
+          ) : undefined
+        }
+      />
 
-        {canManageEvents && (
-          <button
-            type="button"
-            onClick={openCreateModal}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#047857] text-white text-sm font-semibold hover:bg-[#065F46] transition-colors whitespace-nowrap self-start sm:self-auto"
-          >
-            <Plus className="w-4 h-4" aria-hidden="true" />
-            <span>نشر فعالية جديدة</span>
-          </button>
-        )}
-      </div>
-
-      <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 space-y-3">
+      <div className="itsu-panel-tinted border rounded-xl p-4 space-y-3">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             {CATEGORIES.map((cat) => {
@@ -541,10 +534,10 @@ export function EventsSection({
                   key={cat}
                   type="button"
                   onClick={() => setSelectedCategory(cat)}
-                  className={`min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-[13px] font-semibold border transition-colors whitespace-nowrap ${
+                  className={`min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-[13px] font-semibold border transition-all whitespace-nowrap ${
                     active
-                      ? 'bg-[#F0F9FF] text-[#0369A1] border-[#0284C7]'
-                      : 'bg-[#F8FAFC] text-[#475569] border-[#E2E8F0] hover:text-[#0F172A]'
+                      ? 'itsu-btn-growth-gradient text-white border-transparent'
+                      : 'itsu-btn-surface-tint'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -554,7 +547,7 @@ export function EventsSection({
             })}
           </div>
 
-          <div className="text-xs font-mono-tabular text-[#475569]">
+          <div className="text-xs font-mono-tabular text-[#334155] font-semibold">
             عدد الفعاليات: {filteredEvents.length}
           </div>
         </div>
@@ -571,17 +564,17 @@ export function EventsSection({
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="ابحث بالعنوان أو المكان أو اللجنة..."
               aria-label="بحث في الفعاليات"
-              className="w-full min-h-[42px] rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] pr-9 pl-3 py-2 text-xs focus:bg-white focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+              className="w-full min-h-[42px] rounded-lg border border-[#C8DFEF] bg-white/85 pr-9 pl-3 py-2 text-xs focus:bg-white focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
             />
           </div>
 
           <button
             type="button"
             onClick={() => setShowAdvancedFilters((prev) => !prev)}
-            className={`min-h-[42px] inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg border text-xs font-semibold transition-colors whitespace-nowrap ${
+            className={`min-h-[42px] inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg border text-xs font-semibold transition-all whitespace-nowrap ${
               showAdvancedFilters || committeeFilter !== 'all' || termFilter !== 'all'
-                ? 'bg-[#F0F9FF] border-[#0284C7] text-[#0369A1]'
-                : 'bg-[#F8FAFC] border-[#CBD5E1] text-[#0F172A] hover:bg-white'
+                ? 'itsu-btn-soft-theme border-[#0284C7] text-[#0369A1]'
+                : 'itsu-btn-surface-tint'
             }`}
           >
             <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />

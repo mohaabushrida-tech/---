@@ -449,7 +449,7 @@ test('institutional portal defaults use official domain/email and enforce requir
   const emptySemErr = validateMembershipInput({
     fullName: 'محمد عبدالله',
     studentId: '20241088',
-    department: 'علوم الحاسوب',
+    department: 'الشبكات',
     semester: '',
   });
   assert.ok(emptySemErr && emptySemErr.includes('الفصل'));

@@ -1,25 +1,32 @@
 import {
+  ArrowLeft,
   Award,
+  BookOpen,
   Building2,
   Camera,
   CheckCircle2,
   Compass,
-  Download,
+  Cpu,
+  Database,
   FileCheck2,
+  HelpCircle,
   IdCard,
-  ListChecks,
+  Layers,
+  Network,
   Printer,
   QrCode,
   ShieldAlert,
+  Sparkles,
   Upload,
   X,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
-  verifyInitiativePassDirect,
-  verifyMembershipCard,
-  verifyMembershipCardsBatch,
-} from '../services/itsuService';
+  IT_COLLEGE_FOUR_DEPARTMENTS,
+  IT_STUDENT_FAQ,
+  IT_UNION_STUDENT_SERVICES,
+} from '../data/itCollegeGuide';
+import { verifyMembershipCard } from '../services/itsuService';
 import type {
   BrandIdentityConfig,
   CardVerification,
@@ -27,18 +34,13 @@ import type {
   CouncilProfile,
   CouncilTask,
   Initiative,
-  InitiativePass,
   MemberDirectoryEntry,
   NavSection,
   RoleAssignment,
 } from '../types/itsu';
 import {
-  OFFICIAL_PORTAL_URL,
   extractCardCodeFromQrPayload,
-  formatBatchResultsCsv,
-  parseBulkCardCodes,
-  summarizeBatchResults,
-  type BulkCardVerificationItem,
+  type GuideSectionTab,
 } from '../utils/cardVerification';
 import { formatFirestoreUiError } from '../utils/errorMessages';
 import { triggerIsolatedPrint } from '../utils/printSystem';
@@ -48,15 +50,14 @@ import {
   decodeQrFromVideoFrame,
   openEnvironmentCameraStream,
 } from '../utils/qrDecoder';
-import { formatCommitteePublicCoordinator } from '../utils/homeConfig';
 import {
-  normalizeStudentId,
   UNION_BYLAWS_ITEMS,
   VOLUNTEER_PROGRESSION_STEPS,
 } from '../utils/rbac';
 import { CommitteeMarker } from './CommitteeMarker';
 import { QrVerificationIllustration } from './ExplanatoryVisuals';
 import { ItsuLogo } from './ItsuBrand';
+import { SectionVisualBanner } from './SectionVisualBanner';
 
 interface UnionGuideSectionProps {
   committees: Committee[];
@@ -67,12 +68,44 @@ interface UnionGuideSectionProps {
   brandIdentity?: BrandIdentityConfig;
   departments: string[];
   initiatives: Initiative[];
-  initialTab?: GuideTab;
+  initialTab?: GuideSectionTab;
   initialVerifyCode?: string;
   onNavigate: (section: NavSection) => void;
 }
 
-type GuideTab = 'bylaws' | 'verifier';
+type ActiveGuideTab = 'services' | 'departments' | 'faq_charter' | 'verifier';
+
+function resolveInitialGuideTab(
+  tab?: GuideSectionTab,
+  verifyCode?: string
+): ActiveGuideTab {
+  if (verifyCode?.trim()) return 'verifier';
+  if (tab === 'bylaws' || tab === 'faq_charter') return 'faq_charter';
+  if (tab === 'departments') return 'departments';
+  if (tab === 'verifier') return 'verifier';
+  return 'services';
+}
+
+const DEPARTMENT_ICONS = {
+  general: Layers,
+  networks: Network,
+  ai: Cpu,
+  is: Database,
+} as const;
+
+const DEPARTMENT_ACCENTS = {
+  general: 'border-t-4 border-t-[#0284C7]',
+  networks: 'border-t-4 border-t-[#047857]',
+  ai: 'border-t-4 border-t-[#0369A1]',
+  is: 'border-t-4 border-t-[#0F172A]',
+} as const;
+
+const SERVICE_CTA_CLASSES: Record<string, string> = {
+  initiatives: 'itsu-btn-theme-gradient',
+  events: 'itsu-btn-growth-gradient',
+  membership: 'itsu-btn-sovereign-gradient',
+  support: 'itsu-emerald-btn',
+};
 
 export function UnionGuideSection({
   committees,
@@ -82,29 +115,22 @@ export function UnionGuideSection({
   memberDirectory: _memberDirectory = [],
   brandIdentity,
   departments,
-  initiatives,
+  initiatives: _initiatives,
   initialTab,
   initialVerifyCode,
   onNavigate,
 }: UnionGuideSectionProps) {
   const bylawsPrintRef = useRef<HTMLDivElement>(null);
   const lastAutoVerifiedCodeRef = useRef<string>('');
-  const [activeTab, setActiveTab] = useState<GuideTab>(
-    initialVerifyCode ? 'verifier' : initialTab ?? 'bylaws'
+  const [activeTab, setActiveTab] = useState<ActiveGuideTab>(() =>
+    resolveInitialGuideTab(initialTab, initialVerifyCode)
   );
 
-  // Membership Card Verification State (Single / Camera & Batch)
-  const [cardVerifyMode, setCardVerifyMode] = useState<'single' | 'batch'>('single');
+  // Single Membership Card / QR Verification State (Strict privacy: single card only)
   const [cardInput, setCardInput] = useState(initialVerifyCode ?? '');
   const [cardLoading, setCardLoading] = useState(false);
   const [cardError, setCardError] = useState<string | null>(null);
   const [cardResult, setCardResult] = useState<CardVerification | null | undefined>(undefined);
-
-  const [batchInput, setBatchInput] = useState('');
-  const [batchLoading, setBatchLoading] = useState(false);
-  const [batchError, setBatchError] = useState<string | null>(null);
-  const [batchResults, setBatchResults] = useState<BulkCardVerificationItem[] | null>(null);
-  const [batchFilter, setBatchFilter] = useState<'all' | 'active' | 'issues'>('all');
 
   const [scannerOpen, setScannerOpen] = useState(false);
   const [scannerInfo, setScannerInfo] = useState<string | null>(null);
@@ -112,13 +138,6 @@ export function UnionGuideSection({
   const qrCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const rafRef = useRef<number | null>(null);
-
-  // Initiative Pass Verification State
-  const [passInitiativeId, setPassInitiativeId] = useState(initiatives[0]?.id ?? '');
-  const [passStudentId, setPassStudentId] = useState('');
-  const [passLoading, setPassLoading] = useState(false);
-  const [passError, setPassError] = useState<string | null>(null);
-  const [passResult, setPassResult] = useState<InitiativePass | null | undefined>(undefined);
 
   const stopCameraScanner = () => {
     if (rafRef.current !== null) {
@@ -141,10 +160,21 @@ export function UnionGuideSection({
     };
   }, []);
 
+  useEffect(() => {
+    if (initialTab) {
+      setActiveTab(resolveInitialGuideTab(initialTab, initialVerifyCode));
+    }
+  }, [initialTab, initialVerifyCode]);
+
   const activeCommittees = useMemo(
     () => committees.filter((c) => c.isActive !== false).slice().sort((a, b) => a.order - b.order),
     [committees]
   );
+
+  const customAdditionalDepartments = useMemo(() => {
+    const officialNames = new Set(IT_COLLEGE_FOUR_DEPARTMENTS.map((d) => d.name.trim()));
+    return departments.filter((dept) => dept.trim() && !officialNames.has(dept.trim()));
+  }, [departments]);
 
   const runSingleVerifyCode = async (rawCode: string) => {
     setCardError(null);
@@ -176,7 +206,6 @@ export function UnionGuideSection({
     if (lastAutoVerifiedCodeRef.current === code) return;
     lastAutoVerifiedCodeRef.current = code;
     setActiveTab('verifier');
-    setCardVerifyMode('single');
     setCardInput(code);
     void runSingleVerifyCode(code);
   }, [initialVerifyCode]);
@@ -185,7 +214,9 @@ export function UnionGuideSection({
     setScannerInfo(null);
     setCardError(null);
     if (!navigator.mediaDevices?.getUserMedia) {
-      setScannerInfo('المتصفح لا يدعم الوصول للكاميرا هنا؛ يمكنك رفع صورة لرمز QR أو إدخال الكود مباشرة.');
+      setScannerInfo(
+        'المتصفح لا يدعم الوصول للكاميرا هنا؛ يمكنك رفع صورة لرمز QR أو إدخال الكود مباشرة.'
+      );
       return;
     }
 
@@ -231,7 +262,7 @@ export function UnionGuideSection({
         void scanFrame();
       });
     } catch {
-      setScannerInfo('تعذر تشغيل الكاميرا (تحقق من الأذونات). يمكنك استخدام رفع صورة QR أو التحقق بالكمية.');
+      setScannerInfo('تعذر تشغيل الكاميرا (تحقق من الأذونات). يمكنك استخدام رفع صورة QR.');
       stopCameraScanner();
     }
   };
@@ -259,154 +290,266 @@ export function UnionGuideSection({
     }
   };
 
-  const handleVerifyBatch = async (e: FormEvent) => {
-    e.preventDefault();
-    setBatchError(null);
-    const parsedCodes = parseBulkCardCodes(batchInput, 100);
-    if (parsedCodes.length === 0) {
-      setBatchError('يرجى إدخال رمز واحد على الأقل (افصل بين الأكواد بسطر جديد أو فاصلة).');
-      return;
-    }
-    setBatchLoading(true);
-    try {
-      const res = await verifyMembershipCardsBatch(batchInput);
-      setBatchResults(res);
-      setBatchFilter('all');
-    } catch (err) {
-      setBatchError(formatFirestoreUiError(err, 'تعذر فحص دفعة البطاقات.'));
-    } finally {
-      setBatchLoading(false);
-    }
-  };
-
-  const batchSummary = useMemo(
-    () => (batchResults ? summarizeBatchResults(batchResults) : null),
-    [batchResults]
-  );
-
-  const filteredBatchResults = useMemo(() => {
-    if (!batchResults) return [];
-    if (batchFilter === 'active') {
-      return batchResults.filter((item) => item.outcome === 'active');
-    }
-    if (batchFilter === 'issues') {
-      return batchResults.filter((item) => item.outcome !== 'active');
-    }
-    return batchResults;
-  }, [batchResults, batchFilter]);
-
-  const handleExportBatchCsv = () => {
-    if (!batchResults || batchResults.length === 0) return;
-    const csvContent = `\uFEFF${formatBatchResultsCsv(filteredBatchResults)}`;
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `ITSU-Cards-Batch-${new Date().toISOString().slice(0, 10)}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
-  };
-
-  const handleVerifyPass = async (e: FormEvent) => {
-    e.preventDefault();
-    setPassError(null);
-    setPassResult(undefined);
-    const selectedIniId = passInitiativeId || initiatives[0]?.id || '';
-    const normSid = normalizeStudentId(passStudentId);
-    if (!selectedIniId) {
-      setPassError('لا توجد مبادرات متاحة للتحقق منها حالياً.');
-      return;
-    }
-    if (normSid.length < 4) {
-      setPassError('يرجى إدخال رقم القيد الجامعي للمشارك (4 خانات على الأقل).');
-      return;
-    }
-    setPassLoading(true);
-    try {
-      const res = await verifyInitiativePassDirect(selectedIniId, normSid);
-      setPassResult(res);
-    } catch (err) {
-      setPassError(formatFirestoreUiError(err, 'تعذر التحقق من بطاقة المشارك.'));
-    } finally {
-      setPassLoading(false);
-    }
-  };
-
   return (
     <div className="space-y-8">
-      {/* Editorial Section Header */}
-      <div className="border-b border-[#E2E8F0] pb-6 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-        <div className="space-y-1.5">
-          <div className="text-xs font-semibold text-[#0369A1]">
-            الدليل التنظيمي والتحقق · ITSU
+      {/* Domain Blended Section Visual Banner */}
+      <SectionVisualBanner
+        section="guide"
+        icon={Compass}
+        blendMode="sky_emerald"
+        rightSlot={
+          <button
+            type="button"
+            onClick={() => onNavigate('membership')}
+            className="min-h-[44px] inline-flex items-center gap-2 px-4 py-2 rounded-lg itsu-btn-theme-gradient text-xs font-bold transition-all whitespace-nowrap"
+          >
+            <IdCard className="w-4 h-4" aria-hidden="true" />
+            <span>التقديم للعضوية التطوعية</span>
+          </button>
+        }
+      />
+
+      {/* IT Student Guide Underline Sub-Navigation */}
+      <div
+        role="tablist"
+        aria-label="أقسام دليل الطالب بتقنية المعلومات"
+        className="itsu-panel-tinted border rounded-xl px-4 flex flex-wrap items-center gap-x-4 sm:gap-x-6 gap-y-1"
+      >
+        {(
+          [
+            { id: 'services', label: 'خدمات الاتحاد للطالب', Icon: Sparkles },
+            { id: 'departments', label: 'الأقسام الأربعة بالكلية (4)', Icon: BookOpen },
+            {
+              id: 'faq_charter',
+              label: `الأسئلة الشائعة واللجان (${activeCommittees.length})`,
+              Icon: Building2,
+            },
+            { id: 'verifier', label: 'التحقق السريع من بطاقة', Icon: QrCode },
+          ] as const
+        ).map((tab) => {
+          const TabIcon = tab.Icon;
+          const active = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => {
+                if (tab.id !== 'verifier') stopCameraScanner();
+                setActiveTab(tab.id);
+              }}
+              className={`min-h-[44px] inline-flex items-center gap-1.5 sm:gap-2 py-2.5 text-xs sm:text-[13px] font-semibold whitespace-nowrap border-b-2 transition-colors ${
+                active
+                  ? 'border-[#0284C7] text-[#0F172A]'
+                  : 'border-transparent text-[#475569] hover:text-[#0F172A]'
+              }`}
+            >
+              <TabIcon className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* TAB 1: Services Dedicated to IT Students */}
+      {activeTab === 'services' && (
+        <div className="space-y-6">
+          <div className="itsu-card-news border rounded-xl p-6 space-y-2">
+            <div className="text-xs font-semibold text-[#0369A1]">
+              دليلك العملي داخل كلية تقنية المعلومات · جامعة سبها
+            </div>
+            <h2 className="font-display text-xl font-bold text-[#0F172A]">
+              الخدمات والبوابات المباشرة المتاحة لكل طالب
+            </h2>
+            <p className="text-xs sm:text-sm text-[#475569] leading-relaxed max-w-3xl">
+              صُمم الاتحاد ليكون شريكك الفعلي طوال رحلتك الدراسية؛ من التدريب العملي والمشاركة في المبادرات برقم القيد الجامعي، وصولاً للتمثيل الطلابي والدعم السري.
+            </p>
           </div>
-          <h1 className="font-display text-3xl font-extrabold text-[#0F172A]">
-            دليل الاتحاد واللوائح والتحقق من البطاقات
-          </h1>
-          <p className="text-sm text-[#475569] max-w-2xl">
-            اطّلع على اللوائح وضوابط الانتساب واللجان، أو تحقّق من صلاحية البطاقات عبر الرمز أو QR.
-          </p>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {IT_UNION_STUDENT_SERVICES.map((service) => {
+              const btnClass =
+                SERVICE_CTA_CLASSES[service.targetSection] ?? 'itsu-btn-theme-gradient';
+              return (
+                <article
+                  key={service.id}
+                  className="itsu-surface-card border itsu-card-hover rounded-xl p-6 flex flex-col justify-between gap-4 transition-all"
+                >
+                  <div className="space-y-2">
+                    <h3 className="font-display text-lg font-bold text-[#0F172A]">
+                      {service.title}
+                    </h3>
+                    <p className="text-xs sm:text-sm text-[#475569] leading-relaxed">
+                      {service.summary}
+                    </p>
+                  </div>
+                  <div className="pt-2 border-t border-[#F1F5F9] flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => onNavigate(service.targetSection)}
+                      className={`min-h-[44px] inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all ${btnClass}`}
+                    >
+                      <span>{service.actionLabel}</span>
+                      <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+
+          {/* Quick Jump Strip to Departments & FAQ */}
+          <div className="itsu-panel-tinted border rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="font-display text-sm font-bold text-[#0F172A]">
+                هل تبحث عن توصيف الأقسام العلمية الأربعة أو آلية الانضمام للجان؟
+              </div>
+              <p className="text-xs text-[#475569]">
+                تعرّف على الفروق بين الاتجاه العام، الشبكات، الذكاء الاصطناعي، ونظم المعلومات، وكيف يدعم الاتحاد مسارك.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setActiveTab('departments')}
+                className="min-h-[44px] px-4 py-2 rounded-lg itsu-btn-theme-gradient text-xs font-semibold"
+              >
+                تصفح الأقسام الأربعة
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('faq_charter')}
+                className="min-h-[44px] px-4 py-2 rounded-lg itsu-btn-soft-theme text-xs font-semibold"
+              >
+                الأسئلة الشائعة
+              </button>
+            </div>
+          </div>
         </div>
+      )}
 
-        <button
-          type="button"
-          onClick={() => onNavigate('membership')}
-          className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2 rounded-lg itsu-btn-theme text-xs font-semibold transition-colors whitespace-nowrap shrink-0 self-start lg:self-auto"
-        >
-          <IdCard className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>التقديم للعضوية</span>
-        </button>
-      </div>
+      {/* TAB 2: Official 4 College Departments */}
+      {activeTab === 'departments' && (
+        <div className="space-y-6">
+          <div className="itsu-card-growth border rounded-xl p-6 space-y-1.5">
+            <div className="text-xs font-semibold text-[#047857]">
+              دليل التخصصات الأكاديمية المعتمدة بالكلية
+            </div>
+            <h2 className="font-display text-xl font-bold text-[#0F172A]">
+              الأقسام والمسارات العلمية الأربعة بكلية تقنية المعلومات
+            </h2>
+            <p className="text-xs sm:text-sm text-[#475569] leading-relaxed max-w-3xl">
+              تشمل الكلية أربعة مسارات وأقسام معتمدة رسمياً في خطط الدراسة واستمارات الاتحاد (الاتجاه العام، الشبكات، الذكاء الاصطناعي، نظم المعلومات).
+            </p>
+          </div>
 
-      {/* Underline Sub-Navigation */}
-      <div className="border-b border-[#E2E8F0] flex flex-wrap items-center gap-x-4 sm:gap-x-6 gap-y-1">
-        <button
-          type="button"
-          onClick={() => setActiveTab('bylaws')}
-          className={`min-h-[44px] inline-flex items-center gap-1.5 sm:gap-2 py-2.5 text-xs sm:text-[13px] font-semibold whitespace-nowrap border-b-2 transition-colors ${
-            activeTab === 'bylaws'
-              ? 'border-[#0284C7] text-[#0F172A]'
-              : 'border-transparent text-[#475569] hover:text-[#0F172A]'
-          }`}
-        >
-          <Building2 className="w-4 h-4 shrink-0" aria-hidden="true" />
-          <span>الضوابط واللجان ({activeCommittees.length})</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('verifier')}
-          className={`min-h-[44px] inline-flex items-center gap-1.5 sm:gap-2 py-2.5 text-xs sm:text-[13px] font-semibold whitespace-nowrap border-b-2 transition-colors ${
-            activeTab === 'verifier'
-              ? 'border-[#0284C7] text-[#0F172A]'
-              : 'border-transparent text-[#475569] hover:text-[#0F172A]'
-          }`}
-        >
-          <QrCode className="w-4 h-4 shrink-0" aria-hidden="true" />
-          <span>التحقق من البطاقات</span>
-        </button>
-      </div>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {IT_COLLEGE_FOUR_DEPARTMENTS.map((dept, index) => {
+              const DeptIcon = DEPARTMENT_ICONS[dept.id];
+              const accentClass = DEPARTMENT_ACCENTS[dept.id];
+              return (
+                <article
+                  key={dept.id}
+                  className={`itsu-surface-card border ${accentClass} rounded-xl p-6 space-y-4`}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-lg bg-[#F0F9FF] border border-[#BAE6FD] flex items-center justify-center shrink-0">
+                        <DeptIcon className="w-5 h-5 text-[#0284C7]" aria-hidden="true" />
+                      </div>
+                      <div>
+                        <div className="font-mono-tabular text-[11px] font-bold text-[#0369A1]">
+                          القسم 0{index + 1} · {dept.englishName}
+                        </div>
+                        <h3 className="font-display text-lg font-bold text-[#0F172A]">
+                          {dept.name}
+                        </h3>
+                      </div>
+                    </div>
+                  </div>
 
-      {/* TAB 1: Bylaws, Volunteer Progression & Active Committees */}
-      {activeTab === 'bylaws' && (
+                  <p className="text-xs sm:text-sm text-[#334155] leading-relaxed">
+                    {dept.summary}
+                  </p>
+
+                  <div className="space-y-2">
+                    <div className="text-xs font-bold text-[#0F172A]">محاور التركيز الدراسي:</div>
+                    <ul className="space-y-1.5 text-xs text-[#475569]">
+                      {dept.coreFocus.map((focus) => (
+                        <li key={focus} className="flex items-start gap-2">
+                          <CheckCircle2
+                            className="w-3.5 h-3.5 text-[#047857] shrink-0 mt-0.5"
+                            aria-hidden="true"
+                          />
+                          <span>{focus}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div className="space-y-2 pt-2 border-t border-[#F1F5F9]">
+                    <div className="text-xs font-bold text-[#0F172A]">المسارات المهنية المتوقعة:</div>
+                    <div className="flex flex-wrap gap-2">
+                      {dept.careerTracks.map((track) => (
+                        <span
+                          key={track}
+                          className="px-2.5 py-1 rounded-md bg-[#F8FAFC] border border-[#E2E8F0] text-[11px] font-semibold text-[#0F172A]"
+                        >
+                          {track}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="p-3 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-xs text-[#047857] leading-relaxed">
+                    <strong className="font-bold">دعم الاتحاد لهذا المسار: </strong>
+                    {dept.unionSupport}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+
+          {customAdditionalDepartments.length > 0 && (
+            <section className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-5 space-y-2.5">
+              <div className="text-xs font-bold text-[#0F172A]">
+                مسارات إضافية معتمدة في إعدادات الاستمارات الحالية
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {customAdditionalDepartments.map((dept) => (
+                  <span
+                    key={dept}
+                    className="px-3 py-1.5 rounded-lg bg-white border border-[#CBD5E1] text-xs font-semibold text-[#0F172A]"
+                  >
+                    {dept}
+                  </span>
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
+      )}
+
+      {/* TAB 3: Student FAQ, Volunteer Path, Public Committees (Privacy-Hardened) & Charter */}
+      {activeTab === 'faq_charter' && (
         <div className="space-y-8">
-          <div className="flex flex-wrap items-center justify-between gap-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-5 py-3.5 print:hidden">
-            <nav aria-label="فهرس الدليل التنظيمي" className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
-              <a href="#guide-roadmap" className="font-semibold text-[#0F172A] hover:text-[#0284C7] transition-colors">
-                مسار التطوع
+          <div className="flex flex-wrap items-center justify-between gap-3 itsu-panel-tinted border rounded-xl px-5 py-3.5 print:hidden">
+            <nav aria-label="فهرس دليل الطالب واللجان" className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
+              <a href="#guide-faq" className="font-semibold text-[#0F172A] hover:text-[#0284C7] transition-colors">
+                الأسئلة الشائعة
               </a>
               <span className="text-[#CBD5E1]" aria-hidden="true">·</span>
-              <a href="#guide-bylaws" className="font-semibold text-[#0F172A] hover:text-[#0284C7] transition-colors">
-                اللائحة التنظيمية
+              <a href="#guide-roadmap" className="font-semibold text-[#0F172A] hover:text-[#0284C7] transition-colors">
+                مسار التطوع
               </a>
               <span className="text-[#CBD5E1]" aria-hidden="true">·</span>
               <a href="#guide-committees" className="font-semibold text-[#0F172A] hover:text-[#0284C7] transition-colors">
                 اللجان التطوعية ({activeCommittees.length})
               </a>
               <span className="text-[#CBD5E1]" aria-hidden="true">·</span>
-              <a href="#guide-departments" className="font-semibold text-[#0F172A] hover:text-[#0284C7] transition-colors">
-                الأقسام العلمية
+              <a href="#guide-bylaws" className="font-semibold text-[#0F172A] hover:text-[#0284C7] transition-colors">
+                ميثاق وضوابط الطالب
               </a>
             </nav>
             <button
@@ -416,28 +559,54 @@ export function UnionGuideSection({
                   triggerIsolatedPrint(bylawsPrintRef.current, 'a4-portrait');
                 }
               }}
-              className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0F172A] text-white text-xs font-semibold hover:bg-[#1E293B] transition-colors shrink-0"
+              className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2 rounded-lg itsu-btn-sovereign-gradient text-xs font-semibold transition-all shrink-0"
             >
               <Printer className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>طباعة اللائحة (A4)</span>
+              <span>طباعة الدليل واللائحة (A4)</span>
             </button>
           </div>
 
-          <div ref={bylawsPrintRef} className="space-y-8 bg-white rounded-xl sm:p-2">
+          <div ref={bylawsPrintRef} className="space-y-8 rounded-xl sm:p-2">
             {/* Print-Only Header */}
             <div className="hidden print:flex items-center justify-between border-b border-[#CBD5E1] pb-4 mb-4">
               <ItsuLogo
                 variant="horizontal"
                 theme="dark"
-                brandName={brandIdentity?.unionName || 'اتحاد طلبة تقنية المعلومات'}
-                institutionSubtitle={brandIdentity?.institutionLabel || 'كلية تقنية المعلومات'}
+                brandName={brandIdentity?.unionName || 'اتحاد طلبة كلية تقنية المعلومات'}
+                institutionSubtitle={brandIdentity?.institutionLabel || 'كلية تقنية المعلومات — جامعة سبها'}
                 brandCode={brandIdentity?.unionCode || 'ITSU'}
               />
               <div className="text-left text-xs text-[#475569]">
-                <div className="font-bold text-[#0F172A]">اللائحة التنظيمية ومسار الانتساب التطوعي</div>
+                <div className="font-bold text-[#0F172A]">دليل الطالب وميثاق المشاركة الطلابية</div>
                 <div className="font-mono-tabular">{new Date().toISOString().slice(0, 10)}</div>
               </div>
             </div>
+
+            {/* Student FAQ */}
+            <section id="guide-faq" className="space-y-4 scroll-mt-20">
+              <div>
+                <div className="text-xs font-semibold text-[#0369A1]">إجابات سريعة</div>
+                <h2 className="font-display text-xl font-bold text-[#0F172A]">
+                  الأسئلة الشائعة لطلبة تقنية المعلومات
+                </h2>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {IT_STUDENT_FAQ.map((item, idx) => (
+                  <article
+                    key={item.question}
+                    className="itsu-card-news border rounded-xl p-5 space-y-2"
+                  >
+                    <div className="flex items-start gap-2">
+                      <HelpCircle className="w-4 h-4 text-[#0284C7] shrink-0 mt-0.5" aria-hidden="true" />
+                      <h3 className="font-display text-sm font-bold text-[#0F172A]">
+                        {idx + 1}. {item.question}
+                      </h3>
+                    </div>
+                    <p className="text-xs text-[#475569] leading-relaxed">{item.answer}</p>
+                  </article>
+                ))}
+              </div>
+            </section>
 
             {/* 4-Step Volunteer Progression Roadmap */}
             <section id="guide-roadmap" className="space-y-4 scroll-mt-20">
@@ -451,7 +620,7 @@ export function UnionGuideSection({
                 {VOLUNTEER_PROGRESSION_STEPS.map((item) => (
                   <article
                     key={item.step}
-                    className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-5 space-y-2.5"
+                    className="itsu-card-growth border rounded-xl p-5 space-y-2.5"
                   >
                     <div className="flex items-center justify-between text-xs">
                       <span className="inline-flex items-center gap-1.5 font-mono-tabular font-bold text-[#0369A1]">
@@ -469,15 +638,47 @@ export function UnionGuideSection({
               </div>
             </section>
 
+            {/* Active Public Committees: strictly ZERO plannedGoal and ZERO headName */}
+            <section id="guide-committees" className="space-y-4 scroll-mt-20">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-display text-xl font-bold text-[#0F172A]">
+                  اللجان التطوعية المتاحة للانضمام
+                </h2>
+                <span className="font-mono-tabular text-xs font-semibold text-[#475569]">
+                  {activeCommittees.length} لجان
+                </span>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                {activeCommittees.map((comm) => (
+                  <article
+                    key={comm.id}
+                    className="itsu-surface-card border rounded-xl p-5 space-y-3"
+                  >
+                    <div className="flex items-center justify-between gap-2 text-xs text-[#475569]">
+                      <span className="font-mono-tabular font-semibold text-[#475569]">
+                        {comm.englishName}
+                      </span>
+                      <span className="text-[11px] font-semibold text-[#047857]">متاحة للتطوع</span>
+                    </div>
+                    <div className="font-display text-base font-bold text-[#0F172A]">
+                      <CommitteeMarker committeeId={comm.id} committeeName={comm.name} />
+                    </div>
+                    <p className="text-[13px] text-[#475569] leading-relaxed">{comm.description}</p>
+                  </article>
+                ))}
+              </div>
+            </section>
+
+            {/* Student Rights & Union Charter */}
             <section id="guide-bylaws" className="space-y-4 scroll-mt-20">
               <h2 className="font-display text-xl font-bold text-[#0F172A]">
-                اللائحة التنظيمية وضوابط الانتساب والمشاركة
+                اللائحة العامة وضوابط الانتساب والمشاركة
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 {UNION_BYLAWS_ITEMS.map((item, idx) => (
                   <article
                     key={item.title}
-                    className="bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-2.5"
+                    className="itsu-card-sovereign border rounded-xl p-6 space-y-2.5"
                   >
                     <div className="inline-flex items-center gap-1.5 font-mono-tabular text-xs font-bold text-[#0369A1]">
                       <FileCheck2 className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
@@ -493,539 +694,166 @@ export function UnionGuideSection({
                 ))}
               </div>
             </section>
-
-          <section id="guide-committees" className="space-y-4 scroll-mt-20">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="font-display text-xl font-bold text-[#0F172A]">
-                هيكل اللجان التطوعية الفعّالة
-              </h2>
-              <span className="font-mono-tabular text-xs text-[#475569]">
-                {activeCommittees.length} لجان
-              </span>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-              {activeCommittees.map((comm) => {
-                const publicCoordinator = formatCommitteePublicCoordinator(comm.headName);
-                const hasNamedCoordinator =
-                  Boolean(comm.headName?.trim()) &&
-                  publicCoordinator !== 'بإشراف المكتب التنفيذي';
-                return (
-                  <article
-                    key={comm.id}
-                    className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-3"
-                  >
-                    <div className="flex items-center justify-between gap-2 text-xs text-[#475569]">
-                      <span className="font-mono-tabular font-semibold text-[#475569]">
-                        {comm.englishName}
-                      </span>
-                      <span className="font-mono-tabular">الهدف: {comm.plannedGoal}</span>
-                    </div>
-                    <div className="font-display text-base font-bold text-[#0F172A]">
-                      <CommitteeMarker committeeId={comm.id} committeeName={comm.name} />
-                    </div>
-                    <p className="text-[13px] text-[#475569] leading-relaxed">{comm.description}</p>
-                    {hasNamedCoordinator && (
-                      <div className="pt-3 border-t border-[#E2E8F0] text-xs text-[#475569]">
-                        منسق اللجنة: <strong className="text-[#0F172A]">{publicCoordinator}</strong>
-                      </div>
-                    )}
-                  </article>
-                );
-              })}
-            </div>
-          </section>
-
-          <section id="guide-departments" className="bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-3 scroll-mt-20">
-            <h2 className="font-display text-base font-bold text-[#0F172A]">
-              الأقسام والتخصصات العلمية المعتمدة في استمارات الاتحاد
-            </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
-              {departments.map((dept, i) => (
-                <div
-                  key={dept}
-                  className="p-3 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] flex items-center gap-2 font-semibold text-[#0F172A]"
-                >
-                  <span className="font-mono-tabular text-[#0369A1]">0{i + 1}</span>
-                  <span>{dept}</span>
-                </div>
-              ))}
-            </div>
-          </section>
           </div>
         </div>
       )}
 
-      {/* TAB 3: Public QR / Code Verification Desk */}
+      {/* TAB 4: Public Single-Card QR / Code Verifier ONLY */}
       {activeTab === 'verifier' && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
-          <div className="lg:col-span-2">
-            <QrVerificationIllustration />
-          </div>
-          {/* Membership Card Lookup: Single / Camera + Batch Verification */}
-          <section className="bg-white border border-[#E2E8F0] rounded-xl p-6 sm:p-7 space-y-5">
-            <div className="space-y-3 border-b border-[#E2E8F0] pb-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <div className="text-xs font-semibold text-[#0369A1]">التحقق الفوري وبالكمية</div>
-                  <h2 className="font-display text-lg font-bold text-[#0F172A]">
-                    فحص صلاحية بطاقات أعضاء الاتحاد
-                  </h2>
-                </div>
-                <div className="inline-flex items-center p-1 rounded-lg bg-[#F1F5F9] border border-[#E2E8F0] text-xs font-semibold">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCardVerifyMode('single');
-                      stopCameraScanner();
-                    }}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md transition-colors ${
-                      cardVerifyMode === 'single'
-                        ? 'bg-white text-[#0F172A] shadow-sm'
-                        : 'text-[#475569] hover:text-[#0F172A]'
-                    }`}
-                  >
-                    <QrCode className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
-                    <span>مفرد / كاميرا</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCardVerifyMode('batch');
-                      stopCameraScanner();
-                    }}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md transition-colors ${
-                      cardVerifyMode === 'batch'
-                        ? 'bg-white text-[#0F172A] shadow-sm'
-                        : 'text-[#475569] hover:text-[#0F172A]'
-                    }`}
-                  >
-                    <ListChecks className="w-3.5 h-3.5 text-[#047857]" aria-hidden="true" />
-                    <span>التحقق بالكمية</span>
-                  </button>
-                </div>
+        <div className="space-y-6">
+          <QrVerificationIllustration />
+
+          <section className="itsu-card-news border rounded-xl p-6 sm:p-8 space-y-5 max-w-3xl">
+            <div className="space-y-2 border-b border-[#C8DFEF] pb-4">
+              <div className="text-xs font-semibold text-[#0369A1]">
+                التحقق العلني الفردي الآمن
               </div>
-              <p className="text-xs text-[#475569]">
-                {cardVerifyMode === 'single'
-                  ? 'أدخل رقم البطاقة، الصق رابط/بيانات رمز QR، أو افتح الكاميرا / ارفع صورة QR لفحص البطاقة فوراً.'
-                  : 'الصق قائمة من أكواد البطاقات (حتى 100 كود دفعة واحدة مفصولة بأسطر أو فواصل) لفحصها مع تصدير النتائج.'}
-              </p>
-            </div>
-
-            {cardVerifyMode === 'single' ? (
-              <>
-                <form onSubmit={handleVerifyCard} className="space-y-3" noValidate>
-                  <label htmlFor="verify-card-code" className="block text-xs font-semibold text-[#0F172A]">
-                    رقم البطاقة أو محتوى رمز QR
-                  </label>
-                  <div className="flex flex-col sm:flex-row gap-2.5">
-                    <input
-                      id="verify-card-code"
-                      type="text"
-                      dir="ltr"
-                      value={cardInput}
-                      onChange={(e) => setCardInput(e.target.value)}
-                      placeholder="ITSU-2026-0001 أو ITSU:ITSU-2026-0001"
-                      className="flex-1 rounded-lg border border-[#CBD5E1] px-3.5 py-2 text-sm font-mono-tabular text-left focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
-                    />
-                    <button
-                      type="submit"
-                      disabled={cardLoading}
-                      className="px-5 py-2 rounded-lg bg-[#0284C7] text-white text-[13px] font-semibold hover:bg-[#0369A1] disabled:opacity-50 whitespace-nowrap"
-                    >
-                      {cardLoading ? 'جارٍ الفحص...' : 'تحقق من البطاقة'}
-                    </button>
-                  </div>
-
-                  {/* Camera / Image QR Scan Bar */}
-                  <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
-                    {!scannerOpen ? (
-                      <button
-                        type="button"
-                        onClick={() => void startCameraScanner()}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] text-[#0F172A] font-semibold hover:border-[#0284C7]"
-                      >
-                        <Camera className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
-                        <span>مسح بالكاميرا</span>
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={stopCameraScanner}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#B91C1C] text-white font-semibold"
-                      >
-                        <X className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>إيقاف الكاميرا</span>
-                      </button>
-                    )}
-
-                    <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] text-[#0F172A] font-semibold hover:border-[#0284C7] cursor-pointer">
-                      <Upload className="w-3.5 h-3.5 text-[#047857]" aria-hidden="true" />
-                      <span>قراءة من صورة QR</span>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={(e) => void handleScanQrImageFile(e)}
-                        className="sr-only"
-                      />
-                    </label>
-                  </div>
-                </form>
-
-                {scannerOpen && (
-                  <div className="rounded-xl overflow-hidden border border-[#0284C7] bg-[#0F172A] p-2 space-y-1.5">
-                    <video
-                      ref={videoRef}
-                      playsInline
-                      muted
-                      className="w-full max-h-56 rounded-lg object-cover"
-                    />
-                    <div className="text-[11px] text-[#CBD5E1] text-center">
-                      وجّه رمز QR المطبوع على البطاقة نحو العدسة ليتم التقاطه تلقائياً.
-                    </div>
-                  </div>
-                )}
-
-                {scannerInfo && (
-                  <div className="p-3 rounded-lg bg-[#F0F9FF] border border-[#BAE6FD] text-xs text-[#0369A1]">
-                    {scannerInfo}
-                  </div>
-                )}
-
-                {cardError && (
-                  <div role="alert" className="p-3.5 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-xs text-[#B91C1C]">
-                    {cardError}
-                  </div>
-                )}
-
-                {cardResult === null && (
-                  <div role="status" className="p-4 rounded-lg bg-[#FEF2F2] border border-[#FECACA] flex items-start gap-2.5 text-xs text-[#B91C1C]">
-                    <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-                    <div>
-                      <div className="font-bold">لم يُعثر على بطاقة مطابقة لهذا الرمز</div>
-                      <p className="mt-0.5">تأكد من كتابة الرمز كاملاً بدون فراغات إضافية.</p>
-                    </div>
-                  </div>
-                )}
-
-                {cardResult && (
-                  <div
-                    role="status"
-                    className={`p-4 rounded-xl border space-y-2.5 text-xs ${
-                      cardResult.status === 'active'
-                        ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#047857]'
-                        : 'bg-[#FEF2F2] border-[#FECACA] text-[#B91C1C]'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2 font-bold">
-                      <span className="inline-flex items-center gap-1.5">
-                        {cardResult.status === 'active' ? (
-                          <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
-                        ) : (
-                          <ShieldAlert className="w-4 h-4" aria-hidden="true" />
-                        )}
-                        <span>
-                          {cardResult.status === 'active'
-                            ? 'بطاقة عضوية سارية ومعتمدة'
-                            : cardResult.status === 'suspended'
-                              ? 'بطاقة موقوفة مؤقتاً'
-                              : 'بطاقة غير مفعّلة / ملغاة'}
-                        </span>
-                      </span>
-                      <span className="font-mono-tabular">{cardResult.cardNumber}</span>
-                    </div>
-                    <div className="pt-2 border-t border-current/15 grid grid-cols-1 sm:grid-cols-2 gap-2 text-[#0F172A]">
-                      <div>
-                        <span className="text-[#475569]">حامل البطاقة: </span>
-                        <strong>{cardResult.holderName}</strong>
-                      </div>
-                      <div>
-                        <span className="text-[#475569]">الصفة: </span>
-                        <strong>{cardResult.roleTitle}</strong>
-                      </div>
-                      <div>
-                        <span className="text-[#475569]">القسم العلمي: </span>
-                        <strong>{cardResult.department}</strong>
-                      </div>
-                      <div>
-                        <span className="text-[#475569]">العام: </span>
-                        <strong className="font-mono-tabular">{cardResult.issuedYear}</strong>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </>
-            ) : (
-              <div className="space-y-4">
-                <form onSubmit={handleVerifyBatch} className="space-y-3" noValidate>
-                  <div className="flex items-center justify-between gap-2">
-                    <label htmlFor="verify-batch-codes" className="text-xs font-semibold text-[#0F172A]">
-                      قائمة أكواد البطاقات أو محتويات QR (حتى 100 كود)
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setBatchInput(
-                          'ITSU-2026-0001\nITSU-2026-0002, ITSU:ITSU-2026-0003\nITSU-2026-9999'
-                        )
-                      }
-                      className="text-[11px] font-semibold text-[#0369A1] hover:underline"
-                    >
-                      تعبئة نموذج تجريبي
-                    </button>
-                  </div>
-                  <textarea
-                    id="verify-batch-codes"
-                    rows={4}
-                    dir="ltr"
-                    value={batchInput}
-                    onChange={(e) => setBatchInput(e.target.value)}
-                    placeholder={`ITSU-2026-0001\nITSU-2026-0002\n${OFFICIAL_PORTAL_URL}?code=ITSU-2026-0003`}
-                    className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-xs font-mono-tabular text-left focus:border-[#047857] focus:outline-2 focus:outline-[#047857]/20"
-                  />
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-[11px] font-mono-tabular text-[#475569]">
-                      الأكواد المستخرجة للفحص: {parseBulkCardCodes(batchInput, 100).length} / 100
-                    </span>
-                    <button
-                      type="submit"
-                      disabled={batchLoading}
-                      className="inline-flex items-center gap-1.5 px-5 py-2 rounded-lg bg-[#047857] text-white text-xs font-semibold hover:bg-[#065F46] disabled:opacity-50"
-                    >
-                      <ListChecks className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>{batchLoading ? 'جارٍ فحص الدفعة...' : 'فحص بالكمية الآن'}</span>
-                    </button>
-                  </div>
-                </form>
-
-                {batchError && (
-                  <div role="alert" className="p-3 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-xs text-[#B91C1C]">
-                    {batchError}
-                  </div>
-                )}
-
-                {batchSummary && batchResults && (
-                  <div className="space-y-3 pt-1">
-                    {/* 4-cell KPI summary */}
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
-                      <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-2.5">
-                        <div className="font-mono-tabular text-base font-extrabold text-[#0F172A]">
-                          {batchSummary.total}
-                        </div>
-                        <div className="text-[11px] text-[#475569]">الإجمالي</div>
-                      </div>
-                      <div className="rounded-lg border border-[#A7F3D0] bg-[#ECFDF5] p-2.5">
-                        <div className="font-mono-tabular text-base font-extrabold text-[#047857]">
-                          {batchSummary.active}
-                        </div>
-                        <div className="text-[11px] text-[#047857]">سارية</div>
-                      </div>
-                      <div className="rounded-lg border border-[#FDE68A] bg-[#FFFBEB] p-2.5">
-                        <div className="font-mono-tabular text-base font-extrabold text-[#B45309]">
-                          {batchSummary.suspended + batchSummary.revoked}
-                        </div>
-                        <div className="text-[11px] text-[#B45309]">موقوفة/ملغاة</div>
-                      </div>
-                      <div className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] p-2.5">
-                        <div className="font-mono-tabular text-base font-extrabold text-[#B91C1C]">
-                          {batchSummary.notFound + batchSummary.invalid}
-                        </div>
-                        <div className="text-[11px] text-[#B91C1C]">غير موجودة</div>
-                      </div>
-                    </div>
-
-                    {/* Filter + CSV Export */}
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                      <div className="inline-flex items-center gap-1">
-                        {[
-                          { id: 'all', label: `الكل (${batchResults.length})` },
-                          { id: 'active', label: `السارية (${batchSummary.active})` },
-                          {
-                            id: 'issues',
-                            label: `مشاكل / غير موجودة (${batchResults.length - batchSummary.active})`,
-                          },
-                        ].map((f) => (
-                          <button
-                            key={f.id}
-                            type="button"
-                            onClick={() => setBatchFilter(f.id as 'all' | 'active' | 'issues')}
-                            className={`px-2.5 py-1 rounded border font-semibold ${
-                              batchFilter === f.id
-                                ? 'bg-[#0F172A] text-white border-[#0F172A]'
-                                : 'bg-white text-[#475569] border-[#CBD5E1]'
-                            }`}
-                          >
-                            {f.label}
-                          </button>
-                        ))}
-                      </div>
-                      <button
-                        type="button"
-                        onClick={handleExportBatchCsv}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#CBD5E1] bg-white text-[#0F172A] font-semibold hover:border-[#0284C7]"
-                      >
-                        <Download className="w-3 h-3 text-[#0284C7]" aria-hidden="true" />
-                        <span>تصدير CSV</span>
-                      </button>
-                    </div>
-
-                    {/* Results Table */}
-                    <div className="overflow-x-auto border border-[#E2E8F0] rounded-lg max-h-72 overflow-y-auto">
-                      <table className="w-full text-right text-xs">
-                        <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#475569]">
-                          <tr>
-                            <th className="py-2 px-3 font-semibold">الكود</th>
-                            <th className="py-2 px-3 font-semibold">الحالة</th>
-                            <th className="py-2 px-3 font-semibold">حامل البطاقة</th>
-                            <th className="py-2 px-3 font-semibold">القسم</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-[#F1F5F9]">
-                          {filteredBatchResults.map((item) => {
-                            const statusBadge =
-                              item.outcome === 'active'
-                                ? { text: 'سارية ومعتمدة', cls: 'bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]' }
-                                : item.outcome === 'suspended'
-                                  ? { text: 'موقوفة مؤقتاً', cls: 'bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]' }
-                                  : item.outcome === 'revoked'
-                                    ? { text: 'ملغاة', cls: 'bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]' }
-                                    : item.outcome === 'invalid_format'
-                                      ? { text: 'صيغة خاطئة', cls: 'bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]' }
-                                      : { text: 'غير موجودة', cls: 'bg-[#F8FAFC] text-[#475569] border-[#CBD5E1]' };
-                            return (
-                              <tr key={item.normalizedCode}>
-                                <td className="py-2 px-3 font-mono-tabular font-semibold text-[#0F172A]" dir="ltr">
-                                  {item.normalizedCode}
-                                </td>
-                                <td className="py-2 px-3">
-                                  <span className={`inline-block px-2 py-0.5 rounded border text-[11px] font-semibold ${statusBadge.cls}`}>
-                                    {statusBadge.text}
-                                  </span>
-                                </td>
-                                <td className="py-2 px-3 font-semibold text-[#0F172A]">
-                                  {item.verification?.holderName ?? '—'}
-                                </td>
-                                <td className="py-2 px-3 text-[#475569]">
-                                  {item.verification?.department ?? '—'}
-                                </td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-          </section>
-
-          {/* Initiative Participant Pass Lookup */}
-          <section className="bg-white border border-[#E2E8F0] rounded-xl p-6 sm:p-7 space-y-5">
-            <div className="space-y-1 border-b border-[#E2E8F0] pb-4">
-              <div className="text-xs font-semibold text-[#047857]">التحقق من حضور الدورات والمبادرات</div>
               <h2 className="font-display text-lg font-bold text-[#0F172A]">
-                فحص بطاقة مشارك في مبادرة
+                فحص صلاحية بطاقة عضوية واحدة عبر الكود أو QR
               </h2>
-              <p className="text-xs text-[#475569]">
-                اختر المبادرة وأدخل رقم القيد الجامعي للتحقق من قبول المشارك وسريان بطاقته.
+              <p className="text-xs text-[#475569] leading-relaxed">
+                أدخل رقم البطاقة الظاهر على الوجه الأمامي أو امسح رمز QR للتحقق الفوري من سريان البطاقة. الفحص الجماعي للكشوفات متاح حصراً للمخولين داخل استوديو العلامات.
               </p>
             </div>
 
-            <form onSubmit={handleVerifyPass} className="space-y-3" noValidate>
-              <div>
-                <label htmlFor="verify-pass-ini" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
-                  المبادرة أو الدورة
-                </label>
-                <select
-                  id="verify-pass-ini"
-                  value={passInitiativeId}
-                  onChange={(e) => setPassInitiativeId(e.target.value)}
-                  className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs font-medium"
+            <form onSubmit={handleVerifyCard} className="space-y-3" noValidate>
+              <label htmlFor="verify-card-code" className="block text-xs font-semibold text-[#0F172A]">
+                رقم البطاقة أو محتوى رمز QR
+              </label>
+              <div className="flex flex-col sm:flex-row gap-2.5">
+                <input
+                  id="verify-card-code"
+                  type="text"
+                  dir="ltr"
+                  value={cardInput}
+                  onChange={(e) => setCardInput(e.target.value)}
+                  placeholder="ITSU-2026-0001"
+                  className="flex-1 rounded-lg border border-[#C8DFEF] bg-white px-3.5 py-2.5 text-sm font-mono-tabular text-left focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                />
+                <button
+                  type="submit"
+                  disabled={cardLoading}
+                  className="min-h-[44px] px-5 py-2 rounded-lg itsu-btn-theme-gradient text-[13px] font-semibold disabled:opacity-50 whitespace-nowrap"
                 >
-                  {initiatives.length === 0 ? (
-                    <option value="">لا توجد مبادرات منشورة حالياً</option>
-                  ) : (
-                    initiatives.map((ini) => (
-                      <option key={ini.id} value={ini.id}>
-                        {ini.title}
-                      </option>
-                    ))
-                  )}
-                </select>
+                  {cardLoading ? 'جارٍ الفحص...' : 'تحقق من البطاقة'}
+                </button>
               </div>
 
-              <div>
-                <label htmlFor="verify-pass-sid" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
-                  رقم القيد الأكاديمي
-                </label>
-                <div className="flex flex-col sm:flex-row gap-2.5">
-                  <input
-                    id="verify-pass-sid"
-                    type="text"
-                    dir="ltr"
-                    value={passStudentId}
-                    onChange={(e) => setPassStudentId(e.target.value)}
-                    placeholder="20241088"
-                    className="flex-1 rounded-lg border border-[#CBD5E1] px-3.5 py-2 text-sm font-mono-tabular text-left focus:border-[#047857] focus:outline-2 focus:outline-[#047857]/20"
-                  />
+              <div className="flex flex-wrap items-center gap-2.5 pt-1 text-xs">
+                {!scannerOpen ? (
                   <button
-                    type="submit"
-                    disabled={passLoading || initiatives.length === 0}
-                    className="px-5 py-2 rounded-lg bg-[#047857] text-white text-xs font-semibold hover:bg-[#065F46] disabled:opacity-50 whitespace-nowrap"
+                    type="button"
+                    onClick={() => void startCameraScanner()}
+                    className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg itsu-btn-soft-theme text-xs font-semibold"
                   >
-                    {passLoading ? 'جارٍ الفحص...' : 'تحقق من المشارك'}
+                    <Camera className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
+                    <span>مسح بالكاميرا</span>
                   </button>
-                </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={stopCameraScanner}
+                    className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#B91C1C] text-white font-semibold"
+                  >
+                    <X className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>إيقاف الكاميرا</span>
+                  </button>
+                )}
+
+                <label className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg itsu-btn-soft-theme text-xs font-semibold cursor-pointer">
+                  <Upload className="w-3.5 h-3.5 text-[#047857]" aria-hidden="true" />
+                  <span>قراءة من صورة QR</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => void handleScanQrImageFile(e)}
+                    className="sr-only"
+                  />
+                </label>
               </div>
             </form>
 
-            {passError && (
-              <div role="alert" className="p-3.5 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-xs text-[#B91C1C]">
-                {passError}
-              </div>
-            )}
-
-            {passResult === null && (
-              <div role="status" className="p-4 rounded-lg bg-[#FEF2F2] border border-[#FECACA] flex items-start gap-2.5 text-xs text-[#B91C1C]">
-                <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-                <div>
-                  <div className="font-bold">لا توجد بطاقة مشارك مسجلة لهذا الرقم في المبادرة المحددة</div>
-                  <p className="mt-0.5">تحقق من اختيار المبادرة الصحيحة ورقم القيد المدخل.</p>
+            {scannerOpen && (
+              <div className="rounded-xl overflow-hidden border border-[#0284C7] bg-[#0F172A] p-2 space-y-1.5">
+                <video
+                  ref={videoRef}
+                  playsInline
+                  muted
+                  className="w-full max-h-56 rounded-lg object-cover"
+                />
+                <div className="text-[11px] text-[#CBD5E1] text-center">
+                  وجّه رمز QR المطبوع على البطاقة نحو العدسة ليتم التقاطه تلقائياً.
                 </div>
               </div>
             )}
 
-            {passResult && (
+            {scannerInfo && (
+              <div className="p-3 rounded-lg bg-[#F0F9FF] border border-[#BAE6FD] text-xs text-[#0369A1]">
+                {scannerInfo}
+              </div>
+            )}
+
+            {cardError && (
+              <div role="alert" className="p-3.5 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-xs text-[#B91C1C]">
+                {cardError}
+              </div>
+            )}
+
+            {cardResult === null && (
+              <div
+                role="status"
+                className="p-4 rounded-lg bg-[#FEF2F2] border border-[#FECACA] flex items-start gap-2.5 text-xs text-[#B91C1C]"
+              >
+                <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                <div>
+                  <div className="font-bold">لم يُعثر على بطاقة مطابقة لهذا الرمز</div>
+                  <p className="mt-0.5">تأكد من كتابة الرمز كاملاً بدون فراغات إضافية.</p>
+                </div>
+              </div>
+            )}
+
+            {cardResult && (
               <div
                 role="status"
                 className={`p-4 rounded-xl border space-y-2.5 text-xs ${
-                  passResult.status === 'active'
+                  cardResult.status === 'active'
                     ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#047857]'
-                    : 'bg-[#FFFBEB] border-[#FDE68A] text-[#B45309]'
+                    : 'bg-[#FEF2F2] border-[#FECACA] text-[#B91C1C]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2 font-bold">
-                  <span>
-                    {passResult.status === 'active'
-                      ? 'بطاقة مشارك مفعّلة ومعتمدة'
-                      : passResult.status === 'pending'
-                        ? 'الطلب قيد المراجعة'
-                        : 'البطاقة غير مفعّلة'}
+                  <span className="inline-flex items-center gap-1.5">
+                    {cardResult.status === 'active' ? (
+                      <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                    ) : (
+                      <ShieldAlert className="w-4 h-4" aria-hidden="true" />
+                    )}
+                    <span>
+                      {cardResult.status === 'active'
+                        ? 'بطاقة عضوية سارية ومعتمدة'
+                        : cardResult.status === 'suspended'
+                          ? 'بطاقة موقوفة مؤقتاً'
+                          : 'بطاقة غير مفعّلة / ملغاة'}
+                    </span>
                   </span>
-                  <span className="font-mono-tabular">{passResult.participantCardNumber}</span>
+                  <span className="font-mono-tabular">{cardResult.cardNumber}</span>
                 </div>
                 <div className="pt-2 border-t border-current/15 grid grid-cols-1 sm:grid-cols-2 gap-2 text-[#0F172A]">
                   <div>
-                    <span className="text-[#475569]">المشارك: </span>
-                    <strong>{passResult.applicantName}</strong>
+                    <span className="text-[#475569]">حامل البطاقة: </span>
+                    <strong>{cardResult.holderName}</strong>
                   </div>
                   <div>
-                    <span className="text-[#475569]">رقم القيد: </span>
-                    <strong className="font-mono-tabular">{passResult.studentId}</strong>
+                    <span className="text-[#475569]">الصفة: </span>
+                    <strong>{cardResult.roleTitle}</strong>
                   </div>
-                  <div className="sm:col-span-2">
-                    <span className="text-[#475569]">المبادرة: </span>
-                    <strong>{passResult.initiativeTitle}</strong>
+                  <div>
+                    <span className="text-[#475569]">القسم العلمي: </span>
+                    <strong>{cardResult.department}</strong>
+                  </div>
+                  <div>
+                    <span className="text-[#475569]">العام: </span>
+                    <strong className="font-mono-tabular">{cardResult.issuedYear}</strong>
                   </div>
                 </div>
               </div>

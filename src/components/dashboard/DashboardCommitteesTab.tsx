@@ -83,7 +83,7 @@ export function DashboardCommitteesTab({
   const [cpName, setCpName] = useState('');
   const [cpRoleTitle, setCpRoleTitle] = useState('');
   const [cpCommitteeId, setCpCommitteeId] = useState(committees[0]?.id ?? 'technical');
-  const [cpSpec, setCpSpec] = useState(departments[0] ?? 'علوم الحاسوب');
+  const [cpSpec, setCpSpec] = useState(departments[0] ?? 'الاتجاه العام');
   const [cpHours, setCpHours] = useState('');
   const [cpBio, setCpBio] = useState('');
   const [cpTasksDone, setCpTasksDone] = useState('0');

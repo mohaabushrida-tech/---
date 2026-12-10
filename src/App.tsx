@@ -484,7 +484,7 @@ function ItsuPortalApp() {
         unreadNotificationsCount={unreadCount}
         visibleNotificationsCount={visibleNotifications.length}
         onOpenNotifications={handleOpenNotifications}
-        onSignIn={openAuthModal}
+        onSignIn={() => openAuthModal()}
         onSignOut={handleSignOut}
         authLoading={authLoading}
         brandName={brandIdentity?.unionName}
@@ -596,6 +596,7 @@ function ItsuPortalApp() {
       />
 
       <PortalFooter
+        activeSection={activeSection}
         usePrimaryFooter={usePrimaryFooter}
         footerSummary={resolvedHomeChrome.footerSummary}
         brandIdentity={brandIdentity}

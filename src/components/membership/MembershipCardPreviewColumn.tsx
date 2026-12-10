@@ -30,7 +30,7 @@ export function MembershipCardPreviewColumn({
   emailNotifications,
 }: MembershipCardPreviewColumnProps) {
   return (
-    <section className="lg:col-span-5 bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-4">
+    <section className="lg:col-span-5 itsu-card-sovereign border rounded-xl p-6 space-y-4">
       <div className="flex items-center justify-between">
         <h2 className="font-display text-lg font-bold text-[#0F172A]">
           {isApprovedMember ? 'البطاقة الإلكترونية' : 'معاينة البطاقة الإلكترونية'}

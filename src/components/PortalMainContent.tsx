@@ -1,5 +1,11 @@
 import type { User } from 'firebase/auth';
 import { Suspense, lazy, type ComponentType } from 'react';
+import { AuthModal } from './AuthModal';
+import { ConfidentialSupportSection } from './ConfidentialSupportSection';
+import { EventsSection } from './EventsSection';
+import { InitiativesSection } from './InitiativesSection';
+import { NewsSection } from './NewsSection';
+import { NotificationsDrawer } from './NotificationsDrawer';
 import { OverviewSection } from './OverviewSection';
 import type {
   AcademicEvent,
@@ -32,6 +38,10 @@ import type {
 } from '../types/itsu';
 import type { GuideSectionTab, PortalDeepLink } from '../utils/cardVerification';
 import type { MonthlyPerformanceReport } from '../utils/metrics';
+import {
+  isDynamicImportError,
+  triggerBrowserModuleReload,
+} from '../utils/moduleRecovery';
 import type { DashboardSubTab } from '../utils/rbac';
 import type { MediaStudioTab } from './MediaStudioSection';
 
@@ -52,24 +62,15 @@ function lazyWithRetry<T extends ComponentType<any>>(
         }
       }
     }
+    if (isDynamicImportError(lastError) && triggerBrowserModuleReload()) {
+      return new Promise<{ default: T }>(() => {
+        // Hold Suspense fallback briefly while browser reloads the updated module graph
+      });
+    }
     throw lastError;
   });
 }
 
-const AuthModal = lazyWithRetry(() =>
-  import('./AuthModal').then((m) => ({ default: m.AuthModal }))
-);
-const ConfidentialSupportSection = lazyWithRetry(() =>
-  import('./ConfidentialSupportSection').then((m) => ({
-    default: m.ConfidentialSupportSection,
-  }))
-);
-const EventsSection = lazyWithRetry(() =>
-  import('./EventsSection').then((m) => ({ default: m.EventsSection }))
-);
-const InitiativesSection = lazyWithRetry(() =>
-  import('./InitiativesSection').then((m) => ({ default: m.InitiativesSection }))
-);
 const MediaGalleryAdminSection = lazyWithRetry(() =>
   import('./MediaGalleryAdminSection').then((m) => ({
     default: m.MediaGalleryAdminSection,
@@ -83,14 +84,6 @@ const MediaStudioSection = lazyWithRetry(() =>
 const MembershipCardSection = lazyWithRetry(() =>
   import('./MembershipCardSection').then((m) => ({
     default: m.MembershipCardSection,
-  }))
-);
-const NewsSection = lazyWithRetry(() =>
-  import('./NewsSection').then((m) => ({ default: m.NewsSection }))
-);
-const NotificationsDrawer = lazyWithRetry(() =>
-  import('./NotificationsDrawer').then((m) => ({
-    default: m.NotificationsDrawer,
   }))
 );
 const OfficialTemplatesSection = lazyWithRetry(() =>
@@ -162,11 +155,11 @@ interface PortalMainContentProps {
   mediaStudioTab: MediaStudioTab;
   resolvedDashboardSubTab: DashboardSubTab;
   authModalOpen: boolean;
-  authInitialTab?: 'member' | 'academic' | 'new_initiative' | 'emergency';
+  authInitialTab?: 'member' | 'academic' | 'new_initiative' | 'support_tracker' | 'emergency';
   notificationsOpen: boolean;
   onNavigate: (section: NavSection, guideTab?: GuideSectionTab) => void;
   onSelectPreselectedCommittee: (committeeName: string | null) => void;
-  onOpenAuthModal: (tab?: 'member' | 'academic' | 'new_initiative' | 'emergency') => void;
+  onOpenAuthModal: (tab?: 'member' | 'academic' | 'new_initiative' | 'support_tracker' | 'emergency') => void;
   onCloseAuthModal: () => void;
   onGoogleSignIn: () => Promise<void>;
   onAcademicIdSignIn: (studentId: string) => Promise<InitiativePass[]>;
@@ -434,8 +427,8 @@ export function PortalMainContent({
                 grantedPermissions={grantedPermissions}
                 onRequireAuth={() => onOpenAuthModal()}
                 onOpenHomeCustomizer={() => {
-                  onSelectMediaStudioTab('home_customizer');
-                  onNavigate('media_studio');
+                  onSelectDashboardSubTab('appearance');
+                  onNavigate('dashboard');
                 }}
               />
             )}
@@ -500,6 +493,7 @@ export function PortalMainContent({
                 profileChangeRequests={profileChangeRequests}
                 lostCardRequests={lostCardRequests}
                 emailNotifications={emailNotifications}
+                mediaPhotos={mediaPhotos}
                 presidentName={activePresidentName}
                 activeSubTab={resolvedDashboardSubTab}
                 onSelectSubTab={onSelectDashboardSubTab}
@@ -518,6 +512,7 @@ export function PortalMainContent({
             onClose={onCloseAuthModal}
             onGoogleSignIn={onGoogleSignIn}
             onNavigateToMembership={() => onNavigate('membership')}
+            onNavigateToSupport={() => onNavigate('support')}
             onAcademicIdSignIn={onAcademicIdSignIn}
             initiatives={initiatives}
             userUid={authUser?.uid ?? null}

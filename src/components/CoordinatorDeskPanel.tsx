@@ -114,7 +114,7 @@ export function CoordinatorDeskPanel({
   return (
     <section
       aria-label="مكتب متابعة المنسق اليومي"
-      className="bg-white border border-[#E2E8F0] rounded-xl p-5 sm:p-6 space-y-4"
+      className="itsu-surface-card border rounded-xl p-5 sm:p-6 space-y-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -141,7 +141,7 @@ export function CoordinatorDeskPanel({
           summary.canAccessSupport ? 'lg:grid-cols-4' : 'lg:grid-cols-3'
         } gap-3.5`}
       >
-        <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-4 flex flex-col justify-between gap-3">
+        <div className="rounded-lg border itsu-panel-tinted p-4 flex flex-col justify-between gap-3">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold text-[#475569]">مهام تتطلب إنجازاً</span>
             <CheckSquare className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
@@ -167,7 +167,7 @@ export function CoordinatorDeskPanel({
           )}
         </div>
 
-        <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-4 flex flex-col justify-between gap-3">
+        <div className="rounded-lg border itsu-panel-tinted p-4 flex flex-col justify-between gap-3">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold text-[#475569]">طلبات مبادرات بانتظار البت</span>
             <ClipboardCheck className="w-4 h-4 text-[#047857]" aria-hidden="true" />
@@ -186,7 +186,7 @@ export function CoordinatorDeskPanel({
           )}
         </div>
 
-        <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-4 flex flex-col justify-between gap-3">
+        <div className="rounded-lg border itsu-panel-tinted p-4 flex flex-col justify-between gap-3">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold text-[#475569]">فعاليات نشطة أو قادمة</span>
             <CalendarClock className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
@@ -206,7 +206,7 @@ export function CoordinatorDeskPanel({
         </div>
 
         {summary.canAccessSupport && (
-          <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-4 flex flex-col justify-between gap-3">
+          <div className="rounded-lg border itsu-panel-tinted p-4 flex flex-col justify-between gap-3">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-bold text-[#475569]">بلاغات سرية مفتوحة</span>
               <ShieldAlert className="w-4 h-4 text-[#B45309]" aria-hidden="true" />

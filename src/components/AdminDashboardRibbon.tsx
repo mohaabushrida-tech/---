@@ -7,6 +7,7 @@ import {
   ClipboardList,
   CreditCard,
   FileSpreadsheet,
+  Paintbrush,
   Shield,
   Users,
   Wallet,
@@ -32,6 +33,7 @@ const TAB_ICONS: Record<DashboardSubTab, typeof BarChart3> = {
   committees: Building2,
   broadcast: BellPlus,
   cards_print: CreditCard,
+  appearance: Paintbrush,
   rbac: Shield,
   union_plan: FileSpreadsheet,
 };

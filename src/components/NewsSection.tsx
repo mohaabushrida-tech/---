@@ -36,6 +36,7 @@ import {
 import { CommitteeMarker } from './CommitteeMarker';
 import { useConfirm } from './ConfirmDialog';
 import { EmptyState } from './EmptyState';
+import { SectionVisualBanner } from './SectionVisualBanner';
 import { useToast } from './ToastProvider';
 
 interface NewsSectionProps {
@@ -296,34 +297,25 @@ export function NewsSection({
 
   return (
     <div className="space-y-8">
-      <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#E2E8F0] pb-6">
-        <div className="space-y-1.5">
-          <div className="inline-flex items-center gap-2 text-xs font-bold text-[#0369A1]">
-            <Newspaper className="w-4 h-4" aria-hidden="true" />
-            <span>المركز الإعلامي والبيانات الرسمية</span>
-          </div>
-          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0F172A]">
-            الأخبار والبيانات الرسمية
-          </h1>
-          <p className="text-sm text-[#475569] max-w-2xl leading-relaxed">
-            البيانات الرسمية، أخبار اللجان، والتنبيهات الأكاديمية في مكان واحد وواضح.
-          </p>
-        </div>
-
-        {canPublish && (
-          <button
-            type="button"
-            onClick={openCreateModal}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#0F172A] text-white text-xs sm:text-sm font-semibold hover:bg-[#1E293B] transition-colors shrink-0"
-          >
-            <Plus className="w-4 h-4" aria-hidden="true" />
-            <span>نشر خبر أو بيان رسمي</span>
-          </button>
-        )}
-      </header>
+      <SectionVisualBanner
+        section="news"
+        icon={Newspaper}
+        rightSlot={
+          canPublish ? (
+            <button
+              type="button"
+              onClick={openCreateModal}
+              className="min-h-[42px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg itsu-btn-theme-gradient text-xs sm:text-sm font-bold shrink-0"
+            >
+              <Plus className="w-4 h-4" aria-hidden="true" />
+              <span>نشر خبر أو بيان رسمي</span>
+            </button>
+          ) : undefined
+        }
+      />
 
       {/* Filter & Search Bar */}
-      <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="itsu-panel-tinted border rounded-xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex items-center gap-2 flex-wrap" role="tablist" aria-label="تصفية الأخبار">
           {CATEGORIES.map((cat) => {
             const active = categoryFilter === cat;
@@ -335,10 +327,10 @@ export function NewsSection({
                 role="tab"
                 aria-selected={active}
                 onClick={() => setCategoryFilter(cat)}
-                className={`min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
+                className={`min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition-all whitespace-nowrap ${
                   active
-                    ? 'bg-[#0F172A] text-white'
-                    : 'bg-[#F8FAFC] text-[#475569] border border-[#E2E8F0] hover:text-[#0F172A]'
+                    ? 'itsu-btn-theme-gradient text-white'
+                    : 'itsu-btn-surface-tint'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -396,7 +388,7 @@ export function NewsSection({
         <div className="space-y-6">
           {/* Pinned Featured Post */}
           {featuredPinned && (
-            <article className="relative bg-[#0F172A] text-white rounded-xl overflow-hidden border border-[#1E293B] grid grid-cols-1 lg:grid-cols-12">
+            <article className="relative itsu-gradient-bg text-white rounded-xl overflow-hidden border border-white/15 grid grid-cols-1 lg:grid-cols-12 shadow-[0_8px_24px_rgba(15,23,42,0.14)]">
               {featuredPinned.imageDataUrl && (
                 <div className="lg:col-span-5 aspect-[16/10] lg:aspect-auto lg:min-h-[260px] bg-[#1E293B]">
                   <img
@@ -479,7 +471,7 @@ export function NewsSection({
             {regularPosts.map((post) => (
               <article
                 key={post.id}
-                className="bg-white border border-[#E2E8F0] rounded-xl overflow-hidden flex flex-col justify-between hover:border-[#0284C7] transition-colors"
+                className="itsu-card-news border itsu-card-hover rounded-xl overflow-hidden flex flex-col justify-between transition-all"
               >
                 <div>
                   {post.imageDataUrl ? (

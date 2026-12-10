@@ -527,7 +527,7 @@ test('committee, media, and membership validators reject invalid payloads', () =
     validateMembershipInput({
       fullName: 'طارق الغرياني',
       studentId: '20241088',
-      department: 'علوم الحاسوب',
+      department: 'الشبكات',
       semester: 'الفصل السادس',
     }),
     null
@@ -543,7 +543,7 @@ test('committee, media, and membership validators reject invalid payloads', () =
       confirmPassword: 'secret12',
       requiresCredentials: true,
       studentId: '20241088',
-      department: 'علوم الحاسوب',
+      department: 'الشبكات',
       semester: 'الفصل السادس',
     })
   );
@@ -556,7 +556,7 @@ test('committee, media, and membership validators reject invalid payloads', () =
       confirmPassword: 'secret12',
       requiresCredentials: true,
       studentId: '20241088',
-      department: 'علوم الحاسوب',
+      department: 'الشبكات',
       semester: 'الفصل السادس',
     }),
     null
@@ -572,13 +572,13 @@ test('committee, media, and membership validators reject invalid payloads', () =
       current: {
         fullName: 'طارق الغرياني',
         studentId: '20241088',
-        department: 'علوم الحاسوب',
+        department: 'الشبكات',
         semester: 'الفصل السادس',
         phone: '',
       },
       proposedFullName: 'طارق الغرياني',
       proposedStudentId: '20241088',
-      proposedDepartment: 'علوم الحاسوب',
+      proposedDepartment: 'الشبكات',
       proposedSemester: 'الفصل السادس',
       proposedPhone: '',
       reason: 'تحديث الفصل الدراسي',
@@ -589,13 +589,13 @@ test('committee, media, and membership validators reject invalid payloads', () =
       current: {
         fullName: 'طارق الغرياني',
         studentId: '20241088',
-        department: 'علوم الحاسوب',
+        department: 'الشبكات',
         semester: 'الفصل السادس',
         phone: '',
       },
       proposedFullName: 'طارق الغرياني',
       proposedStudentId: '20241088',
-      proposedDepartment: 'علوم الحاسوب',
+      proposedDepartment: 'الشبكات',
       proposedSemester: 'الفصل السابع',
       proposedPhone: '',
       reason: 'الانتقال للفصل الدراسي السابع',
@@ -631,7 +631,23 @@ test('committee, media, and membership validators reject invalid payloads', () =
 
 test('dynamic college departments can be resolved, validated, and used in form validators', () => {
   const defaults = resolveDepartments(null);
-  assert.equal(defaults.length >= 5, true);
+  assert.deepEqual(defaults, [
+    'الاتجاه العام',
+    'الشبكات',
+    'الذكاء الاصطناعي',
+    'نظم المعلومات',
+  ]);
+
+  const migrated = resolveDepartments({
+    departments: [
+      'علوم الحاسوب',
+      'هندسة البرمجيات',
+      'نظم المعلومات',
+      'الشبكات والأمن السيبراني',
+      'الذكاء الاصطناعي',
+    ],
+  });
+  assert.deepEqual(migrated, defaults);
 
   const custom = resolveDepartments({
     departments: ['  تقنيات الإنترنت ', 'هندسة البرمجيات', 'تقنيات الإنترنت'],
@@ -961,7 +977,7 @@ test('Google sign-in applicants without username are accepted, and committee hea
       username: '',
       requiresCredentials: false,
       studentId: '20251099',
-      department: 'علوم الحاسوب',
+      department: 'الذكاء الاصطناعي',
       semester: 'الفصل الثالث',
     }),
     null
@@ -1195,6 +1211,26 @@ test('committee_head gets dashboard visibility strictly for broadcast notificati
     grantedPermissions: [],
   });
   assert.equal(councilSections.includes('dashboard'), false);
+
+  // Member granted 'templates' gets dashboard with 'appearance' tab in operations group
+  const templateHolderSections = getVisibleSections({
+    isSignedIn: true,
+    role: 'council_member',
+    membershipStatus: 'active',
+    grantedPermissions: ['templates'],
+  });
+  assert.equal(templateHolderSections.includes('dashboard'), true);
+  const templateHolderGroups = getVisibleDashboardGroups({
+    role: 'council_member',
+    grantedPermissions: ['templates'],
+    canManageCommittees: false,
+    safetyValveAllowed: false,
+    isElectorListed: false,
+  });
+  assert.deepEqual(
+    templateHolderGroups.find((g) => g.id === 'operations')?.items,
+    ['appearance']
+  );
 });
 
 

@@ -1,7 +1,12 @@
 import type { CardVerification, NavSection } from '../types/itsu';
 
 export type BatchCardOutcome = 'active' | 'suspended' | 'revoked' | 'not_found' | 'invalid_format';
-export type GuideSectionTab = 'bylaws' | 'verifier';
+export type GuideSectionTab =
+  | 'services'
+  | 'departments'
+  | 'faq_charter'
+  | 'verifier'
+  | 'bylaws';
 
 export interface PortalDeepLink {
   section?: NavSection;
@@ -58,8 +63,11 @@ const VALID_NAV_SECTIONS: ReadonlySet<string> = new Set([
 ]);
 
 const VALID_GUIDE_TABS: ReadonlySet<string> = new Set([
-  'bylaws',
+  'services',
+  'departments',
+  'faq_charter',
   'verifier',
+  'bylaws',
 ]);
 
 /**

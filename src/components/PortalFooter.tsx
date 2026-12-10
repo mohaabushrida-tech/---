@@ -1,23 +1,69 @@
-import type { BrandIdentityConfig } from '../types/itsu';
+import type { BrandIdentityConfig, NavSection } from '../types/itsu';
 import { OFFICIAL_PORTAL_DISPLAY } from '../utils/cardVerification';
 
 interface PortalFooterProps {
+  activeSection?: NavSection;
   usePrimaryFooter: boolean;
   footerSummary: string;
   brandIdentity?: BrandIdentityConfig;
 }
 
+const WORKSPACE_SECTIONS = new Set<NavSection>([
+  'tasks',
+  'media_admin',
+  'media_studio',
+  'official_templates',
+  'dashboard',
+]);
+
 export function PortalFooter({
+  activeSection = 'overview',
   usePrimaryFooter,
   footerSummary,
   brandIdentity,
 }: PortalFooterProps) {
+  if (WORKSPACE_SECTIONS.has(activeSection)) {
+    return null;
+  }
+
+  const resolvedEmail = brandIdentity?.officialEmail || 'itsu@fit.sebhau.edu.ly';
+  const resolvedDomain =
+    brandIdentity?.officialDomain &&
+    !['it.sebhau.edu.ly/itsu', 'union.institution.edu'].includes(
+      brandIdentity.officialDomain.trim()
+    )
+      ? brandIdentity.officialDomain
+      : OFFICIAL_PORTAL_DISPLAY;
+
+  if (activeSection !== 'overview') {
+    return (
+      <footer className="mt-10 border-t border-[#C8DFEF] bg-gradient-to-l from-[#EEF7FF]/80 via-white/70 to-[#ECFDF5]/80 backdrop-blur-xs">
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-8 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] font-medium text-[#475569]">
+          <span>
+            اتحاد طلبة كلية تقنية المعلومات — جامعة سبها © {new Date().getFullYear()}
+          </span>
+          <div className="font-mono-tabular flex flex-wrap items-center justify-center gap-2 text-[#0369A1]">
+            <span dir="ltr" className="inline-block">
+              {resolvedEmail}
+            </span>
+            <span aria-hidden="true" className="text-[#94A3B8]">
+              ·
+            </span>
+            <span dir="ltr" className="inline-block">
+              {resolvedDomain}
+            </span>
+          </div>
+        </div>
+      </footer>
+    );
+  }
+
   return (
     <footer
       className={`mt-14 border-t ${
         usePrimaryFooter
           ? 'itsu-gradient-bg border-white/15'
-          : 'itsu-surface-card itsu-border-theme itsu-neutral-text'
+          : 'itsu-panel-tinted border-[#C8DFEF] itsu-neutral-text'
       }`}
     >
       <div className="h-[3px] w-full itsu-identity-ribbon" aria-hidden="true" />
@@ -32,16 +78,11 @@ export function PortalFooter({
           </div>
           <div className="font-mono-tabular flex flex-wrap items-center justify-center gap-2">
             <span dir="ltr" className="inline-block">
-              {brandIdentity?.officialEmail || 'itsu@fit.sebhau.edu.ly'}
+              {resolvedEmail}
             </span>
             <span aria-hidden="true">·</span>
             <span dir="ltr" className="inline-block">
-              {brandIdentity?.officialDomain &&
-              !['it.sebhau.edu.ly/itsu', 'union.institution.edu'].includes(
-                brandIdentity.officialDomain.trim()
-              )
-                ? brandIdentity.officialDomain
-                : OFFICIAL_PORTAL_DISPLAY}
+              {resolvedDomain}
             </span>
           </div>
         </div>

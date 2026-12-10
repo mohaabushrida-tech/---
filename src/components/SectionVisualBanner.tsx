@@ -1,0 +1,184 @@
+import type { LucideIcon } from 'lucide-react';
+import type { ReactNode } from 'react';
+import type { HomeGradientBlendMode, NavSection } from '../types/itsu';
+import { resolveSectionVisualProfile } from '../utils/sectionTheme';
+
+interface SectionVisualBannerProps {
+  section: NavSection;
+  icon: LucideIcon;
+  blendMode?: HomeGradientBlendMode;
+  kickerOverride?: string;
+  titleOverride?: string;
+  subtitleOverride?: string;
+  rightSlot?: ReactNode;
+  children?: ReactNode;
+}
+
+export function SectionVisualBanner({
+  section,
+  icon: Icon,
+  blendMode = 'tri_brand',
+  kickerOverride,
+  titleOverride,
+  subtitleOverride,
+  rightSlot,
+  children,
+}: SectionVisualBannerProps) {
+  const profile = resolveSectionVisualProfile(section, blendMode);
+
+  if (profile.headerVariant === 'compact_workspace') {
+    return (
+      <header
+        className="relative overflow-hidden rounded-xl border shadow-[0_3px_14px_rgba(2,132,199,0.07)] text-[#0F172A]"
+        style={{
+          backgroundImage: profile.editorialGradientCss,
+          borderColor: profile.softBorderColor,
+        }}
+      >
+        <div
+          className="pointer-events-none absolute inset-x-0 top-0 h-[3px]"
+          style={{ backgroundImage: profile.accentBarGradientCss }}
+          aria-hidden="true"
+        />
+        <div className="relative px-4 py-4 sm:px-6 sm:py-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="flex items-start sm:items-center gap-3.5 max-w-3xl">
+            <div
+              className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 text-white shadow-sm"
+              style={{ backgroundImage: profile.badgeGradientCss }}
+              aria-hidden="true"
+            >
+              <Icon className="w-5 h-5" />
+            </div>
+            <div className="space-y-0.5">
+              <div className={`text-[11px] font-bold ${profile.kickerTextClass}`}>
+                {kickerOverride ?? profile.kicker}
+              </div>
+              <h1 className="font-display text-lg sm:text-2xl font-extrabold text-[#0F172A] leading-snug">
+                {titleOverride ?? profile.title}
+              </h1>
+              <p className="text-xs text-[#334155] leading-relaxed max-w-2xl">
+                {subtitleOverride ?? profile.subtitle}
+              </p>
+            </div>
+          </div>
+
+          {rightSlot && <div className="flex flex-wrap items-center gap-2 shrink-0">{rightSlot}</div>}
+        </div>
+
+        {children && (
+          <div
+            className="relative border-t bg-white/45 px-4 py-3 sm:px-6"
+            style={{ borderColor: profile.softBorderColor }}
+          >
+            {children}
+          </div>
+        )}
+      </header>
+    );
+  }
+
+  if (profile.headerVariant === 'editorial_tint') {
+    return (
+      <header
+        className="relative overflow-hidden rounded-2xl border shadow-[0_6px_22px_rgba(2,132,199,0.08)] text-[#0F172A]"
+        style={{
+          backgroundImage: profile.editorialGradientCss,
+          borderColor: profile.softBorderColor,
+        }}
+      >
+        <div
+          className="pointer-events-none absolute top-0 left-0 w-72 h-72 itsu-hex-grid-sky opacity-45"
+          aria-hidden="true"
+        />
+        <div
+          className="pointer-events-none absolute inset-x-0 top-0 h-1"
+          style={{ backgroundImage: profile.accentBarGradientCss }}
+          aria-hidden="true"
+        />
+
+        <div className="relative px-5 py-6 sm:px-7 sm:py-7 flex flex-col lg:flex-row lg:items-end justify-between gap-5">
+          <div className="flex items-start gap-4 max-w-3xl">
+            <div
+              className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center shrink-0 text-white shadow-md"
+              style={{ backgroundImage: profile.badgeGradientCss }}
+              aria-hidden="true"
+            >
+              <Icon className="w-5 h-5 sm:w-6 sm:h-6" />
+            </div>
+            <div className="space-y-1.5">
+              <div className={`text-xs font-bold ${profile.kickerTextClass}`}>
+                {kickerOverride ?? profile.kicker}
+              </div>
+              <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0F172A] leading-tight">
+                {titleOverride ?? profile.title}
+              </h1>
+              <p className="text-xs sm:text-sm text-[#334155] leading-relaxed max-w-2xl">
+                {subtitleOverride ?? profile.subtitle}
+              </p>
+            </div>
+          </div>
+
+          {rightSlot && <div className="flex flex-wrap items-center gap-2.5 shrink-0">{rightSlot}</div>}
+        </div>
+
+        {children && (
+          <div
+            className="relative border-t bg-white/55 backdrop-blur-xs px-5 py-3.5 sm:px-7"
+            style={{ borderColor: profile.softBorderColor }}
+          >
+            {children}
+          </div>
+        )}
+      </header>
+    );
+  }
+
+  return (
+    <header
+      className="relative overflow-hidden rounded-2xl border border-white/15 shadow-[0_8px_28px_rgba(15,23,42,0.14)] text-white"
+      style={{ backgroundImage: profile.gradientCss }}
+    >
+      {/* Subtle geometric hex accent mesh */}
+      <div
+        className="pointer-events-none absolute top-0 left-0 w-72 h-72 itsu-hex-grid opacity-30"
+        aria-hidden="true"
+      />
+      <div
+        className="pointer-events-none absolute inset-x-0 top-0 h-1"
+        style={{ backgroundImage: profile.accentBarGradientCss }}
+        aria-hidden="true"
+      />
+
+      <div className="relative px-5 py-6 sm:px-7 sm:py-7 flex flex-col lg:flex-row lg:items-end justify-between gap-5">
+        <div className="flex items-start gap-4 max-w-3xl">
+          <div
+            className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl border border-white/25 flex items-center justify-center shrink-0 shadow-inner"
+            style={{ backgroundImage: profile.badgeGradientCss }}
+            aria-hidden="true"
+          >
+            <Icon className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
+          </div>
+          <div className="space-y-1.5">
+            <div className={`text-xs font-semibold ${profile.kickerTextClass}`}>
+              {kickerOverride ?? profile.kicker}
+            </div>
+            <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-white leading-tight">
+              {titleOverride ?? profile.title}
+            </h1>
+            <p className="text-xs sm:text-sm text-[#E2E8F0] leading-relaxed max-w-2xl">
+              {subtitleOverride ?? profile.subtitle}
+            </p>
+          </div>
+        </div>
+
+        {rightSlot && <div className="flex flex-wrap items-center gap-2.5 shrink-0">{rightSlot}</div>}
+      </div>
+
+      {children && (
+        <div className="relative border-t border-white/15 bg-black/15 px-5 py-3.5 sm:px-7">
+          {children}
+        </div>
+      )}
+    </header>
+  );
+}

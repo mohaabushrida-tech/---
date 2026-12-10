@@ -71,10 +71,10 @@ export function OverviewHeroSection({
       <button
         type="button"
         onClick={() => onCtaAction(resolvedHome.heroSecondaryCtaTarget)}
-        className={`min-h-[46px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg border text-sm font-semibold transition-colors whitespace-nowrap ${
+        className={`min-h-[46px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg border text-sm font-semibold transition-all whitespace-nowrap ${
           isPrimaryBandHero
-            ? 'border-white/30 bg-white/10 text-white hover:bg-white/20'
-            : 'bg-white itsu-border-theme itsu-card-hover itsu-primary-text'
+            ? 'border-white/30 bg-white/15 text-white hover:bg-white/25 backdrop-blur-xs'
+            : 'itsu-btn-soft-theme'
         }`}
       >
         {resolvedHome.heroSecondaryCtaTarget === 'auth' && !isSignedIn ? (
@@ -208,7 +208,7 @@ export function OverviewHeroSection({
             <button
               type="button"
               onClick={() => onCtaAction(resolvedHome.spotlightBanner.target ?? 'initiatives')}
-              className="min-h-[36px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg itsu-emerald-btn text-xs font-bold shrink-0 whitespace-nowrap transition-colors"
+              className="min-h-[36px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg itsu-btn-growth-gradient text-xs font-bold shrink-0 whitespace-nowrap"
             >
               <span>{resolvedHome.spotlightBanner.linkLabel}</span>
               <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />

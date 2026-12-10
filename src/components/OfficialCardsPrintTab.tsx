@@ -2,18 +2,20 @@ import {
   Camera,
   Download,
   FileWarning,
+  ListChecks,
   Lock,
   Printer,
   RefreshCw,
   UserCheck,
   XCircle,
 } from 'lucide-react';
-import { useRef, useState, type ChangeEvent } from 'react';
+import { useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   issueReplacementCard,
   markOfficialCardDelivered,
   rejectLostCardRequest,
   updateMemberPhotoByOfficial,
+  verifyMembershipCardsBatch,
 } from '../services/itsuService';
 import type {
   LostCardRequest,
@@ -22,7 +24,14 @@ import type {
   UserProfile,
   UserRole,
 } from '../types/itsu';
-import { buildCardSerialQrPayload } from '../utils/cardVerification';
+import {
+  OFFICIAL_PORTAL_URL,
+  buildCardSerialQrPayload,
+  formatBatchResultsCsv,
+  parseBulkCardCodes,
+  summarizeBatchResults,
+  type BulkCardVerificationItem,
+} from '../utils/cardVerification';
 import { compressImageFileToDataUrl } from '../utils/imageCompression';
 import { formatFirestoreUiError } from '../utils/errorMessages';
 import { downloadCr80CardPng, triggerIsolatedPrint } from '../utils/printSystem';
@@ -183,10 +192,65 @@ export function OfficialCardsPrintTab({
   const [lostNotes, setLostNotes] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
   const [photoUploadError, setPhotoUploadError] = useState<string | null>(null);
+  const [batchVerifyInput, setBatchVerifyInput] = useState('');
+  const [batchVerifyLoading, setBatchVerifyLoading] = useState(false);
+  const [batchVerifyError, setBatchVerifyError] = useState<string | null>(null);
+  const [batchVerifyResults, setBatchVerifyResults] = useState<BulkCardVerificationItem[] | null>(null);
+  const [batchVerifyFilter, setBatchVerifyFilter] = useState<'all' | 'active' | 'issues'>('all');
   const singleCardPrintRef = useRef<HTMLDivElement>(null);
   const singleBackWrapperRef = useRef<HTMLDivElement>(null);
   const batchCardPrintRef = useRef<HTMLDivElement>(null);
   const batchSheetRef = useRef<HTMLDivElement>(null);
+
+  const batchSummary = useMemo(
+    () => (batchVerifyResults ? summarizeBatchResults(batchVerifyResults) : null),
+    [batchVerifyResults]
+  );
+
+  const filteredBatchVerifyResults = useMemo(() => {
+    if (!batchVerifyResults) return [];
+    if (batchVerifyFilter === 'active') {
+      return batchVerifyResults.filter((item) => item.outcome === 'active');
+    }
+    if (batchVerifyFilter === 'issues') {
+      return batchVerifyResults.filter((item) => item.outcome !== 'active');
+    }
+    return batchVerifyResults;
+  }, [batchVerifyResults, batchVerifyFilter]);
+
+  const handleBatchVerifySubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setBatchVerifyError(null);
+    const parsedCodes = parseBulkCardCodes(batchVerifyInput, 100);
+    if (parsedCodes.length === 0) {
+      setBatchVerifyError('يرجى إدخال رمز بطاقة واحد على الأقل (مفصولة بسطر جديد أو فاصلة).');
+      return;
+    }
+    setBatchVerifyLoading(true);
+    try {
+      const res = await verifyMembershipCardsBatch(batchVerifyInput);
+      setBatchVerifyResults(res);
+      setBatchVerifyFilter('all');
+    } catch (err) {
+      setBatchVerifyError(formatFirestoreUiError(err, 'تعذر فحص دفعة البطاقات.'));
+    } finally {
+      setBatchVerifyLoading(false);
+    }
+  };
+
+  const handleExportBatchCsv = () => {
+    if (!batchVerifyResults || batchVerifyResults.length === 0) return;
+    const csvContent = `\uFEFF${formatBatchResultsCsv(filteredBatchVerifyResults)}`;
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `ITSU-Cards-Batch-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  };
 
   if (!canPrint) {
     return (
@@ -893,6 +957,181 @@ export function OfficialCardsPrintTab({
                   </div>
                 ))}
               </div>
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* Authorized Staff Batch Card Verification Panel (Up to 100 Codes + CSV Export) */}
+      <section className="bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-5">
+        <div className="border-b border-[#E2E8F0] pb-4 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div className="text-xs font-bold text-[#047857]">أداة المراجعة والتسليم الإداري</div>
+            <h3 className="font-display text-lg font-bold text-[#0F172A]">
+              التحقق الجماعي من صلاحية البطاقات (حتى 100 كود)
+            </h3>
+            <p className="text-xs text-[#475569] mt-0.5">
+              الصق قائمة من أكواد البطاقات لفحص حالتها دفعة واحدة وتصدير التقرير بصيغة CSV (مخصص لفريق البطاقات فقط).
+            </p>
+          </div>
+        </div>
+
+        <form onSubmit={handleBatchVerifySubmit} className="space-y-3" noValidate>
+          <div className="flex items-center justify-between gap-2">
+            <label htmlFor="admin-batch-verify-codes" className="text-xs font-semibold text-[#0F172A]">
+              قائمة أكواد البطاقات أو محتويات QR
+            </label>
+            <button
+              type="button"
+              onClick={() =>
+                setBatchVerifyInput(
+                  approvedMembers
+                    .slice(0, 5)
+                    .map((m) => m.cardNumber)
+                    .join('\n') || 'ITSU-2026-0001'
+                )
+              }
+              className="text-[11px] font-semibold text-[#0369A1] hover:underline"
+            >
+              تعبئة من البطاقات المعتمدة
+            </button>
+          </div>
+          <textarea
+            id="admin-batch-verify-codes"
+            rows={4}
+            dir="ltr"
+            value={batchVerifyInput}
+            onChange={(e) => setBatchVerifyInput(e.target.value)}
+            placeholder={`ITSU-2026-0001\nITSU-2026-0002\n${OFFICIAL_PORTAL_URL}?verify=ITSU-2026-0003`}
+            className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-xs font-mono-tabular text-left focus:border-[#047857] focus:outline-2 focus:outline-[#047857]/20"
+          />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-[11px] font-mono-tabular text-[#475569]">
+              الأكواد المستخرجة للفحص: {parseBulkCardCodes(batchVerifyInput, 100).length} / 100
+            </span>
+            <button
+              type="submit"
+              disabled={batchVerifyLoading}
+              className="inline-flex items-center gap-1.5 px-5 py-2 rounded-lg itsu-btn-growth-gradient text-white text-xs font-semibold disabled:opacity-50"
+            >
+              <ListChecks className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{batchVerifyLoading ? 'جارٍ فحص الدفعة...' : 'فحص الدفعة الآن'}</span>
+            </button>
+          </div>
+        </form>
+
+        {batchVerifyError && (
+          <div role="alert" className="p-3 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-xs text-[#B91C1C]">
+            {batchVerifyError}
+          </div>
+        )}
+
+        {batchSummary && batchVerifyResults && (
+          <div className="space-y-3 pt-1">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+              <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-2.5">
+                <div className="font-mono-tabular text-base font-extrabold text-[#0F172A]">
+                  {batchSummary.total}
+                </div>
+                <div className="text-[11px] text-[#475569]">الإجمالي</div>
+              </div>
+              <div className="rounded-lg border border-[#A7F3D0] bg-[#ECFDF5] p-2.5">
+                <div className="font-mono-tabular text-base font-extrabold text-[#047857]">
+                  {batchSummary.active}
+                </div>
+                <div className="text-[11px] text-[#047857]">سارية</div>
+              </div>
+              <div className="rounded-lg border border-[#FDE68A] bg-[#FFFBEB] p-2.5">
+                <div className="font-mono-tabular text-base font-extrabold text-[#B45309]">
+                  {batchSummary.suspended + batchSummary.revoked}
+                </div>
+                <div className="text-[11px] text-[#B45309]">موقوفة/ملغاة</div>
+              </div>
+              <div className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] p-2.5">
+                <div className="font-mono-tabular text-base font-extrabold text-[#B91C1C]">
+                  {batchSummary.notFound + batchSummary.invalid}
+                </div>
+                <div className="text-[11px] text-[#B91C1C]">غير موجودة</div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+              <div className="inline-flex items-center gap-1">
+                {[
+                  { id: 'all', label: `الكل (${batchVerifyResults.length})` },
+                  { id: 'active', label: `السارية (${batchSummary.active})` },
+                  {
+                    id: 'issues',
+                    label: `مشاكل / غير موجودة (${batchVerifyResults.length - batchSummary.active})`,
+                  },
+                ].map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setBatchVerifyFilter(f.id as 'all' | 'active' | 'issues')}
+                    className={`px-2.5 py-1 rounded border font-semibold ${
+                      batchVerifyFilter === f.id
+                        ? 'bg-[#0F172A] text-white border-[#0F172A]'
+                        : 'bg-white text-[#475569] border-[#CBD5E1]'
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={handleExportBatchCsv}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#CBD5E1] bg-white text-[#0F172A] font-semibold hover:border-[#0284C7]"
+              >
+                <Download className="w-3 h-3 text-[#0284C7]" aria-hidden="true" />
+                <span>تصدير CSV</span>
+              </button>
+            </div>
+
+            <div className="overflow-x-auto border border-[#E2E8F0] rounded-lg max-h-72 overflow-y-auto">
+              <table className="w-full text-right text-xs">
+                <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#475569]">
+                  <tr>
+                    <th className="py-2 px-3 font-semibold">الكود</th>
+                    <th className="py-2 px-3 font-semibold">الحالة</th>
+                    <th className="py-2 px-3 font-semibold">حامل البطاقة</th>
+                    <th className="py-2 px-3 font-semibold">القسم</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#F1F5F9]">
+                  {filteredBatchVerifyResults.map((item) => {
+                    const badge =
+                      item.outcome === 'active'
+                        ? { text: 'سارية ومعتمدة', cls: 'bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]' }
+                        : item.outcome === 'suspended'
+                          ? { text: 'موقوفة مؤقتاً', cls: 'bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]' }
+                          : item.outcome === 'revoked'
+                            ? { text: 'ملغاة', cls: 'bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]' }
+                            : item.outcome === 'invalid_format'
+                              ? { text: 'صيغة خاطئة', cls: 'bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]' }
+                              : { text: 'غير موجودة', cls: 'bg-[#F8FAFC] text-[#475569] border-[#CBD5E1]' };
+                    return (
+                      <tr key={item.normalizedCode}>
+                        <td className="py-2 px-3 font-mono-tabular font-semibold text-[#0F172A]" dir="ltr">
+                          {item.normalizedCode}
+                        </td>
+                        <td className="py-2 px-3">
+                          <span className={`inline-block px-2 py-0.5 rounded border text-[11px] font-semibold ${badge.cls}`}>
+                            {badge.text}
+                          </span>
+                        </td>
+                        <td className="py-2 px-3 font-semibold text-[#0F172A]">
+                          {item.verification?.holderName ?? '—'}
+                        </td>
+                        <td className="py-2 px-3 text-[#475569]">
+                          {item.verification?.department ?? '—'}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
           </div>
         )}

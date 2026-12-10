@@ -1,4 +1,8 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+import {
+  isDynamicImportError,
+  triggerBrowserModuleReload,
+} from '../utils/moduleRecovery';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -23,17 +27,16 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   }
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
+    if (isDynamicImportError(error) && triggerBrowserModuleReload()) {
+      return;
+    }
     console.error('ErrorBoundary caught error:', error, info);
   }
 
   render() {
     if (this.state.hasError) {
       let friendlyMessage = this.state.errorMessage;
-      if (
-        /Failed to fetch dynamically imported module|Importing a module script failed|Loading chunk/i.test(
-          this.state.errorMessage
-        )
-      ) {
+      if (isDynamicImportError(this.state.errorMessage)) {
         friendlyMessage =
           'تم تحديث ملفات المنصة أو تعذر تحميل أحد الأقسام مؤقتاً. يرجى الضغط على إعادة التحميل لفتح القسم بنسخته المحدّثة.';
       } else {

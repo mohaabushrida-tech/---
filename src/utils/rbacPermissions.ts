@@ -368,6 +368,8 @@ export function getVisibleSections(params: {
     hasPermission(params.role, params.grantedPermissions, 'manage_committees') ||
     hasPermission(params.role, params.grantedPermissions, 'membership_approvals') ||
     hasPermission(params.role, params.grantedPermissions, 'print_official_cards') ||
+    hasPermission(params.role, params.grantedPermissions, 'templates') ||
+    hasPermission(params.role, params.grantedPermissions, 'media_gallery') ||
     params.canEmergencyAppointPresident
   ) {
     sections.push('dashboard');
@@ -485,8 +487,9 @@ export type DashboardSubTab =
   | 'audit'
   | 'committees'
   | 'broadcast'
-  | 'memberships'
   | 'cards_print'
+  | 'appearance'
+  | 'memberships'
   | 'rbac'
   | 'union_plan';
 
@@ -504,8 +507,8 @@ export const DASHBOARD_NAV_GROUPS: {
   },
   {
     id: 'operations',
-    label: 'الأعضاء واللجان',
-    hint: 'العضويات واللجان وبث التنبيهات والبطاقات',
+    label: 'الأعضاء واللجان والمظهر',
+    hint: 'العضويات واللجان والبطاقات وبث التنبيهات والمظهر',
   },
   {
     id: 'leadership',
@@ -550,8 +553,13 @@ export const DASHBOARD_TAB_META: Record<
   },
   cards_print: {
     group: 'operations',
-    label: 'طباعة البطاقات',
-    description: 'طباعة البطاقات الرسمية ومعالجة طلبات بدل الفاقد.',
+    label: 'طباعة البطاقات وفحص الدفعات',
+    description: 'طباعة البطاقات الرسمية، التحقق الجماعي بالكمية، وإدارة بدل الفاقد.',
+  },
+  appearance: {
+    group: 'operations',
+    label: 'المظهر والهوية والألوان',
+    description: 'إدارة ألوان المنصة، دمج التدرجات، تنسيق الرئيسية، وإظهار المؤشرات للزوار.',
   },
   rbac: {
     group: 'leadership',
@@ -590,6 +598,12 @@ export function isDashboardSubTabVisible(params: {
       );
     case 'cards_print':
       return canPrintOfficialCards(params.role, params.grantedPermissions);
+    case 'appearance':
+      return (
+        params.role === 'super_admin' ||
+        hasPermission(params.role, params.grantedPermissions, 'templates') ||
+        hasPermission(params.role, params.grantedPermissions, 'media_gallery')
+      );
     case 'rbac':
       return (
         hasMinRole(params.role, 'executive') ||
@@ -621,6 +635,7 @@ export function getVisibleDashboardGroups(params: {
     'committees',
     'broadcast',
     'cards_print',
+    'appearance',
     'rbac',
     'union_plan',
   ];

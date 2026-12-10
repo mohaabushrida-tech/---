@@ -122,7 +122,7 @@ export function OverviewPublicSections({
     return (
       <section aria-label={heading.title} className="space-y-3">
         <div
-          className={`itsu-surface-card border ${radiusClass} overflow-hidden shadow-[0_1px_3px_rgba(15,23,42,0.04)] grid ${gridColsClass} divide-y sm:divide-y-0 sm:divide-x sm:divide-x-reverse divide-[var(--itsu-border,#E2E8F0)]`}
+          className={`itsu-panel-tinted border ${radiusClass} overflow-hidden grid ${gridColsClass} divide-y sm:divide-y-0 sm:divide-x sm:divide-x-reverse divide-[#C7E3FA]`}
         >
           {visibleCards.map((card, index) => {
             const Icon = SERVICE_ICONS[card.id] ?? ShieldCheck;
@@ -132,7 +132,7 @@ export function OverviewPublicSections({
                 key={card.id}
                 type="button"
                 onClick={() => onCtaAction(card.target)}
-                className="p-4 sm:p-5 text-right transition-colors hover:bg-[var(--itsu-primary-soft,#F8FAFC)] space-y-3 group flex flex-col justify-between"
+                className="p-4 sm:p-5 text-right transition-colors hover:bg-white/60 space-y-3 group flex flex-col justify-between"
               >
                 <div className="flex items-center justify-between w-full">
                   <div className="inline-flex items-center gap-2">
@@ -210,7 +210,7 @@ export function OverviewPublicSections({
               {openInitiatives.map((ini) => (
                 <article
                   key={ini.id}
-                  className={`itsu-surface-card border itsu-card-hover transition-all ${radiusClass} p-4 sm:p-5 flex flex-col justify-between gap-3`}
+                  className={`itsu-card-growth border itsu-card-hover transition-all ${radiusClass} p-4 sm:p-5 flex flex-col justify-between gap-3`}
                 >
                   <div className="space-y-1.5">
                     <div className="text-xs itsu-neutral-text flex items-center gap-2">
@@ -240,7 +240,7 @@ export function OverviewPublicSections({
             </div>
           ) : (
             <div
-              className={`itsu-surface-card border ${radiusClass} p-5 sm:p-6 grid grid-cols-1 md:grid-cols-3 gap-5 items-center`}
+              className={`itsu-panel-tinted border ${radiusClass} p-5 sm:p-6 grid grid-cols-1 md:grid-cols-3 gap-5 items-center`}
             >
               <div className="md:col-span-2 space-y-1.5">
                 <h3 className="font-display text-base sm:text-lg font-bold itsu-primary-text">
@@ -254,14 +254,14 @@ export function OverviewPublicSections({
                 <button
                   type="button"
                   onClick={() => onNavigate('initiatives')}
-                  className="min-h-[42px] px-4 py-2 rounded-lg itsu-btn-theme text-xs font-semibold whitespace-nowrap"
+                  className="min-h-[42px] px-4 py-2 rounded-lg itsu-btn-growth-gradient text-xs font-semibold whitespace-nowrap"
                 >
                   استعراض المبادرات
                 </button>
                 <button
                   type="button"
                   onClick={() => onNavigate('guide')}
-                  className="min-h-[42px] px-4 py-2 rounded-lg border itsu-border-theme bg-white itsu-primary-text text-xs font-semibold whitespace-nowrap hover:bg-[var(--itsu-primary-soft,#F8FAFC)]"
+                  className="min-h-[42px] px-4 py-2 rounded-lg itsu-btn-soft-theme text-xs font-semibold whitespace-nowrap"
                 >
                   التحقق من بطاقة
                 </button>
@@ -335,7 +335,7 @@ export function OverviewPublicSections({
                     return (
                       <article
                         key={post.id}
-                        className={`itsu-surface-card border itsu-card-hover transition-all hover:shadow-[0_4px_16px_rgba(15,23,42,0.05)] ${radiusClass} overflow-hidden flex flex-col justify-between shadow-[0_1px_2px_rgba(15,23,42,0.03)] ${
+                        className={`itsu-card-news border itsu-card-hover transition-all ${radiusClass} overflow-hidden flex flex-col justify-between ${
                           isLeadEditorial ? 'sm:col-span-2' : ''
                         }`}
                       >
@@ -432,9 +432,9 @@ export function OverviewPublicSections({
                 }
               >
                 <div
-                  className={`itsu-surface-card border ${radiusClass} overflow-hidden shadow-[0_1px_2px_rgba(15,23,42,0.03)] h-full flex flex-col justify-between`}
+                  className={`itsu-card-growth border ${radiusClass} overflow-hidden h-full flex flex-col justify-between`}
                 >
-                  <div className="px-4 py-3 border-b itsu-border-theme bg-[var(--itsu-primary-soft,#F8FAFC)] flex items-center justify-between">
+                  <div className="px-4 py-3 border-b border-[#B7EBD6] bg-gradient-to-l from-[#E2F7EE] to-[#EFF7FF] flex items-center justify-between">
                     <span className="font-display text-xs font-bold itsu-primary-text">
                       جدول الفعاليات القادمة
                     </span>
@@ -533,9 +533,7 @@ export function OverviewPublicSections({
                 </p>
               </div>
               <div className="pt-3 border-t itsu-border-theme flex items-center justify-between text-xs itsu-neutral-text">
-                <span className="font-mono-tabular">
-                  الخطة السنوية: {committee.plannedGoal} أنشطة
-                </span>
+                <span>لجنة طلابية تطوعية</span>
                 <button
                   type="button"
                   onClick={() =>
@@ -641,7 +639,7 @@ export function OverviewPublicSections({
         {resolvedMetrics.showCommitteeTargetsPublicly && report.committeeRows.length > 0 && (
           <div className={`itsu-surface-card border ${radiusClass} overflow-x-auto`}>
             <table className="w-full text-right text-sm border-collapse">
-              <thead className="itsu-primary-bg text-xs">
+              <thead className="itsu-gradient-bg text-xs">
                 <tr>
                   <th className="py-3 px-4 font-semibold">اللجنة</th>
                   <th className="py-3 px-4 font-semibold">مهام مكتملة</th>
