@@ -17,6 +17,7 @@ import {
   generateReplacementCardNumber,
 } from '../utils/metrics';
 import { buildMembershipStatusEmailPayload } from '../utils/emailNotifications';
+import { mergeReadNotificationIds } from '../utils/notifications';
 import {
   extractCardCodeFromQrPayload,
   isValidCardCodeFormat,
@@ -456,10 +457,15 @@ export async function updateMembershipApproval(params: {
   return {};
 }
 
-export async function markNotificationsRead(uid: string, notificationIds: string[]): Promise<void> {
+export async function markNotificationsRead(
+  uid: string,
+  notificationIds: string[],
+  existingReadIds: readonly string[] = []
+): Promise<void> {
   try {
+    const mergedIds = mergeReadNotificationIds(existingReadIds, notificationIds);
     await updateDoc(doc(db, 'users', uid), {
-      readNotificationIds: notificationIds.slice(0, 100),
+      readNotificationIds: mergedIds,
       updatedAt: serverTimestamp(),
     });
   } catch (error) {

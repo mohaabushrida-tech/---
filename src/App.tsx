@@ -40,6 +40,14 @@ import {
 import { resolveAccessibleThemeTokens, resolveHomeCustomization } from './utils/homeConfig';
 import { calculateMonthlyReport } from './utils/metrics';
 import {
+  getReadNotificationsStorageKey,
+  getUnreadNotifications,
+  hasMissingReadNotificationIds,
+  loadLocalReadNotificationIds,
+  mergeReadNotificationIds,
+  saveLocalReadNotificationIds,
+} from './utils/notifications';
+import {
   canParticipateInSafetyValveVote,
   type DashboardSubTab,
   filterVisibleNotifications,
@@ -278,17 +286,88 @@ function ItsuPortalApp() {
   ]);
 
   const hasInitiativeNotifications = activeParticipantInitiativeIds.length > 0;
-  const readIds = userProfile?.readNotificationIds ?? [];
-  const unreadCount = visibleNotifications.filter((n) => !readIds.includes(n.id)).length;
+  const readStorageKey = useMemo(
+    () =>
+      getReadNotificationsStorageKey({
+        uid: authUser?.uid,
+        studentId: academicSessionStudentId,
+      }),
+    [authUser?.uid, academicSessionStudentId]
+  );
 
-  const handleMarkAllRead = async () => {
+  const [localReadIds, setLocalReadIds] = useState<string[]>(() =>
+    loadLocalReadNotificationIds(readStorageKey)
+  );
+
+  useEffect(() => {
+    setLocalReadIds(loadLocalReadNotificationIds(readStorageKey));
+  }, [readStorageKey]);
+
+  const readIds = useMemo(
+    () => mergeReadNotificationIds(userProfile?.readNotificationIds ?? [], localReadIds),
+    [userProfile?.readNotificationIds, localReadIds]
+  );
+
+  const unreadCount = useMemo(
+    () => getUnreadNotifications(visibleNotifications, readIds).length,
+    [visibleNotifications, readIds]
+  );
+
+  useEffect(() => {
+    if (liveToast && readIds.includes(liveToast.id)) {
+      setLiveToast(null);
+    }
+  }, [liveToast, readIds, setLiveToast]);
+
+  const lastPersistedReadKeyRef = useRef<string>('');
+
+  const handleMarkAllRead = useCallback(async () => {
+    setLiveToast(null);
+    if (visibleNotifications.length === 0) return;
+
+    const visibleIds = visibleNotifications.map((n) => n.id);
+    const mergedIds = mergeReadNotificationIds(readIds, visibleIds);
+
+    if (hasMissingReadNotificationIds(localReadIds, visibleIds)) {
+      const saved = saveLocalReadNotificationIds(readStorageKey, mergedIds);
+      setLocalReadIds(saved);
+    }
+
     if (!authUser || !userProfile) return;
-    if (unreadCount === 0) return;
-    await markNotificationsRead(
-      authUser.uid,
-      visibleNotifications.map((n) => n.id)
-    );
-  };
+    const remoteReadIds = userProfile.readNotificationIds ?? [];
+    if (!hasMissingReadNotificationIds(remoteReadIds, visibleIds)) return;
+
+    const writeKey = `${authUser.uid}:${mergedIds.join(',')}`;
+    if (lastPersistedReadKeyRef.current === writeKey) return;
+    lastPersistedReadKeyRef.current = writeKey;
+
+    try {
+      await markNotificationsRead(authUser.uid, visibleIds, remoteReadIds);
+    } catch {
+      if (lastPersistedReadKeyRef.current === writeKey) {
+        lastPersistedReadKeyRef.current = '';
+      }
+    }
+  }, [
+    visibleNotifications,
+    readIds,
+    localReadIds,
+    readStorageKey,
+    authUser,
+    userProfile,
+    setLiveToast,
+  ]);
+
+  const handleOpenNotifications = useCallback(() => {
+    setNotificationsOpen(true);
+    void handleMarkAllRead();
+  }, [handleMarkAllRead]);
+
+  useEffect(() => {
+    if (notificationsOpen && visibleNotifications.length > 0) {
+      void handleMarkAllRead();
+    }
+  }, [notificationsOpen, visibleNotifications, handleMarkAllRead]);
 
   const departments = useMemo(() => resolveDepartments(unionSettings), [unionSettings]);
 
@@ -404,7 +483,7 @@ function ItsuPortalApp() {
         academicSessionStudentId={academicSessionStudentId}
         unreadNotificationsCount={unreadCount}
         visibleNotificationsCount={visibleNotifications.length}
-        onOpenNotifications={() => setNotificationsOpen(true)}
+        onOpenNotifications={handleOpenNotifications}
         onSignIn={openAuthModal}
         onSignOut={handleSignOut}
         authLoading={authLoading}
@@ -439,7 +518,7 @@ function ItsuPortalApp() {
         roleSyncError={roleSyncError}
         roleSyncRetrying={roleSyncRetrying}
         onNavigate={navigateToSection}
-        onOpenNotifications={() => setNotificationsOpen(true)}
+        onOpenNotifications={handleOpenNotifications}
         onAcademicIdSignOut={handleAcademicIdSignOut}
         onDismissLiveToast={() => setLiveToast(null)}
         onDismissAuthNotice={() => setAuthNotice(null)}

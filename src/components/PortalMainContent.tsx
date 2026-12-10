@@ -532,7 +532,7 @@ export function PortalMainContent({
             onClose={onCloseNotifications}
             notifications={visibleNotifications}
             readIds={readIds}
-            canMarkRead={Boolean(authUser && userProfile)}
+            canMarkRead
             onMarkAllRead={onMarkAllRead}
           />
         )}

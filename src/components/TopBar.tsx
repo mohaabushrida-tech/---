@@ -116,7 +116,7 @@ export function TopBar({
   pendingMembershipsCount = 0,
   academicSessionStudentId = null,
   unreadNotificationsCount,
-  visibleNotificationsCount = 0,
+  visibleNotificationsCount: _visibleNotificationsCount = 0,
   onOpenNotifications,
   onSignIn,
   onSignOut,
@@ -154,10 +154,7 @@ export function TopBar({
       )
     : [];
 
-  const notificationBadgeCount =
-    isApprovedMember || hasInitiativeNotifications
-      ? unreadNotificationsCount
-      : visibleNotificationsCount;
+  const notificationBadgeCount = unreadNotificationsCount;
 
   const notificationButtonLabel = isApprovedMember
     ? 'التنبيهات'

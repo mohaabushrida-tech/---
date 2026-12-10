@@ -55,6 +55,12 @@ import type {
   UserRole,
 } from '../types/itsu';
 import {
+  getReadNotificationsStorageKey,
+  loadLocalReadNotificationIds,
+  mergeReadNotificationIds,
+  pickIncomingLiveAlert,
+} from '../utils/notifications';
+import {
   canApproveMembership,
   canAssignMemberCommittee,
   canManageInitiatives,
@@ -134,28 +140,76 @@ export function usePortalSubscriptions({
   const [emailNotifications, setEmailNotifications] = useState<EmailNotificationRecord[]>([]);
   const [liveToast, setLiveToast] = useState<NotificationItem | null>(null);
 
-  const previousNotifIdsRef = useRef<Set<string>>(new Set());
+  const knownNotifIdsRef = useRef<Set<string>>(new Set());
+  const hydratedChannelsRef = useRef<{
+    public: boolean;
+    council: boolean;
+    member: boolean;
+    initiative: boolean;
+  }>({
+    public: false,
+    council: false,
+    member: false,
+    initiative: false,
+  });
 
-  const pushIncomingAlert = useCallback((newest: NotificationItem | undefined) => {
-    if (!newest || previousNotifIdsRef.current.has(newest.id)) return;
-    previousNotifIdsRef.current.add(newest.id);
-    setLiveToast(newest);
-    if (
-      typeof window !== 'undefined' &&
-      'Notification' in window &&
-      window.Notification.permission === 'granted'
-    ) {
-      try {
-        new window.Notification(newest.title, {
-          body: newest.body,
-          dir: 'rtl',
-          lang: 'ar',
-        });
-      } catch {
-        // Ignore platform browser notification failure
+  const liveReadIdsRef = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    const storageKey = getReadNotificationsStorageKey({
+      uid: authUser?.uid,
+      studentId: academicSessionStudentId,
+    });
+    const combinedRead = mergeReadNotificationIds(
+      userProfile?.readNotificationIds ?? [],
+      loadLocalReadNotificationIds(storageKey)
+    );
+    liveReadIdsRef.current = new Set(combinedRead);
+    setLiveToast((prev) => (prev && liveReadIdsRef.current.has(prev.id) ? null : prev));
+  }, [authUser?.uid, academicSessionStudentId, userProfile?.readNotificationIds]);
+
+  const handleChannelNotifications = useCallback(
+    (
+      channel: 'public' | 'council' | 'member' | 'initiative',
+      items: NotificationItem[],
+      setter: (items: NotificationItem[]) => void,
+      shouldAlertUser: boolean
+    ) => {
+      setter(items);
+      const isInitialHydration = !hydratedChannelsRef.current[channel];
+      hydratedChannelsRef.current[channel] = true;
+
+      const { alertItem, allItemIds } = pickIncomingLiveAlert({
+        items,
+        knownIds: knownNotifIdsRef.current,
+        readIds: liveReadIdsRef.current,
+        isInitialHydration,
+      });
+
+      for (const id of allItemIds) {
+        knownNotifIdsRef.current.add(id);
       }
-    }
-  }, []);
+
+      if (!shouldAlertUser || !alertItem) return;
+
+      setLiveToast(alertItem);
+      if (
+        typeof window !== 'undefined' &&
+        'Notification' in window &&
+        window.Notification.permission === 'granted'
+      ) {
+        try {
+          new window.Notification(alertItem.title, {
+            body: alertItem.body,
+            dir: 'rtl',
+            lang: 'ar',
+          });
+        } catch {
+          // Ignore platform browser notification failure
+        }
+      }
+    },
+    []
+  );
 
   const resetProtectedSlices = useCallback(() => {
     setMemberDirectory([]);
@@ -173,6 +227,10 @@ export function usePortalSubscriptions({
     setMemberScopedNotifications([]);
     setUserEventRsvpIds([]);
     setPersistedRsvps([]);
+    setLiveToast(null);
+    hydratedChannelsRef.current.council = false;
+    hydratedChannelsRef.current.member = false;
+    hydratedChannelsRef.current.initiative = false;
   }, []);
 
   const isApprovedAccess = useMemo(
@@ -211,17 +269,15 @@ export function usePortalSubscriptions({
       onPublicNotifications: (items) => {
         const ctx = publicNotifContextRef.current;
         if (!ctx.isCouncilMember) {
-          setNotifications(items);
-          if (ctx.uid) {
-            pushIncomingAlert(items[0]);
-          }
+          handleChannelNotifications('public', items, setNotifications, Boolean(ctx.uid));
         }
       },
     });
     return () => {
+      hydratedChannelsRef.current.public = false;
       unsubs.forEach((u) => u());
     };
-  }, [pushIncomingAlert]);
+  }, [handleChannelNotifications]);
 
   useEffect(() => {
     if (!authUser) return;
@@ -292,19 +348,22 @@ export function usePortalSubscriptions({
   useEffect(() => {
     if (authUser && isApprovedAccess && hasMinRole(userRole, 'council_member')) {
       setMemberScopedNotifications([]);
+      hydratedChannelsRef.current.council = false;
       const unsub = subscribeCouncilNotifications((items) => {
-        setNotifications(items);
-        pushIncomingAlert(items[0]);
+        handleChannelNotifications('council', items, setNotifications, true);
       });
-      return () => unsub();
+      return () => {
+        hydratedChannelsRef.current.council = false;
+        unsub();
+      };
     }
 
     const unsubs: Array<() => void> = [];
     if (authUser && isApprovedAccess) {
+      hydratedChannelsRef.current.member = false;
       unsubs.push(
         subscribeMemberScopedNotifications((items) => {
-          setMemberScopedNotifications(items);
-          pushIncomingAlert(items[0]);
+          handleChannelNotifications('member', items, setMemberScopedNotifications, true);
         })
       );
     } else {
@@ -312,12 +371,17 @@ export function usePortalSubscriptions({
     }
 
     if (activeParticipantInitiativeIds.length > 0) {
+      hydratedChannelsRef.current.initiative = false;
       unsubs.push(
         subscribeScopedInitiativeNotifications(
           activeParticipantInitiativeIds,
           (items) => {
-            setScopedInitiativeNotifications(items);
-            pushIncomingAlert(items[0]);
+            handleChannelNotifications(
+              'initiative',
+              items,
+              setScopedInitiativeNotifications,
+              true
+            );
           }
         )
       );
@@ -325,8 +389,20 @@ export function usePortalSubscriptions({
       setScopedInitiativeNotifications([]);
     }
 
-    return unsubs.length > 0 ? () => unsubs.forEach((u) => u()) : undefined;
-  }, [authUser, isApprovedAccess, userRole, activeParticipantInitiativeIds, pushIncomingAlert]);
+    return unsubs.length > 0
+      ? () => {
+          hydratedChannelsRef.current.member = false;
+          hydratedChannelsRef.current.initiative = false;
+          unsubs.forEach((u) => u());
+        }
+      : undefined;
+  }, [
+    authUser,
+    isApprovedAccess,
+    userRole,
+    activeParticipantInitiativeIds,
+    handleChannelNotifications,
+  ]);
 
   useEffect(() => {
     if (!authUser || !isApprovedAccess || !canManageInitiatives(userRole)) {

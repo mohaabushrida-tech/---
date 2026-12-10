@@ -94,19 +94,28 @@ export function NotificationsDrawer({
 
         <div className="px-5 sm:px-6 py-2.5 sm:py-3 bg-[#F8FAFC] border-b border-[#E2E8F0] flex items-center justify-between gap-2 text-xs text-[#475569] shrink-0">
           <span className="tabular-nums">
-            {canMarkRead
-              ? `إجمالي التنبيهات: ${notifications.length} · غير مقروءة: ${unreadCount}`
-              : `إجمالي الإعلانات المتاحة لك: ${notifications.length}`}
+            {notifications.length === 0
+              ? 'لا توجد تنبيهات حالياً'
+              : unreadCount > 0
+                ? `إجمالي التنبيهات: ${notifications.length} · غير مقروءة: ${unreadCount}`
+                : `إجمالي التنبيهات: ${notifications.length} · جميعها مقروءة`}
           </span>
-          {canMarkRead && unreadCount > 0 && (
-            <button
-              type="button"
-              onClick={onMarkAllRead}
-              className="min-h-[40px] inline-flex items-center gap-1.5 px-2 text-[#0369A1] font-medium hover:underline whitespace-nowrap"
-            >
-              <CheckCheck className="w-4 h-4" aria-hidden="true" />
-              <span>تحديد الكل كمقروء</span>
-            </button>
+          {canMarkRead && notifications.length > 0 && (
+            unreadCount > 0 ? (
+              <button
+                type="button"
+                onClick={onMarkAllRead}
+                className="min-h-[40px] inline-flex items-center gap-1.5 px-2 text-[#0369A1] font-medium hover:underline whitespace-nowrap"
+              >
+                <CheckCheck className="w-4 h-4" aria-hidden="true" />
+                <span>تحديث كمقروء</span>
+              </button>
+            ) : (
+              <span className="inline-flex items-center gap-1 text-[#047857] font-semibold whitespace-nowrap">
+                <CheckCheck className="w-4 h-4" aria-hidden="true" />
+                <span>تُقرأ تلقائياً عند الفتح</span>
+              </span>
+            )
           )}
         </div>
 
