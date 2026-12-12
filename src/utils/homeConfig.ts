@@ -7,6 +7,8 @@ import type {
   HomeDisplaySystem,
   HomeGradientBlendMode,
   HomeHeroLayout,
+  HomeHeroMediaMode,
+  HomeHeroSlide,
   HomeHeroSurfaceStyle,
   HomeMediaLayout,
   HomeSectionHeadingOverride,
@@ -242,6 +244,18 @@ export const DEFAULT_HERO_COPY = {
   heroImageCaption: 'مختبرات الكلية · مشاريع وأنشطة الطلبة',
 };
 
+export const DEFAULT_HERO_SLIDE_INTERVAL_SEC = 5;
+export const MAX_HERO_SLIDES = 6;
+export const MAX_HERO_SLIDES_PAYLOAD_BYTES = 550000;
+
+export const HERO_SLIDE_INTERVAL_OPTIONS: readonly { value: number; label: string }[] = [
+  { value: 3, label: 'سريع (3 ثوانٍ)' },
+  { value: 5, label: 'متوازن (5 ثوانٍ)' },
+  { value: 7, label: 'هادئ (7 ثوانٍ)' },
+  { value: 10, label: 'بطيء (10 ثوانٍ)' },
+  { value: 0, label: 'يدوي فقط (بدون تلقائي)' },
+];
+
 export interface ResolvedHomeCustomization {
   heroBadge: string;
   heroTitle: string;
@@ -250,8 +264,11 @@ export interface ResolvedHomeCustomization {
   heroPrimaryCtaTarget: HomeCtaTarget;
   heroSecondaryCtaLabel: string;
   heroSecondaryCtaTarget: HomeCtaTarget | 'auth';
+  heroMediaMode: HomeHeroMediaMode;
   heroImageUrl: string;
   heroImageCaption: string;
+  heroSlides: HomeHeroSlide[];
+  heroSlideIntervalSec: number;
   heroLayout: HomeHeroLayout;
   heroSurfaceStyle: HomeHeroSurfaceStyle;
   showHeroStatsBar: boolean;
@@ -429,6 +446,8 @@ export function resolveHomeCustomization(
         ? cfg.heroSecondaryCtaTarget
         : 'auth';
 
+  const resolvedSlides = sanitizeHeroSlidesForRead(cfg?.heroSlides);
+
   return {
     heroBadge: cfg?.heroBadge?.trim() || defaultBadge,
     heroTitle: cfg?.heroTitle?.trim() || unionName,
@@ -441,9 +460,12 @@ export function resolveHomeCustomization(
       ? DEFAULT_HERO_COPY.secondaryCtaLabelMember
       : cfg?.heroSecondaryCtaLabel?.trim() || defaultSecondaryCta,
     heroSecondaryCtaTarget: secondaryTarget,
+    heroMediaMode: normalizeHeroMediaMode(cfg?.heroMediaMode),
     heroImageUrl: cfg?.heroImageUrl?.trim() || '',
     heroImageCaption:
       cfg?.heroImageCaption?.trim() || DEFAULT_HERO_COPY.heroImageCaption,
+    heroSlides: resolvedSlides,
+    heroSlideIntervalSec: clampHeroSlideIntervalSec(cfg?.heroSlideIntervalSec),
     heroLayout: cfg?.heroLayout ?? 'split',
     heroSurfaceStyle: cfg?.heroSurfaceStyle ?? 'primary_band',
     showHeroStatsBar: cfg?.showHeroStatsBar ?? true,
@@ -743,6 +765,138 @@ export function isAllowedHeroImageUrl(url: string): boolean {
   );
 }
 
+export function normalizeHeroMediaMode(mode?: string | null): HomeHeroMediaMode {
+  return mode === 'slideshow' ? 'slideshow' : 'single';
+}
+
+export function clampHeroSlideIntervalSec(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    return DEFAULT_HERO_SLIDE_INTERVAL_SEC;
+  }
+  const rounded = Math.round(value);
+  if (rounded <= 0) return 0;
+  return Math.max(2, Math.min(20, rounded));
+}
+
+export function computeHeroSlidesPayloadBytes(slides: HomeHeroSlide[]): number {
+  return JSON.stringify(slides).length;
+}
+
+export function moveHeroSlide(
+  slides: HomeHeroSlide[],
+  slideId: string,
+  direction: 'up' | 'down'
+): HomeHeroSlide[] {
+  const idx = slides.findIndex((slide) => slide.id === slideId);
+  if (idx === -1) return slides;
+  const targetIdx = direction === 'up' ? idx - 1 : idx + 1;
+  if (targetIdx < 0 || targetIdx >= slides.length) return slides;
+  const next = [...slides];
+  const [moved] = next.splice(idx, 1);
+  next.splice(targetIdx, 0, moved);
+  return next;
+}
+
+function sanitizeHeroSlidesForRead(rawSlides: unknown): HomeHeroSlide[] {
+  if (!Array.isArray(rawSlides)) return [];
+  const cleaned: HomeHeroSlide[] = [];
+  const seenIds = new Set<string>();
+  for (let idx = 0; idx < rawSlides.length && cleaned.length < MAX_HERO_SLIDES; idx += 1) {
+    const item = rawSlides[idx];
+    if (!item || typeof item !== 'object') continue;
+    const rec = item as Record<string, unknown>;
+    const rawUrl = typeof rec.imageUrl === 'string' ? rec.imageUrl.trim() : '';
+    if (!rawUrl || !isAllowedHeroImageUrl(rawUrl)) continue;
+    const rawId =
+      typeof rec.id === 'string' && rec.id.trim()
+        ? rec.id.trim().slice(0, 64)
+        : `slide-${idx + 1}`;
+    const safeId = seenIds.has(rawId) ? `${rawId}-${idx + 1}`.slice(0, 64) : rawId;
+    seenIds.add(safeId);
+    const caption =
+      typeof rec.caption === 'string' ? rec.caption.trim().slice(0, 120) : '';
+    cleaned.push({
+      id: safeId,
+      imageUrl: rawUrl,
+      ...(caption ? { caption } : {}),
+    });
+  }
+  return cleaned;
+}
+
+export function sanitizeHeroSlides(rawSlides: unknown): HomeHeroSlide[] {
+  if (rawSlides === undefined || rawSlides === null) return [];
+  if (!Array.isArray(rawSlides)) {
+    throw new Error('صيغة قائمة شرائح العرض غير صالحة.');
+  }
+  if (rawSlides.length > MAX_HERO_SLIDES) {
+    throw new Error(`الحد الأقصى المسموح به لشرائح العرض هو ${MAX_HERO_SLIDES} صور.`);
+  }
+  const cleaned: HomeHeroSlide[] = [];
+  const seenIds = new Set<string>();
+  for (let idx = 0; idx < rawSlides.length; idx += 1) {
+    const item = rawSlides[idx];
+    if (!item || typeof item !== 'object') continue;
+    const rec = item as Record<string, unknown>;
+    const imageUrl = typeof rec.imageUrl === 'string' ? rec.imageUrl.trim() : '';
+    if (!imageUrl) continue;
+    if (!isAllowedHeroImageUrl(imageUrl)) {
+      throw new Error(
+        `رابط أو حجم الصورة في الشريحة رقم ${idx + 1} غير صالح؛ استخدم رابط https أو صورة مضغوطة مناسبة.`
+      );
+    }
+    const rawId =
+      typeof rec.id === 'string' && rec.id.trim()
+        ? rec.id.trim().slice(0, 64)
+        : `slide-${idx + 1}`;
+    const safeId = seenIds.has(rawId) ? `${rawId}-${idx + 1}`.slice(0, 64) : rawId;
+    seenIds.add(safeId);
+    const caption =
+      typeof rec.caption === 'string' ? rec.caption.trim().slice(0, 120) : '';
+    cleaned.push({
+      id: safeId,
+      imageUrl,
+      ...(caption ? { caption } : {}),
+    });
+  }
+  if (computeHeroSlidesPayloadBytes(cleaned) > MAX_HERO_SLIDES_PAYLOAD_BYTES) {
+    throw new Error(
+      'الحجم الإجمالي لصور شرائح العرض كبير جداً؛ احذف بعض الشرائح أو استخدم صوراً مضغوطة أصغر.'
+    );
+  }
+  return cleaned;
+}
+
+export interface RenderableHeroSlide {
+  id: string;
+  imageUrl: string;
+  caption: string;
+}
+
+export function resolveHeroSlidesForDisplay(
+  resolvedHome: Pick<
+    ResolvedHomeCustomization,
+    'heroMediaMode' | 'heroSlides' | 'heroImageUrl' | 'heroImageCaption'
+  >,
+  fallbackCampusImg: string
+): RenderableHeroSlide[] {
+  const defaultCaption = resolvedHome.heroImageCaption || DEFAULT_HERO_COPY.heroImageCaption;
+  if (resolvedHome.heroMediaMode === 'slideshow' && resolvedHome.heroSlides.length > 0) {
+    return resolvedHome.heroSlides.map((slide, idx) => ({
+      id: slide.id || `slide-${idx + 1}`,
+      imageUrl: slide.imageUrl,
+      caption: slide.caption?.trim() || defaultCaption,
+    }));
+  }
+  return [
+    {
+      id: 'hero-single',
+      imageUrl: resolvedHome.heroImageUrl || fallbackCampusImg,
+      caption: defaultCaption,
+    },
+  ];
+}
+
 function clampTextWithFallback(
   raw: string | undefined,
   fallback: string,
@@ -814,6 +968,10 @@ export function sanitizeHomeCustomizationConfig(
     );
   }
 
+  const heroMediaMode = normalizeHeroMediaMode(cfg.heroMediaMode);
+  const heroSlides = sanitizeHeroSlides(cfg.heroSlides);
+  const heroSlideIntervalSec = clampHeroSlideIntervalSec(cfg.heroSlideIntervalSec);
+
   const sectionHeadings: Partial<Record<HomeSectionKey, HomeSectionHeadingOverride>> = {};
   if (cfg.sectionHeadings) {
     for (const key of DEFAULT_HOME_SECTION_ORDER) {
@@ -872,10 +1030,13 @@ export function sanitizeHomeCustomizationConfig(
     (cfg.heroSecondaryCtaTarget && VALID_CTA_TARGETS.has(cfg.heroSecondaryCtaTarget))
       ? { heroSecondaryCtaTarget: cfg.heroSecondaryCtaTarget }
       : {}),
+    heroMediaMode,
     ...(heroImageUrl ? { heroImageUrl } : {}),
     ...(cfg.heroImageCaption?.trim()
       ? { heroImageCaption: cfg.heroImageCaption.trim().slice(0, 120) }
       : {}),
+    ...(heroSlides.length > 0 ? { heroSlides } : {}),
+    heroSlideIntervalSec,
     ...(cfg.heroLayout && VALID_HERO_LAYOUTS.has(cfg.heroLayout)
       ? { heroLayout: cfg.heroLayout }
       : { heroLayout: 'split' }),

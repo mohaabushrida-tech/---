@@ -1,5 +1,10 @@
 import { SEED_UNION_SETTINGS } from '../../data/seedData';
-import type { BrandIdentityConfig, UnionSettings } from '../../types/itsu';
+import type {
+  BrandIdentityConfig,
+  HomeHeroMediaMode,
+  HomeHeroSlide,
+  UnionSettings,
+} from '../../types/itsu';
 import { OFFICIAL_PORTAL_DISPLAY } from '../../utils/cardVerification';
 import {
   DEFAULT_HERO_COPY,
@@ -43,8 +48,11 @@ export function buildHomeCustomizerSnapshot(params: {
   heroPrimaryCtaTarget: string;
   heroSecondaryCtaLabel: string;
   heroSecondaryCtaTarget: string;
+  heroMediaMode: HomeHeroMediaMode;
   heroImageUrl: string;
   heroImageCaption: string;
+  heroSlides: HomeHeroSlide[];
+  heroSlideIntervalSec: number;
   spotlightEnabled: boolean;
   spotlightText: string;
   spotlightLinkLabel: string;
@@ -82,8 +90,15 @@ export function buildHomeCustomizerSnapshot(params: {
     heroPrimaryCtaTarget: params.heroPrimaryCtaTarget,
     heroSecondaryCtaLabel: params.heroSecondaryCtaLabel.trim(),
     heroSecondaryCtaTarget: params.heroSecondaryCtaTarget,
+    heroMediaMode: params.heroMediaMode,
     heroImageUrl: params.heroImageUrl.trim(),
     heroImageCaption: params.heroImageCaption.trim(),
+    heroSlides: params.heroSlides.map((s) => ({
+      id: s.id.trim(),
+      imageUrl: s.imageUrl.trim(),
+      caption: (s.caption ?? '').trim(),
+    })),
+    heroSlideIntervalSec: params.heroSlideIntervalSec,
     spotlightEnabled: params.spotlightEnabled,
     spotlightText: params.spotlightText.trim(),
     spotlightLinkLabel: (params.spotlightLinkLabel || 'التفاصيل والتسجيل').trim(),

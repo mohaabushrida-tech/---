@@ -1,6 +1,22 @@
-import { ArrowLeft, BookOpen, IdCard, LogIn, MessageSquareWarning, Sparkles } from 'lucide-react';
+import {
+  ArrowLeft,
+  BookOpen,
+  ChevronLeft,
+  ChevronRight,
+  IdCard,
+  LogIn,
+  MessageSquareWarning,
+  Pause,
+  Play,
+  Sparkles,
+} from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import heroCampusImg from '../../assets/images/hero_itsu_tech_lab.webp';
 import type { HomeCtaTarget } from '../../types/itsu';
-import type { ResolvedHomeCustomization } from '../../utils/homeConfig';
+import {
+  resolveHeroSlidesForDisplay,
+  type ResolvedHomeCustomization,
+} from '../../utils/homeConfig';
 import { ItsuMark } from '../ItsuBrand';
 
 interface OverviewHeroSectionProps {
@@ -8,9 +24,9 @@ interface OverviewHeroSectionProps {
   brandCode: string;
   institutionLabel: string;
   activeCommitteesCount: number;
-  heroImageSrc: string;
-  heroImgFailed: boolean;
-  onHeroImgError: () => void;
+  heroImageSrc?: string;
+  heroImgFailed?: boolean;
+  onHeroImgError?: () => void;
   isSignedIn: boolean;
   radiusClass: string;
   heroRadiusClass: string;
@@ -24,14 +40,65 @@ export function OverviewHeroSection({
   institutionLabel,
   activeCommitteesCount,
   heroImageSrc,
-  heroImgFailed,
-  onHeroImgError,
   isSignedIn,
   radiusClass,
   heroRadiusClass,
   onCtaAction,
   onNavigateSupport,
 }: OverviewHeroSectionProps) {
+  const slides = useMemo(() => {
+    const fallbackImg = heroImageSrc || heroCampusImg;
+    return resolveHeroSlidesForDisplay(resolvedHome, fallbackImg);
+  }, [resolvedHome, heroImageSrc]);
+
+  const hasSlideshow = slides.length > 1;
+  const intervalMs = resolvedHome.heroSlideIntervalSec * 1000;
+
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
+  const [isInteracting, setIsInteracting] = useState(false);
+  const [failedSlideIds, setFailedSlideIds] = useState<Record<string, boolean>>({});
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const sync = () => setPrefersReducedMotion(mq.matches);
+    sync();
+    mq.addEventListener?.('change', sync);
+    return () => mq.removeEventListener?.('change', sync);
+  }, []);
+
+  useEffect(() => {
+    setActiveIndex(0);
+    setFailedSlideIds({});
+  }, [slides]);
+
+  useEffect(() => {
+    if (!hasSlideshow || intervalMs <= 0 || isPaused || isInteracting || prefersReducedMotion) {
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setActiveIndex((prev) => (prev + 1) % slides.length);
+    }, intervalMs);
+    return () => window.clearInterval(timer);
+  }, [hasSlideshow, intervalMs, isPaused, isInteracting, prefersReducedMotion, slides.length]);
+
+  const safeIndex = activeIndex < slides.length ? activeIndex : 0;
+  const activeSlide = slides[safeIndex] ?? slides[0];
+
+  const goPrevSlide = () => {
+    setActiveIndex((prev) => (prev - 1 + slides.length) % slides.length);
+  };
+
+  const goNextSlide = () => {
+    setActiveIndex((prev) => (prev + 1) % slides.length);
+  };
+
+  const markSlideFailed = (id: string) => {
+    setFailedSlideIds((prev) => (prev[id] ? prev : { ...prev, [id]: true }));
+  };
+
   const isPrimaryBandHero =
     resolvedHome.heroSurfaceStyle === 'primary_band' ||
     resolvedHome.heroLayout === 'banner';
@@ -219,6 +286,11 @@ export function OverviewHeroSection({
 
       {resolvedHome.heroLayout === 'banner' ? (
         <section
+          aria-roledescription={hasSlideshow ? 'carousel' : undefined}
+          onMouseEnter={() => hasSlideshow && setIsInteracting(true)}
+          onMouseLeave={() => hasSlideshow && setIsInteracting(false)}
+          onFocusCapture={() => hasSlideshow && setIsInteracting(true)}
+          onBlurCapture={() => hasSlideshow && setIsInteracting(false)}
           className={`relative overflow-hidden itsu-gradient-bg border border-white/15 ${heroRadiusClass} shadow-[0_8px_28px_rgba(15,23,42,0.14)]`}
         >
           {useHexBackdrop && (
@@ -228,19 +300,25 @@ export function OverviewHeroSection({
             />
           )}
           <div className="relative p-6 sm:p-10 lg:p-12">
-            {!heroImgFailed && (
-              <>
+            {slides.map((slide, idx) => {
+              if (failedSlideIds[slide.id]) return null;
+              const isCurrent = idx === safeIndex;
+              return (
                 <img
-                  src={heroImageSrc}
-                  alt="صورة واجهة اتحاد طلبة كلية تقنية المعلومات"
-                  fetchPriority="high"
+                  key={slide.id}
+                  src={slide.imageUrl}
+                  alt={slide.caption || 'صورة واجهة اتحاد طلبة كلية تقنية المعلومات'}
+                  fetchPriority={idx === 0 ? 'high' : 'auto'}
                   referrerPolicy="no-referrer"
-                  onError={onHeroImgError}
-                  className="absolute inset-0 w-full h-full object-cover opacity-25 pointer-events-none"
+                  onError={() => markSlideFailed(slide.id)}
+                  className={`absolute inset-0 w-full h-full object-cover pointer-events-none transition-opacity duration-700 motion-reduce:transition-none ${
+                    isCurrent ? 'opacity-25' : 'opacity-0'
+                  }`}
                 />
-                <div className="absolute inset-0 itsu-hero-scrim pointer-events-none" aria-hidden="true" />
-              </>
-            )}
+              );
+            })}
+            <div className="absolute inset-0 itsu-hero-scrim pointer-events-none" aria-hidden="true" />
+
             <div className="relative max-w-3xl space-y-5">
               <div className="inline-flex items-center gap-2 text-xs sm:text-[13px] font-bold opacity-95">
                 <ItsuMark theme="light" size={22} />
@@ -253,6 +331,63 @@ export function OverviewHeroSection({
                 {resolvedHome.heroSubtitle}
               </p>
               {renderHeroButtons()}
+              {hasSlideshow && (
+                <div className="pt-1 flex flex-wrap items-center justify-between gap-3 text-xs text-white/90">
+                  <span className="truncate font-semibold">{activeSlide?.caption}</span>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={goPrevSlide}
+                      aria-label="الشريحة السابقة"
+                      className="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center transition-colors"
+                    >
+                      <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                    </button>
+                    <div className="flex items-center gap-1.5" role="group" aria-label="اختيار الشريحة">
+                      {slides.map((slide, idx) => (
+                        <button
+                          key={slide.id}
+                          type="button"
+                          onClick={() => setActiveIndex(idx)}
+                          aria-label={`الانتقال للشريحة ${idx + 1}`}
+                          aria-current={idx === safeIndex ? 'true' : undefined}
+                          className={`h-1.5 rounded-full transition-all ${
+                            idx === safeIndex
+                              ? 'w-5 bg-white'
+                              : 'w-2 bg-white/45 hover:bg-white/75'
+                          }`}
+                        />
+                      ))}
+                    </div>
+                    {intervalMs > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setIsPaused((prev) => !prev)}
+                        aria-label={isPaused ? 'تشغيل العرض التلقائي' : 'إيقاف العرض التلقائي'}
+                        aria-pressed={isPaused}
+                        className="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center transition-colors"
+                      >
+                        {isPaused ? (
+                          <Play className="w-3.5 h-3.5" aria-hidden="true" />
+                        ) : (
+                          <Pause className="w-3.5 h-3.5" aria-hidden="true" />
+                        )}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={goNextSlide}
+                      aria-label="الشريحة التالية"
+                      className="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center transition-colors"
+                    >
+                      <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+                    </button>
+                    <span className="font-mono-tabular text-[11px] opacity-85">
+                      {safeIndex + 1} / {slides.length}
+                    </span>
+                  </div>
+                </div>
+              )}
               {renderHeroMetaBar()}
             </div>
           </div>
@@ -322,30 +457,114 @@ export function OverviewHeroSection({
 
             <div className="order-first lg:order-none lg:col-span-5">
               <div
-                className={`relative h-[185px] sm:h-[260px] lg:h-full lg:min-h-[300px] ${radiusClass} overflow-hidden border ${
+                aria-roledescription={hasSlideshow ? 'carousel' : undefined}
+                aria-label={hasSlideshow ? 'معرض صور الواجهة الرئيسية' : undefined}
+                onMouseEnter={() => hasSlideshow && setIsInteracting(true)}
+                onMouseLeave={() => hasSlideshow && setIsInteracting(false)}
+                onFocusCapture={() => hasSlideshow && setIsInteracting(true)}
+                onBlurCapture={() => hasSlideshow && setIsInteracting(false)}
+                className={`relative h-[200px] sm:h-[260px] lg:h-full lg:min-h-[300px] ${radiusClass} overflow-hidden border ${
                   isPrimaryBandHero ? 'border-white/15' : 'itsu-border-theme'
                 } itsu-primary-bg`}
               >
-                {!heroImgFailed ? (
-                  <img
-                    src={heroImageSrc}
-                    alt="طلبة كلية تقنية المعلومات خلال جلسة عمل ومشاريع تقنية داخل مختبرات الكلية"
-                    fetchPriority="high"
-                    referrerPolicy="no-referrer"
-                    onError={onHeroImgError}
-                    className="w-full h-full object-cover object-center"
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center p-8 text-center text-sm itsu-primary-muted">
-                    {institutionLabel} — مركز الأنشطة والمشاريع الطلابية
-                  </div>
-                )}
-                <div className="absolute inset-0 itsu-hero-scrim" aria-hidden="true" />
-                {resolvedHome.heroImageCaption && (
-                  <div className="absolute bottom-0 right-0 left-0 px-4 py-3 sm:p-5 text-white">
-                    <div className="font-display text-xs sm:text-base font-bold leading-snug">
-                      {resolvedHome.heroImageCaption}
+                {slides.map((slide, idx) => {
+                  const isCurrent = idx === safeIndex;
+                  const failed = Boolean(failedSlideIds[slide.id]);
+                  return (
+                    <div
+                      key={slide.id}
+                      aria-hidden={!isCurrent}
+                      className={`absolute inset-0 transition-opacity duration-500 motion-reduce:transition-none ${
+                        isCurrent ? 'opacity-100 z-0' : 'opacity-0 pointer-events-none'
+                      }`}
+                    >
+                      {!failed ? (
+                        <img
+                          src={slide.imageUrl}
+                          alt={slide.caption || 'طلبة كلية تقنية المعلومات خلال جلسة عمل ومشاريع تقنية داخل مختبرات الكلية'}
+                          fetchPriority={idx === 0 ? 'high' : 'auto'}
+                          referrerPolicy="no-referrer"
+                          onError={() => markSlideFailed(slide.id)}
+                          className="w-full h-full object-cover object-center"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center p-8 text-center text-sm itsu-primary-muted">
+                          {institutionLabel} — مركز الأنشطة والمشاريع الطلابية
+                        </div>
+                      )}
                     </div>
+                  );
+                })}
+
+                <div className="absolute inset-0 itsu-hero-scrim pointer-events-none z-10" aria-hidden="true" />
+
+                {hasSlideshow && (
+                  <>
+                    <div className="absolute top-3 right-3 z-20 px-2.5 py-1 rounded-lg bg-[#0F172A]/80 border border-white/20 text-white text-[11px] font-bold font-mono-tabular backdrop-blur-xs">
+                      {safeIndex + 1} / {slides.length}
+                    </div>
+
+                    <div className="absolute top-3 left-3 z-20 flex items-center gap-1.5">
+                      {intervalMs > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setIsPaused((prev) => !prev)}
+                          aria-label={isPaused ? 'تشغيل العرض التلقائي' : 'إيقاف العرض التلقائي'}
+                          aria-pressed={isPaused}
+                          className="w-9 h-9 rounded-lg bg-[#0F172A]/80 hover:bg-[#0F172A] border border-white/25 text-white flex items-center justify-center transition-colors backdrop-blur-xs"
+                        >
+                          {isPaused ? (
+                            <Play className="w-3.5 h-3.5" aria-hidden="true" />
+                          ) : (
+                            <Pause className="w-3.5 h-3.5" aria-hidden="true" />
+                          )}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={goPrevSlide}
+                        aria-label="الشريحة السابقة"
+                        className="w-9 h-9 rounded-lg bg-[#0F172A]/80 hover:bg-[#0F172A] border border-white/25 text-white flex items-center justify-center transition-colors backdrop-blur-xs"
+                      >
+                        <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={goNextSlide}
+                        aria-label="الشريحة التالية"
+                        className="w-9 h-9 rounded-lg bg-[#0F172A]/80 hover:bg-[#0F172A] border border-white/25 text-white flex items-center justify-center transition-colors backdrop-blur-xs"
+                      >
+                        <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </>
+                )}
+
+                {(activeSlide?.caption || hasSlideshow) && (
+                  <div className="absolute bottom-0 right-0 left-0 z-20 px-4 py-3 sm:p-5 text-white space-y-2">
+                    {activeSlide?.caption && (
+                      <div className="font-display text-xs sm:text-base font-bold leading-snug">
+                        {activeSlide.caption}
+                      </div>
+                    )}
+                    {hasSlideshow && (
+                      <div className="flex items-center gap-1.5" role="group" aria-label="اختيار الشريحة">
+                        {slides.map((slide, idx) => (
+                          <button
+                            key={slide.id}
+                            type="button"
+                            onClick={() => setActiveIndex(idx)}
+                            aria-label={`الانتقال للشريحة ${idx + 1}`}
+                            aria-current={idx === safeIndex ? 'true' : undefined}
+                            className={`h-1.5 rounded-full transition-all ${
+                              idx === safeIndex
+                                ? 'w-6 bg-white'
+                                : 'w-2 bg-white/45 hover:bg-white/80'
+                            }`}
+                          />
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>

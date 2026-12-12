@@ -372,7 +372,7 @@ export function SovereignDocsTabs({
                     <div className="grid grid-cols-1 sm:grid-cols-2 items-end gap-4 pt-6 border-t border-[#E2E8F0]">
                       <div className="text-xs text-[#475569] space-y-1.5">
                         <div className="font-bold text-[#0F172A]">توقيع رئيس اتحاد الطلبة</div>
-                        <div>{brand.presidentName} · {lhCommittee}</div>
+                        <div>{brand.resolvedUnionName} · {lhCommittee}</div>
                         <div className="h-10 border-b border-dashed border-[#CBD5E1] w-48" />
                       </div>
                       <div className="h-16" aria-hidden="true" />
@@ -805,7 +805,7 @@ export function SovereignDocsTabs({
                 <div className="grid grid-cols-2 items-end gap-4 pt-6 border-t border-[#E2E8F0] text-xs">
                   <div className="space-y-1">
                     <div className="font-bold text-[#0F172A]">اعتماد وتوقيع رئيس اتحاد الطلبة</div>
-                    <div className="text-[#475569]">{brand.presidentName}</div>
+                    <div className="text-[#475569]">{brand.resolvedUnionName} · {brand.resolvedInstitution}</div>
                     <div className="h-10 border-b border-dashed border-[#CBD5E1] w-48" />
                   </div>
                   <div className="h-14" aria-hidden="true" />
@@ -1072,7 +1072,7 @@ export function SovereignDocsTabs({
                   </div>
                   <div className="space-y-1">
                     <div className="font-bold text-[#0F172A]">اعتماد رئيس الاتحاد</div>
-                    <div className="text-[#475569]">{brand.presidentName}</div>
+                    <div className="text-[#475569]">المكتب التنفيذي والرئاسة</div>
                     <div className="h-9 border-b border-dashed border-[#CBD5E1]" />
                   </div>
                   <div className="h-14" aria-hidden="true" />

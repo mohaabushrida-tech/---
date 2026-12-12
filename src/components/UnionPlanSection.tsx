@@ -275,7 +275,7 @@ export function UnionPlanSection({
               </span>
             </div>
             <div>
-              رئيس الاتحاد: <strong className="text-[#0F172A]">{planData.presidentName}</strong>
+              الاعتماد: <strong className="text-[#0F172A]">{planData.presidentName}</strong>
             </div>
             <div>
               الانتساب:{' '}

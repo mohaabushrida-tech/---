@@ -276,6 +276,7 @@ test('buildUnionPlanData counts real active members per department and committee
 
   assert.equal(data.unionCode, 'ITSU');
   assert.equal(data.academicYear, 'ربيع 2026');
+  assert.equal(data.presidentName, 'رئيس اتحاد الطلبة');
   assert.equal(data.membershipStats.activeCount, 3);
   assert.equal(data.membershipStats.pendingCount, 1);
   assert.equal(data.governance.permissionsCount, PERMISSION_DEFINITIONS.length);
@@ -312,7 +313,10 @@ test('buildUnionPlanData counts real active members per department and committee
 
   assert.match(md, /اتحاد طلبة كلية تقنية المعلومات/);
   assert.match(md, /هيكلية المنصة/);
+  assert.match(md, /رئيس اتحاد الطلبة/);
+  assert.doesNotMatch(md, /محمد علي/);
   assert.match(txt, /هيكلية المنصة/);
+  assert.doesNotMatch(txt, /محمد علي/);
   assert.match(md, /9 أذونات/);
   assert.doesNotMatch(md, /7 أذونات/);
   assert.doesNotMatch(md, /UNION-STD/);

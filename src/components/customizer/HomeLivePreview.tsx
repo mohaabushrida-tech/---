@@ -1,16 +1,19 @@
-import { Monitor, Smartphone } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Monitor, Smartphone } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import heroCampusImg from '../../assets/images/hero_itsu_tech_lab.webp';
 import type {
   HomeCardRadiusStyle,
   HomeChromeStyle,
   HomeDisplaySystem,
   HomeHeroLayout,
+  HomeHeroMediaMode,
+  HomeHeroSlide,
   HomeHeroSurfaceStyle,
   HomeSectionHeadingOverride,
   HomeSectionKey,
   HomeServiceCardConfig,
 } from '../../types/itsu';
-import { HOME_SECTION_META } from '../../utils/homeConfig';
+import { HOME_SECTION_META, resolveHeroSlidesForDisplay } from '../../utils/homeConfig';
 import { SAFE_DEFAULT_BRAND, type ResolvedPreviewTokens } from './customizerTypes';
 
 interface HomeLivePreviewProps {
@@ -30,8 +33,11 @@ interface HomeLivePreviewProps {
   heroSubtitle: string;
   heroPrimaryCtaLabel: string;
   heroSecondaryCtaLabel: string;
+  heroMediaMode: HomeHeroMediaMode;
   heroImageUrl: string;
   heroImageCaption: string;
+  heroSlides: HomeHeroSlide[];
+  heroSlideIntervalSec: number;
   defaultHeroBadge: string;
   defaultHeroTitle: string;
   defaultHeroSubtitle: string;
@@ -62,8 +68,11 @@ export function HomeLivePreview({
   heroSubtitle,
   heroPrimaryCtaLabel,
   heroSecondaryCtaLabel,
+  heroMediaMode,
   heroImageUrl,
   heroImageCaption,
+  heroSlides,
+  heroSlideIntervalSec,
   defaultHeroBadge,
   defaultHeroTitle,
   defaultHeroSubtitle,
@@ -81,6 +90,37 @@ export function HomeLivePreview({
   const previewIsPrimaryHeader = chromeStyle === 'dual_primary';
   const previewUsePrimaryFooter = chromeStyle !== 'light_clean';
   const previewIsDarkHero = heroSurfaceStyle === 'primary_band' || heroLayout === 'banner';
+
+  const slides = useMemo(
+    () =>
+      resolveHeroSlidesForDisplay(
+        {
+          heroMediaMode,
+          heroSlides,
+          heroImageUrl,
+          heroImageCaption: heroImageCaption || defaultHeroImageCaption,
+        },
+        heroCampusImg
+      ),
+    [heroMediaMode, heroSlides, heroImageUrl, heroImageCaption, defaultHeroImageCaption]
+  );
+
+  const [activeSlideIndex, setActiveSlideIndex] = useState(0);
+  const safeSlideIndex = activeSlideIndex < slides.length ? activeSlideIndex : 0;
+  const activeSlide = slides[safeSlideIndex] ?? slides[0];
+  const hasMultipleSlides = slides.length > 1;
+
+  useEffect(() => {
+    setActiveSlideIndex(0);
+  }, [heroMediaMode, slides.length]);
+
+  useEffect(() => {
+    if (!hasMultipleSlides || heroSlideIntervalSec <= 0) return;
+    const timer = window.setInterval(() => {
+      setActiveSlideIndex((prev) => (prev + 1) % slides.length);
+    }, heroSlideIntervalSec * 1000);
+    return () => window.clearInterval(timer);
+  }, [hasMultipleSlides, heroSlideIntervalSec, slides.length]);
 
   return (
     <div className="xl:col-span-5 xl:sticky xl:top-[132px] space-y-3">
@@ -213,6 +253,17 @@ export function HomeLivePreview({
                 borderColor: previewTokens.borderHex,
               }}
             >
+              {heroLayout === 'banner' && activeSlide && (
+                <>
+                  <img
+                    src={activeSlide.imageUrl}
+                    alt="معاينة خلفية الواجهة"
+                    referrerPolicy="no-referrer"
+                    className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-25 transition-opacity duration-300"
+                  />
+                  <div className="pointer-events-none absolute inset-0 itsu-hero-scrim" aria-hidden="true" />
+                </>
+              )}
               {displaySystem !== 'clean_editorial' && (
                 <div
                   className={`pointer-events-none absolute inset-0 ${
@@ -281,21 +332,89 @@ export function HomeLivePreview({
                   </div>
                 </div>
 
-                {heroLayout === 'split' && (
+                {heroLayout === 'split' && activeSlide && (
                   <div className={previewDevice === 'desktop' ? 'col-span-5' : ''}>
                     <div className="aspect-[4/3] rounded-lg overflow-hidden bg-[#0F172A] relative">
                       <img
-                        src={heroImageUrl || heroCampusImg}
-                        alt="معاينة صورة الواجهة"
+                        src={activeSlide.imageUrl}
+                        alt={activeSlide.caption || 'معاينة صورة الواجهة'}
+                        referrerPolicy="no-referrer"
                         className="w-full h-full object-cover"
                       />
-                      <div className="absolute inset-x-0 bottom-0 p-1.5 bg-gradient-to-t from-black/80 to-transparent text-[8.5px] text-white truncate">
-                        {heroImageCaption || defaultHeroImageCaption}
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent pointer-events-none" />
+                      {hasMultipleSlides && (
+                        <>
+                          <div className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-black/65 text-white text-[8px] font-bold font-mono-tabular">
+                            {safeSlideIndex + 1} / {slides.length}
+                          </div>
+                          <div className="absolute top-1.5 left-1.5 flex items-center gap-1">
+                            <button
+                              type="button"
+                              aria-label="الشريحة السابقة في المعاينة"
+                              onClick={() =>
+                                setActiveSlideIndex(
+                                  (prev) => (prev - 1 + slides.length) % slides.length
+                                )
+                              }
+                              className="w-5 h-5 rounded-full bg-black/65 text-white flex items-center justify-center hover:bg-black/85"
+                            >
+                              <ChevronRight className="w-3 h-3" aria-hidden="true" />
+                            </button>
+                            <button
+                              type="button"
+                              aria-label="الشريحة التالية في المعاينة"
+                              onClick={() =>
+                                setActiveSlideIndex((prev) => (prev + 1) % slides.length)
+                              }
+                              className="w-5 h-5 rounded-full bg-black/65 text-white flex items-center justify-center hover:bg-black/85"
+                            >
+                              <ChevronLeft className="w-3 h-3" aria-hidden="true" />
+                            </button>
+                          </div>
+                        </>
+                      )}
+                      <div className="absolute inset-x-0 bottom-0 p-1.5 text-[8.5px] text-white space-y-1">
+                        <div className="truncate">{activeSlide.caption}</div>
+                        {hasMultipleSlides && (
+                          <div className="flex items-center gap-1">
+                            {slides.map((s, idx) => (
+                              <button
+                                key={s.id}
+                                type="button"
+                                aria-label={`معاينة الشريحة ${idx + 1}`}
+                                onClick={() => setActiveSlideIndex(idx)}
+                                className={`h-1 rounded-full transition-all ${
+                                  idx === safeSlideIndex
+                                    ? 'w-3 bg-white'
+                                    : 'w-1 bg-white/45 hover:bg-white/75'
+                                }`}
+                              />
+                            ))}
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>
                 )}
               </div>
+              {heroLayout === 'banner' && hasMultipleSlides && (
+                <div className="relative flex items-center justify-between gap-2 pt-1 text-[8.5px] text-white/90">
+                  <span className="truncate">{activeSlide?.caption}</span>
+                  <div className="flex items-center gap-1 shrink-0">
+                    {slides.map((s, idx) => (
+                      <button
+                        key={s.id}
+                        type="button"
+                        aria-label={`معاينة شريحة الغلاف ${idx + 1}`}
+                        onClick={() => setActiveSlideIndex(idx)}
+                        className={`h-1 rounded-full transition-all ${
+                          idx === safeSlideIndex ? 'w-3 bg-white' : 'w-1 bg-white/45'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
               {displaySystem === 'sovereign_hex' && (
                 <div
                   className={`relative pt-2 border-t flex flex-wrap items-center gap-x-2 gap-y-1 text-[8px] font-semibold ${

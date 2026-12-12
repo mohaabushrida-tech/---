@@ -686,7 +686,7 @@ export function PrintableExecutiveReportButton({
                     ملخص الأداء التنفيذي والمالي المرفوع لعمادة {resolvedInstitution} — {resolvedUniversity}
                   </h3>
                   <p className="text-xs text-[#475569]">
-                    معتمد من: <strong className="text-[#0F172A]">{presidentName || 'رئيس الاتحاد'}</strong>
+                    معتمد من: <strong className="text-[#0F172A]">رئاسة اتحاد الطلبة</strong>
                   </p>
                 </div>
 
@@ -792,7 +792,7 @@ export function PrintableExecutiveReportButton({
                 <div className="grid grid-cols-2 gap-4 pt-4 border-t border-[#E2E8F0] text-xs">
                   <div className="space-y-1">
                     <div className="font-bold text-[#0F172A]">توقيع رئيس اتحاد الطلبة</div>
-                    <div className="text-[#475569]">{presidentName || 'رئيس الاتحاد'}</div>
+                    <div className="text-[#475569]">{resolvedUnionName}</div>
                     <div className="h-10 border-b border-dashed border-[#CBD5E1] w-48" />
                   </div>
                   <div className="h-16" aria-hidden="true" />

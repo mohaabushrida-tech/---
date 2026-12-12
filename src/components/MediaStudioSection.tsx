@@ -152,18 +152,11 @@ export function MediaStudioSection({
     'تقديراً لجهوده المتميزة في دعم الأنشطة الطلابية والتقنية'
   );
   const [certEvent, setCertEvent] = useState('منظومة التحول الرقمي ITSU 2026');
-  const [certPresidentName, setCertPresidentName] = useState(presidentName);
-  const [certPresidentEdited, setCertPresidentEdited] = useState(false);
+  const [certPresidentName, setCertPresidentName] = useState('');
   const [certCommitteeHead, setCertCommitteeHead] = useState('رئيس اللجنة المختصة');
   const [certDate, setCertDate] = useState(() =>
     new Date().toLocaleDateString('ar-LY', { year: 'numeric', month: 'long' })
   );
-
-  useEffect(() => {
-    if (!certPresidentEdited && presidentName) {
-      setCertPresidentName(presidentName);
-    }
-  }, [presidentName, certPresidentEdited]);
 
   if (!canAccessMediaStudio) {
     return (
@@ -428,10 +421,8 @@ export function MediaStudioSection({
                   id="media-cert-president"
                   type="text"
                   value={certPresidentName}
-                  onChange={(e) => {
-                    setCertPresidentEdited(true);
-                    setCertPresidentName(e.target.value);
-                  }}
+                  placeholder="اختياري — اتركه فارغاً للتوقيع بالصفة الرسمية"
+                  onChange={(e) => setCertPresidentName(e.target.value)}
                   className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
                 />
               </div>
@@ -556,7 +547,9 @@ export function MediaStudioSection({
                   <div className="relative grid grid-cols-3 items-end gap-4 pt-6 border-t border-[#E2E8F0] text-xs">
                     <div className="text-right space-y-1">
                       <div className="font-bold text-[#0F172A]">رئيس اتحاد الطلبة</div>
-                      <div className="text-[#475569]">{certPresidentName}</div>
+                      {certPresidentName.trim() && (
+                        <div className="text-[#475569]">{certPresidentName}</div>
+                      )}
                       <div className="h-8 border-b border-dashed border-[#CBD5E1] w-36" />
                     </div>
 

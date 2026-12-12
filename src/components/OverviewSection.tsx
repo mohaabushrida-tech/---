@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import heroCampusImg from '../assets/images/hero_itsu_tech_lab.webp';
 import type {
   AcademicEvent,
@@ -53,7 +53,6 @@ export function OverviewSection({
   onRequireAuth,
 }: OverviewSectionProps) {
   const [selectedPhoto, setSelectedPhoto] = useState<MediaPhoto | null>(null);
-  const [heroImgFailed, setHeroImgFailed] = useState(false);
 
   const resolvedTerm = activeTermLabel?.trim() || '2026 / 2027';
   const institutionLabel =
@@ -143,10 +142,6 @@ export function OverviewSection({
 
   const heroImageSrc = resolvedHome.heroImageUrl || heroCampusImg;
 
-  useEffect(() => {
-    setHeroImgFailed(false);
-  }, [heroImageSrc]);
-
   return (
     <div className="space-y-7 sm:space-y-9">
       <OverviewHeroSection
@@ -155,8 +150,6 @@ export function OverviewSection({
         institutionLabel={institutionLabel}
         activeCommitteesCount={activeCommittees.length}
         heroImageSrc={heroImageSrc}
-        heroImgFailed={heroImgFailed}
-        onHeroImgError={() => setHeroImgFailed(true)}
         isSignedIn={isSignedIn}
         radiusClass={radiusClass}
         heroRadiusClass={heroRadiusClass}

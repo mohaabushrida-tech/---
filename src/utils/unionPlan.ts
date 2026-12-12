@@ -511,11 +511,7 @@ export function buildUnionPlanData(params: BuildUnionPlanParams): UnionPlanSumma
     selectedGuardianUids: params.safetyValveGovernance?.selectedGuardianUids,
   });
 
-  const livePresidentName = resolveActivePresidentName({
-    allRoles: params.allRoles,
-    allUsers: params.allUsers,
-    fallbackName: params.presidentName,
-  });
+  const livePresidentName = params.presidentName?.trim() || 'رئيس اتحاد الطلبة';
 
   const delegatedCouncilUsersCount = params.allRoles.filter(
     (r) =>
@@ -669,7 +665,7 @@ export function formatUnionPlanMarkdown(data: UnionPlanSummaryData): string {
   lines.push('');
   lines.push(`- **الكلية والجامعة:** ${data.institutionLabel} — ${data.universityLabel}`);
   lines.push(`- **الفصل / العام الدراسي:** ${data.academicYear}`);
-  lines.push(`- **رئيس الاتحاد:** ${data.presidentName}`);
+  lines.push(`- **الاعتماد:** ${data.presidentName}`);
   lines.push(`- **البريد والنطاق الرسمي:** ${data.officialEmail} · ${data.officialDomain}`);
   lines.push(
     `- **باب الانتساب:** ${
@@ -760,7 +756,7 @@ export function formatUnionPlanPlainText(data: UnionPlanSummaryData): string {
   lines.push(sep);
   lines.push(`الكلية والجامعة: ${data.institutionLabel} — ${data.universityLabel}`);
   lines.push(`الفصل الدراسي: ${data.academicYear}`);
-  lines.push(`رئيس الاتحاد: ${data.presidentName}`);
+  lines.push(`الاعتماد: ${data.presidentName}`);
   lines.push(`البريد والنطاق: ${data.officialEmail} | ${data.officialDomain}`);
   lines.push(
     `حالة الانتساب: ${

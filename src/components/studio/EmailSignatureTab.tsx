@@ -10,7 +10,7 @@ interface EmailSignatureTabProps {
 
 export function EmailSignatureTab({ presidentName, onNotify }: EmailSignatureTabProps) {
   const [sigName, setSigName] = useState(presidentName);
-  const [sigRole, setSigRole] = useState('رئيس اتحاد الطلبة · كلية تقنية المعلومات');
+  const [sigRole, setSigRole] = useState('المكتب التنفيذي · كلية تقنية المعلومات');
   const [sigEmail, setSigEmail] = useState('itsu@fit.sebhau.edu.ly');
   const [sigDomain, setSigDomain] = useState(OFFICIAL_PORTAL_DISPLAY);
   const [sigLocation, setSigLocation] = useState('مبنى الأنشطة الطلابية · جامعة سبها');

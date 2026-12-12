@@ -142,6 +142,7 @@ export type HomeGradientBlendMode =
   | 'horizon_mesh';
 
 export type HomeHeroLayout = 'split' | 'banner' | 'compact';
+export type HomeHeroMediaMode = 'single' | 'slideshow';
 export type HomeHeroSurfaceStyle = 'surface' | 'primary_band' | 'tinted';
 export type HomeChromeStyle = 'primary_footer' | 'dual_primary' | 'light_clean';
 export type HomeCardRadiusStyle = 'sharp' | 'balanced' | 'soft';
@@ -154,6 +155,12 @@ export type HomeCtaTarget =
   | 'news'
   | 'guide'
   | 'support';
+
+export interface HomeHeroSlide {
+  id: string;
+  imageUrl: string;
+  caption?: string;
+}
 
 export interface HomeSpotlightBannerConfig {
   enabled: boolean;
@@ -183,8 +190,11 @@ export interface HomeCustomizationConfig {
   heroPrimaryCtaTarget?: HomeCtaTarget;
   heroSecondaryCtaLabel?: string;
   heroSecondaryCtaTarget?: HomeCtaTarget | 'auth';
+  heroMediaMode?: HomeHeroMediaMode;
   heroImageUrl?: string;
   heroImageCaption?: string;
+  heroSlides?: HomeHeroSlide[];
+  heroSlideIntervalSec?: number;
   heroLayout?: HomeHeroLayout;
   heroSurfaceStyle?: HomeHeroSurfaceStyle;
   showHeroStatsBar?: boolean;

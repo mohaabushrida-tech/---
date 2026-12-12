@@ -15,6 +15,8 @@ import type {
   HomeCustomizationConfig,
   HomeDisplaySystem,
   HomeHeroLayout,
+  HomeHeroMediaMode,
+  HomeHeroSlide,
   HomeHeroSurfaceStyle,
   HomeMediaLayout,
   HomeSectionHeadingOverride,
@@ -26,8 +28,13 @@ import type {
 import { OFFICIAL_PORTAL_DISPLAY } from '../utils/cardVerification';
 import {
   DEFAULT_HERO_COPY,
+  DEFAULT_HERO_SLIDE_INTERVAL_SEC,
   DEFAULT_HOME_SECTION_ORDER,
+  MAX_HERO_SLIDES,
+  MAX_HERO_SLIDES_PAYLOAD_BYTES,
   UNIFIED_ITSU_COLORS,
+  computeHeroSlidesPayloadBytes,
+  moveHeroSlide,
   moveHomeSectionOrder,
   resolveAccessibleThemeTokens,
   resolveHomeCustomization,
@@ -109,8 +116,13 @@ export function HomeCustomizerPanel({
   const [heroSecondaryCtaTarget, setHeroSecondaryCtaTarget] = useState<HomeCtaTarget | 'auth'>(
     savedHome.heroSecondaryCtaTarget
   );
+  const [heroMediaMode, setHeroMediaMode] = useState<HomeHeroMediaMode>(savedHome.heroMediaMode);
   const [heroImageUrl, setHeroImageUrl] = useState(savedHome.heroImageUrl);
   const [heroImageCaption, setHeroImageCaption] = useState(savedHome.heroImageCaption);
+  const [heroSlides, setHeroSlides] = useState<HomeHeroSlide[]>(savedHome.heroSlides);
+  const [heroSlideIntervalSec, setHeroSlideIntervalSec] = useState<number>(
+    savedHome.heroSlideIntervalSec
+  );
 
   const [spotlightEnabled, setSpotlightEnabled] = useState(savedHome.spotlightBanner.enabled);
   const [spotlightText, setSpotlightText] = useState(savedHome.spotlightBanner.text);
@@ -151,6 +163,7 @@ export function HomeCustomizerPanel({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const slidesFileInputRef = useRef<HTMLInputElement>(null);
 
   const applySavedToDraft = () => {
     setDisplaySystem(savedHome.displaySystem);
@@ -165,8 +178,11 @@ export function HomeCustomizerPanel({
     setHeroPrimaryCtaTarget(savedHome.heroPrimaryCtaTarget);
     setHeroSecondaryCtaLabel(savedHome.heroSecondaryCtaLabel);
     setHeroSecondaryCtaTarget(savedHome.heroSecondaryCtaTarget);
+    setHeroMediaMode(savedHome.heroMediaMode);
     setHeroImageUrl(savedHome.heroImageUrl);
     setHeroImageCaption(savedHome.heroImageCaption);
+    setHeroSlides(savedHome.heroSlides);
+    setHeroSlideIntervalSec(savedHome.heroSlideIntervalSec);
     setSpotlightEnabled(savedHome.spotlightBanner.enabled);
     setSpotlightText(savedHome.spotlightBanner.text);
     setSpotlightLinkLabel(savedHome.spotlightBanner.linkLabel || 'التفاصيل والتسجيل');
@@ -214,8 +230,11 @@ export function HomeCustomizerPanel({
         heroPrimaryCtaTarget: savedHome.heroPrimaryCtaTarget,
         heroSecondaryCtaLabel: savedHome.heroSecondaryCtaLabel,
         heroSecondaryCtaTarget: savedHome.heroSecondaryCtaTarget,
+        heroMediaMode: savedHome.heroMediaMode,
         heroImageUrl: savedHome.heroImageUrl,
         heroImageCaption: savedHome.heroImageCaption,
+        heroSlides: savedHome.heroSlides,
+        heroSlideIntervalSec: savedHome.heroSlideIntervalSec,
         spotlightEnabled: savedHome.spotlightBanner.enabled,
         spotlightText: savedHome.spotlightBanner.text,
         spotlightLinkLabel: savedHome.spotlightBanner.linkLabel || 'التفاصيل والتسجيل',
@@ -258,8 +277,11 @@ export function HomeCustomizerPanel({
         heroPrimaryCtaTarget,
         heroSecondaryCtaLabel,
         heroSecondaryCtaTarget,
+        heroMediaMode,
         heroImageUrl,
         heroImageCaption,
+        heroSlides,
+        heroSlideIntervalSec,
         spotlightEnabled: spotlightEnabled && Boolean(spotlightText.trim()),
         spotlightText,
         spotlightLinkLabel,
@@ -291,8 +313,11 @@ export function HomeCustomizerPanel({
       heroPrimaryCtaTarget,
       heroSecondaryCtaLabel,
       heroSecondaryCtaTarget,
+      heroMediaMode,
       heroImageUrl,
       heroImageCaption,
+      heroSlides,
+      heroSlideIntervalSec,
       spotlightEnabled,
       spotlightText,
       spotlightLinkLabel,
@@ -315,6 +340,40 @@ export function HomeCustomizerPanel({
 
   const hasPendingEdits = draftSnapshot !== savedSnapshot;
 
+  const createSlideId = () =>
+    `slide-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+
+  const appendHeroSlide = (imageUrl: string, caption?: string): boolean => {
+    if (heroSlides.length >= MAX_HERO_SLIDES) {
+      setErrorMsg(`الحد الأقصى المسموح به لشرائح العرض هو ${MAX_HERO_SLIDES} صور.`);
+      return false;
+    }
+    const nextSlide: HomeHeroSlide = {
+      id: createSlideId(),
+      imageUrl: imageUrl.trim(),
+      ...(caption?.trim() ? { caption: caption.trim().slice(0, 120) } : {}),
+    };
+    const nextSlides = [...heroSlides, nextSlide];
+    if (computeHeroSlidesPayloadBytes(nextSlides) > MAX_HERO_SLIDES_PAYLOAD_BYTES) {
+      setErrorMsg('حجم صور الشرائح وصل للحد الأقصى المسموح به للحفظ؛ احذف صورة أو استخدم رابطاً مباشراً.');
+      return false;
+    }
+    setHeroSlides(nextSlides);
+    setErrorMsg(null);
+    setSavedMsg(null);
+    return true;
+  };
+
+  const handleToggleMediaPhotoSlide = (photo: MediaPhoto) => {
+    const existingIdx = heroSlides.findIndex((s) => s.imageUrl === photo.imageDataUrl);
+    if (existingIdx !== -1) {
+      setHeroSlides((prev) => prev.filter((_, i) => i !== existingIdx));
+      setErrorMsg(null);
+      return;
+    }
+    appendHeroSlide(photo.imageDataUrl, photo.title);
+  };
+
   const handleImageUpload = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -330,6 +389,55 @@ export function HomeCustomizerPanel({
       setHeroImageUrl(compressed);
     } catch (err) {
       setErrorMsg(formatFirestoreUiError(err, 'تعذر رفع الصورة؛ يرجى المحاولة بصورة أصغر.'));
+    } finally {
+      setUploadingImage(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleSlidesUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    if (files.length === 0) return;
+    const remainingSlots = MAX_HERO_SLIDES - heroSlides.length;
+    if (remainingSlots <= 0) {
+      setErrorMsg(`وصلت للحد الأقصى (${MAX_HERO_SLIDES} شرائح). احذف شريحة أولاً.`);
+      e.target.value = '';
+      return;
+    }
+
+    setUploadingImage(true);
+    setErrorMsg(null);
+    setSavedMsg(null);
+    try {
+      const nextSlides = [...heroSlides];
+      let addedCount = 0;
+      for (const file of files.slice(0, remainingSlots)) {
+        const compressed = await compressImageFileToDataUrl(file, {
+          maxWidth: 800,
+          maxLength: 105000,
+          initialQuality: 0.78,
+        });
+        const candidate: HomeHeroSlide = {
+          id: createSlideId(),
+          imageUrl: compressed,
+        };
+        const tentative = [...nextSlides, candidate];
+        if (computeHeroSlidesPayloadBytes(tentative) > MAX_HERO_SLIDES_PAYLOAD_BYTES) {
+          setErrorMsg(
+            addedCount > 0
+              ? `تمت إضافة ${addedCount} صور وتوقف الباقي لعدم تجاوز السعة المسموحة للحفظ.`
+              : 'حجم صور الشرائح وصل للحد الأقصى المسموح به للحفظ.'
+          );
+          break;
+        }
+        nextSlides.push(candidate);
+        addedCount += 1;
+      }
+      if (addedCount > 0) {
+        setHeroSlides(nextSlides);
+      }
+    } catch (err) {
+      setErrorMsg(formatFirestoreUiError(err, 'تعذر ضغط وإضافة بعض الصور؛ يرجى تجربة صور أصغر.'));
     } finally {
       setUploadingImage(false);
       e.target.value = '';
@@ -358,8 +466,11 @@ export function HomeCustomizerPanel({
     setHeroPrimaryCtaTarget('membership');
     setHeroSecondaryCtaLabel(defaults.secondaryCtaLabel);
     setHeroSecondaryCtaTarget('auth');
+    setHeroMediaMode('single');
     setHeroImageUrl('');
     setHeroImageCaption(defaults.heroImageCaption);
+    setHeroSlides([]);
+    setHeroSlideIntervalSec(DEFAULT_HERO_SLIDE_INTERVAL_SEC);
     setSpotlightEnabled(false);
     setSpotlightText('');
     setSpotlightLinkLabel('التفاصيل والتسجيل');
@@ -432,8 +543,11 @@ export function HomeCustomizerPanel({
         heroPrimaryCtaTarget,
         heroSecondaryCtaLabel: heroSecondaryCtaLabel.trim(),
         heroSecondaryCtaTarget,
+        heroMediaMode,
         heroImageUrl: heroImageUrl.trim(),
         heroImageCaption: heroImageCaption.trim(),
+        heroSlides,
+        heroSlideIntervalSec,
         heroLayout,
         heroSurfaceStyle,
         showHeroStatsBar,
@@ -624,8 +738,11 @@ export function HomeCustomizerPanel({
               heroPrimaryCtaTarget={heroPrimaryCtaTarget}
               heroSecondaryCtaLabel={heroSecondaryCtaLabel}
               heroSecondaryCtaTarget={heroSecondaryCtaTarget}
+              heroMediaMode={heroMediaMode}
               heroImageUrl={heroImageUrl}
               heroImageCaption={heroImageCaption}
+              heroSlides={heroSlides}
+              heroSlideIntervalSec={heroSlideIntervalSec}
               spotlightEnabled={spotlightEnabled}
               spotlightText={spotlightText}
               spotlightLinkLabel={spotlightLinkLabel}
@@ -633,6 +750,7 @@ export function HomeCustomizerPanel({
               mediaPhotos={mediaPhotos}
               uploadingImage={uploadingImage}
               fileInputRef={fileInputRef}
+              slidesFileInputRef={slidesFileInputRef}
               onChangeHeroLayout={setHeroLayout}
               onChangeHeroSurfaceStyle={setHeroSurfaceStyle}
               onChangeShowHeroStatsBar={setShowHeroStatsBar}
@@ -643,9 +761,26 @@ export function HomeCustomizerPanel({
               onChangePrimaryCtaTarget={setHeroPrimaryCtaTarget}
               onChangeSecondaryCtaLabel={setHeroSecondaryCtaLabel}
               onChangeSecondaryCtaTarget={setHeroSecondaryCtaTarget}
+              onChangeHeroMediaMode={setHeroMediaMode}
               onChangeHeroImageUrl={setHeroImageUrl}
               onChangeHeroImageCaption={setHeroImageCaption}
+              onChangeHeroSlideIntervalSec={setHeroSlideIntervalSec}
+              onAddHeroSlideUrl={appendHeroSlide}
+              onToggleMediaPhotoSlide={handleToggleMediaPhotoSlide}
+              onUpdateHeroSlideCaption={(id, caption) =>
+                setHeroSlides((prev) =>
+                  prev.map((s) => (s.id === id ? { ...s, caption } : s))
+                )
+              }
+              onMoveHeroSlide={(id, dir) =>
+                setHeroSlides((prev) => moveHeroSlide(prev, id, dir))
+              }
+              onRemoveHeroSlide={(id) =>
+                setHeroSlides((prev) => prev.filter((s) => s.id !== id))
+              }
+              onClearHeroSlides={() => setHeroSlides([])}
               onImageUpload={handleImageUpload}
+              onSlidesUpload={handleSlidesUpload}
               onChangeSpotlightEnabled={setSpotlightEnabled}
               onChangeSpotlightText={setSpotlightText}
               onChangeSpotlightLinkLabel={setSpotlightLinkLabel}
@@ -719,8 +854,11 @@ export function HomeCustomizerPanel({
           heroSubtitle={heroSubtitle}
           heroPrimaryCtaLabel={heroPrimaryCtaLabel}
           heroSecondaryCtaLabel={heroSecondaryCtaLabel}
+          heroMediaMode={heroMediaMode}
           heroImageUrl={heroImageUrl}
           heroImageCaption={heroImageCaption}
+          heroSlides={heroSlides}
+          heroSlideIntervalSec={heroSlideIntervalSec}
           defaultHeroBadge={savedHome.heroBadge}
           defaultHeroTitle={savedHome.heroTitle}
           defaultHeroSubtitle={savedHome.heroSubtitle}

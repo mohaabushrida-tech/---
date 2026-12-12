@@ -65,7 +65,6 @@ import {
   hasPermission,
   resolveDepartments,
 } from './utils/rbac';
-import { resolveActivePresidentName } from './utils/unionPlan';
 
 function ItsuPortalApp() {
   const [deepLink, setDeepLink] = useState<PortalDeepLink>(() => {
@@ -411,18 +410,7 @@ function ItsuPortalApp() {
       : allVisibleTabs[0] ?? 'analytics';
   }, [visibleDashboardGroups, dashboardSubTab]);
 
-  const activePresidentName = useMemo(
-    () =>
-      resolveActivePresidentName({
-        allRoles,
-        allUsers,
-        fallbackName:
-          userRole === 'super_admin'
-            ? userProfile?.fullName ?? authUser?.displayName ?? undefined
-            : undefined,
-      }),
-    [allRoles, allUsers, userRole, userProfile?.fullName, authUser?.displayName]
-  );
+  const activePresidentName = 'رئيس اتحاد الطلبة';
 
   const workspaceTabs: WorkspaceTabItem[] = [
     ...(visibleSections.includes('initiatives')

@@ -29,7 +29,7 @@ interface DigitalAndSignageStudioProps {
 type StudioSubView = 'brand_ref' | 'cards_envelope' | 'social_slides' | 'signage' | 'email_sig';
 
 export function DigitalAndSignageStudio({
-  presidentName = 'محمد أبوشريدة',
+  presidentName = 'رئيس اتحاد الطلبة',
   onlyIdentityTools = false,
   isPresident = false,
   onFeedback,

@@ -3,27 +3,38 @@ import assert from 'node:assert/strict';
 import { OFFICIAL_PORTAL_DISPLAY, OFFICIAL_PORTAL_URL } from './cardVerification';
 import {
   DEFAULT_HERO_COPY,
+  DEFAULT_HERO_SLIDE_INTERVAL_SEC,
   DEFAULT_HOME_SECTION_ORDER,
   DEFAULT_HOME_SERVICE_CARDS,
   HOME_DISPLAY_SYSTEMS,
   HOME_GRADIENT_PRESETS,
   HOME_THEME_PRESETS,
+  MAX_HERO_SLIDES,
+  clampHeroSlideIntervalSec,
   computeReadableContrastColor,
   ensureAccessibleTextHex,
   formatCommitteePublicCoordinator,
   getContrastRatio,
   isAllowedHeroImageUrl,
+  moveHeroSlide,
   moveHomeSectionOrder,
+  normalizeHeroMediaMode,
   normalizeHomeDisplaySystem,
   normalizeHomeGradientBlendMode,
   normalizeHomeThemePresetId,
   normalizeSectionOrder,
   resolveAccessibleThemeTokens,
+  resolveHeroSlidesForDisplay,
   resolveHomeCustomization,
   resolveHomeServiceCards,
   sanitizeBrandIdentityConfig,
+  sanitizeHeroSlides,
   sanitizeHomeCustomizationConfig,
 } from './homeConfig';
+import {
+  buildSanitizedUnionSettingsPayload,
+  hasLegacyOrInvalidUnionSettingsFields,
+} from './unionSettings';
 import { validateMembershipInput } from './rbac';
 import type { UnionSettings } from '../types/itsu';
 
@@ -352,8 +363,11 @@ test('sanitized homeConfig and brandIdentity strictly satisfy firestore.rules sc
     'heroPrimaryCtaTarget',
     'heroSecondaryCtaLabel',
     'heroSecondaryCtaTarget',
+    'heroMediaMode',
     'heroImageUrl',
     'heroImageCaption',
+    'heroSlides',
+    'heroSlideIntervalSec',
     'heroLayout',
     'heroSurfaceStyle',
     'showHeroStatsBar',
@@ -463,6 +477,104 @@ test('HOME_DISPLAY_SYSTEMS and normalizeHomeDisplaySystem default cleanly to sov
   const resolved = resolveHomeCustomization(null, { isApprovedMember: false });
   assert.equal(resolved.displaySystem, 'sovereign_hex');
 });
+
+test('hero slideshow mode resolves, reorders, clamps interval, and validates URLs & payload limits', () => {
+  assert.equal(normalizeHeroMediaMode(undefined), 'single');
+  assert.equal(normalizeHeroMediaMode('slideshow'), 'slideshow');
+  assert.equal(clampHeroSlideIntervalSec(undefined), DEFAULT_HERO_SLIDE_INTERVAL_SEC);
+  assert.equal(clampHeroSlideIntervalSec(0), 0);
+  assert.equal(clampHeroSlideIntervalSec(1), 2);
+  assert.equal(clampHeroSlideIntervalSec(99), 20);
+
+  const slides = sanitizeHeroSlides([
+    { id: 's1', imageUrl: 'https://itsu.fit.sebhau.edu.ly/a.jpg', caption: ' مختبر الشبكات ' },
+    { id: 's2', imageUrl: 'https://itsu.fit.sebhau.edu.ly/b.jpg' },
+    { id: 's3', imageUrl: '   ', caption: 'ignored empty url' },
+  ]);
+  assert.equal(slides.length, 2);
+  assert.equal(slides[0].caption, 'مختبر الشبكات');
+
+  const moved = moveHeroSlide(slides, 's2', 'up');
+  assert.deepEqual(
+    moved.map((s) => s.id),
+    ['s2', 's1']
+  );
+  assert.deepEqual(
+    moveHeroSlide(moved, 's2', 'up').map((s) => s.id),
+    ['s2', 's1']
+  );
+
+  assert.throws(() =>
+    sanitizeHeroSlides([{ id: 'bad', imageUrl: 'javascript:alert(1)' }])
+  );
+
+  assert.throws(() =>
+    sanitizeHeroSlides(
+      Array.from({ length: MAX_HERO_SLIDES + 1 }, (_, idx) => ({
+        id: `s-${idx}`,
+        imageUrl: `https://example.com/${idx}.jpg`,
+      }))
+    )
+  );
+
+  const hugeUrl = `data:image/jpeg;base64,${'A'.repeat(200000)}`;
+  assert.throws(() =>
+    sanitizeHeroSlides([
+      { id: 'h1', imageUrl: hugeUrl },
+      { id: 'h2', imageUrl: hugeUrl },
+      { id: 'h3', imageUrl: hugeUrl },
+    ])
+  );
+
+  const cleanConfig = sanitizeHomeCustomizationConfig({
+    heroMediaMode: 'slideshow',
+    heroSlides: slides,
+    heroSlideIntervalSec: 7,
+    heroImageCaption: 'النص الاحتياطي',
+  });
+  assert.equal(cleanConfig.heroMediaMode, 'slideshow');
+  assert.equal(cleanConfig.heroSlideIntervalSec, 7);
+  assert.equal(cleanConfig.heroSlides?.length, 2);
+
+  const payload = buildSanitizedUnionSettingsPayload({
+    actorUid: 'admin-1',
+    patch: { homeConfig: cleanConfig },
+  });
+  assert.equal(
+    hasLegacyOrInvalidUnionSettingsFields(payload as unknown as Record<string, unknown>),
+    false
+  );
+
+  const resolved = resolveHomeCustomization({
+    id: 'general',
+    membershipRegistrationOpen: true,
+    homeConfig: cleanConfig,
+    updatedByUid: 'admin-1',
+    updatedAt: '2026-10-01T00:00:00Z',
+  });
+  const renderedSlides = resolveHeroSlidesForDisplay(resolved, '/default-campus.webp');
+  assert.equal(renderedSlides.length, 2);
+  assert.equal(renderedSlides[0].caption, 'مختبر الشبكات');
+  assert.equal(renderedSlides[1].caption, 'النص الاحتياطي');
+
+  const singleFallback = resolveHeroSlidesForDisplay(
+    {
+      heroMediaMode: 'slideshow',
+      heroSlides: [],
+      heroImageUrl: '',
+      heroImageCaption: 'مختبرات الكلية',
+    },
+    '/default-campus.webp'
+  );
+  assert.deepEqual(singleFallback, [
+    {
+      id: 'hero-single',
+      imageUrl: '/default-campus.webp',
+      caption: 'مختبرات الكلية',
+    },
+  ]);
+});
+
 
 
 

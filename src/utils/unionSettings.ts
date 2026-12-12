@@ -5,6 +5,9 @@ import type {
   UnionSettings,
 } from '../types/itsu';
 import {
+  MAX_HERO_SLIDES,
+  MAX_HERO_SLIDES_PAYLOAD_BYTES,
+  isAllowedHeroImageUrl,
   isValidHexColor,
   sanitizeBrandIdentityConfig,
   sanitizeHomeCustomizationConfig,
@@ -79,8 +82,11 @@ const ALLOWED_HOME_CONFIG_KEYS = new Set<string>([
   'heroPrimaryCtaTarget',
   'heroSecondaryCtaLabel',
   'heroSecondaryCtaTarget',
+  'heroMediaMode',
   'heroImageUrl',
   'heroImageCaption',
+  'heroSlides',
+  'heroSlideIntervalSec',
   'heroLayout',
   'heroSurfaceStyle',
   'showHeroStatsBar',
@@ -409,6 +415,13 @@ export function hasLegacyOrInvalidUnionSettingsFields(
       return true;
     }
     if (
+      'heroMediaMode' in hc &&
+      (typeof hc.heroMediaMode !== 'string' ||
+        (hc.heroMediaMode !== 'single' && hc.heroMediaMode !== 'slideshow'))
+    ) {
+      return true;
+    }
+    if (
       'heroImageUrl' in hc &&
       (typeof hc.heroImageUrl !== 'string' || hc.heroImageUrl.length > 400000)
     ) {
@@ -417,6 +430,42 @@ export function hasLegacyOrInvalidUnionSettingsFields(
     if (
       'heroImageCaption' in hc &&
       (typeof hc.heroImageCaption !== 'string' || hc.heroImageCaption.length > 160)
+    ) {
+      return true;
+    }
+    if ('heroSlides' in hc) {
+      if (!Array.isArray(hc.heroSlides) || hc.heroSlides.length > MAX_HERO_SLIDES) {
+        return true;
+      }
+      if (JSON.stringify(hc.heroSlides).length > MAX_HERO_SLIDES_PAYLOAD_BYTES) {
+        return true;
+      }
+      for (const slide of hc.heroSlides) {
+        if (!isPlainRecord(slide)) return true;
+        for (const sk of Object.keys(slide)) {
+          if (sk !== 'id' && sk !== 'imageUrl' && sk !== 'caption') return true;
+        }
+        if (
+          typeof slide.id !== 'string' ||
+          slide.id.length < 1 ||
+          slide.id.length > 64 ||
+          typeof slide.imageUrl !== 'string' ||
+          slide.imageUrl.length < 1 ||
+          !isAllowedHeroImageUrl(slide.imageUrl)
+        ) {
+          return true;
+        }
+        if ('caption' in slide && (typeof slide.caption !== 'string' || slide.caption.length > 160)) {
+          return true;
+        }
+      }
+    }
+    if (
+      'heroSlideIntervalSec' in hc &&
+      (typeof hc.heroSlideIntervalSec !== 'number' ||
+        !Number.isFinite(hc.heroSlideIntervalSec) ||
+        (hc.heroSlideIntervalSec !== 0 &&
+          (hc.heroSlideIntervalSec < 2 || hc.heroSlideIntervalSec > 20)))
     ) {
       return true;
     }
@@ -728,7 +777,9 @@ export function buildSanitizedUnionSettingsPayload(params: {
     } catch {
       homeConfig = sanitizeHomeCustomizationConfig({
         ...rawHome,
+        heroMediaMode: 'single',
         heroImageUrl: '',
+        heroSlides: [],
       });
     }
   }
