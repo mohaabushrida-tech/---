@@ -40,7 +40,7 @@ export function PortalFooter({
       <footer className="mt-10 border-t border-[#C8DFEF] dark:border-[#203959] bg-gradient-to-l from-[#EEF7FF]/80 via-white/70 to-[#ECFDF5]/80 dark:from-[#0C2138]/90 dark:via-[#0E1C2F]/90 dark:to-[#0A2925]/90 backdrop-blur-xs">
         <div className="max-w-[1280px] mx-auto px-4 sm:px-8 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] font-medium text-[#475569] dark:text-[#94A3B8]">
           <span>
-            اتحاد طلبة كلية تقنية المعلومات — جامعة سبها © {new Date().getFullYear()}
+            اتحاد طلبة كلية تقنية المعلومات — جامعة سبها © {new Date().getFullYear()} · تصميم وتطوير: محمد أبوشريدة
           </span>
           <div className="font-mono-tabular flex flex-wrap items-center justify-center gap-2 text-[#0369A1] dark:text-[#38BDF8]">
             <span dir="ltr" className="inline-block">
@@ -91,7 +91,7 @@ export function PortalFooter({
             usePrimaryFooter ? 'border-white/15 opacity-80' : 'itsu-border-theme itsu-neutral-text'
           }`}
         >
-          جميع الحقوق محفوظة © {new Date().getFullYear()} · اتحاد طلبة كلية تقنية المعلومات — جامعة سبها
+          جميع الحقوق محفوظة © {new Date().getFullYear()} · اتحاد طلبة كلية تقنية المعلومات — جامعة سبها · تصميم وتطوير: محمد أبوشريدة
         </div>
       </div>
     </footer>

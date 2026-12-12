@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Monitor, Smartphone } from 'lucide-react';
+import { Monitor, Smartphone } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import heroCampusImg from '../../assets/images/hero_itsu_tech_lab.webp';
 import type {
@@ -235,7 +235,7 @@ export function HomeLivePreview({
 
             {/* Preview Hero */}
             <div
-              className={`relative ${previewRadius} border overflow-hidden p-3 space-y-2`}
+              className={`relative ${previewRadius} border overflow-hidden`}
               style={{
                 backgroundColor: previewIsDarkHero
                   ? previewTokens.primaryHex
@@ -254,184 +254,171 @@ export function HomeLivePreview({
               }}
             >
               {heroLayout === 'banner' && activeSlide && (
-                <>
+                <div className="relative w-full h-24 sm:h-28 bg-[#091526] overflow-hidden border-b border-white/10">
                   <img
                     src={activeSlide.imageUrl}
-                    alt="معاينة خلفية الواجهة"
+                    alt=""
+                    aria-hidden="true"
                     referrerPolicy="no-referrer"
-                    className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-25 transition-opacity duration-300"
+                    className="pointer-events-none absolute inset-0 w-full h-full object-cover blur-lg opacity-40 scale-110"
                   />
-                  <div className="pointer-events-none absolute inset-0 itsu-hero-scrim" aria-hidden="true" />
-                </>
+                  <img
+                    src={activeSlide.imageUrl}
+                    alt={activeSlide.caption || 'معاينة صورة الواجهة'}
+                    referrerPolicy="no-referrer"
+                    className="relative z-10 w-full h-full object-contain"
+                  />
+                  {(activeSlide.caption || hasMultipleSlides) && (
+                    <div className="absolute inset-x-0 bottom-0 z-20 px-2 py-1 bg-gradient-to-t from-black/80 to-transparent flex items-center justify-between gap-2 text-[8px] text-white">
+                      <span className="truncate">{activeSlide.caption}</span>
+                      {hasMultipleSlides && (
+                        <div className="flex items-center gap-1 shrink-0">
+                          {slides.map((s, idx) => (
+                            <button
+                              key={s.id}
+                              type="button"
+                              aria-label={`معاينة شريحة الغلاف ${idx + 1}`}
+                              onClick={() => setActiveSlideIndex(idx)}
+                              className={`h-1 rounded-full transition-all ${
+                                idx === safeSlideIndex ? 'w-3 bg-white' : 'w-1 bg-white/45'
+                              }`}
+                            />
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
               )}
-              {displaySystem !== 'clean_editorial' && (
+
+              <div className="relative p-3 space-y-2">
+                {displaySystem !== 'clean_editorial' && (
+                  <div
+                    className={`pointer-events-none absolute inset-0 ${
+                      previewIsDarkHero ? 'itsu-hex-grid opacity-30' : 'itsu-hex-grid-sky opacity-25'
+                    }`}
+                    aria-hidden="true"
+                  />
+                )}
                 <div
-                  className={`pointer-events-none absolute inset-0 ${
-                    previewIsDarkHero ? 'itsu-hex-grid opacity-30' : 'itsu-hex-grid-sky opacity-25'
-                  }`}
-                  aria-hidden="true"
-                />
-              )}
-              <div
-                className={`relative grid gap-2.5 items-center ${
-                  heroLayout === 'split' && previewDevice === 'desktop'
-                    ? 'grid-cols-12'
-                    : 'grid-cols-1'
-                }`}
-              >
-                <div
-                  className={
+                  className={`relative grid gap-2.5 items-center ${
                     heroLayout === 'split' && previewDevice === 'desktop'
-                      ? 'col-span-7 space-y-1.5'
-                      : 'space-y-1.5'
-                  }
+                      ? 'grid-cols-12'
+                      : 'grid-cols-1'
+                  }`}
                 >
                   <div
-                    className="text-[9.5px] font-bold truncate"
-                    style={{
-                      color: previewIsDarkHero
-                        ? previewTokens.primaryMutedOnContrastHex
-                        : previewTokens.interactiveOnBgTextHex,
-                    }}
+                    className={
+                      heroLayout === 'split' && previewDevice === 'desktop'
+                        ? 'col-span-7 space-y-1.5'
+                        : 'space-y-1.5'
+                    }
                   >
-                    {heroBadge || defaultHeroBadge}
-                  </div>
-                  <div className="font-display text-xs font-extrabold leading-snug line-clamp-2">
-                    {heroTitle || defaultHeroTitle}
-                  </div>
-                  <p
-                    className="text-[9.5px] leading-relaxed line-clamp-2"
-                    style={{
-                      color: previewIsDarkHero
-                        ? previewTokens.primaryMutedOnContrastHex
-                        : previewTokens.mutedTextHex,
-                    }}
-                  >
-                    {heroSubtitle || defaultHeroSubtitle}
-                  </p>
-                  <div className="pt-1 flex flex-wrap items-center gap-1.5">
-                    <span
-                      className="inline-flex items-center px-2 py-0.5 rounded text-[9.5px] font-bold"
+                    <div
+                      className="text-[9.5px] font-bold truncate"
                       style={{
-                        backgroundColor: previewTokens.interactiveHex,
-                        color: previewTokens.interactiveContrastTextHex,
+                        color: previewIsDarkHero
+                          ? previewTokens.primaryMutedOnContrastHex
+                          : previewTokens.interactiveOnBgTextHex,
                       }}
                     >
-                      {heroPrimaryCtaLabel || 'طلب عضوية الاتحاد'}
-                    </span>
-                    <span
-                      className="inline-flex items-center px-2 py-0.5 rounded text-[9.5px] font-semibold border"
+                      {heroBadge || defaultHeroBadge}
+                    </div>
+                    <div className="font-display text-xs font-extrabold leading-snug line-clamp-2">
+                      {heroTitle || defaultHeroTitle}
+                    </div>
+                    <p
+                      className="text-[9.5px] leading-relaxed line-clamp-2"
                       style={{
-                        borderColor: previewIsDarkHero
-                          ? 'rgba(255,255,255,0.35)'
-                          : previewTokens.borderHex,
+                        color: previewIsDarkHero
+                          ? previewTokens.primaryMutedOnContrastHex
+                          : previewTokens.mutedTextHex,
                       }}
                     >
-                      {heroSecondaryCtaLabel || 'دخول الأعضاء'}
-                    </span>
-                  </div>
-                </div>
-
-                {heroLayout === 'split' && activeSlide && (
-                  <div className={previewDevice === 'desktop' ? 'col-span-5' : ''}>
-                    <div className="aspect-[4/3] rounded-lg overflow-hidden bg-[#0F172A] relative">
-                      <img
-                        src={activeSlide.imageUrl}
-                        alt={activeSlide.caption || 'معاينة صورة الواجهة'}
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent pointer-events-none" />
-                      {hasMultipleSlides && (
-                        <>
-                          <div className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-black/65 text-white text-[8px] font-bold font-mono-tabular">
-                            {safeSlideIndex + 1} / {slides.length}
-                          </div>
-                          <div className="absolute top-1.5 left-1.5 flex items-center gap-1">
-                            <button
-                              type="button"
-                              aria-label="الشريحة السابقة في المعاينة"
-                              onClick={() =>
-                                setActiveSlideIndex(
-                                  (prev) => (prev - 1 + slides.length) % slides.length
-                                )
-                              }
-                              className="w-5 h-5 rounded-full bg-black/65 text-white flex items-center justify-center hover:bg-black/85"
-                            >
-                              <ChevronRight className="w-3 h-3" aria-hidden="true" />
-                            </button>
-                            <button
-                              type="button"
-                              aria-label="الشريحة التالية في المعاينة"
-                              onClick={() =>
-                                setActiveSlideIndex((prev) => (prev + 1) % slides.length)
-                              }
-                              className="w-5 h-5 rounded-full bg-black/65 text-white flex items-center justify-center hover:bg-black/85"
-                            >
-                              <ChevronLeft className="w-3 h-3" aria-hidden="true" />
-                            </button>
-                          </div>
-                        </>
-                      )}
-                      <div className="absolute inset-x-0 bottom-0 p-1.5 text-[8.5px] text-white space-y-1">
-                        <div className="truncate">{activeSlide.caption}</div>
-                        {hasMultipleSlides && (
-                          <div className="flex items-center gap-1">
-                            {slides.map((s, idx) => (
-                              <button
-                                key={s.id}
-                                type="button"
-                                aria-label={`معاينة الشريحة ${idx + 1}`}
-                                onClick={() => setActiveSlideIndex(idx)}
-                                className={`h-1 rounded-full transition-all ${
-                                  idx === safeSlideIndex
-                                    ? 'w-3 bg-white'
-                                    : 'w-1 bg-white/45 hover:bg-white/75'
-                                }`}
-                              />
-                            ))}
-                          </div>
-                        )}
-                      </div>
+                      {heroSubtitle || defaultHeroSubtitle}
+                    </p>
+                    <div className="pt-1 flex flex-wrap items-center gap-1.5">
+                      <span
+                        className="inline-flex items-center px-2 py-0.5 rounded text-[9.5px] font-bold"
+                        style={{
+                          backgroundColor: previewTokens.interactiveHex,
+                          color: previewTokens.interactiveContrastTextHex,
+                        }}
+                      >
+                        {heroPrimaryCtaLabel || 'طلب عضوية الاتحاد'}
+                      </span>
+                      <span
+                        className="inline-flex items-center px-2 py-0.5 rounded text-[9.5px] font-semibold border"
+                        style={{
+                          borderColor: previewIsDarkHero
+                            ? 'rgba(255,255,255,0.35)'
+                            : previewTokens.borderHex,
+                        }}
+                      >
+                        {heroSecondaryCtaLabel || 'دخول الأعضاء'}
+                      </span>
                     </div>
                   </div>
+
+                  {heroLayout === 'split' && activeSlide && (
+                    <div className={previewDevice === 'desktop' ? 'col-span-5' : ''}>
+                      <div className="aspect-[4/3] rounded-lg overflow-hidden bg-[#0F172A] relative">
+                        <img
+                          src={activeSlide.imageUrl}
+                          alt=""
+                          aria-hidden="true"
+                          referrerPolicy="no-referrer"
+                          className="pointer-events-none absolute inset-0 w-full h-full object-cover blur-lg opacity-40 scale-110"
+                        />
+                        <img
+                          src={activeSlide.imageUrl}
+                          alt={activeSlide.caption || 'معاينة صورة الواجهة'}
+                          referrerPolicy="no-referrer"
+                          className="relative z-10 w-full h-full object-contain"
+                        />
+                        <div className="absolute inset-0 z-10 bg-gradient-to-t from-black/80 via-black/15 to-transparent pointer-events-none" />
+                        <div className="absolute inset-x-0 bottom-0 z-20 p-1.5 text-[8.5px] text-white space-y-1">
+                          <div className="truncate">{activeSlide.caption}</div>
+                          {hasMultipleSlides && (
+                            <div className="flex items-center gap-1">
+                              {slides.map((s, idx) => (
+                                <button
+                                  key={s.id}
+                                  type="button"
+                                  aria-label={`معاينة الشريحة ${idx + 1}`}
+                                  onClick={() => setActiveSlideIndex(idx)}
+                                  className={`h-1 rounded-full transition-all ${
+                                    idx === safeSlideIndex
+                                      ? 'w-3 bg-white'
+                                      : 'w-1 bg-white/45 hover:bg-white/75'
+                                  }`}
+                                />
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+                {displaySystem === 'sovereign_hex' && (
+                  <div
+                    className={`relative pt-2 border-t flex flex-wrap items-center gap-x-2 gap-y-1 text-[8px] font-semibold ${
+                      previewIsDarkHero ? 'border-white/15 text-white/85' : 'border-[#E2E8F0] text-[#334155]'
+                    }`}
+                  >
+                    <span>• الهوية الثابتة</span>
+                    <span>• رقم القيد</span>
+                    <span>• الشفافية والأثر</span>
+                  </div>
+                )}
+                {displaySystem === 'impact_showcase' && (
+                  <div
+                    className="relative h-1 rounded-full w-full"
+                    style={{ backgroundImage: previewTokens.accentBarGradientCss }}
+                  />
                 )}
               </div>
-              {heroLayout === 'banner' && hasMultipleSlides && (
-                <div className="relative flex items-center justify-between gap-2 pt-1 text-[8.5px] text-white/90">
-                  <span className="truncate">{activeSlide?.caption}</span>
-                  <div className="flex items-center gap-1 shrink-0">
-                    {slides.map((s, idx) => (
-                      <button
-                        key={s.id}
-                        type="button"
-                        aria-label={`معاينة شريحة الغلاف ${idx + 1}`}
-                        onClick={() => setActiveSlideIndex(idx)}
-                        className={`h-1 rounded-full transition-all ${
-                          idx === safeSlideIndex ? 'w-3 bg-white' : 'w-1 bg-white/45'
-                        }`}
-                      />
-                    ))}
-                  </div>
-                </div>
-              )}
-              {displaySystem === 'sovereign_hex' && (
-                <div
-                  className={`relative pt-2 border-t flex flex-wrap items-center gap-x-2 gap-y-1 text-[8px] font-semibold ${
-                    previewIsDarkHero ? 'border-white/15 text-white/85' : 'border-[#E2E8F0] text-[#334155]'
-                  }`}
-                >
-                  <span>• الهوية الثابتة</span>
-                  <span>• رقم القيد</span>
-                  <span>• الشفافية والأثر</span>
-                </div>
-              )}
-              {displaySystem === 'impact_showcase' && (
-                <div
-                  className="relative h-1 rounded-full w-full"
-                  style={{ backgroundImage: previewTokens.accentBarGradientCss }}
-                />
-              )}
             </div>
 
             {visibleSections.services && (

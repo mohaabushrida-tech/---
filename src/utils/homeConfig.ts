@@ -253,7 +253,6 @@ export const HERO_SLIDE_INTERVAL_OPTIONS: readonly { value: number; label: strin
   { value: 5, label: 'متوازن (5 ثوانٍ)' },
   { value: 7, label: 'هادئ (7 ثوانٍ)' },
   { value: 10, label: 'بطيء (10 ثوانٍ)' },
-  { value: 0, label: 'يدوي فقط (بدون تلقائي)' },
 ];
 
 export interface ResolvedHomeCustomization {
@@ -770,11 +769,10 @@ export function normalizeHeroMediaMode(mode?: string | null): HomeHeroMediaMode 
 }
 
 export function clampHeroSlideIntervalSec(value: unknown): number {
-  if (typeof value !== 'number' || !Number.isFinite(value)) {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
     return DEFAULT_HERO_SLIDE_INTERVAL_SEC;
   }
   const rounded = Math.round(value);
-  if (rounded <= 0) return 0;
   return Math.max(2, Math.min(20, rounded));
 }
 

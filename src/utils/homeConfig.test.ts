@@ -482,7 +482,7 @@ test('hero slideshow mode resolves, reorders, clamps interval, and validates URL
   assert.equal(normalizeHeroMediaMode(undefined), 'single');
   assert.equal(normalizeHeroMediaMode('slideshow'), 'slideshow');
   assert.equal(clampHeroSlideIntervalSec(undefined), DEFAULT_HERO_SLIDE_INTERVAL_SEC);
-  assert.equal(clampHeroSlideIntervalSec(0), 0);
+  assert.equal(clampHeroSlideIntervalSec(0), DEFAULT_HERO_SLIDE_INTERVAL_SEC);
   assert.equal(clampHeroSlideIntervalSec(1), 2);
   assert.equal(clampHeroSlideIntervalSec(99), 20);
 

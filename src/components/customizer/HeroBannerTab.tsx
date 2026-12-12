@@ -165,8 +165,8 @@ export function HeroBannerTab({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             {(
               [
-                { id: 'split', title: 'متوازن مع صورة جانبية', desc: 'نصوص يميناً وصورة يساراً' },
-                { id: 'banner', title: 'غلاف بانورامي عريض', desc: 'تغطية شاملة بهوية الاتحاد والصورة' },
+                { id: 'split', title: 'متوازن مع صورة جانبية', desc: 'نصوص يميناً وصورة كاملة يساراً' },
+                { id: 'banner', title: 'غلاف بانورامي عريض', desc: 'صورة كاملة بعرض الواجهة فوق النصوص' },
                 { id: 'compact', title: 'ترحيب مدمج وسريع', desc: 'بدون صورة لتسريع وصول الخدمات' },
               ] as const
             ).map((l) => (

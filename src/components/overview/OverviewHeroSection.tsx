@@ -1,16 +1,12 @@
 import {
   ArrowLeft,
   BookOpen,
-  ChevronLeft,
-  ChevronRight,
   IdCard,
   LogIn,
   MessageSquareWarning,
-  Pause,
-  Play,
   Sparkles,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type TouchEvent } from 'react';
 import heroCampusImg from '../../assets/images/hero_itsu_tech_lab.webp';
 import type { HomeCtaTarget } from '../../types/itsu';
 import {
@@ -55,10 +51,10 @@ export function OverviewHeroSection({
   const intervalMs = resolvedHome.heroSlideIntervalSec * 1000;
 
   const [activeIndex, setActiveIndex] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
   const [isInteracting, setIsInteracting] = useState(false);
   const [failedSlideIds, setFailedSlideIds] = useState<Record<string, boolean>>({});
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+  const touchStartXRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return;
@@ -75,24 +71,38 @@ export function OverviewHeroSection({
   }, [slides]);
 
   useEffect(() => {
-    if (!hasSlideshow || intervalMs <= 0 || isPaused || isInteracting || prefersReducedMotion) {
+    if (!hasSlideshow || intervalMs <= 0 || isInteracting || prefersReducedMotion) {
       return;
     }
     const timer = window.setInterval(() => {
       setActiveIndex((prev) => (prev + 1) % slides.length);
     }, intervalMs);
     return () => window.clearInterval(timer);
-  }, [hasSlideshow, intervalMs, isPaused, isInteracting, prefersReducedMotion, slides.length]);
+  }, [hasSlideshow, intervalMs, isInteracting, prefersReducedMotion, slides.length]);
 
   const safeIndex = activeIndex < slides.length ? activeIndex : 0;
   const activeSlide = slides[safeIndex] ?? slides[0];
 
-  const goPrevSlide = () => {
-    setActiveIndex((prev) => (prev - 1 + slides.length) % slides.length);
+  const handleTouchStart = (e: TouchEvent<HTMLDivElement>) => {
+    if (!hasSlideshow) return;
+    touchStartXRef.current = e.touches[0]?.clientX ?? null;
+    setIsInteracting(true);
   };
 
-  const goNextSlide = () => {
-    setActiveIndex((prev) => (prev + 1) % slides.length);
+  const handleTouchEnd = (e: TouchEvent<HTMLDivElement>) => {
+    if (!hasSlideshow) return;
+    const startX = touchStartXRef.current;
+    const endX = e.changedTouches[0]?.clientX;
+    touchStartXRef.current = null;
+    if (startX !== null && typeof endX === 'number') {
+      const dx = endX - startX;
+      if (Math.abs(dx) >= 40) {
+        setActiveIndex((prev) =>
+          dx < 0 ? (prev + 1) % slides.length : (prev - 1 + slides.length) % slides.length,
+        );
+      }
+    }
+    setIsInteracting(false);
   };
 
   const markSlideFailed = (id: string) => {
@@ -157,6 +167,33 @@ export function OverviewHeroSection({
         )}
         <span>{resolvedHome.heroSecondaryCtaLabel}</span>
       </button>
+    </div>
+  );
+
+  const renderSlideDots = () => (
+    <div
+      className="flex items-center gap-1.5 shrink-0"
+      role="group"
+      aria-label="اختيار الشريحة"
+    >
+      {slides.map((slide, idx) => (
+        <button
+          key={slide.id}
+          type="button"
+          onClick={() => setActiveIndex(idx)}
+          aria-label={`الانتقال للشريحة ${idx + 1}`}
+          aria-current={idx === safeIndex ? 'true' : undefined}
+          className="py-1.5 px-0.5 flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80 rounded-full"
+        >
+          <span
+            className={`block h-1.5 rounded-full transition-all ${
+              idx === safeIndex
+                ? 'w-6 bg-white shadow-xs'
+                : 'w-2 bg-white/50 hover:bg-white/80'
+            }`}
+          />
+        </button>
+      ))}
     </div>
   );
 
@@ -287,107 +324,119 @@ export function OverviewHeroSection({
       {resolvedHome.heroLayout === 'banner' ? (
         <section
           aria-roledescription={hasSlideshow ? 'carousel' : undefined}
+          aria-label={hasSlideshow ? 'معرض صور الواجهة الرئيسية' : undefined}
           onMouseEnter={() => hasSlideshow && setIsInteracting(true)}
           onMouseLeave={() => hasSlideshow && setIsInteracting(false)}
           onFocusCapture={() => hasSlideshow && setIsInteracting(true)}
           onBlurCapture={() => hasSlideshow && setIsInteracting(false)}
           className={`relative overflow-hidden itsu-gradient-bg border border-white/15 ${heroRadiusClass} shadow-[0_8px_28px_rgba(15,23,42,0.14)]`}
         >
-          {useHexBackdrop && (
-            <div
-              className="pointer-events-none absolute inset-0 itsu-hex-grid opacity-30"
-              aria-hidden="true"
-            />
-          )}
-          <div className="relative p-6 sm:p-10 lg:p-12">
-            {slides.map((slide, idx) => {
-              if (failedSlideIds[slide.id]) return null;
-              const isCurrent = idx === safeIndex;
-              return (
+          {/* Top Full-Width Zero-Crop Showcase Stage */}
+          <div
+            onTouchStart={handleTouchStart}
+            onTouchEnd={handleTouchEnd}
+            className={`relative w-full overflow-hidden bg-[#091526] border-b border-white/10 ${
+              hasSlideshow ? 'h-[220px] sm:h-[320px] lg:h-[400px]' : ''
+            }`}
+          >
+            {hasSlideshow ? (
+              slides.map((slide, idx) => {
+                const isCurrent = idx === safeIndex;
+                const failed = Boolean(failedSlideIds[slide.id]);
+                return (
+                  <div
+                    key={slide.id}
+                    aria-hidden={!isCurrent}
+                    className={`absolute inset-0 transition-opacity duration-700 motion-reduce:transition-none ${
+                      isCurrent ? 'opacity-100 z-10' : 'opacity-0 pointer-events-none z-0'
+                    }`}
+                  >
+                    {!failed ? (
+                      <>
+                        <img
+                          src={slide.imageUrl}
+                          alt=""
+                          aria-hidden="true"
+                          referrerPolicy="no-referrer"
+                          className="absolute inset-0 w-full h-full object-cover blur-2xl opacity-40 scale-110 pointer-events-none select-none"
+                        />
+                        <img
+                          src={slide.imageUrl}
+                          alt={slide.caption || 'صورة واجهة اتحاد طلبة كلية تقنية المعلومات'}
+                          fetchPriority={idx === 0 ? 'high' : 'auto'}
+                          referrerPolicy="no-referrer"
+                          onError={() => markSlideFailed(slide.id)}
+                          className="relative z-10 w-full h-full object-contain object-center"
+                        />
+                      </>
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center p-8 text-center text-sm itsu-primary-muted">
+                        {institutionLabel} — مركز الأنشطة والمشاريع الطلابية
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            ) : !failedSlideIds[activeSlide.id] ? (
+              <div className="relative w-full overflow-hidden">
                 <img
-                  key={slide.id}
-                  src={slide.imageUrl}
-                  alt={slide.caption || 'صورة واجهة اتحاد طلبة كلية تقنية المعلومات'}
-                  fetchPriority={idx === 0 ? 'high' : 'auto'}
+                  src={activeSlide.imageUrl}
+                  alt=""
+                  aria-hidden="true"
                   referrerPolicy="no-referrer"
-                  onError={() => markSlideFailed(slide.id)}
-                  className={`absolute inset-0 w-full h-full object-cover pointer-events-none transition-opacity duration-700 motion-reduce:transition-none ${
-                    isCurrent ? 'opacity-25' : 'opacity-0'
-                  }`}
+                  className="absolute inset-0 w-full h-full object-cover blur-2xl opacity-40 scale-110 pointer-events-none select-none"
                 />
-              );
-            })}
-            <div className="absolute inset-0 itsu-hero-scrim pointer-events-none" aria-hidden="true" />
+                <img
+                  src={activeSlide.imageUrl}
+                  alt={activeSlide.caption || 'صورة واجهة اتحاد طلبة كلية تقنية المعلومات'}
+                  fetchPriority="high"
+                  referrerPolicy="no-referrer"
+                  onError={() => markSlideFailed(activeSlide.id)}
+                  className="relative z-10 w-full h-auto max-h-[280px] sm:max-h-[400px] lg:max-h-[460px] object-contain mx-auto block"
+                />
+              </div>
+            ) : (
+              <div className="h-[180px] sm:h-[240px] flex items-center justify-center p-8 text-center text-sm itsu-primary-muted">
+                {institutionLabel} — مركز الأنشطة والمشاريع الطلابية
+              </div>
+            )}
 
-            <div className="relative max-w-3xl space-y-5">
+            {(activeSlide?.caption || hasSlideshow) && (
+              <div
+                className={`absolute inset-x-0 bottom-0 z-20 px-4 py-2.5 sm:px-6 sm:py-3 bg-gradient-to-t from-black/75 via-black/30 to-transparent flex items-center gap-3 ${
+                  activeSlide?.caption ? 'justify-between' : 'justify-center'
+                }`}
+              >
+                {activeSlide?.caption && (
+                  <span className="truncate font-display text-xs sm:text-sm font-semibold text-white drop-shadow-xs">
+                    {activeSlide.caption}
+                  </span>
+                )}
+                {hasSlideshow && renderSlideDots()}
+              </div>
+            )}
+          </div>
+
+          {/* Bottom Content Band — Unobstructed Text, Actions & Stats */}
+          <div className="relative p-5 sm:p-8 lg:p-10">
+            {useHexBackdrop && (
+              <div
+                className="pointer-events-none absolute inset-0 itsu-hex-grid opacity-25"
+                aria-hidden="true"
+              />
+            )}
+            <div className="relative max-w-3xl space-y-4 sm:space-y-5">
               <div className="inline-flex items-center gap-2 text-xs sm:text-[13px] font-bold opacity-95">
                 <ItsuMark theme="light" size={22} />
                 <span>{resolvedHome.heroBadge}</span>
               </div>
-              <h1 className="font-display text-[1.75rem] sm:text-5xl font-extrabold leading-[1.2] text-balance">
+              <h1 className="font-display text-[1.6rem] sm:text-5xl font-extrabold leading-[1.2] text-balance">
                 {resolvedHome.heroTitle}
               </h1>
               <p className="text-sm sm:text-base opacity-90 leading-relaxed max-w-2xl">
                 {resolvedHome.heroSubtitle}
               </p>
               {renderHeroButtons()}
-              {hasSlideshow && (
-                <div className="pt-1 flex flex-wrap items-center justify-between gap-3 text-xs text-white/90">
-                  <span className="truncate font-semibold">{activeSlide?.caption}</span>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <button
-                      type="button"
-                      onClick={goPrevSlide}
-                      aria-label="الشريحة السابقة"
-                      className="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center transition-colors"
-                    >
-                      <ChevronRight className="w-4 h-4" aria-hidden="true" />
-                    </button>
-                    <div className="flex items-center gap-1.5" role="group" aria-label="اختيار الشريحة">
-                      {slides.map((slide, idx) => (
-                        <button
-                          key={slide.id}
-                          type="button"
-                          onClick={() => setActiveIndex(idx)}
-                          aria-label={`الانتقال للشريحة ${idx + 1}`}
-                          aria-current={idx === safeIndex ? 'true' : undefined}
-                          className={`h-1.5 rounded-full transition-all ${
-                            idx === safeIndex
-                              ? 'w-5 bg-white'
-                              : 'w-2 bg-white/45 hover:bg-white/75'
-                          }`}
-                        />
-                      ))}
-                    </div>
-                    {intervalMs > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => setIsPaused((prev) => !prev)}
-                        aria-label={isPaused ? 'تشغيل العرض التلقائي' : 'إيقاف العرض التلقائي'}
-                        aria-pressed={isPaused}
-                        className="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center transition-colors"
-                      >
-                        {isPaused ? (
-                          <Play className="w-3.5 h-3.5" aria-hidden="true" />
-                        ) : (
-                          <Pause className="w-3.5 h-3.5" aria-hidden="true" />
-                        )}
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={goNextSlide}
-                      aria-label="الشريحة التالية"
-                      className="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center transition-colors"
-                    >
-                      <ChevronLeft className="w-4 h-4" aria-hidden="true" />
-                    </button>
-                    <span className="font-mono-tabular text-[11px] opacity-85">
-                      {safeIndex + 1} / {slides.length}
-                    </span>
-                  </div>
-                </div>
-              )}
               {renderHeroMetaBar()}
             </div>
           </div>
@@ -463,9 +512,11 @@ export function OverviewHeroSection({
                 onMouseLeave={() => hasSlideshow && setIsInteracting(false)}
                 onFocusCapture={() => hasSlideshow && setIsInteracting(true)}
                 onBlurCapture={() => hasSlideshow && setIsInteracting(false)}
-                className={`relative h-[200px] sm:h-[260px] lg:h-full lg:min-h-[300px] ${radiusClass} overflow-hidden border ${
+                onTouchStart={handleTouchStart}
+                onTouchEnd={handleTouchEnd}
+                className={`relative h-[220px] sm:h-[280px] lg:h-full lg:min-h-[300px] ${radiusClass} overflow-hidden border ${
                   isPrimaryBandHero ? 'border-white/15' : 'itsu-border-theme'
-                } itsu-primary-bg`}
+                } bg-[#091526]`}
               >
                 {slides.map((slide, idx) => {
                   const isCurrent = idx === safeIndex;
@@ -475,18 +526,27 @@ export function OverviewHeroSection({
                       key={slide.id}
                       aria-hidden={!isCurrent}
                       className={`absolute inset-0 transition-opacity duration-500 motion-reduce:transition-none ${
-                        isCurrent ? 'opacity-100 z-0' : 'opacity-0 pointer-events-none'
+                        isCurrent ? 'opacity-100 z-10' : 'opacity-0 pointer-events-none z-0'
                       }`}
                     >
                       {!failed ? (
-                        <img
-                          src={slide.imageUrl}
-                          alt={slide.caption || 'طلبة كلية تقنية المعلومات خلال جلسة عمل ومشاريع تقنية داخل مختبرات الكلية'}
-                          fetchPriority={idx === 0 ? 'high' : 'auto'}
-                          referrerPolicy="no-referrer"
-                          onError={() => markSlideFailed(slide.id)}
-                          className="w-full h-full object-cover object-center"
-                        />
+                        <>
+                          <img
+                            src={slide.imageUrl}
+                            alt=""
+                            aria-hidden="true"
+                            referrerPolicy="no-referrer"
+                            className="absolute inset-0 w-full h-full object-cover blur-2xl opacity-40 scale-110 pointer-events-none select-none"
+                          />
+                          <img
+                            src={slide.imageUrl}
+                            alt={slide.caption || 'طلبة كلية تقنية المعلومات خلال جلسة عمل ومشاريع تقنية داخل مختبرات الكلية'}
+                            fetchPriority={idx === 0 ? 'high' : 'auto'}
+                            referrerPolicy="no-referrer"
+                            onError={() => markSlideFailed(slide.id)}
+                            className="relative z-10 w-full h-full object-contain object-center"
+                          />
+                        </>
                       ) : (
                         <div className="w-full h-full flex items-center justify-center p-8 text-center text-sm itsu-primary-muted">
                           {institutionLabel} — مركز الأنشطة والمشاريع الطلابية
@@ -496,75 +556,14 @@ export function OverviewHeroSection({
                   );
                 })}
 
-                <div className="absolute inset-0 itsu-hero-scrim pointer-events-none z-10" aria-hidden="true" />
-
-                {hasSlideshow && (
-                  <>
-                    <div className="absolute top-3 right-3 z-20 px-2.5 py-1 rounded-lg bg-[#0F172A]/80 border border-white/20 text-white text-[11px] font-bold font-mono-tabular backdrop-blur-xs">
-                      {safeIndex + 1} / {slides.length}
-                    </div>
-
-                    <div className="absolute top-3 left-3 z-20 flex items-center gap-1.5">
-                      {intervalMs > 0 && (
-                        <button
-                          type="button"
-                          onClick={() => setIsPaused((prev) => !prev)}
-                          aria-label={isPaused ? 'تشغيل العرض التلقائي' : 'إيقاف العرض التلقائي'}
-                          aria-pressed={isPaused}
-                          className="w-9 h-9 rounded-lg bg-[#0F172A]/80 hover:bg-[#0F172A] border border-white/25 text-white flex items-center justify-center transition-colors backdrop-blur-xs"
-                        >
-                          {isPaused ? (
-                            <Play className="w-3.5 h-3.5" aria-hidden="true" />
-                          ) : (
-                            <Pause className="w-3.5 h-3.5" aria-hidden="true" />
-                          )}
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={goPrevSlide}
-                        aria-label="الشريحة السابقة"
-                        className="w-9 h-9 rounded-lg bg-[#0F172A]/80 hover:bg-[#0F172A] border border-white/25 text-white flex items-center justify-center transition-colors backdrop-blur-xs"
-                      >
-                        <ChevronRight className="w-4 h-4" aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={goNextSlide}
-                        aria-label="الشريحة التالية"
-                        className="w-9 h-9 rounded-lg bg-[#0F172A]/80 hover:bg-[#0F172A] border border-white/25 text-white flex items-center justify-center transition-colors backdrop-blur-xs"
-                      >
-                        <ChevronLeft className="w-4 h-4" aria-hidden="true" />
-                      </button>
-                    </div>
-                  </>
-                )}
-
                 {(activeSlide?.caption || hasSlideshow) && (
-                  <div className="absolute bottom-0 right-0 left-0 z-20 px-4 py-3 sm:p-5 text-white space-y-2">
+                  <div className="absolute inset-x-0 bottom-0 z-20 px-4 py-3 sm:p-5 bg-gradient-to-t from-black/80 via-black/35 to-transparent text-white space-y-2">
                     {activeSlide?.caption && (
-                      <div className="font-display text-xs sm:text-base font-bold leading-snug">
+                      <div className="font-display text-xs sm:text-base font-bold leading-snug drop-shadow-xs">
                         {activeSlide.caption}
                       </div>
                     )}
-                    {hasSlideshow && (
-                      <div className="flex items-center gap-1.5" role="group" aria-label="اختيار الشريحة">
-                        {slides.map((slide, idx) => (
-                          <button
-                            key={slide.id}
-                            type="button"
-                            onClick={() => setActiveIndex(idx)}
-                            aria-label={`الانتقال للشريحة ${idx + 1}`}
-                            aria-current={idx === safeIndex ? 'true' : undefined}
-                            className={`h-1.5 rounded-full transition-all ${
-                              idx === safeIndex
-                                ? 'w-6 bg-white'
-                                : 'w-2 bg-white/45 hover:bg-white/80'
-                            }`}
-                          />
-                        ))}
-                      </div>
-                    )}
+                    {hasSlideshow && renderSlideDots()}
                   </div>
                 )}
               </div>
