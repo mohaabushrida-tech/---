@@ -198,17 +198,17 @@ export function SovereignDocsTabs({
       {/* TAB 1: Official Letterhead Builder */}
       {activeTab === 'letterhead' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          <div className="lg:col-span-5 bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-4">
-            <h2 className="font-display text-base font-bold text-[#0F172A] pb-3 border-b border-[#E2E8F0]">
+          <div className="lg:col-span-5 bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-6 space-y-4">
+            <h2 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9] pb-3 border-b border-[#E2E8F0] dark:border-[#203959]">
               حقول المراسلة الرسمية
             </h2>
 
-            <div className="rounded-lg border border-[#BAE6FD] bg-[#F0F9FF] p-3 flex items-center justify-between gap-3">
+            <div className="rounded-lg border border-[#BAE6FD] dark:border-[#0284C7]/40 bg-[#F0F9FF] dark:bg-[#0C4A6E]/25 p-3 flex items-center justify-between gap-3">
               <div className="flex items-start gap-2">
-                <FilePlus2 className="w-4 h-4 text-[#0284C7] shrink-0 mt-0.5" aria-hidden="true" />
+                <FilePlus2 className="w-4 h-4 text-[#0284C7] dark:text-[#38BDF8] shrink-0 mt-0.5" aria-hidden="true" />
                 <div>
-                  <div className="text-xs font-bold text-[#0F172A]">طباعة ورقة رسمية فارغة</div>
-                  <div className="text-[11px] text-[#475569]">
+                  <div className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">طباعة ورقة رسمية فارغة</div>
+                  <div className="text-[11px] text-[#475569] dark:text-[#CBD5E1]">
                     تُطبع الترويسة العلوية والتذييل فقط بكامل ارتفاع الورقة بدون نص داخلي.
                   </div>
                 </div>
@@ -220,8 +220,8 @@ export function SovereignDocsTabs({
                 onClick={() => setLhBlankMode((prev) => !prev)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors shrink-0 ${
                   lhBlankMode
-                    ? 'bg-[#0F172A] text-white border-[#0F172A]'
-                    : 'bg-white text-[#0369A1] border-[#0284C7] hover:bg-[#E0F2FE]'
+                    ? 'bg-[#0F172A] dark:bg-[#0284C7] text-white border-[#0F172A] dark:border-[#0284C7]'
+                    : 'bg-white dark:bg-[#102238] text-[#0369A1] dark:text-[#38BDF8] border-[#0284C7] dark:border-[#38BDF8]/60 hover:bg-[#E0F2FE] dark:hover:bg-[#132B47]'
                 }`}
               >
                 {lhBlankMode ? 'ورقة فارغة (مُفعّل)' : 'تفعيل الورقة الفارغة'}
@@ -229,7 +229,7 @@ export function SovereignDocsTabs({
             </div>
 
             <div>
-              <label htmlFor="lh-ref" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+              <label htmlFor="lh-ref" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1.5">
                 الرقم الإشاري
               </label>
               <input
@@ -237,11 +237,11 @@ export function SovereignDocsTabs({
                 type="text"
                 value={lhRef}
                 onChange={(e) => setLhRef(e.target.value)}
-                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm font-mono-tabular focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-sm font-mono-tabular focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
               />
             </div>
             <div>
-              <label htmlFor="lh-date" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+              <label htmlFor="lh-date" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1.5">
                 التاريخ
               </label>
               <input
@@ -249,11 +249,11 @@ export function SovereignDocsTabs({
                 type="text"
                 value={lhDate}
                 onChange={(e) => setLhDate(e.target.value)}
-                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
               />
             </div>
             <div>
-              <label htmlFor="lh-comm" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+              <label htmlFor="lh-comm" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1.5">
                 الجهة الصادرة (الشعار الفرعي للجنة)
               </label>
               <input
@@ -261,13 +261,13 @@ export function SovereignDocsTabs({
                 type="text"
                 value={lhCommittee}
                 onChange={(e) => setLhCommittee(e.target.value)}
-                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
               />
             </div>
             {!lhBlankMode ? (
               <>
                 <div>
-                  <label htmlFor="lh-rec" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                  <label htmlFor="lh-rec" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1.5">
                     المرسل إليه
                   </label>
                   <input
@@ -275,11 +275,11 @@ export function SovereignDocsTabs({
                     type="text"
                     value={lhRecipient}
                     onChange={(e) => setLhRecipient(e.target.value)}
-                    className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                    className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
                   />
                 </div>
                 <div>
-                  <label htmlFor="lh-subj" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                  <label htmlFor="lh-subj" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1.5">
                     الموضوع
                   </label>
                   <input
@@ -287,11 +287,11 @@ export function SovereignDocsTabs({
                     type="text"
                     value={lhSubject}
                     onChange={(e) => setLhSubject(e.target.value)}
-                    className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                    className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
                   />
                 </div>
                 <div>
-                  <label htmlFor="lh-body" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                  <label htmlFor="lh-body" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1.5">
                     نص المراسلة الرسمية
                   </label>
                   <textarea
@@ -299,12 +299,12 @@ export function SovereignDocsTabs({
                     rows={5}
                     value={lhBody}
                     onChange={(e) => setLhBody(e.target.value)}
-                    className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                    className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
                   />
                 </div>
               </>
             ) : (
-              <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-4 text-xs text-[#475569] leading-relaxed">
+              <div className="rounded-lg border border-[#E2E8F0] dark:border-[#203959] bg-[#F8FAFC] dark:bg-[#102238] p-4 text-xs text-[#475569] dark:text-[#CBD5E1] leading-relaxed">
                 الورقة الآن مضبوطة كقرطاسية رسمية فارغة بكامل مقاس الصفحة؛ يمكنك ضبط المقاس أدناه ثم
                 الطباعة مباشرة لتجهيز أوراق مطبوعة جاهزة للكتابة أو التوقيع.
               </div>
@@ -329,7 +329,7 @@ export function SovereignDocsTabs({
             <DocumentDimensionFrame paperState={lhPaper}>
               <div
                 ref={letterheadRef}
-                className="itsu-fullpage-sheet bg-white border border-[#CBD5E1] rounded-xl flex flex-col justify-between gap-6"
+                className="itsu-fullpage-sheet itsu-keep-light bg-white border border-[#CBD5E1] rounded-xl flex flex-col justify-between gap-6"
                 style={{
                   padding: 'var(--itsu-preview-pad, 32px)',
                   minHeight: 'var(--itsu-preview-min-h, 640px)',
@@ -393,14 +393,14 @@ export function SovereignDocsTabs({
       {/* TAB 2: Official Meeting Minutes A4 */}
       {activeTab === 'minutes' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          <div className="lg:col-span-5 bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-4">
-            <h2 className="font-display text-base font-bold text-[#0F172A] pb-3 border-b border-[#E2E8F0]">
+          <div className="lg:col-span-5 bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-6 space-y-4">
+            <h2 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9] pb-3 border-b border-[#E2E8F0] dark:border-[#203959]">
               حقول محضر الاجتماع الرسمي
             </h2>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label htmlFor="min-ref" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                <label htmlFor="min-ref" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
                   الرقم الإشاري للمحضر
                 </label>
                 <input
@@ -408,11 +408,11 @@ export function SovereignDocsTabs({
                   type="text"
                   value={minRef}
                   onChange={(e) => setMinRef(e.target.value)}
-                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs font-mono-tabular"
+                  className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs font-mono-tabular"
                 />
               </div>
               <div>
-                <label htmlFor="min-date" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                <label htmlFor="min-date" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
                   تاريخ الاجتماع
                 </label>
                 <input
@@ -420,13 +420,13 @@ export function SovereignDocsTabs({
                   type="text"
                   value={minDate}
                   onChange={(e) => setMinDate(e.target.value)}
-                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+                  className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs"
                 />
               </div>
             </div>
 
             <div>
-              <label htmlFor="min-title" className="block text-xs font-semibold text-[#0F172A] mb-1">
+              <label htmlFor="min-title" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
                 عنوان / موضوع الجلسة
               </label>
               <input
@@ -434,13 +434,13 @@ export function SovereignDocsTabs({
                 type="text"
                 value={minTitle}
                 onChange={(e) => setMinTitle(e.target.value)}
-                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-sm"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label htmlFor="min-time" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                <label htmlFor="min-time" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
                   التوقيت
                 </label>
                 <input
@@ -448,11 +448,11 @@ export function SovereignDocsTabs({
                   type="text"
                   value={minTime}
                   onChange={(e) => setMinTime(e.target.value)}
-                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+                  className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs"
                 />
               </div>
               <div>
-                <label htmlFor="min-loc" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                <label htmlFor="min-loc" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
                   المكان
                 </label>
                 <input
@@ -460,14 +460,14 @@ export function SovereignDocsTabs({
                   type="text"
                   value={minLocation}
                   onChange={(e) => setMinLocation(e.target.value)}
-                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+                  className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label htmlFor="min-chair" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                <label htmlFor="min-chair" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
                   رئيس الجلسة
                 </label>
                 <input
@@ -475,11 +475,11 @@ export function SovereignDocsTabs({
                   type="text"
                   value={minChair}
                   onChange={(e) => onChangeMinChair(e.target.value)}
-                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+                  className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs"
                 />
               </div>
               <div>
-                <label htmlFor="min-sec" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                <label htmlFor="min-sec" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
                   مقرر الجلسة
                 </label>
                 <input
@@ -487,13 +487,13 @@ export function SovereignDocsTabs({
                   type="text"
                   value={minSecretary}
                   onChange={(e) => setMinSecretary(e.target.value)}
-                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+                  className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs"
                 />
               </div>
             </div>
 
             <div>
-              <label htmlFor="min-att" className="block text-xs font-semibold text-[#0F172A] mb-1">
+              <label htmlFor="min-att" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
                 الحضور والمشاركون
               </label>
               <textarea
@@ -501,12 +501,12 @@ export function SovereignDocsTabs({
                 rows={3}
                 value={minAttendees}
                 onChange={(e) => setMinAttendees(e.target.value)}
-                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs"
               />
             </div>
 
             <div>
-              <label htmlFor="min-dec" className="block text-xs font-semibold text-[#0F172A] mb-1">
+              <label htmlFor="min-dec" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
                 بنود النقاش والقرارات المعتمدة
               </label>
               <textarea
@@ -514,12 +514,12 @@ export function SovereignDocsTabs({
                 rows={4}
                 value={minDecisions}
                 onChange={(e) => setMinDecisions(e.target.value)}
-                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs"
               />
             </div>
 
             <div>
-              <label htmlFor="min-next" className="block text-xs font-semibold text-[#0F172A] mb-1">
+              <label htmlFor="min-next" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
                 التوصيات ومتابعة التنفيذ
               </label>
               <textarea
@@ -527,7 +527,7 @@ export function SovereignDocsTabs({
                 rows={2}
                 value={minNextActions}
                 onChange={(e) => setMinNextActions(e.target.value)}
-                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs"
               />
             </div>
 
@@ -560,7 +560,7 @@ export function SovereignDocsTabs({
             <DocumentDimensionFrame paperState={minPaper}>
               <div
                 ref={minutesRef}
-                className="itsu-fullpage-sheet bg-white border border-[#CBD5E1] rounded-xl flex flex-col justify-between gap-6"
+                className="itsu-fullpage-sheet itsu-keep-light bg-white border border-[#CBD5E1] rounded-xl flex flex-col justify-between gap-6"
                 style={{
                   padding: 'var(--itsu-preview-pad, 32px)',
                   minHeight: 'var(--itsu-preview-min-h, 640px)',
@@ -642,13 +642,13 @@ export function SovereignDocsTabs({
       {/* TAB 3B: Administrative Decision / Official Assignment */}
       {activeTab === 'decision' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          <div className="lg:col-span-5 bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-4">
-            <h2 className="font-display text-base font-bold text-[#0F172A] pb-3 border-b border-[#E2E8F0]">
+          <div className="lg:col-span-5 bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-6 space-y-4">
+            <h2 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9] pb-3 border-b border-[#E2E8F0] dark:border-[#203959]">
               إصدار قرار إداري أو تكليف رسمي
             </h2>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label htmlFor="dec-ref" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                <label htmlFor="dec-ref" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
                   الرقم الإشاري
                 </label>
                 <input
@@ -656,11 +656,11 @@ export function SovereignDocsTabs({
                   type="text"
                   value={decRef}
                   onChange={(e) => setDecRef(e.target.value)}
-                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs font-mono-tabular"
+                  className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs font-mono-tabular"
                 />
               </div>
               <div>
-                <label htmlFor="dec-date" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                <label htmlFor="dec-date" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
                   تاريخ الصدور
                 </label>
                 <input
@@ -668,12 +668,12 @@ export function SovereignDocsTabs({
                   type="text"
                   value={decDate}
                   onChange={(e) => setDecDate(e.target.value)}
-                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+                  className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs"
                 />
               </div>
             </div>
             <div>
-              <label htmlFor="dec-num" className="block text-xs font-semibold text-[#0F172A] mb-1">
+              <label htmlFor="dec-num" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
                 رقم وتصنيف القرار
               </label>
               <input
@@ -681,11 +681,11 @@ export function SovereignDocsTabs({
                 type="text"
                 value={decNumber}
                 onChange={(e) => setDecNumber(e.target.value)}
-                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs font-semibold"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs font-semibold"
               />
             </div>
             <div>
-              <label htmlFor="dec-title" className="block text-xs font-semibold text-[#0F172A] mb-1">
+              <label htmlFor="dec-title" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
                 موضوع القرار / التكليف
               </label>
               <input
@@ -693,11 +693,11 @@ export function SovereignDocsTabs({
                 type="text"
                 value={decTitle}
                 onChange={(e) => setDecTitle(e.target.value)}
-                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm font-semibold"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-sm font-semibold"
               />
             </div>
             <div>
-              <label htmlFor="dec-assignee" className="block text-xs font-semibold text-[#0F172A] mb-1">
+              <label htmlFor="dec-assignee" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
                 الجهة أو العضو المكلف بالتنفيذ
               </label>
               <input
@@ -705,11 +705,11 @@ export function SovereignDocsTabs({
                 type="text"
                 value={decAssignee}
                 onChange={(e) => setDecAssignee(e.target.value)}
-                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs"
               />
             </div>
             <div>
-              <label htmlFor="dec-pre" className="block text-xs font-semibold text-[#0F172A] mb-1">
+              <label htmlFor="dec-pre" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
                 الديباجة والاستناد التنظيمي
               </label>
               <textarea
@@ -717,11 +717,11 @@ export function SovereignDocsTabs({
                 rows={3}
                 value={decPreamble}
                 onChange={(e) => setDecPreamble(e.target.value)}
-                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs"
               />
             </div>
             <div>
-              <label htmlFor="dec-art" className="block text-xs font-semibold text-[#0F172A] mb-1">
+              <label htmlFor="dec-art" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
                 مواد القرار التنفيذية
               </label>
               <textarea
@@ -729,7 +729,7 @@ export function SovereignDocsTabs({
                 rows={4}
                 value={decArticles}
                 onChange={(e) => setDecArticles(e.target.value)}
-                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs"
               />
             </div>
 
@@ -762,7 +762,7 @@ export function SovereignDocsTabs({
             <DocumentDimensionFrame paperState={decPaper}>
               <div
                 ref={decisionRef}
-                className="itsu-fullpage-sheet bg-white border border-[#CBD5E1] rounded-xl flex flex-col justify-between gap-6"
+                className="itsu-fullpage-sheet itsu-keep-light bg-white border border-[#CBD5E1] rounded-xl flex flex-col justify-between gap-6"
                 style={{
                   padding: 'var(--itsu-preview-pad, 32px)',
                   minHeight: 'var(--itsu-preview-min-h, 640px)',
@@ -819,14 +819,14 @@ export function SovereignDocsTabs({
       {/* TAB 4: Activity Budget / Advance Request A4 */}
       {activeTab === 'budget_request' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          <div className="lg:col-span-5 bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-4">
-            <h2 className="font-display text-base font-bold text-[#0F172A] pb-3 border-b border-[#E2E8F0]">
+          <div className="lg:col-span-5 bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-6 space-y-4">
+            <h2 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9] pb-3 border-b border-[#E2E8F0] dark:border-[#203959]">
               استمارة طلب اعتماد ميزانية / سلفة نشاط
             </h2>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label htmlFor="bg-ref" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                <label htmlFor="bg-ref" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
                   الرقم الإشاري
                 </label>
                 <input
@@ -834,11 +834,11 @@ export function SovereignDocsTabs({
                   type="text"
                   value={bgRef}
                   onChange={(e) => setBgRef(e.target.value)}
-                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs font-mono-tabular"
+                  className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs font-mono-tabular"
                 />
               </div>
               <div>
-                <label htmlFor="bg-date" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                <label htmlFor="bg-date" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
                   تاريخ الطلب
                 </label>
                 <input
@@ -846,20 +846,20 @@ export function SovereignDocsTabs({
                   type="text"
                   value={bgDate}
                   onChange={(e) => setBgDate(e.target.value)}
-                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+                  className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs"
                 />
               </div>
             </div>
 
             <div>
-              <label htmlFor="bg-comm" className="block text-xs font-semibold text-[#0F172A] mb-1">
+              <label htmlFor="bg-comm" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
                 اللجنة الطالبة للمخصص
               </label>
               <select
                 id="bg-comm"
                 value={bgCommittee}
                 onChange={(e) => setBgCommittee(e.target.value)}
-                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm bg-white"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] px-3 py-2 text-sm bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9]"
               >
                 {committees.map((c) => (
                   <option key={c.id} value={c.name}>
@@ -870,7 +870,7 @@ export function SovereignDocsTabs({
             </div>
 
             <div>
-              <label htmlFor="bg-act" className="block text-xs font-semibold text-[#0F172A] mb-1">
+              <label htmlFor="bg-act" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
                 اسم النشاط أو المشروع
               </label>
               <input
@@ -878,12 +878,12 @@ export function SovereignDocsTabs({
                 type="text"
                 value={bgActivityTitle}
                 onChange={(e) => setBgActivityTitle(e.target.value)}
-                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-sm"
               />
             </div>
 
             <div>
-              <label htmlFor="bg-just" className="block text-xs font-semibold text-[#0F172A] mb-1">
+              <label htmlFor="bg-just" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
                 المبررات والأهداف التنفيذية
               </label>
               <textarea
@@ -891,19 +891,19 @@ export function SovereignDocsTabs({
                 rows={2}
                 value={bgJustification}
                 onChange={(e) => setBgJustification(e.target.value)}
-                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs"
               />
             </div>
 
-            <div className="space-y-2.5 pt-2 border-t border-[#E2E8F0]">
+            <div className="space-y-2.5 pt-2 border-t border-[#E2E8F0] dark:border-[#203959]">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-[#0F172A]">
+                <span className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                   بنود التكلفة التقديرية ({bgItems.length})
                 </span>
                 <button
                   type="button"
                   onClick={onAddBudgetRow}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#0369A1] hover:underline"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#0369A1] dark:text-[#38BDF8] hover:underline"
                 >
                   <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>إضافة بند</span>
@@ -914,14 +914,14 @@ export function SovereignDocsTabs({
                 {bgItems.map((item) => (
                   <div
                     key={item.id}
-                    className="p-2.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] grid grid-cols-12 gap-2 items-center"
+                    className="p-2.5 rounded-lg border border-[#E2E8F0] dark:border-[#203959] bg-[#F8FAFC] dark:bg-[#102238] grid grid-cols-12 gap-2 items-center"
                   >
                     <input
                       type="text"
                       value={item.label}
                       aria-label="وصف البند"
                       onChange={(e) => onUpdateBudgetRow(item.id, { label: e.target.value })}
-                      className="col-span-6 rounded border border-[#CBD5E1] bg-white px-2 py-1 text-xs"
+                      className="col-span-6 rounded border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-2 py-1 text-xs"
                     />
                     <input
                       type="number"
@@ -931,7 +931,7 @@ export function SovereignDocsTabs({
                       onChange={(e) =>
                         onUpdateBudgetRow(item.id, { quantity: Number(e.target.value) || 0 })
                       }
-                      className="col-span-2 rounded border border-[#CBD5E1] bg-white px-2 py-1 text-xs font-mono-tabular text-center"
+                      className="col-span-2 rounded border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-2 py-1 text-xs font-mono-tabular text-center"
                     />
                     <input
                       type="number"
@@ -942,14 +942,14 @@ export function SovereignDocsTabs({
                       onChange={(e) =>
                         onUpdateBudgetRow(item.id, { unitPrice: Number(e.target.value) || 0 })
                       }
-                      className="col-span-3 rounded border border-[#CBD5E1] bg-white px-2 py-1 text-xs font-mono-tabular text-center"
+                      className="col-span-3 rounded border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-2 py-1 text-xs font-mono-tabular text-center"
                     />
                     <button
                       type="button"
                       disabled={bgItems.length <= 1}
                       onClick={() => onRemoveBudgetRow(item.id)}
                       aria-label={`حذف ${item.label}`}
-                      className="col-span-1 flex justify-center text-[#B91C1C] disabled:opacity-30"
+                      className="col-span-1 flex justify-center text-[#B91C1C] dark:text-[#F87171] disabled:opacity-30"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -957,9 +957,9 @@ export function SovereignDocsTabs({
                 ))}
               </div>
 
-              <div className="flex items-center justify-between pt-2 text-xs font-bold text-[#0F172A]">
+              <div className="flex items-center justify-between pt-2 text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                 <span>الإجمالي المطلوب اعتماده:</span>
-                <span className="font-mono-tabular text-sm text-[#047857]">
+                <span className="font-mono-tabular text-sm text-[#047857] dark:text-[#34D399]">
                   {budgetTotal.toFixed(2)} د.ل
                 </span>
               </div>
@@ -984,7 +984,7 @@ export function SovereignDocsTabs({
             <DocumentDimensionFrame paperState={bgPaper}>
               <div
                 ref={budgetRef}
-                className="itsu-fullpage-sheet bg-white border border-[#CBD5E1] rounded-xl flex flex-col justify-between gap-6"
+                className="itsu-fullpage-sheet itsu-keep-light bg-white border border-[#CBD5E1] rounded-xl flex flex-col justify-between gap-6"
                 style={{
                   padding: 'var(--itsu-preview-pad, 32px)',
                   minHeight: 'var(--itsu-preview-min-h, 640px)',

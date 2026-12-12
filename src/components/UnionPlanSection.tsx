@@ -169,16 +169,16 @@ export function UnionPlanSection({
   return (
     <div className="space-y-6">
       {/* Top Action Toolbar */}
-      <div className="print:hidden bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-4">
+      <div className="print:hidden bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-5 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1">
-            <div className="text-xs font-semibold text-[#0369A1]">
+            <div className="text-xs font-semibold text-[#0369A1] dark:text-[#38BDF8]">
               الخطة التشغيلية الحية · {planData.institutionLabel} · {planData.universityLabel}
             </div>
-            <h2 className="font-display text-xl font-extrabold text-[#0F172A] text-balance">
+            <h2 className="font-display text-xl font-extrabold text-[#0F172A] dark:text-[#F1F5F9] text-balance">
               خطة عمل {planData.unionName} ({planData.academicYear})
             </h2>
-            <p className="text-xs text-[#475569] max-w-3xl leading-relaxed">
+            <p className="text-xs text-[#475569] dark:text-[#CBD5E1] max-w-3xl leading-relaxed">
               شرح هيكلية بوابة الاتحاد وآلية عملها التشغيلية، مقروناً بالبيانات الحية: الأعضاء المعتمدون، أهداف اللجان وإنجاز المهام، المبادرات وفرق العمل، الميزانية، ومنظومة الصلاحيات وصمام الأمان.
             </p>
           </div>
@@ -188,18 +188,18 @@ export function UnionPlanSection({
             <button
               type="button"
               onClick={() => handleDownload('md')}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#CBD5E1] bg-white text-xs font-semibold text-[#0F172A] hover:bg-[#F8FAFC] whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#102238] text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] hover:bg-[#F8FAFC] dark:hover:bg-[#13253E] whitespace-nowrap shrink-0"
             >
-              <Download className="w-3.5 h-3.5 text-[#0369A1]" aria-hidden="true" />
+              <Download className="w-3.5 h-3.5 text-[#0369A1] dark:text-[#38BDF8]" aria-hidden="true" />
               <span>Markdown</span>
             </button>
 
             <button
               type="button"
               onClick={() => handleDownload('json')}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#CBD5E1] bg-white text-xs font-semibold text-[#0F172A] hover:bg-[#F8FAFC] whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#102238] text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] hover:bg-[#F8FAFC] dark:hover:bg-[#13253E] whitespace-nowrap shrink-0"
             >
-              <Code2 className="w-3.5 h-3.5 text-[#047857]" aria-hidden="true" />
+              <Code2 className="w-3.5 h-3.5 text-[#047857] dark:text-[#34D399]" aria-hidden="true" />
               <span>JSON</span>
             </button>
 
@@ -210,12 +210,12 @@ export function UnionPlanSection({
                   textFormat === 'markdown' ? 'md' : textFormat === 'json' ? 'json' : 'txt'
                 )
               }
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#CBD5E1] bg-white text-xs font-semibold text-[#0F172A] hover:bg-[#F8FAFC] whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#102238] text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] hover:bg-[#F8FAFC] dark:hover:bg-[#13253E] whitespace-nowrap shrink-0"
             >
               {copiedMode ? (
-                <Check className="w-3.5 h-3.5 text-[#047857]" aria-hidden="true" />
+                <Check className="w-3.5 h-3.5 text-[#047857] dark:text-[#34D399]" aria-hidden="true" />
               ) : (
-                <Copy className="w-3.5 h-3.5 text-[#475569]" aria-hidden="true" />
+                <Copy className="w-3.5 h-3.5 text-[#475569] dark:text-[#94A3B8]" aria-hidden="true" />
               )}
               <span>{copiedMode ? 'تم النسخ' : 'نسخ التقرير'}</span>
             </button>
@@ -223,7 +223,7 @@ export function UnionPlanSection({
             <button
               type="button"
               onClick={() => void handlePrintPdf()}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0F172A] text-white text-xs font-semibold hover:bg-[#1E293B] whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0F172A] dark:bg-[#0284C7] text-white text-xs font-semibold hover:bg-[#1E293B] dark:hover:bg-[#0369A1] whitespace-nowrap shrink-0"
             >
               <Printer className="w-3.5 h-3.5" aria-hidden="true" />
               <span>طباعة / حفظ PDF (A4)</span>
@@ -235,7 +235,7 @@ export function UnionPlanSection({
       {feedback && (
         <div
           role="status"
-          className="print:hidden p-3.5 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-xs font-medium text-[#047857]"
+          className="print:hidden p-3.5 rounded-lg bg-[#ECFDF5] dark:bg-[#0B2922] border border-[#A7F3D0] dark:border-[#155E4B] text-xs font-medium text-[#047857] dark:text-[#6EE7B7]"
         >
           {feedback}
         </div>
@@ -701,19 +701,19 @@ export function UnionPlanSection({
       </article>
 
       {/* Exportable Plain / Markdown / JSON Text Box */}
-      <section className="print:hidden bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-3">
+      <section className="print:hidden bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="text-xs font-bold text-[#0F172A]">
+          <div className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
             معاينة ونسخ الخطة التشغيلية القابلة للمشاركة
           </div>
-          <div className="flex items-center gap-1 p-1 bg-[#F1F5F9] rounded-lg">
+          <div className="flex items-center gap-1 p-1 bg-[#F1F5F9] dark:bg-[#102238] rounded-lg">
             <button
               type="button"
               onClick={() => setTextFormat('plain')}
               className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
                 textFormat === 'plain'
-                  ? 'bg-white text-[#0F172A] shadow-xs'
-                  : 'text-[#475569] hover:text-[#0F172A]'
+                  ? 'bg-white dark:bg-[#0284C7] text-[#0F172A] dark:text-white shadow-xs'
+                  : 'text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
               }`}
             >
               نص منسّق
@@ -723,8 +723,8 @@ export function UnionPlanSection({
               onClick={() => setTextFormat('markdown')}
               className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
                 textFormat === 'markdown'
-                  ? 'bg-white text-[#0F172A] shadow-xs'
-                  : 'text-[#475569] hover:text-[#0F172A]'
+                  ? 'bg-white dark:bg-[#0284C7] text-[#0F172A] dark:text-white shadow-xs'
+                  : 'text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
               }`}
             >
               Markdown
@@ -734,8 +734,8 @@ export function UnionPlanSection({
               onClick={() => setTextFormat('json')}
               className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
                 textFormat === 'json'
-                  ? 'bg-white text-[#0F172A] shadow-xs'
-                  : 'text-[#475569] hover:text-[#0F172A]'
+                  ? 'bg-white dark:bg-[#0284C7] text-[#0F172A] dark:text-white shadow-xs'
+                  : 'text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
               }`}
             >
               JSON
@@ -749,7 +749,7 @@ export function UnionPlanSection({
           dir={textFormat === 'json' ? 'ltr' : 'rtl'}
           value={previewContent}
           rows={10}
-          className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] p-3 text-xs font-mono-tabular text-[#0F172A]"
+          className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-[#F8FAFC] dark:bg-[#0B1120] p-3 text-xs font-mono-tabular text-[#0F172A] dark:text-[#F1F5F9]"
         />
       </section>
     </div>

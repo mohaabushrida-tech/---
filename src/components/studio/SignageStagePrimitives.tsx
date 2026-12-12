@@ -388,10 +388,10 @@ export function SignageDimensionToolbar({
   const paperOptions = OFFICIAL_PAPER_FORMATS.filter((f) => f !== 'custom-mm');
 
   return (
-    <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-3 space-y-2 text-[11px]">
+    <div className="bg-[#F8FAFC] dark:bg-[#102238] border border-[#E2E8F0] dark:border-[#203959] rounded-lg p-3 space-y-2 text-[11px]">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="inline-flex items-center gap-1.5 font-bold text-[#0F172A]">
-          <Ruler className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
+        <div className="inline-flex items-center gap-1.5 font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+          <Ruler className="w-3.5 h-3.5 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
           <span>تعديل أبعاد اللافتة (سم) ومقاس ورقة البروفة:</span>
         </div>
         <div className="flex flex-wrap gap-1">
@@ -408,7 +408,7 @@ export function SignageDimensionToolbar({
                 className={`px-2 py-0.5 rounded border font-mono-tabular transition-colors ${
                   active
                     ? 'bg-[#0284C7] text-white border-[#0284C7]'
-                    : 'bg-white text-[#475569] border-[#CBD5E1] hover:text-[#0F172A]'
+                    : 'bg-white dark:bg-[#0E1C2F] text-[#475569] dark:text-[#CBD5E1] border-[#CBD5E1] dark:border-[#334155] hover:text-[#0F172A] dark:hover:text-white'
                 }`}
               >
                 {p.label}
@@ -420,7 +420,7 @@ export function SignageDimensionToolbar({
 
       <div className="grid grid-cols-3 gap-2">
         <div>
-          <label className="block text-[10px] font-semibold text-[#475569] mb-0.5">العرض (سم)</label>
+          <label className="block text-[10px] font-semibold text-[#475569] dark:text-[#94A3B8] mb-0.5">العرض (سم)</label>
           <input
             type="number"
             min={15}
@@ -428,11 +428,11 @@ export function SignageDimensionToolbar({
             value={widthCm}
             aria-label="عرض اللافتة بالسنتيمتر"
             onChange={(e) => onWidthChange(Math.max(15, Math.min(1000, Number(e.target.value) || 30)))}
-            className="w-full rounded border border-[#CBD5E1] bg-white px-2 py-1 font-mono-tabular text-center font-semibold"
+            className="w-full rounded border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-2 py-1 font-mono-tabular text-center font-semibold"
           />
         </div>
         <div>
-          <label className="block text-[10px] font-semibold text-[#475569] mb-0.5">الارتفاع (سم)</label>
+          <label className="block text-[10px] font-semibold text-[#475569] dark:text-[#94A3B8] mb-0.5">الارتفاع (سم)</label>
           <input
             type="number"
             min={10}
@@ -440,16 +440,16 @@ export function SignageDimensionToolbar({
             value={heightCm}
             aria-label="ارتفاع اللافتة بالسنتيمتر"
             onChange={(e) => onHeightChange(Math.max(10, Math.min(1000, Number(e.target.value) || 20)))}
-            className="w-full rounded border border-[#CBD5E1] bg-white px-2 py-1 font-mono-tabular text-center font-semibold"
+            className="w-full rounded border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-2 py-1 font-mono-tabular text-center font-semibold"
           />
         </div>
         <div>
-          <label className="block text-[10px] font-semibold text-[#475569] mb-0.5">ورقة الطباعة (PDF)</label>
+          <label className="block text-[10px] font-semibold text-[#475569] dark:text-[#94A3B8] mb-0.5">ورقة الطباعة (PDF)</label>
           <select
             value={pdfFormat}
             aria-label="مقاس ورقة البروفة للطباعة"
             onChange={(e) => onPdfFormatChange(e.target.value as PrintFormatId)}
-            className="w-full rounded border border-[#CBD5E1] bg-white px-2 py-1 font-semibold text-[#0F172A]"
+            className="w-full rounded border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] px-2 py-1 font-semibold text-[#0F172A] dark:text-[#F1F5F9]"
           >
             {paperOptions.map((fmt) => (
               <option key={fmt} value={fmt}>

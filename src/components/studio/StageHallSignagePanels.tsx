@@ -88,13 +88,13 @@ export function StageHallSignagePanels({
   return (
     <>
       {/* 1. Stage Backdrop */}
-      <section className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-4">
+      <section className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="font-display text-base font-bold text-[#0F172A]">
+            <h3 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               1. خلفية المنصة والمسرح (Stage Backdrop)
             </h3>
-            <p className="text-xs text-[#475569]">
+            <p className="text-xs text-[#475569] dark:text-[#CBD5E1]">
               مقاس <span className="font-mono-tabular font-semibold">{formatCmDimensions(bdW, bdH)}</span> · منطقة أمان سفلية 70 سم خلف المتحدثين
             </p>
           </div>
@@ -103,7 +103,7 @@ export function StageHallSignagePanels({
               <button
                 type="button"
                 onClick={() => void exportSignageBannerPng(backdropSvgRef.current, 'ITSU-Backdrop', bdW, bdH, 2400)}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#0F172A] text-white text-xs font-semibold"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#0F172A] dark:bg-[#0284C7] hover:bg-[#1E293B] dark:hover:bg-[#0369A1] text-white text-xs font-semibold transition-colors"
               >
                 <ImageIcon className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>PNG</span>
@@ -113,9 +113,9 @@ export function StageHallSignagePanels({
                 onClick={() =>
                   downloadSvgElementAsSvg(backdropSvgRef.current, `ITSU-Backdrop-${bdW}x${bdH}cm`)
                 }
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#0F172A]"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] dark:border-[#334155] text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] hover:bg-[#F8FAFC] dark:hover:bg-[#102238] transition-colors"
               >
-                <Download className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
+                <Download className="w-3.5 h-3.5 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
                 <span>SVG</span>
               </button>
               {onPrintElement && (
@@ -129,7 +129,7 @@ export function StageHallSignagePanels({
                       `طباعة بروفة خلفية المسرح بمقاس الورق ${PRINT_FORMAT_SPECS[bdPdf].label}.`
                     )
                   }
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#0369A1]"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] dark:border-[#334155] text-xs font-semibold text-[#0369A1] dark:text-[#38BDF8] hover:bg-[#F0F9FF] dark:hover:bg-[#102238] transition-colors"
                 >
                   <FileText className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>PDF ({PRINT_FORMAT_SPECS[bdPdf].shortName})</span>
@@ -147,14 +147,14 @@ export function StageHallSignagePanels({
                 value={backdropTitle}
                 aria-label="عنوان خلفية المسرح"
                 onChange={(e) => setBackdropTitle(e.target.value)}
-                className="sm:col-span-2 rounded-lg border border-[#CBD5E1] px-3 py-1.5 font-semibold"
+                className="sm:col-span-2 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-1.5 font-semibold"
               />
               <input
                 type="text"
                 value={backdropBadge}
                 aria-label="الشارة التعريفية أعلى المسرح"
                 onChange={(e) => setBackdropBadge(e.target.value)}
-                className="rounded-lg border border-[#CBD5E1] px-3 py-1.5 font-mono-tabular"
+                className="rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-1.5 font-mono-tabular"
                 dir="ltr"
               />
               <input
@@ -162,7 +162,7 @@ export function StageHallSignagePanels({
                 value={backdropSub}
                 aria-label="السطر الفرعي لخلفية المسرح"
                 onChange={(e) => setBackdropSub(e.target.value)}
-                className="sm:col-span-3 rounded-lg border border-[#CBD5E1] px-3 py-1.5"
+                className="sm:col-span-3 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-1.5"
               />
             </div>
 
@@ -286,13 +286,13 @@ export function StageHallSignagePanels({
       </section>
 
       {/* 2. Hall Entrance Wide Banner */}
-      <section className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-4">
+      <section className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="font-display text-base font-bold text-[#0F172A]">
+            <h3 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               2. بانر مدخل القاعة الرئيسي (Entrance Wide Banner)
             </h3>
-            <p className="text-xs text-[#475569]">
+            <p className="text-xs text-[#475569] dark:text-[#CBD5E1]">
               مقاس <span className="font-mono-tabular font-semibold">{formatCmDimensions(entW, entH)}</span> · تصميم أفقي متباين لمداخل المدرجات والمعارض
             </p>
           </div>
@@ -301,7 +301,7 @@ export function StageHallSignagePanels({
               <button
                 type="button"
                 onClick={() => void exportSignageBannerPng(entranceSvgRef.current, 'ITSU-Entrance', entW, entH, 2400)}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#0F172A] text-white text-xs font-semibold"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#0F172A] dark:bg-[#0284C7] hover:bg-[#1E293B] dark:hover:bg-[#0369A1] text-white text-xs font-semibold transition-colors"
               >
                 <ImageIcon className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>PNG</span>
@@ -311,9 +311,9 @@ export function StageHallSignagePanels({
                 onClick={() =>
                   downloadSvgElementAsSvg(entranceSvgRef.current, `ITSU-Entrance-${entW}x${entH}cm`)
                 }
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#0F172A]"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] dark:border-[#334155] text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] hover:bg-[#F8FAFC] dark:hover:bg-[#102238] transition-colors"
               >
-                <Download className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
+                <Download className="w-3.5 h-3.5 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
                 <span>SVG</span>
               </button>
               {onPrintElement && (
@@ -327,7 +327,7 @@ export function StageHallSignagePanels({
                       `طباعة بروفة بانر مدخل القاعة بمقاس ${PRINT_FORMAT_SPECS[entPdf].label}.`
                     )
                   }
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#0369A1]"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] dark:border-[#334155] text-xs font-semibold text-[#0369A1] dark:text-[#38BDF8] hover:bg-[#F0F9FF] dark:hover:bg-[#102238] transition-colors"
                 >
                   <FileText className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>PDF ({PRINT_FORMAT_SPECS[entPdf].shortName})</span>
@@ -345,14 +345,14 @@ export function StageHallSignagePanels({
                 value={entranceTitle}
                 aria-label="عنوان بانر المدخل"
                 onChange={(e) => setEntranceTitle(e.target.value)}
-                className="rounded-lg border border-[#CBD5E1] px-3 py-1.5 font-semibold"
+                className="rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-1.5 font-semibold"
               />
               <input
                 type="text"
                 value={entranceVenue}
                 aria-label="مكان وتفاصيل المدخل"
                 onChange={(e) => setEntranceVenue(e.target.value)}
-                className="rounded-lg border border-[#CBD5E1] px-3 py-1.5"
+                className="rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-1.5"
               />
               <div className="sm:col-span-2 flex flex-wrap items-center gap-2">
                 <input
@@ -362,7 +362,7 @@ export function StageHallSignagePanels({
                   aria-label="بيانات رمز QR لبانر المدخل"
                   onChange={(e) => setEntranceQrData(e.target.value)}
                   placeholder="أدخل رابط الفعالية أو النص ليُصنع رمز QR مباشرة داخل الموضع"
-                  className="flex-1 min-w-[200px] rounded-lg border border-[#CBD5E1] px-3 py-1.5 font-mono-tabular text-left"
+                  className="flex-1 min-w-[200px] rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-1.5 font-mono-tabular text-left"
                 />
                 <button
                   type="button"
@@ -371,7 +371,7 @@ export function StageHallSignagePanels({
                       `${OFFICIAL_PORTAL_URL}?event=${encodeURIComponent(entranceTitle)}`
                     )
                   }
-                  className="px-2.5 py-1.5 rounded-lg border border-[#0284C7] bg-[#F0F9FF] text-[#0369A1] font-semibold whitespace-nowrap"
+                  className="px-2.5 py-1.5 rounded-lg border border-[#0284C7] bg-[#F0F9FF] dark:bg-[#0284C7]/20 text-[#0369A1] dark:text-[#38BDF8] font-semibold whitespace-nowrap"
                 >
                   توليد تلقائي للـ QR
                 </button>
@@ -477,13 +477,13 @@ export function StageHallSignagePanels({
       </section>
 
       {/* 3. Podium Skirt Banner */}
-      <section className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-4">
+      <section className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="font-display text-base font-bold text-[#0F172A]">
+            <h3 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               3. ستارة المنصة وطاولة المتحدثين (Podium Drape)
             </h3>
-            <p className="text-xs text-[#475569]">
+            <p className="text-xs text-[#475569] dark:text-[#CBD5E1]">
               مقاس <span className="font-mono-tabular font-semibold">{formatCmDimensions(podW, podH)}</span> · قماش مشدود بدرزات علوية وسفلية متوازنة
             </p>
           </div>
@@ -492,7 +492,7 @@ export function StageHallSignagePanels({
               <button
                 type="button"
                 onClick={() => void exportSignageBannerPng(podiumSvgRef.current, 'ITSU-Podium', podW, podH, 1800)}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#0F172A] text-white text-xs font-semibold"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#0F172A] dark:bg-[#0284C7] hover:bg-[#1E293B] dark:hover:bg-[#0369A1] text-white text-xs font-semibold transition-colors"
               >
                 <ImageIcon className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>PNG</span>
@@ -502,9 +502,9 @@ export function StageHallSignagePanels({
                 onClick={() =>
                   downloadSvgElementAsSvg(podiumSvgRef.current, `ITSU-Podium-${podW}x${podH}cm`)
                 }
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#0F172A]"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] dark:border-[#334155] text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] hover:bg-[#F8FAFC] dark:hover:bg-[#102238] transition-colors"
               >
-                <Download className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
+                <Download className="w-3.5 h-3.5 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
                 <span>SVG</span>
               </button>
               {onPrintElement && (
@@ -518,7 +518,7 @@ export function StageHallSignagePanels({
                       `طباعة بروفة ستارة طاولة المتحدثين بمقاس ${PRINT_FORMAT_SPECS[podPdf].label}.`
                     )
                   }
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#0369A1]"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] dark:border-[#334155] text-xs font-semibold text-[#0369A1] dark:text-[#38BDF8] hover:bg-[#F0F9FF] dark:hover:bg-[#102238] transition-colors"
                 >
                   <FileText className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>PDF ({PRINT_FORMAT_SPECS[podPdf].shortName})</span>
@@ -536,14 +536,14 @@ export function StageHallSignagePanels({
                 value={podiumTitle}
                 aria-label="عنوان طاولة المنصة"
                 onChange={(e) => setPodiumTitle(e.target.value)}
-                className="rounded-lg border border-[#CBD5E1] px-3 py-1.5 font-semibold"
+                className="rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-1.5 font-semibold"
               />
               <input
                 type="text"
                 value={podiumMeta}
                 aria-label="تفاصيل طاولة المنصة"
                 onChange={(e) => setPodiumMeta(e.target.value)}
-                className="rounded-lg border border-[#CBD5E1] px-3 py-1.5"
+                className="rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-1.5"
               />
             </div>
 
@@ -613,13 +613,13 @@ export function StageHallSignagePanels({
       </section>
 
       {/* 4. Registration Desk Sign */}
-      <section className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-4">
+      <section className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="font-display text-base font-bold text-[#0F172A]">
+            <h3 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               4. لافتة مكتب الاستقبال والتسجيل (Counter Board)
             </h3>
-            <p className="text-xs text-[#475569]">
+            <p className="text-xs text-[#475569] dark:text-[#CBD5E1]">
               مقاس <span className="font-mono-tabular font-semibold">{formatCmDimensions(deskW, deskH)}</span> · عالية التباين لقراءة واضحة من مسافة
             </p>
           </div>
@@ -628,7 +628,7 @@ export function StageHallSignagePanels({
               <button
                 type="button"
                 onClick={() => void exportSignageBannerPng(deskSvgRef.current, 'ITSU-Desk', deskW, deskH, 1600)}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#0F172A] text-white text-xs font-semibold"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#0F172A] dark:bg-[#0284C7] hover:bg-[#1E293B] dark:hover:bg-[#0369A1] text-white text-xs font-semibold transition-colors"
               >
                 <ImageIcon className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>PNG</span>
@@ -638,9 +638,9 @@ export function StageHallSignagePanels({
                 onClick={() =>
                   downloadSvgElementAsSvg(deskSvgRef.current, `ITSU-Desk-${deskW}x${deskH}cm`)
                 }
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#0F172A]"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] dark:border-[#334155] text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] hover:bg-[#F8FAFC] dark:hover:bg-[#102238] transition-colors"
               >
-                <Download className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
+                <Download className="w-3.5 h-3.5 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
                 <span>SVG</span>
               </button>
               {onPrintElement && (
@@ -654,7 +654,7 @@ export function StageHallSignagePanels({
                       `طباعة بروفة لافتة مكتب التسجيل بمقاس ${PRINT_FORMAT_SPECS[deskPdf].label}.`
                     )
                   }
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#0369A1]"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] dark:border-[#334155] text-xs font-semibold text-[#0369A1] dark:text-[#38BDF8] hover:bg-[#F0F9FF] dark:hover:bg-[#102238] transition-colors"
                 >
                   <FileText className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>PDF ({PRINT_FORMAT_SPECS[deskPdf].shortName})</span>
@@ -672,21 +672,21 @@ export function StageHallSignagePanels({
                 value={deskTitle}
                 aria-label="عنوان مكتب الاستقبال"
                 onChange={(e) => setDeskTitle(e.target.value)}
-                className="sm:col-span-2 rounded-lg border border-[#CBD5E1] px-3 py-1.5 font-semibold"
+                className="sm:col-span-2 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-1.5 font-semibold"
               />
               <input
                 type="text"
                 value={deskLane}
                 aria-label="رقم أو تصنيف مسار الاستقبال"
                 onChange={(e) => setDeskLane(e.target.value)}
-                className="rounded-lg border border-[#CBD5E1] px-3 py-1.5"
+                className="rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-1.5"
               />
               <input
                 type="text"
                 value={deskHint}
                 aria-label="تعليمات التسجيل على اللافتة"
                 onChange={(e) => setDeskHint(e.target.value)}
-                className="sm:col-span-3 rounded-lg border border-[#CBD5E1] px-3 py-1.5"
+                className="sm:col-span-3 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-1.5"
               />
               <div className="sm:col-span-3 flex flex-wrap items-center gap-2">
                 <input
@@ -696,7 +696,7 @@ export function StageHallSignagePanels({
                   aria-label="بيانات رمز QR لمكتب الاستقبال"
                   onChange={(e) => setDeskQrData(e.target.value)}
                   placeholder="أدخل رابط التسجيل أو كود الجلسة لتوليد رمز QR في الموضع المخصص"
-                  className="flex-1 min-w-[200px] rounded-lg border border-[#CBD5E1] px-3 py-1.5 font-mono-tabular text-left"
+                  className="flex-1 min-w-[200px] rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-1.5 font-mono-tabular text-left"
                 />
                 <button
                   type="button"
@@ -705,7 +705,7 @@ export function StageHallSignagePanels({
                       `${OFFICIAL_PORTAL_URL}?checkin=${encodeURIComponent(deskLane)}`
                     )
                   }
-                  className="px-2.5 py-1.5 rounded-lg border border-[#0284C7] bg-[#F0F9FF] text-[#0369A1] font-semibold whitespace-nowrap"
+                  className="px-2.5 py-1.5 rounded-lg border border-[#0284C7] bg-[#F0F9FF] dark:bg-[#0284C7]/20 text-[#0369A1] dark:text-[#38BDF8] font-semibold whitespace-nowrap"
                 >
                   توليد تلقائي للـ QR
                 </button>

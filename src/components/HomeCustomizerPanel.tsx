@@ -1,10 +1,8 @@
 import {
   CheckCircle2,
   LayoutGrid,
-  Paintbrush,
   RotateCcw,
   SlidersHorizontal,
-  Sparkles,
   Type,
   Undo2,
 } from 'lucide-react';
@@ -13,18 +11,15 @@ import { updateHomeCustomizationSettings } from '../services/itsuService';
 import type {
   BrandIdentityConfig,
   HomeCardRadiusStyle,
-  HomeChromeStyle,
   HomeCtaTarget,
   HomeCustomizationConfig,
   HomeDisplaySystem,
-  HomeGradientBlendMode,
   HomeHeroLayout,
   HomeHeroSurfaceStyle,
   HomeMediaLayout,
   HomeSectionHeadingOverride,
   HomeSectionKey,
   HomeServiceCardConfig,
-  HomeThemePresetId,
   MediaPhoto,
   UnionSettings,
 } from '../types/itsu';
@@ -32,8 +27,7 @@ import { OFFICIAL_PORTAL_DISPLAY } from '../utils/cardVerification';
 import {
   DEFAULT_HERO_COPY,
   DEFAULT_HOME_SECTION_ORDER,
-  HOME_THEME_PRESETS,
-  getContrastRatio,
+  UNIFIED_ITSU_COLORS,
   moveHomeSectionOrder,
   resolveAccessibleThemeTokens,
   resolveHomeCustomization,
@@ -47,7 +41,6 @@ import {
   getDefaultCustomizerHeroCopy,
   type CustomizerEditorTab,
 } from './customizer/customizerTypes';
-import { ThemeGradientTab } from './customizer/ThemeGradientTab';
 import { HeroBannerTab } from './customizer/HeroBannerTab';
 import { SectionsDensityTab } from './customizer/SectionsDensityTab';
 import { ServicesFooterTab } from './customizer/ServicesFooterTab';
@@ -82,25 +75,20 @@ export function HomeCustomizerPanel({
       ...SAFE_DEFAULT_BRAND,
       ...(unionSettings.brandIdentity ?? {}),
       officialDomain: unionSettings.brandIdentity?.officialDomain?.trim() || OFFICIAL_PORTAL_DISPLAY,
+      neutralColorHex: UNIFIED_ITSU_COLORS.neutralColorHex,
+      primaryColorHex: UNIFIED_ITSU_COLORS.primaryColorHex,
+      secondaryColorHex: UNIFIED_ITSU_COLORS.secondaryColorHex,
     }),
     [unionSettings.brandIdentity]
   );
 
-  const [editorTab, setEditorTab] = useState<CustomizerEditorTab>('theme');
+  const [editorTab, setEditorTab] = useState<CustomizerEditorTab>('hero');
   const [previewDevice, setPreviewDevice] = useState<'desktop' | 'mobile'>('desktop');
   const [expandedHeadingKey, setExpandedHeadingKey] = useState<HomeSectionKey | null>(null);
 
-  const [themePresetId, setThemePresetId] = useState<HomeThemePresetId>(savedHome.themePresetId);
-  const [gradientBlendMode, setGradientBlendMode] = useState<HomeGradientBlendMode>(
-    savedHome.gradientBlendMode
-  );
   const [displaySystem, setDisplaySystem] = useState<HomeDisplaySystem>(
     savedHome.displaySystem
   );
-  const [neutralColorHex, setNeutralColorHex] = useState(savedBrand.neutralColorHex);
-  const [primaryColorHex, setPrimaryColorHex] = useState(savedBrand.primaryColorHex);
-  const [secondaryColorHex, setSecondaryColorHex] = useState(savedBrand.secondaryColorHex);
-  const [chromeStyle, setChromeStyle] = useState<HomeChromeStyle>(savedHome.chromeStyle);
   const [cardRadius, setCardRadius] = useState<HomeCardRadiusStyle>(savedHome.cardRadius);
 
   const [heroLayout, setHeroLayout] = useState<HomeHeroLayout>(savedHome.heroLayout);
@@ -165,13 +153,7 @@ export function HomeCustomizerPanel({
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const applySavedToDraft = () => {
-    setNeutralColorHex(savedBrand.neutralColorHex);
-    setPrimaryColorHex(savedBrand.primaryColorHex);
-    setSecondaryColorHex(savedBrand.secondaryColorHex);
-    setThemePresetId(savedHome.themePresetId);
-    setGradientBlendMode(savedHome.gradientBlendMode);
     setDisplaySystem(savedHome.displaySystem);
-    setChromeStyle(savedHome.chromeStyle);
     setCardRadius(savedHome.cardRadius);
     setHeroLayout(savedHome.heroLayout);
     setHeroSurfaceStyle(savedHome.heroSurfaceStyle);
@@ -209,34 +191,18 @@ export function HomeCustomizerPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [savedHome, savedBrand, unionSettings.homeConfig?.sectionHeadings]);
 
-  const previewTokens = useMemo(
-    () =>
-      resolveAccessibleThemeTokens(
-        {
-          neutralColorHex,
-          primaryColorHex,
-          secondaryColorHex,
-        },
-        gradientBlendMode
-      ),
-    [neutralColorHex, primaryColorHex, secondaryColorHex, gradientBlendMode]
-  );
-
-  const contrastRatioPrimaryOnBg = useMemo(
-    () => getContrastRatio(previewTokens.primaryHex, previewTokens.surfaceHex),
-    [previewTokens.primaryHex, previewTokens.surfaceHex]
-  );
+  const previewTokens = useMemo(() => resolveAccessibleThemeTokens(), []);
 
   const savedSnapshot = useMemo(
     () =>
       buildHomeCustomizerSnapshot({
-        neutralColorHex: savedBrand.neutralColorHex,
-        primaryColorHex: savedBrand.primaryColorHex,
-        secondaryColorHex: savedBrand.secondaryColorHex,
-        themePresetId: savedHome.themePresetId,
-        gradientBlendMode: savedHome.gradientBlendMode,
+        neutralColorHex: UNIFIED_ITSU_COLORS.neutralColorHex,
+        primaryColorHex: UNIFIED_ITSU_COLORS.primaryColorHex,
+        secondaryColorHex: UNIFIED_ITSU_COLORS.secondaryColorHex,
+        themePresetId: UNIFIED_ITSU_COLORS.themePresetId,
+        gradientBlendMode: UNIFIED_ITSU_COLORS.gradientBlendMode,
         displaySystem: savedHome.displaySystem,
-        chromeStyle: savedHome.chromeStyle,
+        chromeStyle: UNIFIED_ITSU_COLORS.chromeStyle,
         cardRadius: savedHome.cardRadius,
         heroLayout: savedHome.heroLayout,
         heroSurfaceStyle: savedHome.heroSurfaceStyle,
@@ -268,19 +234,19 @@ export function HomeCustomizerPanel({
         serviceCards: savedHome.serviceCards,
         footerSummary: savedHome.footerSummary,
       }),
-    [savedBrand, savedHome, unionSettings.homeConfig?.sectionHeadings]
+    [savedHome, unionSettings.homeConfig?.sectionHeadings]
   );
 
   const draftSnapshot = useMemo(
     () =>
       buildHomeCustomizerSnapshot({
-        neutralColorHex,
-        primaryColorHex,
-        secondaryColorHex,
-        themePresetId,
-        gradientBlendMode,
+        neutralColorHex: UNIFIED_ITSU_COLORS.neutralColorHex,
+        primaryColorHex: UNIFIED_ITSU_COLORS.primaryColorHex,
+        secondaryColorHex: UNIFIED_ITSU_COLORS.secondaryColorHex,
+        themePresetId: UNIFIED_ITSU_COLORS.themePresetId,
+        gradientBlendMode: UNIFIED_ITSU_COLORS.gradientBlendMode,
         displaySystem,
-        chromeStyle,
+        chromeStyle: UNIFIED_ITSU_COLORS.chromeStyle,
         cardRadius,
         heroLayout,
         heroSurfaceStyle,
@@ -313,13 +279,7 @@ export function HomeCustomizerPanel({
         footerSummary,
       }),
     [
-      neutralColorHex,
-      primaryColorHex,
-      secondaryColorHex,
-      themePresetId,
-      gradientBlendMode,
       displaySystem,
-      chromeStyle,
       cardRadius,
       heroLayout,
       heroSurfaceStyle,
@@ -355,16 +315,6 @@ export function HomeCustomizerPanel({
 
   const hasPendingEdits = draftSnapshot !== savedSnapshot;
 
-  const handleApplyPreset = (presetId: Exclude<HomeThemePresetId, 'custom'>) => {
-    const preset = HOME_THEME_PRESETS.find((p) => p.id === presetId);
-    if (!preset) return;
-    setThemePresetId(preset.id);
-    setNeutralColorHex(preset.neutralColorHex);
-    setPrimaryColorHex(preset.primaryColorHex);
-    setSecondaryColorHex(preset.secondaryColorHex);
-    setSavedMsg(null);
-  };
-
   const handleImageUpload = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -390,20 +340,13 @@ export function HomeCustomizerPanel({
     const confirmed = await confirm({
       title: 'استعادة الإعدادات الافتراضية للواجهة',
       message:
-        'سيتم ضبط مسودة التخطيط والألوان (60% / 30% / 10%) على الإعدادات الافتراضية الرسمية لاتحاد طلبة كلية تقنية المعلومات للمعاينة، ولن تُطبّق فعلياً على الموقع حتى تضغط على زر «اعتماد التعديلات».',
+        'سيتم ضبط مسودة التخطيط والنصوص والأقسام على الإعدادات الافتراضية الرسمية لاتحاد طلبة كلية تقنية المعلومات للمعاينة، ولن تُطبّق فعلياً على الموقع حتى تضغط على زر «اعتماد التعديلات ونشرها».',
       confirmLabel: 'تعبئة الإعدادات الافتراضية',
     });
     if (!confirmed) return;
 
-    const fallbackPreset = HOME_THEME_PRESETS[0];
     const defaults = getDefaultCustomizerHeroCopy(unionSettings);
-    setThemePresetId(fallbackPreset.id);
-    setGradientBlendMode('tri_brand');
     setDisplaySystem('sovereign_hex');
-    setNeutralColorHex(fallbackPreset.neutralColorHex);
-    setPrimaryColorHex(fallbackPreset.primaryColorHex);
-    setSecondaryColorHex(fallbackPreset.secondaryColorHex);
-    setChromeStyle('primary_footer');
     setCardRadius('balanced');
     setHeroLayout('split');
     setHeroSurfaceStyle('primary_band');
@@ -442,7 +385,7 @@ export function HomeCustomizerPanel({
     setServiceCards(resolveHomeCustomization(null).serviceCards);
     setErrorMsg(null);
     setSavedMsg(
-      'تمت تعبئة الإعدادات الافتراضية الرسمية في المسودة والمعاينة. اضغط «اعتماد التعديلات» عند الرغبة في تنفيذها على الموقع.'
+      'تمت تعبئة الإعدادات الافتراضية الرسمية في المسودة والمعاينة. اضغط «اعتماد التعديلات ونشرها» عند الرغبة في تنفيذها على الموقع.'
     );
   };
 
@@ -501,10 +444,10 @@ export function HomeCustomizerPanel({
           target: spotlightTarget,
         },
         footerSummary: footerSummary.trim(),
-        themePresetId,
-        gradientBlendMode,
+        themePresetId: UNIFIED_ITSU_COLORS.themePresetId,
+        gradientBlendMode: UNIFIED_ITSU_COLORS.gradientBlendMode,
         displaySystem,
-        chromeStyle,
+        chromeStyle: UNIFIED_ITSU_COLORS.chromeStyle,
         cardRadius,
         mediaLayout,
         newsLimit,
@@ -527,16 +470,16 @@ export function HomeCustomizerPanel({
         universityLabel: SAFE_DEFAULT_BRAND.universityLabel,
         officialEmail: savedBrand.officialEmail || SAFE_DEFAULT_BRAND.officialEmail,
         officialDomain: savedBrand.officialDomain || OFFICIAL_PORTAL_DISPLAY,
-        neutralColorHex: neutralColorHex.trim().toUpperCase(),
-        primaryColorHex: primaryColorHex.trim().toUpperCase(),
-        secondaryColorHex: secondaryColorHex.trim().toUpperCase(),
+        neutralColorHex: UNIFIED_ITSU_COLORS.neutralColorHex,
+        primaryColorHex: UNIFIED_ITSU_COLORS.primaryColorHex,
+        secondaryColorHex: UNIFIED_ITSU_COLORS.secondaryColorHex,
       };
       await updateHomeCustomizationSettings({
         homeConfig,
         brandIdentity: updatedBrand,
         updatedByUid: userUid,
       });
-      const successText = 'تم اعتماد ونشر تعديلات الواجهة الرئيسية والهوية البصرية بنجاح.';
+      const successText = 'تم اعتماد ونشر تعديلات تخطيط ومحتوى الواجهة الرئيسية بنجاح.';
       setSavedMsg(successText);
       onFeedback(successText);
     } catch (err) {
@@ -548,16 +491,16 @@ export function HomeCustomizerPanel({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
-      <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 sm:gap-4">
+      <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 sm:gap-4">
         <div className="space-y-1 min-w-0">
           <div className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-bold itsu-accent-text">
-            <Paintbrush className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span>استوديو تخصيص الواجهة · الهوية المعتمدة (60 / 30 / 10) والتدرج المتعدد</span>
+            <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>استوديو تخصيص الواجهة · المحتوى والأقسام (الألوان الرسمية موحّدة وثابتة)</span>
           </div>
-          <h2 className="font-display text-base sm:text-xl font-extrabold text-[#0F172A] leading-snug">
-            تخصيص الواجهة الرئيسية في المسودة قبل الاعتماد
+          <h2 className="font-display text-base sm:text-xl font-extrabold text-[#0F172A] dark:text-[#F1F5F9] leading-snug">
+            تخصيص محتوى وتخطيط الواجهة الرئيسية قبل الاعتماد
           </h2>
-          <p className="text-[11px] sm:text-xs text-[#475569] leading-relaxed">
+          <p className="text-[11px] sm:text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">
             التعديلات تبقى في المعاينة الجانبية فقط ولا تُنشر للطلبة حتى تضغط «اعتماد التعديلات ونشرها».
           </p>
         </div>
@@ -567,7 +510,7 @@ export function HomeCustomizerPanel({
             <button
               type="button"
               onClick={handleDiscardDraft}
-              className="min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#475569] transition-colors whitespace-nowrap"
+              className="min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-[#CBD5E1] dark:border-[#203959] bg-white dark:bg-[#13263E] hover:bg-[#F8FAFC] dark:hover:bg-[#18304E] text-xs font-semibold text-[#475569] dark:text-[#CBD5E1] transition-colors whitespace-nowrap"
             >
               <Undo2 className="w-3.5 h-3.5" aria-hidden="true" />
               <span>تراجع</span>
@@ -576,7 +519,7 @@ export function HomeCustomizerPanel({
           <button
             type="button"
             onClick={() => void handleResetDefaults()}
-            className="min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#334155] transition-colors whitespace-nowrap"
+            className="min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-[#CBD5E1] dark:border-[#203959] bg-white dark:bg-[#13263E] hover:bg-[#F8FAFC] dark:hover:bg-[#18304E] text-xs font-semibold text-[#334155] dark:text-[#CBD5E1] transition-colors whitespace-nowrap"
           >
             <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
             <span>الافتراضي</span>
@@ -601,7 +544,7 @@ export function HomeCustomizerPanel({
       {hasPendingEdits && (
         <div
           role="status"
-          className="p-3.5 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] text-xs font-semibold text-[#92400E] flex flex-wrap items-center justify-between gap-2"
+          className="p-3.5 rounded-xl bg-[#FFFBEB] dark:bg-[#2E2208] border border-[#FDE68A] dark:border-[#78530E] text-xs font-semibold text-[#92400E] dark:text-[#FDE68A] flex flex-wrap items-center justify-between gap-2"
         >
           <span>
             لديك مسودة تعديلات غير معتمدة — التغييرات تظهر في المعاينة فقط ولم تُنفّذ على الموقع المباشر بعد.
@@ -619,7 +562,7 @@ export function HomeCustomizerPanel({
       {errorMsg && (
         <div
           role="alert"
-          className="p-3.5 rounded-xl bg-[#FEF2F2] border border-[#FECACA] text-xs font-semibold text-[#B91C1C] break-words overflow-hidden"
+          className="p-3.5 rounded-xl bg-[#FEF2F2] dark:bg-[#3A1418] border border-[#FECACA] dark:border-[#7F1D1D] text-xs font-semibold text-[#B91C1C] dark:text-[#FCA5A5] break-words overflow-hidden"
         >
           {errorMsg}
         </div>
@@ -628,20 +571,19 @@ export function HomeCustomizerPanel({
       {savedMsg && (
         <div
           role="status"
-          className="p-3.5 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-xs font-semibold text-[#047857]"
+          className="p-3.5 rounded-xl bg-[#ECFDF5] dark:bg-[#0A2E25] border border-[#A7F3D0] dark:border-[#1B5E4B] text-xs font-semibold text-[#047857] dark:text-[#6EE7B7]"
         >
           {savedMsg}
         </div>
       )}
 
       <div
-        className="flex flex-nowrap sm:flex-wrap items-center gap-1.5 sm:gap-2 overflow-x-auto itsu-hide-scrollbar bg-white border border-[#E2E8F0] rounded-xl p-1.5 sm:p-2"
+        className="flex flex-nowrap sm:flex-wrap items-center gap-1.5 sm:gap-2 overflow-x-auto itsu-hide-scrollbar bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-1.5 sm:p-2"
         role="tablist"
         aria-label="محاور تخصيص الواجهة الرئيسية"
       >
         {(
           [
-            { id: 'theme', label: 'الألوان والتدرج', Icon: Sparkles },
             { id: 'hero', label: 'الترحيب والإعلان', Icon: Type },
             { id: 'sections', label: 'الأقسام والكثافة', Icon: SlidersHorizontal },
             { id: 'services', label: 'الخدمات والتذييل', Icon: LayoutGrid },
@@ -658,7 +600,7 @@ export function HomeCustomizerPanel({
               className={`min-h-[40px] inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-lg text-xs font-bold transition-colors whitespace-nowrap shrink-0 ${
                 active
                   ? 'itsu-btn-primary'
-                  : 'text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]'
+                  : 'text-[#475569] dark:text-[#CBD5E1] hover:bg-[#F8FAFC] dark:hover:bg-[#13263E] hover:text-[#0F172A] dark:hover:text-white'
               }`}
             >
               <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -670,29 +612,6 @@ export function HomeCustomizerPanel({
 
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         <div className="xl:col-span-7 space-y-5">
-          {editorTab === 'theme' && (
-            <ThemeGradientTab
-              themePresetId={themePresetId}
-              gradientBlendMode={gradientBlendMode}
-              displaySystem={displaySystem}
-              chromeStyle={chromeStyle}
-              cardRadius={cardRadius}
-              previewTokens={previewTokens}
-              contrastRatioPrimaryOnBg={contrastRatioPrimaryOnBg}
-              onApplyPreset={handleApplyPreset}
-              onSelectGradientBlend={(mode) => {
-                setGradientBlendMode(mode);
-                setSavedMsg(null);
-              }}
-              onSelectDisplaySystem={(system) => {
-                setDisplaySystem(system);
-                setSavedMsg(null);
-              }}
-              onSelectChromeStyle={setChromeStyle}
-              onSelectCardRadius={setCardRadius}
-            />
-          )}
-
           {editorTab === 'hero' && (
             <HeroBannerTab
               heroLayout={heroLayout}
@@ -741,6 +660,8 @@ export function HomeCustomizerPanel({
               sectionOrder={sectionOrder}
               sectionHeadings={sectionHeadings}
               expandedHeadingKey={expandedHeadingKey}
+              displaySystem={displaySystem}
+              cardRadius={cardRadius}
               mediaLayout={mediaLayout}
               newsLimit={newsLimit}
               eventsLimit={eventsLimit}
@@ -758,6 +679,8 @@ export function HomeCustomizerPanel({
                 setVisibleSections((prev) => ({ ...prev, [key]: !prev[key] }))
               }
               onUpdateSectionHeading={updateSectionHeading}
+              onSelectDisplaySystem={setDisplaySystem}
+              onSelectCardRadius={setCardRadius}
               onChangeMediaLayout={setMediaLayout}
               onChangeNewsLimit={setNewsLimit}
               onChangeEventsLimit={setEventsLimit}
@@ -784,7 +707,7 @@ export function HomeCustomizerPanel({
           onChangeDevice={setPreviewDevice}
           previewTokens={previewTokens}
           displaySystem={displaySystem}
-          chromeStyle={chromeStyle}
+          chromeStyle={UNIFIED_ITSU_COLORS.chromeStyle}
           cardRadius={cardRadius}
           heroLayout={heroLayout}
           heroSurfaceStyle={heroSurfaceStyle}
@@ -812,8 +735,8 @@ export function HomeCustomizerPanel({
         />
       </div>
 
-      <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="text-xs text-[#475569]">
+      <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="text-xs text-[#475569] dark:text-[#94A3B8]">
           {hasPendingEdits
             ? 'عند الانتهاء من مراجعة المعاينة الجانبية، اضغط «اعتماد التعديلات ونشرها» لتطبيقها على الموقع.'
             : 'النسخة المنشورة حالياً متطابقة مع إعدادات الواجهة المعتمدة.'}
@@ -822,7 +745,7 @@ export function HomeCustomizerPanel({
           <button
             type="button"
             onClick={() => void handleResetDefaults()}
-            className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#334155]"
+            className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#CBD5E1] dark:border-[#203959] bg-white dark:bg-[#13263E] hover:bg-[#F8FAFC] dark:hover:bg-[#18304E] text-xs font-semibold text-[#334155] dark:text-[#CBD5E1]"
           >
             <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
             <span>استعادة الافتراضي</span>

@@ -177,45 +177,45 @@ export function BudgetLedgerPanel({
   return (
     <div className="space-y-8">
       {/* Budget KPI Ledger */}
-      <section className="bg-white border border-[#E2E8F0] rounded-xl grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x md:divide-x-reverse divide-[#E2E8F0]">
+      <section className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x md:divide-x-reverse divide-[#E2E8F0] dark:divide-[#203959]">
         <article className="p-6 space-y-2">
-          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0369A1]">
+          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0369A1] dark:text-[#38BDF8]">
             <Wallet className="w-3.5 h-3.5" aria-hidden="true" />
             <span>إجمالي المخصصات المعتمدة</span>
           </div>
-          <div className="font-mono-tabular text-3xl font-extrabold text-[#0F172A]">
-            {ledger.totalAllocated.toFixed(2)} <span className="text-sm font-semibold text-[#475569]">د.ل</span>
+          <div className="font-mono-tabular text-3xl font-extrabold text-[#0F172A] dark:text-[#F1F5F9]">
+            {ledger.totalAllocated.toFixed(2)} <span className="text-sm font-semibold text-[#475569] dark:text-[#94A3B8]">د.ل</span>
           </div>
-          <p className="text-xs text-[#475569]">المبالغ المرصودة لمختلف لجان وأنشطة الاتحاد</p>
+          <p className="text-xs text-[#475569] dark:text-[#94A3B8]">المبالغ المرصودة لمختلف لجان وأنشطة الاتحاد</p>
         </article>
 
         <article className="p-6 space-y-2">
-          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#B45309]">
+          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#B45309] dark:text-[#FBBF24]">
             <Wallet className="w-3.5 h-3.5" aria-hidden="true" />
             <span>إجمالي المصروفات المنفذة</span>
           </div>
-          <div className="font-mono-tabular text-3xl font-extrabold text-[#0F172A]">
-            {ledger.totalSpent.toFixed(2)} <span className="text-sm font-semibold text-[#475569]">د.ل</span>
+          <div className="font-mono-tabular text-3xl font-extrabold text-[#0F172A] dark:text-[#F1F5F9]">
+            {ledger.totalSpent.toFixed(2)} <span className="text-sm font-semibold text-[#475569] dark:text-[#94A3B8]">د.ل</span>
           </div>
-          <p className="text-xs text-[#475569]">
+          <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
             نسبة الصرف الكلية:{' '}
-            <strong className="font-mono-tabular text-[#0F172A]">{ledger.utilizationPercent}%</strong>
+            <strong className="font-mono-tabular text-[#0F172A] dark:text-[#F1F5F9]">{ledger.utilizationPercent}%</strong>
           </p>
         </article>
 
         <article className="p-6 space-y-2">
-          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#047857]">
+          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#047857] dark:text-[#34D399]">
             <Wallet className="w-3.5 h-3.5" aria-hidden="true" />
             <span>الرصيد المتبقي المتاح</span>
           </div>
           <div
             className={`font-mono-tabular text-3xl font-extrabold ${
-              ledger.totalRemaining < 0 ? 'text-[#B91C1C]' : 'text-[#047857]'
+              ledger.totalRemaining < 0 ? 'text-[#B91C1C] dark:text-[#FCA5A5]' : 'text-[#047857] dark:text-[#34D399]'
             }`}
           >
-            {ledger.totalRemaining.toFixed(2)} <span className="text-sm font-semibold text-[#475569]">د.ل</span>
+            {ledger.totalRemaining.toFixed(2)} <span className="text-sm font-semibold text-[#475569] dark:text-[#94A3B8]">د.ل</span>
           </div>
-          <p className="text-xs text-[#475569]">الصافي القابل للتخصيص أو الصرف الميداني</p>
+          <p className="text-xs text-[#475569] dark:text-[#94A3B8]">الصافي القابل للتخصيص أو الصرف الميداني</p>
         </article>
       </section>
 
@@ -224,42 +224,42 @@ export function BudgetLedgerPanel({
         {canManageBudget && (
           <form
             onSubmit={handleSubmit}
-            className="lg:col-span-5 bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-4"
+            className="lg:col-span-5 bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-6 space-y-4"
           >
-            <h2 className="font-display text-lg font-bold text-[#0F172A] pb-3 border-b border-[#E2E8F0]">
+            <h2 className="font-display text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9] pb-3 border-b border-[#E2E8F0] dark:border-[#203959]">
               تسجيل مخصص أو مصروف جديد
             </h2>
 
             {formError && (
-              <div role="alert" className="p-3 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-xs text-[#B91C1C]">
+              <div role="alert" className="p-3 rounded-lg bg-[#FEF2F2] dark:bg-[#3A161D] border border-[#FECACA] dark:border-[#7F1D1D] text-xs text-[#B91C1C] dark:text-[#FCA5A5]">
                 {formError}
               </div>
             )}
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label htmlFor="bdg-type" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                <label htmlFor="bdg-type" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1">
                   نوع القيد
                 </label>
                 <select
                   id="bdg-type"
                   value={entryType}
                   onChange={(e) => setEntryType(e.target.value as 'allocation' | 'expense')}
-                  className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs font-semibold"
+                  className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs font-semibold"
                 >
                   <option value="expense">مصروف تنفيذي (-)</option>
                   <option value="allocation">مخصص / دعم مالي (+)</option>
                 </select>
               </div>
               <div>
-                <label htmlFor="bdg-comm" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                <label htmlFor="bdg-comm" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1">
                   اللجنة
                 </label>
                 <select
                   id="bdg-comm"
                   value={committeeId}
                   onChange={(e) => setCommitteeId(e.target.value)}
-                  className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs"
+                  className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs"
                 >
                   {activeCommittees.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -271,7 +271,7 @@ export function BudgetLedgerPanel({
             </div>
 
             <div>
-              <label htmlFor="bdg-title" className="block text-xs font-semibold text-[#0F172A] mb-1">
+              <label htmlFor="bdg-title" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1">
                 بيان البند / الفاتورة
               </label>
               <input
@@ -280,13 +280,13 @@ export function BudgetLedgerPanel({
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="مثال: طباعة شهادات مشاركي ورشة الأمن السيبراني"
-                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs"
               />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label htmlFor="bdg-amount" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                <label htmlFor="bdg-amount" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1">
                   المبلغ (د.ل)
                 </label>
                 <input
@@ -297,11 +297,11 @@ export function BudgetLedgerPanel({
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
                   placeholder="250"
-                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs font-mono-tabular"
+                  className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs font-mono-tabular"
                 />
               </div>
               <div>
-                <label htmlFor="bdg-date" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                <label htmlFor="bdg-date" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1">
                   التاريخ
                 </label>
                 <input
@@ -309,11 +309,11 @@ export function BudgetLedgerPanel({
                   type="text"
                   value={dateLabel}
                   onChange={(e) => setDateLabel(e.target.value)}
-                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs font-mono-tabular"
+                  className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs font-mono-tabular"
                 />
               </div>
               <div>
-                <label htmlFor="bdg-ref" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                <label htmlFor="bdg-ref" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1">
                   رقم الإيصال (اختياري)
                 </label>
                 <input
@@ -322,7 +322,7 @@ export function BudgetLedgerPanel({
                   value={refNumber}
                   onChange={(e) => setRefNumber(e.target.value)}
                   placeholder="INV-104"
-                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs font-mono-tabular"
+                  className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs font-mono-tabular"
                 />
               </div>
             </div>
@@ -339,26 +339,26 @@ export function BudgetLedgerPanel({
         )}
 
         {/* Grouped Recharts Chart: Allocated vs Spent */}
-        <section className={`${canManageBudget ? 'lg:col-span-7' : 'lg:col-span-12'} bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-4`}>
-          <div className="border-b border-[#E2E8F0] pb-3">
-            <h2 className="font-display text-base font-bold text-[#0F172A]">
+        <section className={`${canManageBudget ? 'lg:col-span-7' : 'lg:col-span-12'} bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-6 space-y-4`}>
+          <div className="border-b border-[#E2E8F0] dark:border-[#203959] pb-3">
+            <h2 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               مقارنة المخصصات والمصروفات حسب اللجان
             </h2>
-            <p className="text-xs text-[#475569] mt-0.5">
+            <p className="text-xs text-[#475569] dark:text-[#CBD5E1] mt-0.5">
               توزيع الميزانية التشغيلية المرصودة مقابل الصرف الفعلي لكل لجنة
             </p>
           </div>
           {chartData.length === 0 ? (
-            <div className="h-[240px] flex items-center justify-center text-xs text-[#475569]">
+            <div className="h-[240px] flex items-center justify-center text-xs text-[#475569] dark:text-[#94A3B8]">
               لا توجد لجان نشطة لعرضها في الرسم البياني.
             </div>
           ) : (
             <div dir="ltr" className="w-full h-[270px]">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData} margin={{ top: 8, right: 16, left: 8, bottom: 8 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                  <XAxis dataKey="name" tick={{ fill: '#0F172A', fontSize: 11 }} />
-                  <YAxis tick={{ fill: '#475569', fontSize: 11 }} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#94A3B8" strokeOpacity={0.28} />
+                  <XAxis dataKey="name" tick={{ fill: '#64748B', fontSize: 11 }} />
+                  <YAxis tick={{ fill: '#64748B', fontSize: 11 }} />
                   <Tooltip />
                   <Legend wrapperStyle={{ fontSize: '12px' }} />
                   <Bar dataKey="allocated" name="المخصص (د.ل)" fill="#0284C7" radius={[4, 4, 0, 0]} />
@@ -373,7 +373,7 @@ export function BudgetLedgerPanel({
       {/* Ledger Entries Table */}
       <section className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <h2 className="font-display text-lg font-bold text-[#0F172A]">
+          <h2 className="font-display text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
             سجل القيود والمصروفات المالية (<span className="font-mono-tabular">{filteredEntries.length}</span>)
           </h2>
           <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -381,7 +381,7 @@ export function BudgetLedgerPanel({
               aria-label="تصفية القيود حسب اللجنة"
               value={filterCommittee}
               onChange={(e) => setFilterCommittee(e.target.value)}
-              className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5 text-xs"
+              className="rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-1.5 text-xs"
             >
               <option value="all">جميع اللجان</option>
               {committees.map((c) => (
@@ -394,7 +394,7 @@ export function BudgetLedgerPanel({
               aria-label="تصفية حسب نوع القيد"
               value={filterType}
               onChange={(e) => setFilterType(e.target.value as 'all' | 'allocation' | 'expense')}
-              className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5 text-xs"
+              className="rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-1.5 text-xs"
             >
               <option value="all">جميع العمليات</option>
               <option value="allocation">المخصصات</option>
@@ -404,14 +404,14 @@ export function BudgetLedgerPanel({
         </div>
 
         {filteredEntries.length === 0 ? (
-          <div className="bg-white border border-[#E2E8F0] rounded-xl p-10 text-center text-sm text-[#475569]">
+          <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-10 text-center text-sm text-[#475569] dark:text-[#94A3B8]">
             لا توجد قيود مالية مسجلة حتى الآن.
           </div>
         ) : (
-          <div className="bg-white border border-[#E2E8F0] rounded-xl overflow-x-auto">
+          <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl overflow-x-auto">
             <table className="w-full text-right text-xs border-collapse">
               <thead>
-                <tr className="border-b border-[#E2E8F0] font-semibold text-[#475569]">
+                <tr className="border-b border-[#E2E8F0] dark:border-[#203959] font-semibold text-[#475569] dark:text-[#CBD5E1]">
                   <th className="py-3.5 px-4">البيان</th>
                   <th className="py-3.5 px-4">اللجنة</th>
                   <th className="py-3.5 px-4">النوع</th>
@@ -420,26 +420,28 @@ export function BudgetLedgerPanel({
                   {canDeleteBudget && <th className="py-3.5 px-4">الإجراء</th>}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2E8F0]">
+              <tbody className="divide-y divide-[#E2E8F0] dark:divide-[#203959]">
                 {filteredEntries.map((entry) => (
-                  <tr key={entry.id} className="hover:bg-[#F8FAFC]">
+                  <tr key={entry.id} className="hover:bg-[#F8FAFC] dark:hover:bg-[#13253E]">
                     <td className="py-3.5 px-4">
-                      <div className="font-semibold text-[#0F172A]">{entry.title}</div>
+                      <div className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">{entry.title}</div>
                     </td>
-                    <td className="py-3.5 px-4 text-[#475569]">{entry.committeeName}</td>
+                    <td className="py-3.5 px-4 text-[#475569] dark:text-[#CBD5E1]">{entry.committeeName}</td>
                     <td className="py-3.5 px-4 font-semibold">
                       <span
                         className={
-                          entry.type === 'allocation' ? 'text-[#0369A1]' : 'text-[#B45309]'
+                          entry.type === 'allocation'
+                            ? 'text-[#0369A1] dark:text-[#38BDF8]'
+                            : 'text-[#B45309] dark:text-[#FBBF24]'
                         }
                       >
                         {entry.type === 'allocation' ? 'مخصص' : 'مصروف'}
                       </span>
                     </td>
-                    <td className="py-3.5 px-4 font-mono-tabular font-bold text-[#0F172A]">
+                    <td className="py-3.5 px-4 font-mono-tabular font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                       {entry.amount.toFixed(2)} د.ل
                     </td>
-                    <td className="py-3.5 px-4 font-mono-tabular text-[#475569]">
+                    <td className="py-3.5 px-4 font-mono-tabular text-[#475569] dark:text-[#CBD5E1]">
                       {entry.dateLabel}
                       {entry.refNumber ? ` · #${entry.refNumber}` : ''}
                     </td>
@@ -448,7 +450,7 @@ export function BudgetLedgerPanel({
                         <button
                           type="button"
                           onClick={() => void handleDeleteEntry(entry)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#FECACA] text-[#B91C1C] hover:bg-[#FEF2F2]"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#FECACA] dark:border-[#7F1D1D] text-[#B91C1C] dark:text-[#FCA5A5] hover:bg-[#FEF2F2] dark:hover:bg-[#3A161D]"
                         >
                           <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>حذف</span>
@@ -493,19 +495,19 @@ export function AuditLogsPanel({ auditLogs }: { auditLogs: AuditLogEntry[] }) {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <ClipboardList className="w-5 h-5 text-[#0284C7]" aria-hidden="true" />
-            <h2 className="font-display text-xl font-bold text-[#0F172A]">
+            <ClipboardList className="w-5 h-5 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
+            <h2 className="font-display text-xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               سجل الرقابة والتدقيق الإداري غير القابل للتعديل
             </h2>
           </div>
-          <p className="text-xs text-[#475569]">
+          <p className="text-xs text-[#475569] dark:text-[#CBD5E1]">
             توثيق آلي لكافة قرارات القبول والرفض، تغيير الأدوار والصلاحيات، الحذف، والعمليات المالية.
           </p>
         </div>
 
         <div className="relative w-full sm:w-72">
           <Search
-            className="w-4 h-4 text-[#475569] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"
+            className="w-4 h-4 text-[#475569] dark:text-[#94A3B8] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"
             aria-hidden="true"
           />
           <input
@@ -514,20 +516,20 @@ export function AuditLogsPanel({ auditLogs }: { auditLogs: AuditLogEntry[] }) {
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="بحث في الإجراء أو المستهدف..."
             aria-label="بحث في سجل الرقابة"
-            className="w-full rounded-lg border border-[#CBD5E1] bg-white pr-9 pl-3 py-2 text-xs focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+            className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] pr-9 pl-3 py-2 text-xs focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
           />
         </div>
       </div>
 
       {filteredLogs.length === 0 ? (
-        <div className="bg-white border border-[#E2E8F0] rounded-xl p-10 text-center text-sm text-[#475569]">
+        <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-10 text-center text-sm text-[#475569] dark:text-[#94A3B8]">
           لا توجد سجلات تدقيق مسجلة أو مطابقة لبحثك حالياً.
         </div>
       ) : (
-        <div className="bg-white border border-[#E2E8F0] rounded-xl overflow-x-auto">
+        <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl overflow-x-auto">
           <table className="w-full text-right text-xs border-collapse">
             <thead>
-              <tr className="border-b border-[#E2E8F0] font-semibold text-[#475569]">
+              <tr className="border-b border-[#E2E8F0] dark:border-[#203959] font-semibold text-[#475569] dark:text-[#CBD5E1]">
                 <th className="py-3.5 px-4">التاريخ والوقت</th>
                 <th className="py-3.5 px-4">الإجراء التنفيذي</th>
                 <th className="py-3.5 px-4">المنفذ</th>
@@ -535,31 +537,31 @@ export function AuditLogsPanel({ auditLogs }: { auditLogs: AuditLogEntry[] }) {
                 <th className="py-3.5 px-4">التفاصيل</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E2E8F0]">
+            <tbody className="divide-y divide-[#E2E8F0] dark:divide-[#203959]">
               {displayedLogs.map((log) => (
-                <tr key={log.id} className="hover:bg-[#F8FAFC]">
-                  <td className="py-3.5 px-4 font-mono-tabular text-[#475569] whitespace-nowrap">
+                <tr key={log.id} className="hover:bg-[#F8FAFC] dark:hover:bg-[#13253E]">
+                  <td className="py-3.5 px-4 font-mono-tabular text-[#475569] dark:text-[#94A3B8] whitespace-nowrap">
                     {log.createdAt.slice(0, 16).replace('T', ' ')}
                   </td>
-                  <td className="py-3.5 px-4 font-semibold text-[#0F172A]">{log.action}</td>
-                  <td className="py-3.5 px-4 font-mono-tabular text-[#0369A1]">
+                  <td className="py-3.5 px-4 font-semibold text-[#0F172A] dark:text-[#F1F5F9]">{log.action}</td>
+                  <td className="py-3.5 px-4 font-mono-tabular text-[#0369A1] dark:text-[#38BDF8]">
                     {log.actorName || log.actorUid}
                   </td>
-                  <td className="py-3.5 px-4 font-medium text-[#0F172A]">{log.targetLabel}</td>
-                  <td className="py-3.5 px-4 text-[#475569]">{log.details || '—'}</td>
+                  <td className="py-3.5 px-4 font-medium text-[#0F172A] dark:text-[#F1F5F9]">{log.targetLabel}</td>
+                  <td className="py-3.5 px-4 text-[#475569] dark:text-[#CBD5E1]">{log.details || '—'}</td>
                 </tr>
               ))}
             </tbody>
           </table>
           {filteredLogs.length > visibleLimit && (
-            <div className="p-4 bg-[#F8FAFC] border-t border-[#E2E8F0] flex items-center justify-between gap-3 text-xs">
-              <span className="text-[#475569]">
+            <div className="p-4 bg-[#F8FAFC] dark:bg-[#102238] border-t border-[#E2E8F0] dark:border-[#203959] flex items-center justify-between gap-3 text-xs">
+              <span className="text-[#475569] dark:text-[#CBD5E1]">
                 عرض {displayedLogs.length} من أصل {filteredLogs.length} سجل
               </span>
               <button
                 type="button"
                 onClick={() => setVisibleLimit((prev) => prev + 20)}
-                className="px-3.5 py-1.5 rounded-lg border border-[#CBD5E1] bg-white font-semibold text-[#0F172A] hover:bg-[#F8FAFC]"
+                className="px-3.5 py-1.5 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0E1C2F] font-semibold text-[#0F172A] dark:text-[#F1F5F9] hover:bg-[#F8FAFC] dark:hover:bg-[#13253E]"
               >
                 عرض المزيد (+20)
               </button>
@@ -615,7 +617,7 @@ export function PrintableExecutiveReportButton({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0F172A] text-white text-xs font-semibold hover:bg-[#1E293B] transition-colors whitespace-nowrap"
+        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0F172A] dark:bg-[#0284C7] text-white text-xs font-semibold hover:bg-[#1E293B] dark:hover:bg-[#0369A1] transition-colors whitespace-nowrap"
       >
         <Printer className="w-3.5 h-3.5" aria-hidden="true" />
         <span>تقرير عمادة الكلية (A4 للطباعة)</span>
@@ -628,9 +630,9 @@ export function PrintableExecutiveReportButton({
           aria-modal="true"
           aria-labelledby="dean-report-title"
         >
-          <div className="bg-white border border-[#E2E8F0] rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
-            <div className="px-6 py-4 border-b border-[#E2E8F0] flex items-center justify-between gap-3 bg-[#F8FAFC] print:hidden">
-              <h2 id="dean-report-title" className="font-display text-base font-bold text-[#0F172A]">
+          <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+            <div className="px-6 py-4 border-b border-[#E2E8F0] dark:border-[#203959] flex items-center justify-between gap-3 bg-[#F8FAFC] dark:bg-[#102238] print:hidden">
+              <h2 id="dean-report-title" className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                 معاينة التقرير التنفيذي المعتمد لعمادة الكلية (A4)
               </h2>
               <div className="flex items-center gap-2">
@@ -649,7 +651,7 @@ export function PrintableExecutiveReportButton({
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
-                  className="p-2 rounded-lg border border-[#E2E8F0] text-[#475569] hover:text-[#0F172A] bg-white"
+                  className="p-2 rounded-lg border border-[#E2E8F0] dark:border-[#203959] text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] bg-white dark:bg-[#0E1C2F]"
                   aria-label="إغلاق التقرير"
                 >
                   <X className="w-4 h-4" />
@@ -657,8 +659,8 @@ export function PrintableExecutiveReportButton({
               </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-6 sm:p-10 bg-white space-y-6">
-              <div ref={deanReportRef} className="itsu-fullpage-sheet bg-white border border-[#CBD5E1] rounded-xl p-6 flex flex-col justify-between gap-6">
+            <div className="flex-1 overflow-y-auto p-6 sm:p-10 bg-[#F1F5F9] dark:bg-[#07111F] space-y-6">
+              <div ref={deanReportRef} className="itsu-fullpage-sheet bg-white text-[#0F172A] border border-[#CBD5E1] rounded-xl p-6 flex flex-col justify-between gap-6">
                 <div className="space-y-6">
                 {/* Official Letterhead */}
                 <div className="flex items-start justify-between gap-4 border-b border-[#E2E8F0] pb-4">

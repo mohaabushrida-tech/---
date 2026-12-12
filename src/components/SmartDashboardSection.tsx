@@ -322,8 +322,8 @@ export function SmartDashboardSection({
           section="dashboard"
           icon={LayoutDashboard}
           rightSlot={
-            <div className="text-xs text-[#0F172A] shrink-0 itsu-panel-tinted border rounded-lg px-3.5 py-2">
-              صلاحيتك الحالية: <strong className="text-[#0369A1]">{getRoleLabel(userRole)}</strong>
+            <div className="text-xs text-[#0F172A] dark:text-[#F1F5F9] shrink-0 itsu-panel-tinted border rounded-lg px-3.5 py-2">
+              صلاحيتك الحالية: <strong className="text-[#0369A1] dark:text-[#38BDF8]">{getRoleLabel(userRole)}</strong>
             </div>
           }
         />
@@ -331,12 +331,12 @@ export function SmartDashboardSection({
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="itsu-surface-card border rounded-xl px-4 py-3 flex items-center justify-between">
             <div>
-              <div className="text-[11px] font-semibold text-[#475569]">الأعضاء المعتمدون</div>
-              <div className="font-mono-tabular text-xl font-extrabold text-[#0F172A]">
+              <div className="text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8]">الأعضاء المعتمدون</div>
+              <div className="font-mono-tabular text-xl font-extrabold text-[#0F172A] dark:text-[#F1F5F9]">
                 {activeMembersTotal}
               </div>
             </div>
-            <span className="w-9 h-9 rounded-lg bg-[#E8F4FE] text-[#0369A1] flex items-center justify-center">
+            <span className="w-9 h-9 rounded-lg bg-[#E8F4FE] dark:bg-[#0C2A44] text-[#0369A1] dark:text-[#38BDF8] flex items-center justify-center">
               <Users className="w-4 h-4" aria-hidden="true" />
             </span>
           </div>
@@ -348,39 +348,39 @@ export function SmartDashboardSection({
             className="text-right itsu-surface-card itsu-card-hover border rounded-xl px-4 py-3 flex items-center justify-between transition-all"
           >
             <div>
-              <div className="text-[11px] font-semibold text-[#475569]">طلبات بانتظار الاعتماد</div>
+              <div className="text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8]">طلبات بانتظار الاعتماد</div>
               <div
                 className={`font-mono-tabular text-xl font-extrabold ${
-                  pendingMembershipsCount > 0 ? 'text-[#0284C7]' : 'text-[#0F172A]'
+                  pendingMembershipsCount > 0 ? 'text-[#0284C7] dark:text-[#38BDF8]' : 'text-[#0F172A] dark:text-[#F1F5F9]'
                 }`}
               >
                 {pendingMembershipsCount}
               </div>
             </div>
-            <span className="w-9 h-9 rounded-lg bg-[#DCFCE7] text-[#047857] flex items-center justify-center">
+            <span className="w-9 h-9 rounded-lg bg-[#DCFCE7] dark:bg-[#0A2E25] text-[#047857] dark:text-[#34D399] flex items-center justify-center">
               <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
             </span>
           </button>
 
           <div className="itsu-surface-card border rounded-xl px-4 py-3 flex items-center justify-between">
             <div>
-              <div className="text-[11px] font-semibold text-[#475569]">شكاوى واستفسارات مفتوحة</div>
+              <div className="text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8]">شكاوى واستفسارات مفتوحة</div>
               <div
                 className={`font-mono-tabular text-xl font-extrabold ${
-                  openSupportCount > 0 ? 'text-[#B45309]' : 'text-[#0F172A]'
+                  openSupportCount > 0 ? 'text-[#B45309] dark:text-[#FBBF24]' : 'text-[#0F172A] dark:text-[#F1F5F9]'
                 }`}
               >
                 {openSupportCount}
               </div>
             </div>
-            <span className="w-9 h-9 rounded-lg bg-[#FEF3C7] text-[#B45309] flex items-center justify-center">
+            <span className="w-9 h-9 rounded-lg bg-[#FEF3C7] dark:bg-[#3A2809] text-[#B45309] dark:text-[#FBBF24] flex items-center justify-center">
               <Activity className="w-4 h-4" aria-hidden="true" />
             </span>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 pt-1">
-          <span className="text-[11px] font-bold text-[#475569] ml-1">
+          <span className="text-[11px] font-bold text-[#475569] dark:text-[#94A3B8] ml-1">
             أبرز الإجراءات السريعة:
           </span>
           {subTabs.some((t) => t.id === 'memberships') && (
@@ -389,7 +389,7 @@ export function SmartDashboardSection({
               onClick={() => setSubTab('memberships')}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg itsu-btn-surface-tint text-xs font-semibold"
             >
-              <CheckCircle2 className="w-3.5 h-3.5 text-[#047857]" aria-hidden="true" />
+              <CheckCircle2 className="w-3.5 h-3.5 text-[#047857] dark:text-[#34D399]" aria-hidden="true" />
               <span>مراجعة العضويات ({pendingMembershipsCount})</span>
             </button>
           )}
@@ -399,7 +399,7 @@ export function SmartDashboardSection({
               onClick={() => setSubTab('committees')}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg itsu-btn-soft-theme text-xs font-bold"
             >
-              <Building2 className="w-3.5 h-3.5 text-[#0369A1]" aria-hidden="true" />
+              <Building2 className="w-3.5 h-3.5 text-[#0369A1] dark:text-[#38BDF8]" aria-hidden="true" />
               <span>إدارة اللجان والتخصصات</span>
             </button>
           )}
@@ -409,7 +409,7 @@ export function SmartDashboardSection({
               onClick={() => setSubTab('broadcast')}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg itsu-btn-surface-tint text-xs font-semibold"
             >
-              <BellPlus className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
+              <BellPlus className="w-3.5 h-3.5 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
               <span>إرسال إشعار عام</span>
             </button>
           )}
@@ -420,7 +420,7 @@ export function SmartDashboardSection({
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg itsu-btn-growth-gradient text-xs font-bold"
             >
               <Paintbrush className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>تخصيص المظهر والألوان</span>
+              <span>تخصيص الواجهة والمحتوى</span>
             </button>
           )}
         </div>
@@ -428,10 +428,10 @@ export function SmartDashboardSection({
 
       {activeTabItem && (
         <div className="itsu-panel-tinted border rounded-xl px-4 py-3 flex items-center gap-2.5">
-          <activeTabItem.icon className="w-4 h-4 text-[#0284C7] shrink-0" aria-hidden="true" />
+          <activeTabItem.icon className="w-4 h-4 text-[#0284C7] dark:text-[#38BDF8] shrink-0" aria-hidden="true" />
           <div className="text-xs">
-            <strong className="text-[#0F172A]">{activeTabItem.label}:</strong>{' '}
-            <span className="text-[#334155]">{activeTabItem.description}</span>
+            <strong className="text-[#0F172A] dark:text-[#F1F5F9]">{activeTabItem.label}:</strong>{' '}
+            <span className="text-[#334155] dark:text-[#CBD5E1]">{activeTabItem.description}</span>
           </div>
         </div>
       )}

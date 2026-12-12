@@ -715,8 +715,8 @@ export function InitiativesSection({
           onClick={() => setActiveTab('catalog')}
           className={`min-h-[44px] inline-flex items-center gap-2 py-2.5 text-[13px] font-semibold whitespace-nowrap border-b-2 transition-colors snap-start ${
             activeTab === 'catalog'
-              ? 'border-[#0284C7] text-[#0F172A]'
-              : 'border-transparent text-[#475569] hover:text-[#0F172A]'
+              ? 'border-[#0284C7] dark:border-[#38BDF8] text-[#0F172A] dark:text-[#F1F5F9]'
+              : 'border-transparent text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
           }`}
         >
           <BookOpen className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -728,8 +728,8 @@ export function InitiativesSection({
           onClick={() => setActiveTab('my_passes')}
           className={`min-h-[44px] inline-flex items-center gap-2 py-2.5 text-[13px] font-semibold whitespace-nowrap border-b-2 transition-colors snap-start ${
             activeTab === 'my_passes'
-              ? 'border-[#0284C7] text-[#0F172A]'
-              : 'border-transparent text-[#475569] hover:text-[#0F172A]'
+              ? 'border-[#0284C7] dark:border-[#38BDF8] text-[#0F172A] dark:text-[#F1F5F9]'
+              : 'border-transparent text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
           }`}
         >
           <IdCard className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -742,8 +742,8 @@ export function InitiativesSection({
             onClick={() => setActiveTab('manage')}
             className={`min-h-[44px] inline-flex items-center gap-2 py-2.5 text-[13px] font-semibold whitespace-nowrap border-b-2 transition-colors snap-start ${
               activeTab === 'manage'
-                ? 'border-[#0284C7] text-[#0F172A]'
-                : 'border-transparent text-[#475569] hover:text-[#0F172A]'
+                ? 'border-[#0284C7] dark:border-[#38BDF8] text-[#0F172A] dark:text-[#F1F5F9]'
+                : 'border-transparent text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
             }`}
           >
             <Settings2 className="w-4 h-4 shrink-0" aria-hidden="true" />

@@ -41,7 +41,7 @@ export function OfficialArchiveTab({
     <>
       {activeTab === 'archive' && (
         <div className="space-y-4">
-          <h2 className="font-display text-xl font-bold text-[#0F172A]">
+          <h2 className="font-display text-xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
             الأرشيف السحابي للمراسلات والمحاضر والتوثيق
           </h2>
           {archiveDocs.length === 0 ? (
@@ -59,26 +59,26 @@ export function OfficialArchiveTab({
               {archiveDocs.map((docItem) => (
                 <article
                   key={docItem.id}
-                  className="bg-white border border-[#E2E8F0] rounded-xl p-5 flex flex-col justify-between gap-4"
+                  className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-5 flex flex-col justify-between gap-4"
                 >
                   <div>
-                    <div className="flex items-center justify-between text-xs text-[#475569] mb-2">
-                      <span className="font-mono-tabular text-[#0369A1] font-semibold">
+                    <div className="flex items-center justify-between text-xs text-[#475569] dark:text-[#94A3B8] mb-2">
+                      <span className="font-mono-tabular text-[#0369A1] dark:text-[#38BDF8] font-semibold">
                         {docItem.refNumber}
                       </span>
                       <span>{docItem.docType}</span>
                     </div>
-                    <h3 className="font-display text-base font-bold text-[#0F172A] mb-1.5">
+                    <h3 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5">
                       {docItem.title}
                     </h3>
-                    <p className="text-[13px] text-[#475569] leading-relaxed">{docItem.summary}</p>
+                    <p className="text-[13px] text-[#475569] dark:text-[#CBD5E1] leading-relaxed">{docItem.summary}</p>
                   </div>
-                  <div className="pt-3 border-t border-[#E2E8F0] flex items-center justify-between text-xs">
-                    <span className="text-[#475569]">{docItem.dateLabel}</span>
+                  <div className="pt-3 border-t border-[#E2E8F0] dark:border-[#203959] flex items-center justify-between text-xs">
+                    <span className="text-[#475569] dark:text-[#94A3B8]">{docItem.dateLabel}</span>
                     <button
                       type="button"
                       onClick={() => setPreviewDoc(docItem)}
-                      className="inline-flex items-center gap-1 text-[#0369A1] font-semibold hover:underline"
+                      className="inline-flex items-center gap-1 text-[#0369A1] dark:text-[#38BDF8] font-semibold hover:underline"
                     >
                       <FileText className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>معاينة الترويسة A4</span>
@@ -93,13 +93,13 @@ export function OfficialArchiveTab({
 
       {previewDoc && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/50"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/50 dark:bg-black/70"
           role="dialog"
           aria-modal="true"
           aria-labelledby="official-doc-preview-title"
         >
-          <div className="bg-white border border-[#E2E8F0] rounded-xl max-w-2xl w-full p-6 sm:p-8 space-y-5 shadow-xl max-h-[92vh] overflow-y-auto">
-            <div ref={archivePreviewRef} className="itsu-fullpage-sheet flex flex-col justify-between gap-6 bg-white p-2">
+          <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl max-w-2xl w-full p-6 sm:p-8 space-y-5 shadow-xl max-h-[92vh] overflow-y-auto">
+            <div ref={archivePreviewRef} className="itsu-fullpage-sheet itsu-keep-light flex flex-col justify-between gap-6 bg-white p-2 rounded-lg">
               <div className="space-y-6">
                 <div className="flex items-start justify-between border-b-2 border-[#0284C7] pb-5">
                   <ItsuLogo
@@ -144,7 +144,7 @@ export function OfficialArchiveTab({
               </div>
             </div>
 
-            <div className="print:hidden space-y-3 pt-4 border-t border-[#E2E8F0]">
+            <div className="print:hidden space-y-3 pt-4 border-t border-[#E2E8F0] dark:border-[#203959]">
               <TemplatePrintToolbar
                 value={archivePaper}
                 defaultFormat="a4-portrait"
@@ -162,7 +162,7 @@ export function OfficialArchiveTab({
                 <button
                   type="button"
                   onClick={() => setPreviewDoc(null)}
-                  className="inline-flex items-center gap-1 px-4 py-2 rounded-lg border border-[#E2E8F0] text-xs font-semibold text-[#0F172A] hover:bg-[#F8FAFC]"
+                  className="inline-flex items-center gap-1 px-4 py-2 rounded-lg border border-[#E2E8F0] dark:border-[#203959] bg-white dark:bg-[#102238] text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] hover:bg-[#F8FAFC] dark:hover:bg-[#13253E]"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                   <span>إغلاق</span>

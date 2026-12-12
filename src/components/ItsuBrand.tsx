@@ -32,8 +32,8 @@ export function ItsuMarkSvgNodes({
   const isMonoLight = appearance === 'mono-light';
   const isMonoDark = appearance === 'mono-dark';
 
-  const primaryTone = useExplicitHex ? '#0F172A' : 'var(--itsu-primary, #0F172A)';
-  const interactiveTone = useExplicitHex ? '#0284C7' : 'var(--itsu-interactive, #0284C7)';
+  const primaryTone = useExplicitHex ? '#0F172A' : 'var(--itsu-brand-navy, #0F172A)';
+  const interactiveTone = '#0284C7';
 
   const outerHexFill = isMonoLight ? primaryTone : '#FFFFFF';
   const outerHexStroke = isMonoLight ? '#FFFFFF' : primaryTone;

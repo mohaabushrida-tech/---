@@ -164,7 +164,7 @@ export function PortalPathsStrip({
       subtitle: 'الأخبار والفعاليات والشكاوى السرية متاحة فوراً بدون تسجيل دخول.',
       ctaLabel: 'تصفح الأخبار',
       icon: BookOpen,
-      toneClass: 'bg-[#F0F9FF] text-[#0369A1] border-[#BAE6FD]',
+      toneClass: 'bg-[#F0F9FF] dark:bg-[#0C263B] text-[#0369A1] dark:text-[#38BDF8] border-[#BAE6FD] dark:border-[#1E496D]',
       onClick: () => onNavigate('news'),
     },
     {
@@ -173,7 +173,7 @@ export function PortalPathsStrip({
       subtitle: 'سجّل باسمك ورقم القيد فقط (بدون كلمة مرور) واحصل على بطاقة مشارك.',
       ctaLabel: 'افتح المبادرات',
       icon: IdCard,
-      toneClass: 'bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]',
+      toneClass: 'bg-[#ECFDF5] dark:bg-[#0B2922] text-[#047857] dark:text-[#34D399] border-[#A7F3D0] dark:border-[#155E4B]',
       onClick: () => onNavigate('initiatives'),
     },
     {
@@ -182,7 +182,7 @@ export function PortalPathsStrip({
       subtitle: 'قدّم على العضوية أو سجّل دخولك للوصول للبطاقة الرقمية واللجان.',
       ctaLabel: isSignedIn ? 'ملف العضوية' : 'دخول الأعضاء',
       icon: UserCheck,
-      toneClass: 'bg-[#F1F5F9] text-[#0F172A] border-[#CBD5E1]',
+      toneClass: 'bg-[#F1F5F9] dark:bg-[#1E293B] text-[#0F172A] dark:text-[#F1F5F9] border-[#CBD5E1] dark:border-[#334155]',
       onClick: () => (isSignedIn ? onNavigate('membership') : onRequireAuth()),
     },
   ];
@@ -190,18 +190,18 @@ export function PortalPathsStrip({
   return (
     <section
       aria-label="دليل استخدام البوابة في 3 مسارات"
-      className="bg-white border border-[#E2E8F0] rounded-2xl p-5 sm:p-6 space-y-4"
+      className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-2xl p-5 sm:p-6 space-y-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-[#F0F9FF] border border-[#BAE6FD] text-[#0284C7] flex items-center justify-center shrink-0">
+          <div className="w-8 h-8 rounded-lg bg-[#F0F9FF] dark:bg-[#0C263B] border border-[#BAE6FD] dark:border-[#1E496D] text-[#0284C7] dark:text-[#38BDF8] flex items-center justify-center shrink-0">
             <BadgeCheck className="w-4 h-4" aria-hidden="true" />
           </div>
           <div>
-            <h2 className="font-display text-base sm:text-lg font-bold text-[#0F172A]">
+            <h2 className="font-display text-base sm:text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               كيف تستخدم البوابة حسب حاجتك؟
             </h2>
-            <p className="text-xs text-[#475569]">
+            <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
               اختر المسار المناسب لك مباشرة في خطوة واحدة
             </p>
           </div>
@@ -216,7 +216,7 @@ export function PortalPathsStrip({
               key={item.step}
               type="button"
               onClick={item.onClick}
-              className="group text-right bg-[#F8FAFC] hover:bg-white border border-[#E2E8F0] hover:border-[#0284C7] rounded-xl p-4 flex flex-col justify-between gap-3 transition-colors"
+              className="group text-right bg-[#F8FAFC] dark:bg-[#102238] hover:bg-white dark:hover:bg-[#142A46] border border-[#E2E8F0] dark:border-[#203959] hover:border-[#0284C7] dark:hover:border-[#38BDF8] rounded-xl p-4 flex flex-col justify-between gap-3 transition-colors"
             >
               <div className="flex items-start gap-3">
                 <div
@@ -225,16 +225,16 @@ export function PortalPathsStrip({
                   <Icon className="w-5 h-5" aria-hidden="true" />
                 </div>
                 <div className="min-w-0 space-y-1">
-                  <div className="text-[11px] font-mono-tabular font-bold text-[#64748B]">
+                  <div className="text-[11px] font-mono-tabular font-bold text-[#64748B] dark:text-[#94A3B8]">
                     المسار 0{item.step}
                   </div>
-                  <div className="font-display text-sm font-bold text-[#0F172A]">
+                  <div className="font-display text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                     {item.title}
                   </div>
-                  <p className="text-xs text-[#475569] leading-relaxed">{item.subtitle}</p>
+                  <p className="text-xs text-[#475569] dark:text-[#CBD5E1] leading-relaxed">{item.subtitle}</p>
                 </div>
               </div>
-              <div className="pt-2 border-t border-[#E2E8F0] flex items-center justify-between text-xs font-semibold text-[#0369A1]">
+              <div className="pt-2 border-t border-[#E2E8F0] dark:border-[#203959] flex items-center justify-between text-xs font-semibold text-[#0369A1] dark:text-[#38BDF8]">
                 <span>{item.ctaLabel}</span>
                 <ArrowLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-0.5" aria-hidden="true" />
               </div>
@@ -256,28 +256,28 @@ export function InitiativesFlowIllustration() {
       title: 'اختر الدورة أو المبادرة',
       desc: 'استعرض المواعيد والمقاعد المتاحة واختر النشاط المناسب.',
       icon: BookOpen,
-      tone: 'bg-[#F0F9FF] text-[#0369A1] border-[#BAE6FD]',
+      tone: 'bg-[#F0F9FF] dark:bg-[#0C263B] text-[#0369A1] dark:text-[#38BDF8] border-[#BAE6FD] dark:border-[#1E496D]',
     },
     {
       num: '2',
       title: 'سجّل برقم القيد فقط',
       desc: 'لا يتطلب كلمة مرور؛ يكفي اسمك ورقم القيد ورقم الهاتف.',
       icon: IdCard,
-      tone: 'bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]',
+      tone: 'bg-[#ECFDF5] dark:bg-[#0B2922] text-[#047857] dark:text-[#34D399] border-[#A7F3D0] dark:border-[#155E4B]',
     },
     {
       num: '3',
       title: 'بطاقة مشارك + تنبيهات',
       desc: 'احصل على بطاقة QR وتنبيهات المواعيد الخاصة بالدورة.',
       icon: CalendarCheck2,
-      tone: 'bg-[#F1F5F9] text-[#0F172A] border-[#CBD5E1]',
+      tone: 'bg-[#F1F5F9] dark:bg-[#1E293B] text-[#0F172A] dark:text-[#F1F5F9] border-[#CBD5E1] dark:border-[#334155]',
     },
   ];
 
   return (
     <div
       aria-label="خطوات المشاركة في المبادرات والدورات"
-      className="bg-white border border-[#E2E8F0] rounded-xl p-4 sm:p-5 grid grid-cols-1 md:grid-cols-3 gap-4 items-center"
+      className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-4 sm:p-5 grid grid-cols-1 md:grid-cols-3 gap-4 items-center"
     >
       {steps.map((step) => {
         const Icon = step.icon;
@@ -290,14 +290,14 @@ export function InitiativesFlowIllustration() {
             </div>
             <div className="space-y-0.5">
               <div className="flex items-center gap-1.5">
-                <span className="font-mono-tabular text-[11px] font-bold text-[#0369A1]">
+                <span className="font-mono-tabular text-[11px] font-bold text-[#0369A1] dark:text-[#38BDF8]">
                   {step.num}.
                 </span>
-                <span className="font-display text-xs sm:text-sm font-bold text-[#0F172A]">
+                <span className="font-display text-xs sm:text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                   {step.title}
                 </span>
               </div>
-              <p className="text-xs text-[#475569] leading-relaxed">{step.desc}</p>
+              <p className="text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">{step.desc}</p>
             </div>
           </div>
         );
@@ -316,28 +316,28 @@ export function MembershipJourneyIllustration() {
       title: 'استمارة الانتساب',
       desc: 'أدخل بياناتك الأكاديمية واختر اللجنة المفضلة.',
       icon: FileText,
-      tone: 'bg-[#F0F9FF] text-[#0369A1] border-[#BAE6FD]',
+      tone: 'bg-[#F0F9FF] dark:bg-[#0C263B] text-[#0369A1] dark:text-[#38BDF8] border-[#BAE6FD] dark:border-[#1E496D]',
     },
     {
       num: '2',
       title: 'مراجعة واعتماد اللجنة',
       desc: 'يُراجع الطلب من الأمانة وتُفعّل العضوية.',
       icon: Clock3,
-      tone: 'bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]',
+      tone: 'bg-[#FFFBEB] dark:bg-[#2E210A] text-[#B45309] dark:text-[#FBBF24] border-[#FDE68A] dark:border-[#6B4811]',
     },
     {
       num: '3',
       title: 'رفع الصورة وإصدار البطاقة',
       desc: 'أضف صورتك الرسمية لطباعة بطاقة ITSU بالباركود.',
       icon: CheckCircle2,
-      tone: 'bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]',
+      tone: 'bg-[#ECFDF5] dark:bg-[#0B2922] text-[#047857] dark:text-[#34D399] border-[#A7F3D0] dark:border-[#155E4B]',
     },
   ];
 
   return (
     <div
       aria-label="مراحل الانضمام لاتحاد الطلبة"
-      className="bg-white border border-[#E2E8F0] rounded-xl p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-center"
+      className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-center"
     >
       <div className="lg:col-span-9 grid grid-cols-1 sm:grid-cols-3 gap-4">
         {steps.map((s) => {
@@ -350,10 +350,10 @@ export function MembershipJourneyIllustration() {
                 <Icon className="w-5 h-5" aria-hidden="true" />
               </div>
               <div className="space-y-0.5">
-                <div className="font-display text-xs sm:text-sm font-bold text-[#0F172A]">
+                <div className="font-display text-xs sm:text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                   {s.num}. {s.title}
                 </div>
-                <p className="text-xs text-[#475569] leading-relaxed">{s.desc}</p>
+                <p className="text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">{s.desc}</p>
               </div>
             </div>
           );
@@ -361,7 +361,7 @@ export function MembershipJourneyIllustration() {
       </div>
 
       {/* Mini Illustrated Card Preview */}
-      <div className="lg:col-span-3 hidden sm:flex items-center justify-center lg:border-r lg:border-[#E2E8F0] lg:pr-4">
+      <div className="lg:col-span-3 hidden sm:flex items-center justify-center lg:border-r lg:border-[#E2E8F0] dark:lg:border-[#203959] lg:pr-4">
         <svg viewBox="0 0 156 90" className="w-36 h-20" fill="none" aria-hidden="true">
           <rect x="4" y="4" width="148" height="82" rx="10" fill="#0F172A" />
           <rect x="14" y="14" width="38" height="8" rx="3" fill="#0284C7" />
@@ -385,35 +385,35 @@ export function SupportPrivacyIllustration() {
   return (
     <div
       aria-label="آلية الخصوصية ومتابعة الشكوى"
-      className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs"
+      className="rounded-xl bg-[#F8FAFC] dark:bg-[#102238] border border-[#E2E8F0] dark:border-[#203959] p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs"
     >
       <div className="flex items-start gap-2.5">
-        <div className="w-8 h-8 rounded-lg bg-white border border-[#BAE6FD] text-[#0284C7] flex items-center justify-center shrink-0">
+        <div className="w-8 h-8 rounded-lg bg-white dark:bg-[#0C263B] border border-[#BAE6FD] dark:border-[#1E496D] text-[#0284C7] dark:text-[#38BDF8] flex items-center justify-center shrink-0">
           <Lock className="w-4 h-4" aria-hidden="true" />
         </div>
         <div>
-          <div className="font-bold text-[#0F172A]">1. إرسال سري</div>
-          <div className="text-[#475569]">بدون إجبار على كتابة الاسم</div>
+          <div className="font-bold text-[#0F172A] dark:text-[#F1F5F9]">1. إرسال سري</div>
+          <div className="text-[#475569] dark:text-[#94A3B8]">بدون إجبار على كتابة الاسم</div>
         </div>
       </div>
 
       <div className="flex items-start gap-2.5">
-        <div className="w-8 h-8 rounded-lg bg-white border border-[#A7F3D0] text-[#047857] flex items-center justify-center shrink-0">
+        <div className="w-8 h-8 rounded-lg bg-white dark:bg-[#0B2922] border border-[#A7F3D0] dark:border-[#155E4B] text-[#047857] dark:text-[#34D399] flex items-center justify-center shrink-0">
           <Users className="w-4 h-4" aria-hidden="true" />
         </div>
         <div>
-          <div className="font-bold text-[#0F172A]">2. توجيه مباشر</div>
-          <div className="text-[#475569]">لوحدة شؤون الطلاب أو الطالبات</div>
+          <div className="font-bold text-[#0F172A] dark:text-[#F1F5F9]">2. توجيه مباشر</div>
+          <div className="text-[#475569] dark:text-[#94A3B8]">لوحدة شؤون الطلاب أو الطالبات</div>
         </div>
       </div>
 
       <div className="flex items-start gap-2.5">
-        <div className="w-8 h-8 rounded-lg bg-white border border-[#CBD5E1] text-[#0F172A] flex items-center justify-center shrink-0">
+        <div className="w-8 h-8 rounded-lg bg-white dark:bg-[#1E293B] border border-[#CBD5E1] dark:border-[#334155] text-[#0F172A] dark:text-[#F1F5F9] flex items-center justify-center shrink-0">
           <MessageSquareLock className="w-4 h-4" aria-hidden="true" />
         </div>
         <div>
-          <div className="font-bold text-[#0F172A]">3. متابعة بالإيصال</div>
-          <div className="text-[#475569]">رقم مرجع ورمز أمان للمحادثة</div>
+          <div className="font-bold text-[#0F172A] dark:text-[#F1F5F9]">3. متابعة بالإيصال</div>
+          <div className="text-[#475569] dark:text-[#94A3B8]">رقم مرجع ورمز أمان للمحادثة</div>
         </div>
       </div>
     </div>
@@ -425,17 +425,17 @@ export function SupportPrivacyIllustration() {
  */
 export function QrVerificationIllustration() {
   return (
-    <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-4 flex items-center gap-4">
-      <div className="w-16 h-16 rounded-xl bg-white border border-[#BAE6FD] flex items-center justify-center shrink-0 text-[#0284C7] relative">
+    <div className="rounded-xl bg-[#F8FAFC] dark:bg-[#102238] border border-[#E2E8F0] dark:border-[#203959] p-4 flex items-center gap-4">
+      <div className="w-16 h-16 rounded-xl bg-white dark:bg-[#0C263B] border border-[#BAE6FD] dark:border-[#1E496D] flex items-center justify-center shrink-0 text-[#0284C7] dark:text-[#38BDF8] relative">
         <QrCode className="w-9 h-9" aria-hidden="true" />
       </div>
       <div className="space-y-1 text-xs">
-        <div className="font-bold text-[#0F172A] flex items-center gap-1.5">
-          <ShieldCheck className="w-4 h-4 text-[#047857]" aria-hidden="true" />
+        <div className="font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-1.5">
+          <ShieldCheck className="w-4 h-4 text-[#047857] dark:text-[#34D399]" aria-hidden="true" />
           <span>أين تجد رمز التحقق؟</span>
         </div>
-        <p className="text-[#475569] leading-relaxed">
-          يظهر رقم البطاقة (<span className="font-mono-tabular text-[#0F172A]">ITSU-2026-XXXX</span>) ومربع الـ QR أسفل البطاقة الرقمية أو المطبوعة. امسحه بالكاميرا أو اكتبه للتحقق فوراً.
+        <p className="text-[#475569] dark:text-[#94A3B8] leading-relaxed">
+          يظهر رقم البطاقة (<span className="font-mono-tabular text-[#0F172A] dark:text-[#F1F5F9]">ITSU-2026-XXXX</span>) ومربع الـ QR أسفل البطاقة الرقمية أو المطبوعة. امسحه بالكاميرا أو اكتبه للتحقق فوراً.
         </p>
       </div>
     </div>

@@ -113,30 +113,30 @@ export function DashboardBroadcastTab({
   };
 
   return (
-    <section className="bg-white border border-[#E2E8F0] rounded-xl p-6 sm:p-8 max-w-2xl space-y-5">
-      <div className="border-b border-[#E2E8F0] pb-4">
-        <h2 className="font-display text-xl font-bold text-[#0F172A]">
+    <section className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-6 sm:p-8 max-w-2xl space-y-5">
+      <div className="border-b border-[#E2E8F0] dark:border-[#203959] pb-4">
+        <h2 className="font-display text-xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
           إرسال تنبيه فوري لجميع الطلاب المسجلين
         </h2>
-        <p className="text-sm text-[#475569] mt-1">
+        <p className="text-sm text-[#475569] dark:text-[#CBD5E1] mt-1">
           يصل التنبيه فورياً عبر المزامنة اللحظية إلى جميع مستخدمي المنصة أو أعضاء المجلس.
         </p>
       </div>
 
       {!canBroadcastNotification(userRole) ? (
-        <div className="p-4 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] text-xs text-[#475569]">
+        <div className="p-4 rounded-lg bg-[#F8FAFC] dark:bg-[#102238] border border-[#E2E8F0] dark:border-[#203959] text-xs text-[#475569] dark:text-[#CBD5E1]">
           صلاحية إرسال التنبيهات الفورية متاحة لرؤساء اللجان والأمانة العامة ورئيس الاتحاد فقط.
         </div>
       ) : (
         <form onSubmit={handleBroadcastSubmit} className="space-y-4">
           {notifError && (
-            <div role="alert" className="p-3 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-xs text-[#B91C1C]">
+            <div role="alert" className="p-3 rounded-lg bg-[#FEF2F2] dark:bg-[#3A161D] border border-[#FECACA] dark:border-[#7F1D1D] text-xs text-[#B91C1C] dark:text-[#FCA5A5]">
               {notifError}
             </div>
           )}
 
           <div>
-            <label htmlFor="notif-title" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+            <label htmlFor="notif-title" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5">
               عنوان التنبيه
             </label>
             <input
@@ -145,20 +145,20 @@ export function DashboardBroadcastTab({
               value={notifTitle}
               onChange={(e) => setNotifTitle(e.target.value)}
               placeholder="مثال: تعميم عاجل بخصوص مواعيد تسليم المشاريع"
-              className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+              className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3.5 py-2.5 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label htmlFor="notif-cat" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+              <label htmlFor="notif-cat" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5">
                 التصنيف
               </label>
               <select
                 id="notif-cat"
                 value={notifCategory}
                 onChange={(e) => setNotifCategory(e.target.value as NotificationCategory)}
-                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm bg-white focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] px-3 py-2 text-sm bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
               >
                 <option value="تنبيه أكاديمي">تنبيه أكاديمي</option>
                 <option value="فعالية جديدة">فعالية جديدة</option>
@@ -168,7 +168,7 @@ export function DashboardBroadcastTab({
             </div>
 
             <div>
-              <label htmlFor="notif-aud" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+              <label htmlFor="notif-aud" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5">
                 الفئة المستهدفة
               </label>
               <select
@@ -183,7 +183,7 @@ export function DashboardBroadcastTab({
                       | 'initiative_participants'
                   )
                 }
-                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm bg-white focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] px-3 py-2 text-sm bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
               >
                 <option value="members_only">أعضاء الاتحاد المعتمدون فقط</option>
                 <option value="initiative_participants">مشاركو مبادرة أو دورة محددة فقط</option>
@@ -195,14 +195,14 @@ export function DashboardBroadcastTab({
 
           {notifAudience === 'initiative_participants' && (
             <div>
-              <label htmlFor="notif-init" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+              <label htmlFor="notif-init" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5">
                 اختر المبادرة المستهدفة (يصل التنبيه لمشاركيها فقط قبل انتهائها)
               </label>
               <select
                 id="notif-init"
                 value={notifInitiativeId}
                 onChange={(e) => setNotifInitiativeId(e.target.value)}
-                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm bg-white focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] px-3 py-2 text-sm bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
               >
                 {initiatives
                   .filter((i) => i.status !== 'ended')
@@ -216,7 +216,7 @@ export function DashboardBroadcastTab({
           )}
 
           <div>
-            <label htmlFor="notif-body" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+            <label htmlFor="notif-body" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5">
               نص التنبيه
             </label>
             <textarea
@@ -225,16 +225,16 @@ export function DashboardBroadcastTab({
               value={notifBody}
               onChange={(e) => setNotifBody(e.target.value)}
               placeholder="اكتب محتوى التنبيه بوضوح وإيجاز..."
-              className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+              className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3.5 py-2.5 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
             />
           </div>
 
-          <label className="inline-flex items-center gap-2 text-xs font-medium text-[#0F172A] cursor-pointer">
+          <label className="inline-flex items-center gap-2 text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9] cursor-pointer">
             <input
               type="checkbox"
               checked={notifUrgent}
               onChange={(e) => setNotifUrgent(e.target.checked)}
-              className="rounded border-[#CBD5E1]"
+              className="rounded border-[#CBD5E1] dark:border-[#334155]"
             />
             <span>تمييز كتنبيه عاجل يظهر بشريط الإشعارات الفوري</span>
           </label>

@@ -179,13 +179,13 @@ export function SocialMediaStudioSection({
   return (
     <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
       {/* 1. Social Feed Post */}
-      <section className="xl:col-span-7 bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-4">
+      <section className="xl:col-span-7 bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="font-display text-base font-bold text-[#0F172A]">
+            <h3 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               1. منشورات شبكات التواصل (7 قوالب × 3 مقاسات)
             </h3>
-            <p className="text-xs text-[#475569]">
+            <p className="text-xs text-[#475569] dark:text-[#CBD5E1]">
               تصدير <span className="font-mono-tabular font-semibold">{feedDim.label} px</span> · مع رمز QR تفاعلي داخل الموضع
             </p>
           </div>
@@ -201,7 +201,7 @@ export function SocialMediaStudioSection({
                     feedDim.exportHeight
                   )
                 }
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#0F172A] text-white text-xs font-semibold"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#0F172A] dark:bg-[#0284C7] hover:bg-[#1E293B] dark:hover:bg-[#0369A1] text-white text-xs font-semibold transition-colors"
               >
                 <ImageIcon className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>PNG ({feedRatio})</span>
@@ -211,7 +211,7 @@ export function SocialMediaStudioSection({
                 onClick={() =>
                   downloadSvgElementAsSvg(feedSvgRef.current, `ITSU-${postLayout}`)
                 }
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#0F172A]"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] dark:border-[#334155] text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] hover:bg-[#F8FAFC] dark:hover:bg-[#102238] transition-colors"
               >
                 <span>SVG</span>
               </button>
@@ -226,7 +226,7 @@ export function SocialMediaStudioSection({
                       'طباعة وحفظ البوستر الرقمي على صفحة A4 معزولة.'
                     )
                   }
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#0369A1]"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] dark:border-[#334155] text-xs font-semibold text-[#0369A1] dark:text-[#38BDF8] hover:bg-[#F0F9FF] dark:hover:bg-[#102238] transition-colors"
                 >
                   <FileText className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>PDF</span>
@@ -246,8 +246,8 @@ export function SocialMediaStudioSection({
                 onClick={() => setPostLayout(l.id)}
                 className={`px-2.5 py-1.5 rounded-lg border text-right transition-colors ${
                   postLayout === l.id
-                    ? 'bg-[#F0F9FF] border-[#0284C7] text-[#0369A1]'
-                    : 'bg-[#F8FAFC] border-[#E2E8F0] text-[#475569] hover:text-[#0F172A]'
+                    ? 'bg-[#F0F9FF] dark:bg-[#0284C7]/20 border-[#0284C7] text-[#0369A1] dark:text-[#38BDF8]'
+                    : 'bg-[#F8FAFC] dark:bg-[#102238] border-[#E2E8F0] dark:border-[#203959] text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-white'
                 }`}
               >
                 <div className="text-[11px] font-bold">{l.label}</div>
@@ -256,16 +256,16 @@ export function SocialMediaStudioSection({
             ))}
           </div>
 
-          <div className="inline-flex rounded-lg border border-[#CBD5E1] overflow-hidden shrink-0 self-start">
+          <div className="inline-flex rounded-lg border border-[#CBD5E1] dark:border-[#334155] overflow-hidden shrink-0 self-start">
             {(['4:5', '1:1', '16:9'] as SocialFeedRatio[]).map((r) => (
               <button
                 key={r}
                 type="button"
                 onClick={() => setFeedRatio(r)}
-                className={`px-2.5 py-1.5 text-[11px] font-mono-tabular font-bold ${
+                className={`px-2.5 py-1.5 text-[11px] font-mono-tabular font-bold transition-colors ${
                   feedRatio === r
-                    ? 'bg-[#0F172A] text-white'
-                    : 'bg-white text-[#475569] hover:bg-[#F8FAFC]'
+                    ? 'bg-[#0F172A] dark:bg-[#0284C7] text-white'
+                    : 'bg-white dark:bg-[#102238] text-[#475569] dark:text-[#CBD5E1] hover:bg-[#F8FAFC] dark:hover:bg-[#162D4C]'
                 }`}
               >
                 {r}
@@ -276,34 +276,34 @@ export function SocialMediaStudioSection({
 
         {/* Editor Fields + Dedicated QR Field */}
         {!readOnlyShowcase && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs bg-[#F8FAFC] dark:bg-[#102238] border border-[#E2E8F0] dark:border-[#203959] rounded-lg p-3">
             <input
               type="text"
               value={postTag}
               aria-label="تصنيف المنشور"
               onChange={(e) => setPostTag(e.target.value)}
-              className="rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1.5 font-semibold"
+              className="rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-2.5 py-1.5 font-semibold"
             />
             <input
               type="text"
               value={postDate}
               aria-label="تاريخ المنشور"
               onChange={(e) => setPostDate(e.target.value)}
-              className="rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1.5"
+              className="rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-2.5 py-1.5"
             />
             <input
               type="text"
               value={postTitle}
               aria-label="العنوان الرئيسي للمنشور"
               onChange={(e) => setPostTitle(e.target.value)}
-              className="sm:col-span-2 rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1.5 font-bold"
+              className="sm:col-span-2 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-2.5 py-1.5 font-bold"
             />
             <input
               type="text"
               value={postDesc}
               aria-label="الوصف المختصر للمنشور"
               onChange={(e) => setPostDesc(e.target.value)}
-              className="sm:col-span-2 rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1.5"
+              className="sm:col-span-2 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-2.5 py-1.5"
             />
             {postLayout === 'speaker_spotlight' && (
               <>
@@ -312,14 +312,14 @@ export function SocialMediaStudioSection({
                   value={postSpeaker}
                   aria-label="اسم المتحدث"
                   onChange={(e) => setPostSpeaker(e.target.value)}
-                  className="rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1.5 font-semibold"
+                  className="rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-2.5 py-1.5 font-semibold"
                 />
                 <input
                   type="text"
                   value={postSpeakerRole}
                   aria-label="صفة المتحدث"
                   onChange={(e) => setPostSpeakerRole(e.target.value)}
-                  className="rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1.5"
+                  className="rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-2.5 py-1.5"
                 />
               </>
             )}
@@ -330,14 +330,14 @@ export function SocialMediaStudioSection({
                   value={postStatNumber}
                   aria-label="الرقم البارز"
                   onChange={(e) => setPostStatNumber(e.target.value)}
-                  className="rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1.5 font-mono-tabular font-bold"
+                  className="rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-2.5 py-1.5 font-mono-tabular font-bold"
                 />
                 <input
                   type="text"
                   value={postStatLabel}
                   aria-label="وصف المؤشر"
                   onChange={(e) => setPostStatLabel(e.target.value)}
-                  className="rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1.5"
+                  className="rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-2.5 py-1.5"
                 />
               </>
             )}
@@ -349,7 +349,7 @@ export function SocialMediaStudioSection({
                   aria-label="الأيام المتبقية"
                   onChange={(e) => setPostCountdownDays(e.target.value)}
                   placeholder="الأيام (مثال: 04)"
-                  className="rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1.5 font-mono-tabular font-bold"
+                  className="rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-2.5 py-1.5 font-mono-tabular font-bold"
                 />
                 <input
                   type="text"
@@ -357,7 +357,7 @@ export function SocialMediaStudioSection({
                   aria-label="الساعات المتبقية"
                   onChange={(e) => setPostCountdownHours(e.target.value)}
                   placeholder="الساعات (مثال: 16)"
-                  className="rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1.5 font-mono-tabular font-bold"
+                  className="rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-2.5 py-1.5 font-mono-tabular font-bold"
                 />
               </>
             )}
@@ -366,10 +366,10 @@ export function SocialMediaStudioSection({
               value={postFooter}
               aria-label="التوقيت أو المكان"
               onChange={(e) => setPostFooter(e.target.value)}
-              className="sm:col-span-2 rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1.5"
+              className="sm:col-span-2 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-2.5 py-1.5"
             />
-            <div className="sm:col-span-2 flex flex-wrap items-center gap-2 pt-1 border-t border-[#E2E8F0]">
-              <QrCode className="w-4 h-4 text-[#0284C7] shrink-0" aria-hidden="true" />
+            <div className="sm:col-span-2 flex flex-wrap items-center gap-2 pt-1 border-t border-[#E2E8F0] dark:border-[#203959]">
+              <QrCode className="w-4 h-4 text-[#0284C7] dark:text-[#38BDF8] shrink-0" aria-hidden="true" />
               <input
                 type="text"
                 dir="ltr"
@@ -377,7 +377,7 @@ export function SocialMediaStudioSection({
                 aria-label="بيانات رمز QR للمنشور"
                 onChange={(e) => setPostQrData(e.target.value)}
                 placeholder="أدخل رابط الفعالية أو النص ليُصنع رمز QR داخل القالب"
-                className="flex-1 min-w-[180px] rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1.5 font-mono-tabular text-left"
+                className="flex-1 min-w-[180px] rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-2.5 py-1.5 font-mono-tabular text-left"
               />
               <button
                 type="button"
@@ -388,7 +388,7 @@ export function SocialMediaStudioSection({
                       `${OFFICIAL_PORTAL_URL}?event=${encodeURIComponent(postTitle)}`
                   );
                 }}
-                className="px-2.5 py-1.5 rounded-lg bg-[#0284C7] text-white font-semibold whitespace-nowrap"
+                className="px-2.5 py-1.5 rounded-lg bg-[#0284C7] hover:bg-[#0369A1] text-white font-semibold whitespace-nowrap transition-colors"
               >
                 توليد من الحملة
               </button>
@@ -396,7 +396,7 @@ export function SocialMediaStudioSection({
                 <button
                   type="button"
                   onClick={() => setPostQrData('')}
-                  className="px-2 py-1.5 rounded-lg border border-[#CBD5E1] bg-white text-[#475569]"
+                  className="px-2 py-1.5 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#475569] dark:text-[#CBD5E1]"
                 >
                   تفريغ
                 </button>
@@ -408,7 +408,7 @@ export function SocialMediaStudioSection({
         {/* Feed SVG Artboard */}
         <div ref={feedPrintRef} className="flex justify-center">
           <div
-            className={`w-full rounded-xl overflow-hidden border border-[#CBD5E1] shadow-sm ${
+            className={`w-full rounded-xl overflow-hidden border border-[#CBD5E1] dark:border-[#334155] shadow-sm ${
               isFeedLandscape ? 'max-w-[540px]' : feedRatio === '1:1' ? 'max-w-[410px]' : 'max-w-[390px]'
             }`}
           >
@@ -822,13 +822,13 @@ export function SocialMediaStudioSection({
       </section>
 
       {/* 2. Vertical Story 9:16 (5 Layouts + Dynamic QR) */}
-      <section className="xl:col-span-5 bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-4">
+      <section className="xl:col-span-5 bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="font-display text-base font-bold text-[#0F172A]">
+            <h3 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               2. قصة التواصل العمودية (5 قوالب · 9:16)
             </h3>
-            <p className="text-xs text-[#475569]">
+            <p className="text-xs text-[#475569] dark:text-[#CBD5E1]">
               تصدير <span className="font-mono-tabular font-semibold">1080 × 1920</span> لقصص المنصات
             </p>
           </div>
@@ -839,7 +839,7 @@ export function SocialMediaStudioSection({
                 onClick={() =>
                   void onExportPng(storySvgRef.current, `ITSU-Story-${storyLayout}`, 1080, 1920)
                 }
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#0F172A] text-white text-xs font-semibold"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#0F172A] dark:bg-[#0284C7] hover:bg-[#1E293B] dark:hover:bg-[#0369A1] text-white text-xs font-semibold transition-colors"
               >
                 <ImageIcon className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>PNG</span>
@@ -849,7 +849,7 @@ export function SocialMediaStudioSection({
                 onClick={() =>
                   downloadSvgElementAsSvg(storySvgRef.current, `ITSU-Story-${storyLayout}`)
                 }
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#0F172A]"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] dark:border-[#334155] text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] hover:bg-[#F8FAFC] dark:hover:bg-[#102238] transition-colors"
               >
                 <span>SVG</span>
               </button>
@@ -863,10 +863,10 @@ export function SocialMediaStudioSection({
               key={st.id}
               type="button"
               onClick={() => setStoryLayout(st.id)}
-              className={`px-2.5 py-1 rounded-md border text-[11px] font-semibold ${
+              className={`px-2.5 py-1 rounded-md border text-[11px] font-semibold transition-colors ${
                 storyLayout === st.id
-                  ? 'bg-[#F0F9FF] border-[#0284C7] text-[#0369A1]'
-                  : 'bg-[#F8FAFC] border-[#E2E8F0] text-[#475569]'
+                  ? 'bg-[#F0F9FF] dark:bg-[#0284C7]/20 border-[#0284C7] text-[#0369A1] dark:text-[#38BDF8]'
+                  : 'bg-[#F8FAFC] dark:bg-[#102238] border-[#E2E8F0] dark:border-[#203959] text-[#475569] dark:text-[#CBD5E1]'
               }`}
             >
               {st.label}
@@ -875,13 +875,13 @@ export function SocialMediaStudioSection({
         </div>
 
         {!readOnlyShowcase && (
-          <div className="space-y-2 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-3">
+          <div className="space-y-2 text-xs bg-[#F8FAFC] dark:bg-[#102238] border border-[#E2E8F0] dark:border-[#203959] rounded-lg p-3">
             <input
               type="text"
               value={storyTitle}
               aria-label="عنوان القصة"
               onChange={(e) => setStoryTitle(e.target.value)}
-              className="w-full rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1.5 font-bold"
+              className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-2.5 py-1.5 font-bold"
             />
             <div className="grid grid-cols-2 gap-2">
               <input
@@ -889,22 +889,22 @@ export function SocialMediaStudioSection({
                 value={storyMeta}
                 aria-label="وقت أو مكان القصة"
                 onChange={(e) => setStoryMeta(e.target.value)}
-                className="rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1.5"
+                className="rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-2.5 py-1.5"
               />
               <input
                 type="text"
                 value={storyCta}
                 aria-label="دعوة الإجراء في القصة"
                 onChange={(e) => setStoryCta(e.target.value)}
-                className="rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1.5 font-semibold"
+                className="rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-2.5 py-1.5 font-semibold"
               />
             </div>
-            <label className="inline-flex items-center gap-2 font-semibold text-[#0F172A] cursor-pointer pt-1">
+            <label className="inline-flex items-center gap-2 font-semibold text-[#0F172A] dark:text-[#E2E8F0] cursor-pointer pt-1">
               <input
                 type="checkbox"
                 checked={includeStoryQr}
                 onChange={(e) => setIncludeStoryQr(e.target.checked)}
-                className="rounded border-[#CBD5E1]"
+                className="rounded border-[#CBD5E1] dark:border-[#334155]"
               />
               <span>إدراج موضع رمز QR في أسفل القصة</span>
             </label>
@@ -917,7 +917,7 @@ export function SocialMediaStudioSection({
                   aria-label="بيانات رمز QR للقصة"
                   onChange={(e) => setStoryQrData(e.target.value)}
                   placeholder="أدخل رابط التسجيل لصناعة QR في القصة"
-                  className="flex-1 min-w-[140px] rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1.5 font-mono-tabular text-left"
+                  className="flex-1 min-w-[140px] rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-2.5 py-1.5 font-mono-tabular text-left"
                 />
                 <button
                   type="button"
@@ -926,7 +926,7 @@ export function SocialMediaStudioSection({
                       `${OFFICIAL_PORTAL_URL}?story=${encodeURIComponent(storyTitle)}`
                     )
                   }
-                  className="px-2 py-1.5 rounded-lg bg-[#0284C7] text-white font-semibold"
+                  className="px-2 py-1.5 rounded-lg bg-[#0284C7] hover:bg-[#0369A1] text-white font-semibold transition-colors"
                 >
                   توليد
                 </button>
@@ -936,7 +936,7 @@ export function SocialMediaStudioSection({
         )}
 
         <div ref={storyPrintRef} className="flex justify-center">
-          <div className="w-60 sm:w-64 rounded-2xl overflow-hidden border border-[#CBD5E1] shadow-sm">
+          <div className="w-60 sm:w-64 rounded-2xl overflow-hidden border border-[#CBD5E1] dark:border-[#334155] shadow-sm">
             <svg
               ref={storySvgRef}
               viewBox="0 0 270 480"
@@ -1097,13 +1097,13 @@ export function SocialMediaStudioSection({
       </section>
 
       {/* 3. Wide Social Cover Banner 3:1 (with Dynamic QR) */}
-      <section className="xl:col-span-12 bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-4">
+      <section className="xl:col-span-12 bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="font-display text-base font-bold text-[#0F172A]">
+            <h3 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               3. غلاف الحسابات الرسمية والمنصة (Social Cover 3:1)
             </h3>
-            <p className="text-xs text-[#475569]">
+            <p className="text-xs text-[#475569] dark:text-[#CBD5E1]">
               تصدير <span className="font-mono-tabular font-semibold">1500 × 500 px</span> · مع رمز QR تفاعلي
             </p>
           </div>
@@ -1112,7 +1112,7 @@ export function SocialMediaStudioSection({
               <button
                 type="button"
                 onClick={() => void onExportPng(coverSvgRef.current, 'ITSU-Social-Cover', 1500, 500)}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#0F172A] text-white text-xs font-semibold"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#0F172A] dark:bg-[#0284C7] hover:bg-[#1E293B] dark:hover:bg-[#0369A1] text-white text-xs font-semibold transition-colors"
               >
                 <ImageIcon className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>PNG (1500×500)</span>
@@ -1120,7 +1120,7 @@ export function SocialMediaStudioSection({
               <button
                 type="button"
                 onClick={() => downloadSvgElementAsSvg(coverSvgRef.current, 'ITSU-Social-Cover')}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#0F172A]"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] dark:border-[#334155] text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] hover:bg-[#F8FAFC] dark:hover:bg-[#102238] transition-colors"
               >
                 <span>SVG</span>
               </button>
@@ -1135,14 +1135,14 @@ export function SocialMediaStudioSection({
               value={coverTitle}
               aria-label="عنوان الغلاف"
               onChange={(e) => setCoverTitle(e.target.value)}
-              className="rounded-lg border border-[#CBD5E1] px-3 py-1.5 font-semibold"
+              className="rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-1.5 font-semibold"
             />
             <input
               type="text"
               value={coverSub}
               aria-label="وصف الغلاف"
               onChange={(e) => setCoverSub(e.target.value)}
-              className="rounded-lg border border-[#CBD5E1] px-3 py-1.5"
+              className="rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-1.5"
             />
             <input
               type="text"
@@ -1150,7 +1150,7 @@ export function SocialMediaStudioSection({
               aria-label="شارة الغلاف"
               onChange={(e) => setCoverBadge(e.target.value)}
               dir="ltr"
-              className="rounded-lg border border-[#CBD5E1] px-3 py-1.5 font-mono-tabular"
+              className="rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-1.5 font-mono-tabular"
             />
             <div className="flex items-center gap-1.5">
               <input
@@ -1160,12 +1160,12 @@ export function SocialMediaStudioSection({
                 aria-label="بيانات رمز QR للغلاف"
                 onChange={(e) => setCoverQrData(e.target.value)}
                 placeholder="رابط موقع الاتحاد لصناعة QR"
-                className="flex-1 rounded-lg border border-[#CBD5E1] px-3 py-1.5 font-mono-tabular text-left"
+                className="flex-1 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-1.5 font-mono-tabular text-left"
               />
               <button
                 type="button"
                 onClick={() => setCoverQrData(OFFICIAL_PORTAL_URL)}
-                className="px-2.5 py-1.5 rounded-lg bg-[#0284C7] text-white font-semibold"
+                className="px-2.5 py-1.5 rounded-lg bg-[#0284C7] hover:bg-[#0369A1] text-white font-semibold transition-colors"
               >
                 توليد
               </button>
@@ -1173,7 +1173,7 @@ export function SocialMediaStudioSection({
           </div>
         )}
 
-        <div ref={coverPrintRef} className="rounded-xl overflow-hidden border border-[#CBD5E1]">
+        <div ref={coverPrintRef} className="rounded-xl overflow-hidden border border-[#CBD5E1] dark:border-[#334155]">
           <svg
             ref={coverSvgRef}
             viewBox="0 0 660 220"

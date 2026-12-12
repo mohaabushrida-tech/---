@@ -1011,9 +1011,9 @@ export async function updateHomeCustomizationSettings(params: {
       },
     });
     await recordAuditLog({
-      action: 'تحديث وتخصيص الواجهة الرئيسية والألوان',
+      action: 'تحديث وتخصيص محتوى وتخطيط الواجهة الرئيسية',
       actorUid,
-      targetLabel: cleanHome.themePresetId ?? 'custom',
+      targetLabel: 'unified_theme',
       details: cleanHome.heroTitle || cleanBrand?.unionName || 'الواجهة الرئيسية',
     });
   } catch (error) {

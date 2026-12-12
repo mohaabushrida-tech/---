@@ -118,17 +118,17 @@ export function CoordinatorDeskPanel({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="font-display text-base sm:text-lg font-extrabold text-[#0F172A]">
+          <h2 className="font-display text-base sm:text-lg font-extrabold text-[#0F172A] dark:text-[#F1F5F9]">
             مكتب المنسق — الأولويات التشغيلية اليومية
           </h2>
-          <p className="text-xs text-[#475569] mt-0.5">
+          <p className="text-xs text-[#475569] dark:text-[#CBD5E1] mt-0.5">
             {scopedCommitteeId
               ? 'متابعة فورية للمهام وطلبات اللجان والفعاليات الخاصة بلجنتك'
               : 'متابعة التكليفات والفعاليات وقنوات الخدمة النشطة في المجلس'}
           </p>
         </div>
         {summary.overdueTasksCount > 0 && (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-[#FEF2F2] border border-[#FECACA] text-[#B91C1C] text-xs font-bold">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-[#FEF2F2] dark:bg-[#3A161D] border border-[#FECACA] dark:border-[#7F1D1D] text-[#B91C1C] dark:text-[#FCA5A5] text-xs font-bold">
             <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
             <span className="font-mono-tabular">{summary.overdueTasksCount}</span>
             <span>مهام متجاوزة للموعد</span>
@@ -143,15 +143,15 @@ export function CoordinatorDeskPanel({
       >
         <div className="rounded-lg border itsu-panel-tinted p-4 flex flex-col justify-between gap-3">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold text-[#475569]">مهام تتطلب إنجازاً</span>
-            <CheckSquare className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
+            <span className="text-xs font-bold text-[#475569] dark:text-[#CBD5E1]">مهام تتطلب إنجازاً</span>
+            <CheckSquare className="w-4 h-4 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="font-mono-tabular text-2xl font-extrabold text-[#0F172A]">
+            <span className="font-mono-tabular text-2xl font-extrabold text-[#0F172A] dark:text-[#F1F5F9]">
               {summary.openTasksCount}
             </span>
             {summary.overdueTasksCount > 0 && (
-              <span className="text-[11px] font-bold text-[#B91C1C]">
+              <span className="text-[11px] font-bold text-[#B91C1C] dark:text-[#FCA5A5]">
                 ({summary.overdueTasksCount} متأخرة)
               </span>
             )}
@@ -160,7 +160,7 @@ export function CoordinatorDeskPanel({
             <button
               type="button"
               onClick={onFilterPendingTasks}
-              className="text-right text-xs font-bold text-[#0369A1] hover:underline"
+              className="text-right text-xs font-bold text-[#0369A1] dark:text-[#38BDF8] hover:underline"
             >
               تصفية المهام غير المكتملة ←
             </button>
@@ -169,17 +169,17 @@ export function CoordinatorDeskPanel({
 
         <div className="rounded-lg border itsu-panel-tinted p-4 flex flex-col justify-between gap-3">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold text-[#475569]">طلبات مبادرات بانتظار البت</span>
-            <ClipboardCheck className="w-4 h-4 text-[#047857]" aria-hidden="true" />
+            <span className="text-xs font-bold text-[#475569] dark:text-[#CBD5E1]">طلبات مبادرات بانتظار البت</span>
+            <ClipboardCheck className="w-4 h-4 text-[#047857] dark:text-[#34D399]" aria-hidden="true" />
           </div>
-          <div className="font-mono-tabular text-2xl font-extrabold text-[#0F172A]">
+          <div className="font-mono-tabular text-2xl font-extrabold text-[#0F172A] dark:text-[#F1F5F9]">
             {summary.pendingAppsCount}
           </div>
           {onNavigate && (
             <button
               type="button"
               onClick={() => onNavigate('initiatives')}
-              className="text-right text-xs font-bold text-[#047857] hover:underline"
+              className="text-right text-xs font-bold text-[#047857] dark:text-[#34D399] hover:underline"
             >
               الانتقال لمراجعة الطلبات ←
             </button>
@@ -188,17 +188,17 @@ export function CoordinatorDeskPanel({
 
         <div className="rounded-lg border itsu-panel-tinted p-4 flex flex-col justify-between gap-3">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold text-[#475569]">فعاليات نشطة أو قادمة</span>
-            <CalendarClock className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
+            <span className="text-xs font-bold text-[#475569] dark:text-[#CBD5E1]">فعاليات نشطة أو قادمة</span>
+            <CalendarClock className="w-4 h-4 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
           </div>
-          <div className="font-mono-tabular text-2xl font-extrabold text-[#0F172A]">
+          <div className="font-mono-tabular text-2xl font-extrabold text-[#0F172A] dark:text-[#F1F5F9]">
             {summary.activeEventsCount}
           </div>
           {onNavigate && (
             <button
               type="button"
               onClick={() => onNavigate('events')}
-              className="text-right text-xs font-bold text-[#0369A1] hover:underline"
+              className="text-right text-xs font-bold text-[#0369A1] dark:text-[#38BDF8] hover:underline"
             >
               إدارة الفعاليات ورصد الحضور ←
             </button>
@@ -208,17 +208,17 @@ export function CoordinatorDeskPanel({
         {summary.canAccessSupport && (
           <div className="rounded-lg border itsu-panel-tinted p-4 flex flex-col justify-between gap-3">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold text-[#475569]">بلاغات سرية مفتوحة</span>
-              <ShieldAlert className="w-4 h-4 text-[#B45309]" aria-hidden="true" />
+              <span className="text-xs font-bold text-[#475569] dark:text-[#CBD5E1]">بلاغات سرية مفتوحة</span>
+              <ShieldAlert className="w-4 h-4 text-[#B45309] dark:text-[#FBBF24]" aria-hidden="true" />
             </div>
-            <div className="font-mono-tabular text-2xl font-extrabold text-[#0F172A]">
+            <div className="font-mono-tabular text-2xl font-extrabold text-[#0F172A] dark:text-[#F1F5F9]">
               {summary.openSupportCount}
             </div>
             {onNavigate && (
               <button
                 type="button"
                 onClick={() => onNavigate('support')}
-                className="text-right text-xs font-bold text-[#B45309] hover:underline"
+                className="text-right text-xs font-bold text-[#B45309] dark:text-[#FBBF24] hover:underline"
               >
                 فتح وحدة الدعم المصرح بها ←
               </button>

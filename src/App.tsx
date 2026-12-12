@@ -37,7 +37,14 @@ import {
   type GuideSectionTab,
   type PortalDeepLink,
 } from './utils/cardVerification';
-import { resolveAccessibleThemeTokens, resolveHomeCustomization } from './utils/homeConfig';
+import {
+  applyColorModeToDocument,
+  persistColorMode,
+  resolveInitialColorMode,
+  toggleColorMode,
+  type ColorMode,
+} from './utils/colorMode';
+import { resolveHomeCustomization } from './utils/homeConfig';
 import { calculateMonthlyReport } from './utils/metrics';
 import {
   getReadNotificationsStorageKey,
@@ -70,6 +77,7 @@ function ItsuPortalApp() {
   const [mediaStudioTab, setMediaStudioTab] = useState<MediaStudioTab>('certificates');
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [preselectedCommitteeName, setPreselectedCommitteeName] = useState<string | null>(null);
+  const [colorMode, setColorMode] = useState<ColorMode>(() => resolveInitialColorMode());
 
   const navigateToSection = useCallback((section: NavSection, guideTab?: GuideSectionTab) => {
     setActiveSection(section);
@@ -233,31 +241,12 @@ function ItsuPortalApp() {
   }, [activeSection]);
 
   useEffect(() => {
-    const tokens = resolveAccessibleThemeTokens(
-      unionSettings.brandIdentity,
-      unionSettings.homeConfig?.gradientBlendMode
-    );
-    const root = document.documentElement.style;
-    root.setProperty('--itsu-bg', tokens.bgHex);
-    root.setProperty('--itsu-surface', tokens.surfaceHex);
-    root.setProperty('--itsu-border', tokens.borderHex);
-    root.setProperty('--itsu-primary', tokens.primaryHex);
-    root.setProperty('--itsu-primary-hover', tokens.primaryHoverHex);
-    root.setProperty('--itsu-primary-soft', tokens.primarySoftHex);
-    root.setProperty('--itsu-primary-contrast', tokens.primaryContrastTextHex);
-    root.setProperty('--itsu-primary-muted', tokens.primaryMutedOnContrastHex);
-    root.setProperty('--itsu-neutral', tokens.mutedTextHex);
-    root.setProperty('--itsu-interactive', tokens.interactiveHex);
-    root.setProperty('--itsu-interactive-hover', tokens.interactiveHoverHex);
-    root.setProperty('--itsu-interactive-soft', tokens.interactiveSoftHex);
-    root.setProperty('--itsu-interactive-border', tokens.interactiveBorderHex);
-    root.setProperty('--itsu-interactive-text', tokens.interactiveOnBgTextHex);
-    root.setProperty('--itsu-interactive-contrast', tokens.interactiveContrastTextHex);
-    root.setProperty('--itsu-hero-gradient', tokens.heroGradientCss);
-    root.setProperty('--itsu-soft-gradient', tokens.softGradientCss);
-    root.setProperty('--itsu-bar-gradient', tokens.accentBarGradientCss);
-    root.setProperty('--itsu-ribbon-gradient', tokens.identityRibbonGradientCss);
-  }, [unionSettings.brandIdentity, unionSettings.homeConfig?.gradientBlendMode]);
+    applyColorModeToDocument(colorMode);
+  }, [colorMode]);
+
+  const handleToggleColorMode = useCallback(() => {
+    setColorMode((prev) => persistColorMode(toggleColorMode(prev)));
+  }, []);
 
   const visibleNotifications = useMemo(() => {
     const mergedMap = new Map<string, NotificationItem>();
@@ -491,6 +480,8 @@ function ItsuPortalApp() {
         institutionSubtitle={brandIdentity?.institutionLabel}
         brandCode={brandIdentity?.unionCode}
         chromeStyle={resolvedHomeChrome.chromeStyle}
+        colorMode={colorMode}
+        onToggleColorMode={handleToggleColorMode}
       />
 
       {activeSection === 'dashboard' && visibleSections.includes('dashboard') && (

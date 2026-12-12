@@ -337,7 +337,7 @@ export function AuthModal({
       <div
         ref={modalCardRef}
         tabIndex={-1}
-        className="itsu-sheet-enter w-full sm:max-w-lg max-h-[90dvh] flex flex-col bg-white border border-[#E2E8F0] rounded-t-2xl sm:rounded-2xl overflow-hidden shadow-xl pb-[env(safe-area-inset-bottom)] sm:pb-0 focus:outline-none"
+        className="itsu-sheet-enter w-full sm:max-w-lg max-h-[90dvh] flex flex-col bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-t-2xl sm:rounded-2xl overflow-hidden shadow-xl pb-[env(safe-area-inset-bottom)] sm:pb-0 focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header with Tri-Brand Blended Gradient */}
@@ -370,7 +370,7 @@ export function AuthModal({
         <div
           role="tablist"
           aria-label="مسارات الدخول الموحدة"
-          className="border-b border-[#E2E8F0] px-4 sm:px-5 flex items-center gap-x-5 overflow-x-auto itsu-hide-scrollbar bg-[#F8FAFC] shrink-0"
+          className="border-b border-[#E2E8F0] dark:border-[#203959] px-4 sm:px-5 flex items-center gap-x-5 overflow-x-auto itsu-hide-scrollbar bg-[#F8FAFC] dark:bg-[#102238] shrink-0"
         >
           <button
             type="button"
@@ -382,11 +382,11 @@ export function AuthModal({
             }}
             className={`min-h-[44px] inline-flex items-center gap-1.5 py-2.5 text-xs sm:text-[13px] font-semibold whitespace-nowrap border-b-2 transition-colors ${
               tab === 'member' || tab === 'emergency'
-                ? 'border-[#0284C7] text-[#0F172A]'
-                : 'border-transparent text-[#475569] hover:text-[#0F172A]'
+                ? 'border-[#0284C7] dark:border-[#38BDF8] text-[#0F172A] dark:text-[#F1F5F9]'
+                : 'border-transparent text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
             }`}
           >
-            <UserCheck className="w-4 h-4 shrink-0 text-[#0284C7]" aria-hidden="true" />
+            <UserCheck className="w-4 h-4 shrink-0 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
             <span>الأعضاء والمجلس</span>
           </button>
           <button
@@ -399,11 +399,11 @@ export function AuthModal({
             }}
             className={`min-h-[44px] inline-flex items-center gap-1.5 py-2.5 text-xs sm:text-[13px] font-semibold whitespace-nowrap border-b-2 transition-colors ${
               tab === 'academic' || tab === 'new_initiative'
-                ? 'border-[#059669] text-[#0F172A]'
-                : 'border-transparent text-[#475569] hover:text-[#0F172A]'
+                ? 'border-[#059669] dark:border-[#34D399] text-[#0F172A] dark:text-[#F1F5F9]'
+                : 'border-transparent text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
             }`}
           >
-            <IdCard className="w-4 h-4 shrink-0 text-[#059669]" aria-hidden="true" />
+            <IdCard className="w-4 h-4 shrink-0 text-[#059669] dark:text-[#34D399]" aria-hidden="true" />
             <span>برقم القيد للمبادرات</span>
           </button>
           <button
@@ -416,11 +416,11 @@ export function AuthModal({
             }}
             className={`min-h-[44px] inline-flex items-center gap-1.5 py-2.5 text-xs sm:text-[13px] font-semibold whitespace-nowrap border-b-2 transition-colors ${
               tab === 'support_tracker'
-                ? 'border-[#0F172A] text-[#0F172A]'
-                : 'border-transparent text-[#475569] hover:text-[#0F172A]'
+                ? 'border-[#0F172A] dark:border-[#38BDF8] text-[#0F172A] dark:text-[#F1F5F9]'
+                : 'border-transparent text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
             }`}
           >
-            <ShieldCheck className="w-4 h-4 shrink-0 text-[#0F172A]" aria-hidden="true" />
+            <ShieldCheck className="w-4 h-4 shrink-0 text-[#0F172A] dark:text-[#38BDF8]" aria-hidden="true" />
             <span>متابعة بلاغ سري</span>
           </button>
         </div>
@@ -430,7 +430,7 @@ export function AuthModal({
           {error && (
             <div
               role="alert"
-              className="p-3 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-xs font-medium text-[#B91C1C] leading-relaxed"
+              className="p-3 rounded-lg bg-[#FEF2F2] dark:bg-[#3A161D] border border-[#FECACA] dark:border-[#7F1D1D] text-xs font-medium text-[#B91C1C] dark:text-[#FCA5A5] leading-relaxed"
             >
               {error}
             </div>
@@ -439,7 +439,7 @@ export function AuthModal({
           {successMsg && (
             <div
               role="status"
-              className="p-3 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-xs font-medium text-[#047857] leading-relaxed"
+              className="p-3 rounded-lg bg-[#ECFDF5] dark:bg-[#0B2922] border border-[#A7F3D0] dark:border-[#155E4B] text-xs font-medium text-[#047857] dark:text-[#6EE7B7] leading-relaxed"
             >
               {successMsg}
             </div>
@@ -448,7 +448,7 @@ export function AuthModal({
           {resetSuccessEmail && (
             <div
               role="status"
-              className="p-3.5 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-xs text-[#047857] space-y-1"
+              className="p-3.5 rounded-lg bg-[#ECFDF5] dark:bg-[#0B2922] border border-[#A7F3D0] dark:border-[#155E4B] text-xs text-[#047857] dark:text-[#6EE7B7] space-y-1"
             >
               <div className="flex items-center gap-1.5 font-bold">
                 <MailCheck className="w-4 h-4" aria-hidden="true" />
@@ -470,7 +470,7 @@ export function AuthModal({
                 <div>
                   <label
                     htmlFor="auth-identifier"
-                    className="block text-xs font-semibold text-[#0F172A] mb-1.5"
+                    className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1.5"
                   >
                     اسم المستخدم أو البريد الإلكتروني
                   </label>
@@ -482,7 +482,7 @@ export function AuthModal({
                     onChange={(e) => setIdentifier(e.target.value)}
                     placeholder="username or student@fit.sebhau.edu.ly"
                     autoComplete="username"
-                    className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-sm font-mono-tabular text-left focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                    className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] px-3.5 py-2.5 text-sm font-mono-tabular text-left focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
                   />
                 </div>
 
@@ -491,7 +491,7 @@ export function AuthModal({
                     <div className="flex items-center justify-between gap-2 mb-1.5">
                       <label
                         htmlFor="auth-password"
-                        className="block text-xs font-semibold text-[#0F172A]"
+                        className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0]"
                       >
                         الرمز السري (كلمة المرور)
                       </label>
@@ -501,7 +501,7 @@ export function AuthModal({
                           setResetMode(true);
                           resetMessages();
                         }}
-                        className="min-h-[36px] px-1 inline-flex items-center text-xs font-semibold text-[#0369A1] hover:underline"
+                        className="min-h-[36px] px-1 inline-flex items-center text-xs font-semibold text-[#0369A1] dark:text-[#38BDF8] hover:underline"
                       >
                         نسيت الرمز السري؟
                       </button>
@@ -515,12 +515,12 @@ export function AuthModal({
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="••••••••"
                         autoComplete="current-password"
-                        className="w-full rounded-lg border border-[#CBD5E1] pl-11 pr-3.5 py-2.5 text-sm font-mono-tabular text-left focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                        className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] pl-11 pr-3.5 py-2.5 text-sm font-mono-tabular text-left focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassword((prev) => !prev)}
-                        className="absolute left-1 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-[#475569] hover:text-[#0F172A]"
+                        className="absolute left-1 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]"
                         aria-label={showPassword ? 'إخفاء الرمز السري' : 'إظهار الرمز السري'}
                       >
                         {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -545,7 +545,7 @@ export function AuthModal({
                         setResetMode(false);
                         resetMessages();
                       }}
-                      className="w-full min-h-[44px] py-2 text-xs font-semibold text-[#475569] hover:text-[#0F172A]"
+                      className="w-full min-h-[44px] py-2 text-xs font-semibold text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]"
                     >
                       العودة إلى تسجيل الدخول بالرمز السري
                     </button>
@@ -563,20 +563,20 @@ export function AuthModal({
               </form>
 
               <div className="relative flex items-center justify-center">
-                <span className="h-px bg-[#E2E8F0] w-full" aria-hidden="true" />
-                <span className="px-3 bg-white text-[11px] font-medium text-[#475569] shrink-0">
+                <span className="h-px bg-[#E2E8F0] dark:bg-[#203959] w-full" aria-hidden="true" />
+                <span className="px-3 bg-white dark:bg-[#0E1C2F] text-[11px] font-medium text-[#475569] dark:text-[#94A3B8] shrink-0">
                   أو عبر حساب Google
                 </span>
-                <span className="h-px bg-[#E2E8F0] w-full" aria-hidden="true" />
+                <span className="h-px bg-[#E2E8F0] dark:bg-[#203959] w-full" aria-hidden="true" />
               </div>
 
               <button
                 type="button"
                 onClick={() => void handleGoogleClick()}
                 disabled={authLoading || submitting}
-                className="w-full min-h-[46px] inline-flex items-center justify-center gap-2.5 px-4 py-2.5 rounded-lg border border-[#CBD5E1] bg-white text-[#0F172A] text-sm font-semibold hover:bg-[#F8FAFC] disabled:opacity-60 transition-colors"
+                className="w-full min-h-[46px] inline-flex items-center justify-center gap-2.5 px-4 py-2.5 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#102238] text-[#0F172A] dark:text-[#F1F5F9] text-sm font-semibold hover:bg-[#F8FAFC] dark:hover:bg-[#162D4A] disabled:opacity-60 transition-colors"
               >
-                <Lock className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
+                <Lock className="w-4 h-4 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
                 <span>{authLoading ? 'جارٍ الاتصال بـ Google...' : 'الدخول بحساب Google'}</span>
               </button>
             </>
@@ -584,16 +584,16 @@ export function AuthModal({
 
           {tab === 'academic' && (
             <form onSubmit={handleAcademicSubmit} className="space-y-4" noValidate>
-              <div className="p-3.5 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] text-xs text-[#475569] leading-relaxed">
+              <div className="p-3.5 rounded-lg bg-[#F8FAFC] dark:bg-[#102238] border border-[#E2E8F0] dark:border-[#203959] text-xs text-[#475569] dark:text-[#CBD5E1] leading-relaxed">
                 للمشاركين في الدورات والمبادرات: أدخل{' '}
-                <strong className="text-[#0F172A]">رقم القيد فقط</strong>{' '}
+                <strong className="text-[#0F172A] dark:text-[#F1F5F9]">رقم القيد فقط</strong>{' '}
                 لمتابعة طلبك وعرض بطاقة المشاركة وإشعارات الدورة بدون كلمة مرور.
               </div>
 
               <div>
                 <label
                   htmlFor="auth-academic-id"
-                  className="block text-xs font-semibold text-[#0F172A] mb-1.5"
+                  className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1.5"
                 >
                   رقم القيد / الرقم الأكاديمي
                 </label>
@@ -604,7 +604,7 @@ export function AuthModal({
                   value={academicIdInput}
                   onChange={(e) => setAcademicIdInput(e.target.value)}
                   placeholder="20241088"
-                  className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-sm font-mono-tabular text-left focus:border-[#047857] focus:outline-2 focus:outline-[#047857]/20"
+                  className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] px-3.5 py-2.5 text-sm font-mono-tabular text-left focus:border-[#047857] focus:outline-2 focus:outline-[#047857]/20"
                 />
               </div>
 
@@ -617,15 +617,15 @@ export function AuthModal({
                 <span>{submitting ? 'جارٍ البحث...' : 'دخول برقم القيد لمتابعة المبادرات'}</span>
               </button>
 
-              <div className="pt-2 border-t border-[#E2E8F0] flex items-center justify-between gap-2 text-xs">
-                <span className="text-[#475569]">لم تقدّم على دورة بعد؟</span>
+              <div className="pt-2 border-t border-[#E2E8F0] dark:border-[#203959] flex items-center justify-between gap-2 text-xs">
+                <span className="text-[#475569] dark:text-[#94A3B8]">لم تقدّم على دورة بعد؟</span>
                 <button
                   type="button"
                   onClick={() => {
                     setTab('new_initiative');
                     resetMessages();
                   }}
-                  className="inline-flex items-center gap-1.5 font-semibold text-[#0369A1] hover:underline"
+                  className="inline-flex items-center gap-1.5 font-semibold text-[#0369A1] dark:text-[#38BDF8] hover:underline"
                 >
                   <FilePlus2 className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>تقديم طلب جديد برقم القيد</span>
@@ -636,7 +636,7 @@ export function AuthModal({
 
           {tab === 'new_initiative' && (
             <form onSubmit={handleNewInitiativeSubmit} className="space-y-4" noValidate>
-              <div className="p-3.5 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] text-xs text-[#475569] leading-relaxed flex flex-wrap items-center justify-between gap-2">
+              <div className="p-3.5 rounded-lg bg-[#F8FAFC] dark:bg-[#102238] border border-[#E2E8F0] dark:border-[#203959] text-xs text-[#475569] dark:text-[#CBD5E1] leading-relaxed flex flex-wrap items-center justify-between gap-2">
                 <span>
                   قدّم مباشرة برقم القيد والاسم ورقم الهاتف دون كلمة مرور.
                 </span>
@@ -646,14 +646,14 @@ export function AuthModal({
                     setTab('academic');
                     resetMessages();
                   }}
-                  className="font-semibold text-[#0369A1] hover:underline shrink-0"
+                  className="font-semibold text-[#0369A1] dark:text-[#38BDF8] hover:underline shrink-0"
                 >
                   لدي طلب سابق (متابعة برقم القيد)
                 </button>
               </div>
 
               {openInitiatives.length === 0 ? (
-                <div className="p-4 rounded-lg bg-[#FFFBEB] border border-[#FDE68A] text-xs text-[#92400E] leading-relaxed space-y-2.5">
+                <div className="p-4 rounded-lg bg-[#FFFBEB] dark:bg-[#2E210A] border border-[#FDE68A] dark:border-[#78350F] text-xs text-[#92400E] dark:text-[#FDE68A] leading-relaxed space-y-2.5">
                   <p>
                     لا توجد مبادرات أو دورات مفتوحة للتقديم حالياً. يمكنك مراجعة جدول المبادرات أو متابعة طلبك السابق برقم القيد.
                   </p>
@@ -663,7 +663,7 @@ export function AuthModal({
                       setTab('academic');
                       resetMessages();
                     }}
-                    className="inline-flex items-center gap-1.5 font-semibold text-[#047857] hover:underline"
+                    className="inline-flex items-center gap-1.5 font-semibold text-[#047857] dark:text-[#34D399] hover:underline"
                   >
                     <IdCard className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>العودة للدخول برقم القيد</span>
@@ -674,7 +674,7 @@ export function AuthModal({
                   <div>
                     <label
                       htmlFor="new-app-initiative"
-                      className="block text-xs font-semibold text-[#0F172A] mb-1.5"
+                      className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1.5"
                     >
                       اختر المبادرة أو الدورة المفتوحة
                     </label>
@@ -685,7 +685,7 @@ export function AuthModal({
                         setSelectedInitiativeId(e.target.value);
                         setNewAppResponses({});
                       }}
-                      className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                      className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#102238] px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
                     >
                       {openInitiatives.map((ini) => (
                         <option key={ini.id} value={ini.id}>
@@ -698,7 +698,7 @@ export function AuthModal({
                   <div>
                     <label
                       htmlFor="new-app-name"
-                      className="block text-xs font-semibold text-[#0F172A] mb-1.5"
+                      className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1.5"
                     >
                       الاسم الرباعي الكامل *
                     </label>
@@ -708,7 +708,7 @@ export function AuthModal({
                       value={newAppName}
                       onChange={(e) => setNewAppName(e.target.value)}
                       placeholder="الاسم الرباعي كما في السجل الجامعي"
-                      className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                      className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] px-3.5 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
                     />
                   </div>
 
@@ -716,7 +716,7 @@ export function AuthModal({
                     <div>
                       <label
                         htmlFor="new-app-sid"
-                        className="block text-xs font-semibold text-[#0F172A] mb-1.5"
+                        className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1.5"
                       >
                         رقم القيد / الرقم الأكاديمي *
                       </label>
@@ -727,13 +727,13 @@ export function AuthModal({
                         value={newAppStudentId}
                         onChange={(e) => setNewAppStudentId(e.target.value)}
                         placeholder="20241088"
-                        className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2 text-sm font-mono-tabular text-left focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                        className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] px-3.5 py-2 text-sm font-mono-tabular text-left focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
                       />
                     </div>
                     <div>
                       <label
                         htmlFor="new-app-phone"
-                        className="block text-xs font-semibold text-[#0F172A] mb-1.5"
+                        className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1.5"
                       >
                         رقم الهاتف (واتساب) *
                       </label>
@@ -744,7 +744,7 @@ export function AuthModal({
                         value={newAppPhone}
                         onChange={(e) => setNewAppPhone(e.target.value)}
                         placeholder="0912345678"
-                        className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2 text-sm font-mono-tabular text-left focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                        className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] px-3.5 py-2 text-sm font-mono-tabular text-left focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
                       />
                     </div>
                   </div>
@@ -752,7 +752,7 @@ export function AuthModal({
                   <div>
                     <label
                       htmlFor="new-app-email"
-                      className="block text-xs font-semibold text-[#0F172A] mb-1.5"
+                      className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1.5"
                     >
                       البريد الإلكتروني (اختياري)
                     </label>
@@ -763,12 +763,12 @@ export function AuthModal({
                       value={newAppEmail}
                       onChange={(e) => setNewAppEmail(e.target.value)}
                       placeholder="name@example.com"
-                      className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2 text-sm font-mono-tabular text-left focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                      className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] px-3.5 py-2 text-sm font-mono-tabular text-left focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
                     />
                   </div>
 
                   {selectedOpenInitiative && selectedOpenInitiative.formFields.length > 0 && (
-                    <div className="space-y-3 pt-2 border-t border-[#E2E8F0]">
+                    <div className="space-y-3 pt-2 border-t border-[#E2E8F0] dark:border-[#203959]">
                       {selectedOpenInitiative.formFields.map((field) => {
                         const fieldId = `auth-new-field-${field.id}`;
                         const val = newAppResponses[field.id] ?? '';
@@ -776,7 +776,7 @@ export function AuthModal({
                           <div key={field.id}>
                             <label
                               htmlFor={fieldId}
-                              className="block text-xs font-semibold text-[#0F172A] mb-1.5"
+                              className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1.5"
                             >
                               {field.label} {field.required ? '*' : '(اختياري)'}
                             </label>
@@ -790,7 +790,7 @@ export function AuthModal({
                                     [field.id]: e.target.value,
                                   }))
                                 }
-                                className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#102238] px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
                               >
                                 <option value="">اختر...</option>
                                 {(field.options ?? []).map((opt) => (
@@ -811,7 +811,7 @@ export function AuthModal({
                                   }))
                                 }
                                 placeholder={field.placeholder ?? ''}
-                                className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] px-3.5 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
                               />
                             ) : (
                               <input
@@ -825,7 +825,7 @@ export function AuthModal({
                                   }))
                                 }
                                 placeholder={field.placeholder ?? ''}
-                                className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] px-3.5 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
                               />
                             )}
                           </div>
@@ -853,14 +853,14 @@ export function AuthModal({
 
           {tab === 'support_tracker' && (
             <div className="space-y-4">
-              <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#CBD5E1] space-y-2.5 text-xs text-[#475569] leading-relaxed">
-                <div className="flex items-center gap-2 font-bold text-[#0F172A] text-sm">
-                  <ShieldCheck className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
+              <div className="p-4 rounded-xl bg-[#F8FAFC] dark:bg-[#102238] border border-[#CBD5E1] dark:border-[#244062] space-y-2.5 text-xs text-[#475569] dark:text-[#CBD5E1] leading-relaxed">
+                <div className="flex items-center gap-2 font-bold text-[#0F172A] dark:text-[#F1F5F9] text-sm">
+                  <ShieldCheck className="w-4 h-4 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
                   <span>بوابة الشكاوى والمقترحات السرية (بدون حساب)</span>
                 </div>
                 <p>
                   حفاظاً على خصوصيتك التامة، تتم متابعة الشكاوى والرد عليها عبر{' '}
-                  <strong className="text-[#0F172A]">رقم المتابعة + رمز التحقق السري</strong> الذي استلمته عند إرسال البلاغ، دون ربطها بأي حساب دخول.
+                  <strong className="text-[#0F172A] dark:text-[#F1F5F9]">رقم المتابعة + رمز التحقق السري</strong> الذي استلمته عند إرسال البلاغ، دون ربطها بأي حساب دخول.
                 </p>
                 <div className="pt-1 flex flex-wrap gap-2">
                   <button
@@ -881,7 +881,7 @@ export function AuthModal({
 
           {tab === 'emergency' && (
             <div className="space-y-4">
-              <div className="p-3.5 rounded-lg bg-[#FFFBEB] border border-[#FDE68A] text-xs text-[#92400E] leading-relaxed flex items-start gap-2.5">
+              <div className="p-3.5 rounded-lg bg-[#FFFBEB] dark:bg-[#2E210A] border border-[#FDE68A] dark:border-[#78350F] text-xs text-[#92400E] dark:text-[#FDE68A] leading-relaxed flex items-start gap-2.5">
                 <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
                 <span>
                   بروتوكول الاسترداد السري للرئاسة: إذا فُقد الوصول لحساب الرئيس، يمكن لحساب موثوق مسجل الدخول إدخال رمز الاسترداد السري المعتمد لاستلام كامل صلاحيات رئيس الاتحاد فوراً.
@@ -890,28 +890,28 @@ export function AuthModal({
 
               {!userUid ? (
                 <div className="space-y-3">
-                  <p className="text-xs text-[#475569]">
+                  <p className="text-xs text-[#475569] dark:text-[#CBD5E1]">
                     الخطوة 1: سجّل الدخول أولاً بحسابك في البوابة أو بحساب Google ثم أدخل رمز الاسترداد السري.
                   </p>
                   <button
                     type="button"
                     onClick={() => void handleGoogleClick()}
                     disabled={authLoading}
-                    className="w-full min-h-[46px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border border-[#CBD5E1] bg-white text-[#0F172A] text-xs font-semibold hover:bg-[#F8FAFC]"
+                    className="w-full min-h-[46px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#102238] text-[#0F172A] dark:text-[#F1F5F9] text-xs font-semibold hover:bg-[#F8FAFC] dark:hover:bg-[#162D4A]"
                   >
-                    <Lock className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
+                    <Lock className="w-4 h-4 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
                     <span>{authLoading ? 'جارٍ الاتصال...' : 'تسجيل الدخول بحساب Google أولاً'}</span>
                   </button>
                 </div>
               ) : (
                 <form onSubmit={handleEmergencySubmit} className="space-y-4" noValidate>
-                  <div className="text-xs text-[#475569]">
-                    الحساب النشط حالياً: <strong className="text-[#0F172A]">{userName || userUid}</strong>
+                  <div className="text-xs text-[#475569] dark:text-[#94A3B8]">
+                    الحساب النشط حالياً: <strong className="text-[#0F172A] dark:text-[#F1F5F9]">{userName || userUid}</strong>
                   </div>
                   <div>
                     <label
                       htmlFor="emergency-secret-input"
-                      className="block text-xs font-semibold text-[#0F172A] mb-1.5"
+                      className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1.5"
                     >
                       رمز الاسترداد السري للطوارئ
                     </label>
@@ -923,12 +923,12 @@ export function AuthModal({
                         value={emergencyPassphrase}
                         onChange={(e) => setEmergencyPassphrase(e.target.value)}
                         placeholder="أدخل عبارة الاسترداد السرية..."
-                        className="w-full rounded-lg border border-[#CBD5E1] pl-11 pr-3.5 py-2.5 text-sm font-mono-tabular text-left focus:border-[#B45309] focus:outline-2 focus:outline-[#B45309]/20"
+                        className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] pl-11 pr-3.5 py-2.5 text-sm font-mono-tabular text-left focus:border-[#B45309] focus:outline-2 focus:outline-[#B45309]/20"
                       />
                       <button
                         type="button"
                         onClick={() => setShowEmergencySecret((prev) => !prev)}
-                        className="absolute left-1 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-[#475569] hover:text-[#0F172A]"
+                        className="absolute left-1 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]"
                         aria-label={showEmergencySecret ? 'إخفاء الرمز' : 'إظهار الرمز'}
                       >
                         {showEmergencySecret ? (
@@ -942,7 +942,7 @@ export function AuthModal({
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="w-full min-h-[46px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#0F172A] text-white text-sm font-semibold hover:bg-[#1E293B] disabled:opacity-60 transition-colors"
+                    className="w-full min-h-[46px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg itsu-btn-sovereign-gradient text-white text-sm font-semibold disabled:opacity-60 transition-colors"
                   >
                     <KeyRound className="w-4 h-4" aria-hidden="true" />
                     <span>{submitting ? 'جارٍ التحقق...' : 'تفعيل الاسترداد واستلام الصلاحيات'}</span>
@@ -952,16 +952,16 @@ export function AuthModal({
             </div>
           )}
 
-          <div className="pt-3 border-t border-[#E2E8F0] space-y-1 text-xs">
+          <div className="pt-3 border-t border-[#E2E8F0] dark:border-[#203959] space-y-1 text-xs">
             <div className="flex items-center justify-between gap-3">
-              <span className="text-[#475569]">طالب جديد وتود الانتساب للاتحاد؟</span>
+              <span className="text-[#475569] dark:text-[#94A3B8]">طالب جديد وتود الانتساب للاتحاد؟</span>
               <button
                 type="button"
                 onClick={() => {
                   onClose();
                   onNavigateToMembership();
                 }}
-                className="min-h-[40px] inline-flex items-center gap-1.5 font-semibold text-[#0369A1] hover:underline whitespace-nowrap"
+                className="min-h-[40px] inline-flex items-center gap-1.5 font-semibold text-[#0369A1] dark:text-[#38BDF8] hover:underline whitespace-nowrap"
               >
                 <UserPlus className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>تقديم طلب عضوية جديد</span>
@@ -975,7 +975,7 @@ export function AuthModal({
                     setTab('member');
                     resetMessages();
                   }}
-                  className="min-h-[36px] inline-flex items-center text-[11px] font-medium text-[#64748B] hover:text-[#0F172A] hover:underline"
+                  className="min-h-[36px] inline-flex items-center text-[11px] font-medium text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] hover:underline"
                 >
                   العودة إلى دخول الأعضاء
                 </button>

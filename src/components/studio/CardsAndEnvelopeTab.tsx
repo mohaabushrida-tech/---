@@ -51,22 +51,22 @@ export function CardsAndEnvelopeTab() {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
       {/* ID Card Builder */}
-      <section className="bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-5">
-        <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
+      <section className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-6 space-y-5">
+        <div className="flex items-center justify-between border-b border-[#E2E8F0] dark:border-[#203959] pb-3">
           <div>
-            <h3 className="font-display text-base font-bold text-[#0F172A]">
+            <h3 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               بطاقة التعريف الرسمية للجان (85.6 × 54 مم)
             </h3>
-            <p className="text-xs text-[#475569]">
+            <p className="text-xs text-[#475569] dark:text-[#CBD5E1]">
               محاذاة محكمة بدون أي قص للشعار أو النصوص في الطباعة المباشرة أو PDF.
             </p>
           </div>
-          <span className="font-mono-tabular text-xs font-bold text-[#0369A1]">CR80</span>
+          <span className="font-mono-tabular text-xs font-bold text-[#0369A1] dark:text-[#38BDF8]">CR80</span>
         </div>
 
         <div className="grid grid-cols-2 gap-3 text-xs">
           <div>
-            <label htmlFor="id-code" className="block font-semibold text-[#0F172A] mb-1">
+            <label htmlFor="id-code" className="block font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
               رقم البطاقة
             </label>
             <input
@@ -80,11 +80,11 @@ export function CardsAndEnvelopeTab() {
                   setIdQrData(buildCardSerialQrPayload(nextCode));
                 }
               }}
-              className="w-full rounded-lg border border-[#CBD5E1] px-3 py-1.5 font-mono-tabular"
+              className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-1.5 font-mono-tabular"
             />
           </div>
           <div>
-            <label htmlFor="id-yr" className="block font-semibold text-[#0F172A] mb-1">
+            <label htmlFor="id-yr" className="block font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
               العام الجامعي
             </label>
             <input
@@ -92,11 +92,11 @@ export function CardsAndEnvelopeTab() {
               type="text"
               value={idYear}
               onChange={(e) => setIdYear(e.target.value)}
-              className="w-full rounded-lg border border-[#CBD5E1] px-3 py-1.5 font-mono-tabular"
+              className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-1.5 font-mono-tabular"
             />
           </div>
           <div className="col-span-2">
-            <label htmlFor="id-name" className="block font-semibold text-[#0F172A] mb-1">
+            <label htmlFor="id-name" className="block font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
               الاسم الكامل
             </label>
             <input
@@ -104,11 +104,11 @@ export function CardsAndEnvelopeTab() {
               type="text"
               value={idHolderName}
               onChange={(e) => setIdHolderName(e.target.value)}
-              className="w-full rounded-lg border border-[#CBD5E1] px-3 py-1.5"
+              className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-1.5"
             />
           </div>
           <div className="col-span-2">
-            <label htmlFor="id-role" className="block font-semibold text-[#0F172A] mb-1">
+            <label htmlFor="id-role" className="block font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
               الصفة واللجنة
             </label>
             <input
@@ -116,12 +116,12 @@ export function CardsAndEnvelopeTab() {
               type="text"
               value={idHolderRole}
               onChange={(e) => setIdHolderRole(e.target.value)}
-              className="w-full rounded-lg border border-[#CBD5E1] px-3 py-1.5"
+              className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-1.5"
             />
           </div>
           <div className="col-span-2 space-y-1.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <label htmlFor="id-qr-data" className="font-semibold text-[#0F172A]">
+              <label htmlFor="id-qr-data" className="font-semibold text-[#0F172A] dark:text-[#E2E8F0]">
                 محتوى رمز QR في موضع البطاقة (يحمل الرقم التسلسلي للبطاقة)
               </label>
               <button
@@ -130,7 +130,7 @@ export function CardsAndEnvelopeTab() {
                   setIdQrManuallyEdited(false);
                   setIdQrData(buildCardSerialQrPayload(idBadgeCode));
                 }}
-                className="text-[11px] font-semibold text-[#0369A1] hover:underline"
+                className="text-[11px] font-semibold text-[#0369A1] dark:text-[#38BDF8] hover:underline"
               >
                 استخدام الرقم التسلسلي للبطاقة
               </button>
@@ -145,21 +145,21 @@ export function CardsAndEnvelopeTab() {
                 setIdQrData(e.target.value);
               }}
               placeholder={buildCardSerialQrPayload(idBadgeCode || 'ID-018')}
-              className="w-full rounded-lg border border-[#CBD5E1] px-3 py-1.5 font-mono-tabular text-left"
+              className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-1.5 font-mono-tabular text-left"
             />
             {idBadgeCode.trim() && (
               <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
                 {idQrData.trim().toUpperCase() === idBadgeCode.trim().toUpperCase() ? (
-                  <span className="font-medium text-[#047857]">
+                  <span className="font-medium text-[#047857] dark:text-[#34D399]">
                     يحمل رمز QR الرقم التسلسلي للبطاقة فقط ({idBadgeCode.trim()}) جاهزاً للمسح والتحقق.
                   </span>
                 ) : idQrData.toUpperCase().includes(idBadgeCode.trim().toUpperCase()) ? (
-                  <span className="font-medium text-[#047857]">
+                  <span className="font-medium text-[#047857] dark:text-[#34D399]">
                     يحتوي رمز QR على الرقم التسلسلي للبطاقة ({idBadgeCode.trim()}).
                   </span>
                 ) : (
                   <>
-                    <span className="font-medium text-[#B45309]">
+                    <span className="font-medium text-[#B45309] dark:text-[#FBBF24]">
                       تنبيه: رمز QR المخصص لا يتضمن الرقم التسلسلي ({idBadgeCode.trim()}) حالياً.
                     </span>
                     <button
@@ -168,7 +168,7 @@ export function CardsAndEnvelopeTab() {
                         setIdQrManuallyEdited(false);
                         setIdQrData(buildCardSerialQrPayload(idBadgeCode));
                       }}
-                      className="font-semibold text-[#0369A1] hover:underline"
+                      className="font-semibold text-[#0369A1] dark:text-[#38BDF8] hover:underline"
                     >
                       تضمين الرقم التسلسلي الآن
                     </button>
@@ -181,7 +181,7 @@ export function CardsAndEnvelopeTab() {
 
         {/* Live Two-Sided CR80 Card Preview */}
         <div className="space-y-3">
-          <div className="grid grid-cols-3 gap-1.5 bg-[#F8FAFC] p-1 rounded-lg border border-[#E2E8F0] text-[11px]">
+          <div className="grid grid-cols-3 gap-1.5 bg-[#F8FAFC] dark:bg-[#102238] p-1 rounded-lg border border-[#E2E8F0] dark:border-[#203959] text-[11px]">
             {(
               [
                 { id: 'both', label: 'الوجهان معاً' },
@@ -196,7 +196,7 @@ export function CardsAndEnvelopeTab() {
                 className={`py-1.5 px-2 rounded-md font-bold transition-colors ${
                   cardPrintSide === opt.id
                     ? 'bg-[#0284C7] text-white'
-                    : 'text-[#475569] hover:text-[#0F172A]'
+                    : 'text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
                 }`}
               >
                 {opt.label}
@@ -208,7 +208,7 @@ export function CardsAndEnvelopeTab() {
             {(cardPrintSide === 'both' || cardPrintSide === 'front') && (
               <div
                 dir="rtl"
-                className="itsu-cr80-print-page itsu-cr80-card-surface relative overflow-hidden rounded-xl border border-[#CBD5E1] bg-white w-full max-w-[340px] aspect-[85.6/54] flex"
+                className="itsu-cr80-print-page itsu-cr80-card-surface itsu-keep-light relative overflow-hidden rounded-xl border border-[#CBD5E1] bg-white w-full max-w-[340px] aspect-[85.6/54] flex"
               >
                 {/* Compact Multi-Color Gradient Spine */}
                 <div className="w-6 itsu-gradient-bg itsu-hex-grid text-white flex items-center justify-center shrink-0">
@@ -279,7 +279,7 @@ export function CardsAndEnvelopeTab() {
           <button
             type="button"
             onClick={() => void handlePrintIdCard('cr80-card')}
-            className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#0F172A] text-white text-xs font-semibold hover:bg-[#1E293B]"
+            className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#0F172A] dark:bg-[#0284C7] text-white text-xs font-semibold hover:bg-[#1E293B] dark:hover:bg-[#0369A1]"
           >
             <Printer className="w-3.5 h-3.5" aria-hidden="true" />
             <span>طباعة بمقاس البطاقة (CR80 85.6×54 مم)</span>
@@ -287,31 +287,31 @@ export function CardsAndEnvelopeTab() {
           <button
             type="button"
             onClick={() => void handlePrintIdCard('cr80-sheet')}
-            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-lg border border-[#CBD5E1] bg-white text-[#475569] text-xs font-semibold hover:text-[#0F172A]"
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#102238] text-[#475569] dark:text-[#CBD5E1] text-xs font-semibold hover:text-[#0F172A] dark:hover:text-[#F1F5F9]"
           >
-            <FileText className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
+            <FileText className="w-3.5 h-3.5 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
             <span>شيت A4 (اختياري)</span>
           </button>
         </div>
       </section>
 
       {/* Official DL Envelope Builder */}
-      <section className="bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-5">
-        <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
+      <section className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-6 space-y-5">
+        <div className="flex items-center justify-between border-b border-[#E2E8F0] dark:border-[#203959] pb-3">
           <div>
-            <h3 className="font-display text-base font-bold text-[#0F172A]">
+            <h3 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               الظرف الرسمي للمراسلات (DL 220 × 110 مم)
             </h3>
-            <p className="text-xs text-[#475569]">
+            <p className="text-xs text-[#475569] dark:text-[#CBD5E1]">
               باسم جامعة سبها، مع خيار الطباعة بمقاس الظرف أو الحفظ بصيغة PDF.
             </p>
           </div>
-          <span className="font-mono-tabular text-xs font-bold text-[#0369A1]">DL 220×110</span>
+          <span className="font-mono-tabular text-xs font-bold text-[#0369A1] dark:text-[#38BDF8]">DL 220×110</span>
         </div>
 
         <div className="space-y-3 text-xs">
           <div>
-            <label htmlFor="env-dept" className="block font-semibold text-[#0F172A] mb-1">
+            <label htmlFor="env-dept" className="block font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
               الجهة المرسلة (أسفل الظرف)
             </label>
             <input
@@ -319,11 +319,11 @@ export function CardsAndEnvelopeTab() {
               type="text"
               value={envDeptLabel}
               onChange={(e) => setEnvDeptLabel(e.target.value)}
-              className="w-full rounded-lg border border-[#CBD5E1] px-3 py-1.5"
+              className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-1.5"
             />
           </div>
           <div>
-            <label htmlFor="env-rec" className="block font-semibold text-[#0F172A] mb-1">
+            <label htmlFor="env-rec" className="block font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
               المستلم / الجهة المرسل إليها
             </label>
             <input
@@ -331,7 +331,7 @@ export function CardsAndEnvelopeTab() {
               type="text"
               value={envRecipient}
               onChange={(e) => setEnvRecipient(e.target.value)}
-              className="w-full rounded-lg border border-[#CBD5E1] px-3 py-1.5"
+              className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-1.5"
             />
           </div>
         </div>
@@ -339,7 +339,7 @@ export function CardsAndEnvelopeTab() {
         <div
           ref={dlEnvelopeRef}
           dir="rtl"
-          className="relative rounded-xl border border-[#CBD5E1] bg-white p-6 aspect-[220/110] flex flex-col justify-between"
+          className="itsu-keep-light relative rounded-xl border border-[#CBD5E1] bg-white p-6 aspect-[220/110] flex flex-col justify-between"
         >
           <div className="flex items-start justify-between gap-4">
             <ItsuLogo variant="horizontal" appearance="color" compact />
@@ -362,7 +362,7 @@ export function CardsAndEnvelopeTab() {
           <button
             type="button"
             onClick={() => void handlePrintEnvelope('dl-envelope')}
-            className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#0F172A] text-white text-xs font-semibold hover:bg-[#1E293B]"
+            className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#0F172A] dark:bg-[#0284C7] text-white text-xs font-semibold hover:bg-[#1E293B] dark:hover:bg-[#0369A1]"
           >
             <Printer className="w-3.5 h-3.5" aria-hidden="true" />
             <span>طباعة بمقاس DL (220×110 مم)</span>
@@ -370,9 +370,9 @@ export function CardsAndEnvelopeTab() {
           <button
             type="button"
             onClick={() => void handlePrintEnvelope('a4-landscape')}
-            className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg border border-[#CBD5E1] bg-white text-[#0F172A] text-xs font-semibold hover:bg-[#F8FAFC]"
+            className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#102238] text-[#0F172A] dark:text-[#F1F5F9] text-xs font-semibold hover:bg-[#F8FAFC] dark:hover:bg-[#13253E]"
           >
-            <FileText className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
+            <FileText className="w-3.5 h-3.5 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
             <span>حفظ PDF / A4</span>
           </button>
         </div>

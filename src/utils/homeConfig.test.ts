@@ -93,7 +93,7 @@ test('resolveHomeCustomization provides clean defaults and merges custom values'
   assert.equal(resolved.heroSurfaceStyle, 'primary_band');
   assert.equal(resolved.showHeroStatsBar, false);
   assert.equal(resolved.spotlightBanner.enabled, true);
-  assert.equal(resolved.chromeStyle, 'dual_primary');
+  assert.equal(resolved.chromeStyle, 'primary_footer');
   assert.equal(resolved.cardRadius, 'soft');
   assert.equal(resolved.mediaLayout, 'grid');
   assert.equal(resolved.newsLimit, 4);
@@ -150,57 +150,49 @@ test('formatCommitteePublicCoordinator replaces empty or placeholder inputs clea
   assert.equal(formatCommitteePublicCoordinator('أحمد المنصوري'), 'أحمد المنصوري');
 });
 
-test('ITSU theme presets & 60/30/10 tokens solver guarantee WCAG AA contrast', () => {
+test('ITSU unified palette locks colors permanently and guarantees WCAG AA contrast', () => {
   assert.equal(computeReadableContrastColor('#0284C7'), '#FFFFFF');
   assert.equal(computeReadableContrastColor('#FDE047'), '#0F172A');
 
-  // Official ITSU default preset matches 60% #F8FAFC / 30% #0F172A / 10% #0284C7
   const officialPreset = HOME_THEME_PRESETS[0];
   assert.equal(officialPreset.id, 'academic_sky');
   assert.equal(officialPreset.neutralColorHex, '#F8FAFC');
   assert.equal(officialPreset.primaryColorHex, '#0F172A');
   assert.equal(officialPreset.secondaryColorHex, '#0284C7');
 
-  for (const preset of HOME_THEME_PRESETS) {
-    const tokens = resolveAccessibleThemeTokens({
-      neutralColorHex: preset.neutralColorHex,
-      primaryColorHex: preset.primaryColorHex,
-      secondaryColorHex: preset.secondaryColorHex,
-    });
-    assert.ok(
-      getContrastRatio(tokens.primaryHex, tokens.surfaceHex) >= 7,
-      `Primary text contrast failed for preset ${preset.id}`
-    );
-    assert.ok(
-      getContrastRatio(tokens.interactiveOnBgTextHex, tokens.surfaceHex) >= 4.5,
-      `Interactive text contrast failed for preset ${preset.id}`
-    );
-  }
+  // Even if arbitrary legacy hex values are passed, tokens stay locked to unified ITSU palette
+  const tokens = resolveAccessibleThemeTokens({
+    neutralColorHex: '#111111',
+    primaryColorHex: '#990000',
+    secondaryColorHex: '#FF00FF',
+  });
+  assert.equal(tokens.bgHex, '#F8FAFC');
+  assert.equal(tokens.primaryHex, '#0F172A');
+  assert.equal(tokens.interactiveHex, '#0284C7');
+  assert.ok(getContrastRatio(tokens.primaryHex, tokens.surfaceHex) >= 7);
+  assert.ok(getContrastRatio(tokens.interactiveOnBgTextHex, tokens.surfaceHex) >= 4.5);
 
-  // Light accent gets darkened automatically to maintain WCAG AA 4.5:1 on white
   const accessibleEmerald = ensureAccessibleTextHex('#10B981', '#FFFFFF', 4.5);
   assert.ok(getContrastRatio(accessibleEmerald, '#FFFFFF') >= 4.5);
 });
 
-test('normalizeHomeThemePresetId falls back safely on legacy or unknown presets', () => {
-  assert.equal(normalizeHomeThemePresetId('campus_emerald'), 'campus_emerald');
+test('normalizeHomeThemePresetId always resolves to locked official preset', () => {
+  assert.equal(normalizeHomeThemePresetId('campus_emerald'), 'academic_sky');
   assert.equal(normalizeHomeThemePresetId('royal_burgundy'), 'academic_sky');
   assert.equal(normalizeHomeThemePresetId(undefined), 'academic_sky');
 });
 
-test('HOME_GRADIENT_PRESETS and resolveAccessibleThemeTokens provide multi-color gradient CSS within official palette', () => {
-  assert.equal(HOME_GRADIENT_PRESETS.length, 4);
+test('HOME_GRADIENT_PRESETS and resolveAccessibleThemeTokens lock to unified tri_brand blend', () => {
+  assert.equal(HOME_GRADIENT_PRESETS.length, 1);
   assert.equal(normalizeHomeGradientBlendMode(undefined), 'tri_brand');
   assert.equal(normalizeHomeGradientBlendMode('unknown_mode'), 'tri_brand');
-  assert.equal(normalizeHomeGradientBlendMode('horizon_mesh'), 'horizon_mesh');
+  assert.equal(normalizeHomeGradientBlendMode('horizon_mesh'), 'tri_brand');
 
-  for (const preset of HOME_GRADIENT_PRESETS) {
-    const tokens = resolveAccessibleThemeTokens(null, preset.id);
-    assert.equal(tokens.gradientBlendMode, preset.id);
-    assert.ok(tokens.heroGradientCss.includes('gradient('));
-    assert.ok(tokens.softGradientCss.includes('gradient('));
-    assert.ok(tokens.accentBarGradientCss.includes('gradient('));
-  }
+  const tokens = resolveAccessibleThemeTokens(null, 'horizon_mesh');
+  assert.equal(tokens.gradientBlendMode, 'tri_brand');
+  assert.ok(tokens.heroGradientCss.includes('gradient('));
+  assert.ok(tokens.softGradientCss.includes('gradient('));
+  assert.ok(tokens.accentBarGradientCss.includes('gradient('));
 });
 
 test('resolveHomeServiceCards normalizes overrides and keeps all 4 slots valid', () => {
@@ -237,7 +229,7 @@ test('sanitizeHomeCustomizationConfig validates heroImageUrl, clamps limits, and
     heroLayout: 'compact',
     heroSurfaceStyle: 'tinted',
     chromeStyle: 'dual_primary',
-    cardRadius: 'sharp',
+    cardRadius: 'soft',
     mediaLayout: 'compact',
     newsLimit: 99,
     eventsLimit: 0,
@@ -259,8 +251,9 @@ test('sanitizeHomeCustomizationConfig validates heroImageUrl, clamps limits, and
   assert.equal(clean.heroTitle, 'اتحاد طلبة الكلية');
   assert.equal(clean.heroLayout, 'compact');
   assert.equal(clean.heroSurfaceStyle, 'tinted');
-  assert.equal(clean.chromeStyle, 'dual_primary');
-  assert.equal(clean.cardRadius, 'sharp');
+  assert.equal(clean.themePresetId, 'academic_sky');
+  assert.equal(clean.chromeStyle, 'primary_footer');
+  assert.equal(clean.cardRadius, 'soft');
   assert.equal(clean.mediaLayout, 'compact');
   assert.equal(clean.newsLimit, 6);
   assert.equal(clean.eventsLimit, 1);

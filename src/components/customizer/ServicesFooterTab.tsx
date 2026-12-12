@@ -24,22 +24,22 @@ export function ServicesFooterTab({
 }: ServicesFooterTabProps) {
   return (
     <>
-      <section className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] pb-3">
+      <section className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] dark:border-[#203959] pb-3">
           <div>
-            <h3 className="font-display text-sm sm:text-base font-bold text-[#0F172A]">
+            <h3 className="font-display text-sm sm:text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               تخصيص بطاقات الخدمات السريعة
             </h3>
-            <p className="text-xs text-[#475569] mt-0.5">
+            <p className="text-xs text-[#475569] dark:text-[#94A3B8] mt-0.5">
               عدّل نصوص ووجهة كل بطاقة أو اختر عدد الأعمدة على سطح المكتب.
             </p>
           </div>
-          <div className="inline-flex items-center gap-1 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-1 text-xs">
+          <div className="inline-flex items-center gap-1 bg-[#F8FAFC] dark:bg-[#13263E] border border-[#E2E8F0] dark:border-[#203959] rounded-lg p-1 text-xs">
             <button
               type="button"
               onClick={() => onChangeColumns(4)}
               className={`px-2.5 py-1 rounded-md font-bold inline-flex items-center gap-1 ${
-                servicesGridColumns === 4 ? 'itsu-btn-primary' : 'text-[#475569]'
+                servicesGridColumns === 4 ? 'itsu-btn-primary' : 'text-[#475569] dark:text-[#CBD5E1]'
               }`}
             >
               <Columns className="w-3 h-3" aria-hidden="true" />
@@ -49,7 +49,7 @@ export function ServicesFooterTab({
               type="button"
               onClick={() => onChangeColumns(2)}
               className={`px-2.5 py-1 rounded-md font-bold inline-flex items-center gap-1 ${
-                servicesGridColumns === 2 ? 'itsu-btn-primary' : 'text-[#475569]'
+                servicesGridColumns === 2 ? 'itsu-btn-primary' : 'text-[#475569] dark:text-[#CBD5E1]'
               }`}
             >
               <LayoutGrid className="w-3 h-3" aria-hidden="true" />
@@ -63,14 +63,16 @@ export function ServicesFooterTab({
             <div
               key={card.id}
               className={`rounded-xl border p-3.5 space-y-2.5 ${
-                card.visible ? 'border-[#E2E8F0] bg-white' : 'border-[#E2E8F0] bg-[#F8FAFC] opacity-70'
+                card.visible
+                  ? 'border-[#E2E8F0] dark:border-[#203959] bg-white dark:bg-[#102036]'
+                  : 'border-[#E2E8F0] dark:border-[#203959] bg-[#F8FAFC] dark:bg-[#0B1726] opacity-70'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="font-display text-xs font-bold text-[#0F172A]">
+                <span className="font-display text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                   البطاقة {i + 1}: {card.title}
                 </span>
-                <label className="inline-flex items-center gap-1.5 text-xs font-semibold cursor-pointer">
+                <label className="inline-flex items-center gap-1.5 text-xs font-semibold cursor-pointer text-[#0F172A] dark:text-[#F1F5F9]">
                   <input
                     type="checkbox"
                     checked={card.visible}
@@ -88,7 +90,7 @@ export function ServicesFooterTab({
                   value={card.title}
                   onChange={(e) => onUpdateServiceCard(card.id, { title: e.target.value })}
                   aria-label={`عنوان البطاقة ${i + 1}`}
-                  className="w-full rounded-lg border border-[#CBD5E1] px-2.5 py-1.5 text-xs font-semibold bg-white"
+                  className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#203959] px-2.5 py-1.5 text-xs font-semibold bg-white dark:bg-[#13263E] dark:text-[#F1F5F9]"
                 />
                 <select
                   value={card.target}
@@ -96,7 +98,7 @@ export function ServicesFooterTab({
                     onUpdateServiceCard(card.id, { target: e.target.value as HomeCtaTarget })
                   }
                   aria-label={`وجهة البطاقة ${i + 1}`}
-                  className="w-full rounded-lg border border-[#CBD5E1] px-2.5 py-1.5 text-xs bg-[#F8FAFC]"
+                  className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#203959] px-2.5 py-1.5 text-xs bg-[#F8FAFC] dark:bg-[#13263E] dark:text-[#F1F5F9]"
                 >
                   {HOME_CTA_TARGETS.map((t) => (
                     <option key={t.id} value={t.id}>
@@ -111,15 +113,15 @@ export function ServicesFooterTab({
                 value={card.description}
                 onChange={(e) => onUpdateServiceCard(card.id, { description: e.target.value })}
                 aria-label={`وصف البطاقة ${i + 1}`}
-                className="w-full rounded-lg border border-[#CBD5E1] px-2.5 py-1.5 text-xs bg-white"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#203959] px-2.5 py-1.5 text-xs bg-white dark:bg-[#13263E] dark:text-[#F1F5F9]"
               />
             </div>
           ))}
         </div>
       </section>
 
-      <section className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-2.5">
-        <label htmlFor="hc-footer" className="block font-display text-sm font-bold text-[#0F172A]">
+      <section className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-5 space-y-2.5">
+        <label htmlFor="hc-footer" className="block font-display text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
           سطر التعريف أسفل الموقع (التذييل)
         </label>
         <input
@@ -128,7 +130,7 @@ export function ServicesFooterTab({
           maxLength={220}
           value={footerSummary}
           onChange={(e) => onChangeFooterSummary(e.target.value)}
-          className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs bg-white"
+          className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#203959] px-3 py-2 text-xs bg-white dark:bg-[#13263E] dark:text-[#F1F5F9]"
         />
       </section>
     </>

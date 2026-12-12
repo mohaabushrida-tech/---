@@ -94,10 +94,10 @@ const DEPARTMENT_ICONS = {
 } as const;
 
 const DEPARTMENT_ACCENTS = {
-  general: 'border-t-4 border-t-[#0284C7]',
-  networks: 'border-t-4 border-t-[#047857]',
-  ai: 'border-t-4 border-t-[#0369A1]',
-  is: 'border-t-4 border-t-[#0F172A]',
+  general: 'border-t-4 border-t-[#0284C7] dark:border-t-[#38BDF8]',
+  networks: 'border-t-4 border-t-[#047857] dark:border-t-[#34D399]',
+  ai: 'border-t-4 border-t-[#0369A1] dark:border-t-[#38BDF8]',
+  is: 'border-t-4 border-t-[#0F172A] dark:border-t-[#94A3B8]',
 } as const;
 
 const SERVICE_CTA_CLASSES: Record<string, string> = {
@@ -341,8 +341,8 @@ export function UnionGuideSection({
               }}
               className={`min-h-[44px] inline-flex items-center gap-1.5 sm:gap-2 py-2.5 text-xs sm:text-[13px] font-semibold whitespace-nowrap border-b-2 transition-colors ${
                 active
-                  ? 'border-[#0284C7] text-[#0F172A]'
-                  : 'border-transparent text-[#475569] hover:text-[#0F172A]'
+                  ? 'border-[#0284C7] dark:border-[#38BDF8] text-[#0F172A] dark:text-[#F1F5F9]'
+                  : 'border-transparent text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
               }`}
             >
               <TabIcon className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -356,13 +356,13 @@ export function UnionGuideSection({
       {activeTab === 'services' && (
         <div className="space-y-6">
           <div className="itsu-card-news border rounded-xl p-6 space-y-2">
-            <div className="text-xs font-semibold text-[#0369A1]">
+            <div className="text-xs font-semibold text-[#0369A1] dark:text-[#38BDF8]">
               دليلك العملي داخل كلية تقنية المعلومات · جامعة سبها
             </div>
-            <h2 className="font-display text-xl font-bold text-[#0F172A]">
+            <h2 className="font-display text-xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               الخدمات والبوابات المباشرة المتاحة لكل طالب
             </h2>
-            <p className="text-xs sm:text-sm text-[#475569] leading-relaxed max-w-3xl">
+            <p className="text-xs sm:text-sm text-[#475569] dark:text-[#94A3B8] leading-relaxed max-w-3xl">
               صُمم الاتحاد ليكون شريكك الفعلي طوال رحلتك الدراسية؛ من التدريب العملي والمشاركة في المبادرات برقم القيد الجامعي، وصولاً للتمثيل الطلابي والدعم السري.
             </p>
           </div>
@@ -377,14 +377,14 @@ export function UnionGuideSection({
                   className="itsu-surface-card border itsu-card-hover rounded-xl p-6 flex flex-col justify-between gap-4 transition-all"
                 >
                   <div className="space-y-2">
-                    <h3 className="font-display text-lg font-bold text-[#0F172A]">
+                    <h3 className="font-display text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                       {service.title}
                     </h3>
-                    <p className="text-xs sm:text-sm text-[#475569] leading-relaxed">
+                    <p className="text-xs sm:text-sm text-[#475569] dark:text-[#94A3B8] leading-relaxed">
                       {service.summary}
                     </p>
                   </div>
-                  <div className="pt-2 border-t border-[#F1F5F9] flex items-center justify-between gap-2">
+                  <div className="pt-2 border-t border-[#F1F5F9] dark:border-[#203959] flex items-center justify-between gap-2">
                     <button
                       type="button"
                       onClick={() => onNavigate(service.targetSection)}
@@ -402,10 +402,10 @@ export function UnionGuideSection({
           {/* Quick Jump Strip to Departments & FAQ */}
           <div className="itsu-panel-tinted border rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1">
-              <div className="font-display text-sm font-bold text-[#0F172A]">
+              <div className="font-display text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                 هل تبحث عن توصيف الأقسام العلمية الأربعة أو آلية الانضمام للجان؟
               </div>
-              <p className="text-xs text-[#475569]">
+              <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
                 تعرّف على الفروق بين الاتجاه العام، الشبكات، الذكاء الاصطناعي، ونظم المعلومات، وكيف يدعم الاتحاد مسارك.
               </p>
             </div>
@@ -433,13 +433,13 @@ export function UnionGuideSection({
       {activeTab === 'departments' && (
         <div className="space-y-6">
           <div className="itsu-card-growth border rounded-xl p-6 space-y-1.5">
-            <div className="text-xs font-semibold text-[#047857]">
+            <div className="text-xs font-semibold text-[#047857] dark:text-[#34D399]">
               دليل التخصصات الأكاديمية المعتمدة بالكلية
             </div>
-            <h2 className="font-display text-xl font-bold text-[#0F172A]">
+            <h2 className="font-display text-xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               الأقسام والمسارات العلمية الأربعة بكلية تقنية المعلومات
             </h2>
-            <p className="text-xs sm:text-sm text-[#475569] leading-relaxed max-w-3xl">
+            <p className="text-xs sm:text-sm text-[#475569] dark:text-[#94A3B8] leading-relaxed max-w-3xl">
               تشمل الكلية أربعة مسارات وأقسام معتمدة رسمياً في خطط الدراسة واستمارات الاتحاد (الاتجاه العام، الشبكات، الذكاء الاصطناعي، نظم المعلومات).
             </p>
           </div>
@@ -455,31 +455,31 @@ export function UnionGuideSection({
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-lg bg-[#F0F9FF] border border-[#BAE6FD] flex items-center justify-center shrink-0">
-                        <DeptIcon className="w-5 h-5 text-[#0284C7]" aria-hidden="true" />
+                      <div className="w-10 h-10 rounded-lg bg-[#F0F9FF] dark:bg-[#0C263B] border border-[#BAE6FD] dark:border-[#1E496D] flex items-center justify-center shrink-0">
+                        <DeptIcon className="w-5 h-5 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
                       </div>
                       <div>
-                        <div className="font-mono-tabular text-[11px] font-bold text-[#0369A1]">
+                        <div className="font-mono-tabular text-[11px] font-bold text-[#0369A1] dark:text-[#7DD3FC]">
                           القسم 0{index + 1} · {dept.englishName}
                         </div>
-                        <h3 className="font-display text-lg font-bold text-[#0F172A]">
+                        <h3 className="font-display text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                           {dept.name}
                         </h3>
                       </div>
                     </div>
                   </div>
 
-                  <p className="text-xs sm:text-sm text-[#334155] leading-relaxed">
+                  <p className="text-xs sm:text-sm text-[#334155] dark:text-[#CBD5E1] leading-relaxed">
                     {dept.summary}
                   </p>
 
                   <div className="space-y-2">
-                    <div className="text-xs font-bold text-[#0F172A]">محاور التركيز الدراسي:</div>
-                    <ul className="space-y-1.5 text-xs text-[#475569]">
+                    <div className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">محاور التركيز الدراسي:</div>
+                    <ul className="space-y-1.5 text-xs text-[#475569] dark:text-[#94A3B8]">
                       {dept.coreFocus.map((focus) => (
                         <li key={focus} className="flex items-start gap-2">
                           <CheckCircle2
-                            className="w-3.5 h-3.5 text-[#047857] shrink-0 mt-0.5"
+                            className="w-3.5 h-3.5 text-[#047857] dark:text-[#34D399] shrink-0 mt-0.5"
                             aria-hidden="true"
                           />
                           <span>{focus}</span>
@@ -488,13 +488,13 @@ export function UnionGuideSection({
                     </ul>
                   </div>
 
-                  <div className="space-y-2 pt-2 border-t border-[#F1F5F9]">
-                    <div className="text-xs font-bold text-[#0F172A]">المسارات المهنية المتوقعة:</div>
+                  <div className="space-y-2 pt-2 border-t border-[#F1F5F9] dark:border-[#1E293B]">
+                    <div className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">المسارات المهنية المتوقعة:</div>
                     <div className="flex flex-wrap gap-2">
                       {dept.careerTracks.map((track) => (
                         <span
                           key={track}
-                          className="px-2.5 py-1 rounded-md bg-[#F8FAFC] border border-[#E2E8F0] text-[11px] font-semibold text-[#0F172A]"
+                          className="px-2.5 py-1 rounded-md bg-[#F8FAFC] dark:bg-[#1E293B] border border-[#E2E8F0] dark:border-[#334155] text-[11px] font-semibold text-[#0F172A] dark:text-[#E2E8F0]"
                         >
                           {track}
                         </span>
@@ -502,7 +502,7 @@ export function UnionGuideSection({
                     </div>
                   </div>
 
-                  <div className="p-3 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-xs text-[#047857] leading-relaxed">
+                  <div className="p-3 rounded-lg bg-[#ECFDF5] dark:bg-[#0B2922] border border-[#A7F3D0] dark:border-[#155E4B] text-xs text-[#047857] dark:text-[#6EE7B7] leading-relaxed">
                     <strong className="font-bold">دعم الاتحاد لهذا المسار: </strong>
                     {dept.unionSupport}
                   </div>
@@ -512,15 +512,15 @@ export function UnionGuideSection({
           </div>
 
           {customAdditionalDepartments.length > 0 && (
-            <section className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-5 space-y-2.5">
-              <div className="text-xs font-bold text-[#0F172A]">
+            <section className="bg-[#F8FAFC] dark:bg-[#162033] border border-[#E2E8F0] dark:border-[#243247] rounded-xl p-5 space-y-2.5">
+              <div className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                 مسارات إضافية معتمدة في إعدادات الاستمارات الحالية
               </div>
               <div className="flex flex-wrap gap-2">
                 {customAdditionalDepartments.map((dept) => (
                   <span
                     key={dept}
-                    className="px-3 py-1.5 rounded-lg bg-white border border-[#CBD5E1] text-xs font-semibold text-[#0F172A]"
+                    className="px-3 py-1.5 rounded-lg bg-white dark:bg-[#0F172A] border border-[#CBD5E1] dark:border-[#334155] text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0]"
                   >
                     {dept}
                   </span>
@@ -536,19 +536,19 @@ export function UnionGuideSection({
         <div className="space-y-8">
           <div className="flex flex-wrap items-center justify-between gap-3 itsu-panel-tinted border rounded-xl px-5 py-3.5 print:hidden">
             <nav aria-label="فهرس دليل الطالب واللجان" className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
-              <a href="#guide-faq" className="font-semibold text-[#0F172A] hover:text-[#0284C7] transition-colors">
+              <a href="#guide-faq" className="font-semibold text-[#0F172A] dark:text-[#F1F5F9] hover:text-[#0284C7] dark:hover:text-[#38BDF8] transition-colors">
                 الأسئلة الشائعة
               </a>
-              <span className="text-[#CBD5E1]" aria-hidden="true">·</span>
-              <a href="#guide-roadmap" className="font-semibold text-[#0F172A] hover:text-[#0284C7] transition-colors">
+              <span className="text-[#CBD5E1] dark:text-[#475569]" aria-hidden="true">·</span>
+              <a href="#guide-roadmap" className="font-semibold text-[#0F172A] dark:text-[#F1F5F9] hover:text-[#0284C7] dark:hover:text-[#38BDF8] transition-colors">
                 مسار التطوع
               </a>
-              <span className="text-[#CBD5E1]" aria-hidden="true">·</span>
-              <a href="#guide-committees" className="font-semibold text-[#0F172A] hover:text-[#0284C7] transition-colors">
+              <span className="text-[#CBD5E1] dark:text-[#475569]" aria-hidden="true">·</span>
+              <a href="#guide-committees" className="font-semibold text-[#0F172A] dark:text-[#F1F5F9] hover:text-[#0284C7] dark:hover:text-[#38BDF8] transition-colors">
                 اللجان التطوعية ({activeCommittees.length})
               </a>
-              <span className="text-[#CBD5E1]" aria-hidden="true">·</span>
-              <a href="#guide-bylaws" className="font-semibold text-[#0F172A] hover:text-[#0284C7] transition-colors">
+              <span className="text-[#CBD5E1] dark:text-[#475569]" aria-hidden="true">·</span>
+              <a href="#guide-bylaws" className="font-semibold text-[#0F172A] dark:text-[#F1F5F9] hover:text-[#0284C7] dark:hover:text-[#38BDF8] transition-colors">
                 ميثاق وضوابط الطالب
               </a>
             </nav>
@@ -585,8 +585,8 @@ export function UnionGuideSection({
             {/* Student FAQ */}
             <section id="guide-faq" className="space-y-4 scroll-mt-20">
               <div>
-                <div className="text-xs font-semibold text-[#0369A1]">إجابات سريعة</div>
-                <h2 className="font-display text-xl font-bold text-[#0F172A]">
+                <div className="text-xs font-semibold text-[#0369A1] dark:text-[#38BDF8]">إجابات سريعة</div>
+                <h2 className="font-display text-xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                   الأسئلة الشائعة لطلبة تقنية المعلومات
                 </h2>
               </div>
@@ -597,12 +597,12 @@ export function UnionGuideSection({
                     className="itsu-card-news border rounded-xl p-5 space-y-2"
                   >
                     <div className="flex items-start gap-2">
-                      <HelpCircle className="w-4 h-4 text-[#0284C7] shrink-0 mt-0.5" aria-hidden="true" />
-                      <h3 className="font-display text-sm font-bold text-[#0F172A]">
+                      <HelpCircle className="w-4 h-4 text-[#0284C7] dark:text-[#38BDF8] shrink-0 mt-0.5" aria-hidden="true" />
+                      <h3 className="font-display text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                         {idx + 1}. {item.question}
                       </h3>
                     </div>
-                    <p className="text-xs text-[#475569] leading-relaxed">{item.answer}</p>
+                    <p className="text-xs text-[#475569] dark:text-[#CBD5E1] leading-relaxed">{item.answer}</p>
                   </article>
                 ))}
               </div>
@@ -611,8 +611,8 @@ export function UnionGuideSection({
             {/* 4-Step Volunteer Progression Roadmap */}
             <section id="guide-roadmap" className="space-y-4 scroll-mt-20">
               <div>
-                <div className="text-xs font-semibold text-[#047857]">خارطة الانتساب والتطوع</div>
-                <h2 className="font-display text-xl font-bold text-[#0F172A]">
+                <div className="text-xs font-semibold text-[#047857] dark:text-[#34D399]">خارطة الانتساب والتطوع</div>
+                <h2 className="font-display text-xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                   مسار الانضمام والتدرج التطوعي داخل اللجان
                 </h2>
               </div>
@@ -623,16 +623,16 @@ export function UnionGuideSection({
                     className="itsu-card-growth border rounded-xl p-5 space-y-2.5"
                   >
                     <div className="flex items-center justify-between text-xs">
-                      <span className="inline-flex items-center gap-1.5 font-mono-tabular font-bold text-[#0369A1]">
-                        <Compass className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
+                      <span className="inline-flex items-center gap-1.5 font-mono-tabular font-bold text-[#0369A1] dark:text-[#38BDF8]">
+                        <Compass className="w-4 h-4 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
                         <span>المرحلة {item.step}</span>
                       </span>
-                      <Award className="w-4 h-4 text-[#047857]" aria-hidden="true" />
+                      <Award className="w-4 h-4 text-[#047857] dark:text-[#34D399]" aria-hidden="true" />
                     </div>
-                    <h3 className="font-display text-base font-bold text-[#0F172A]">
+                    <h3 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                       {item.title}
                     </h3>
-                    <p className="text-xs text-[#475569] leading-relaxed">{item.description}</p>
+                    <p className="text-xs text-[#475569] dark:text-[#CBD5E1] leading-relaxed">{item.description}</p>
                   </article>
                 ))}
               </div>
@@ -641,10 +641,10 @@ export function UnionGuideSection({
             {/* Active Public Committees: strictly ZERO plannedGoal and ZERO headName */}
             <section id="guide-committees" className="space-y-4 scroll-mt-20">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="font-display text-xl font-bold text-[#0F172A]">
+                <h2 className="font-display text-xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                   اللجان التطوعية المتاحة للانضمام
                 </h2>
-                <span className="font-mono-tabular text-xs font-semibold text-[#475569]">
+                <span className="font-mono-tabular text-xs font-semibold text-[#475569] dark:text-[#94A3B8]">
                   {activeCommittees.length} لجان
                 </span>
               </div>
@@ -654,16 +654,16 @@ export function UnionGuideSection({
                     key={comm.id}
                     className="itsu-surface-card border rounded-xl p-5 space-y-3"
                   >
-                    <div className="flex items-center justify-between gap-2 text-xs text-[#475569]">
-                      <span className="font-mono-tabular font-semibold text-[#475569]">
+                    <div className="flex items-center justify-between gap-2 text-xs text-[#475569] dark:text-[#94A3B8]">
+                      <span className="font-mono-tabular font-semibold text-[#475569] dark:text-[#94A3B8]">
                         {comm.englishName}
                       </span>
-                      <span className="text-[11px] font-semibold text-[#047857]">متاحة للتطوع</span>
+                      <span className="text-[11px] font-semibold text-[#047857] dark:text-[#34D399]">متاحة للتطوع</span>
                     </div>
-                    <div className="font-display text-base font-bold text-[#0F172A]">
+                    <div className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                       <CommitteeMarker committeeId={comm.id} committeeName={comm.name} />
                     </div>
-                    <p className="text-[13px] text-[#475569] leading-relaxed">{comm.description}</p>
+                    <p className="text-[13px] text-[#475569] dark:text-[#CBD5E1] leading-relaxed">{comm.description}</p>
                   </article>
                 ))}
               </div>
@@ -671,7 +671,7 @@ export function UnionGuideSection({
 
             {/* Student Rights & Union Charter */}
             <section id="guide-bylaws" className="space-y-4 scroll-mt-20">
-              <h2 className="font-display text-xl font-bold text-[#0F172A]">
+              <h2 className="font-display text-xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                 اللائحة العامة وضوابط الانتساب والمشاركة
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -680,14 +680,14 @@ export function UnionGuideSection({
                     key={item.title}
                     className="itsu-card-sovereign border rounded-xl p-6 space-y-2.5"
                   >
-                    <div className="inline-flex items-center gap-1.5 font-mono-tabular text-xs font-bold text-[#0369A1]">
-                      <FileCheck2 className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
+                    <div className="inline-flex items-center gap-1.5 font-mono-tabular text-xs font-bold text-[#0369A1] dark:text-[#38BDF8]">
+                      <FileCheck2 className="w-4 h-4 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
                       <span>البند 0{idx + 1}</span>
                     </div>
-                    <h3 className="font-display text-base font-bold text-[#0F172A]">
+                    <h3 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                       {item.title}
                     </h3>
-                    <p className="text-xs sm:text-sm text-[#475569] leading-relaxed">
+                    <p className="text-xs sm:text-sm text-[#475569] dark:text-[#CBD5E1] leading-relaxed">
                       {item.details}
                     </p>
                   </article>
@@ -704,20 +704,20 @@ export function UnionGuideSection({
           <QrVerificationIllustration />
 
           <section className="itsu-card-news border rounded-xl p-6 sm:p-8 space-y-5 max-w-3xl">
-            <div className="space-y-2 border-b border-[#C8DFEF] pb-4">
-              <div className="text-xs font-semibold text-[#0369A1]">
+            <div className="space-y-2 border-b border-[#C8DFEF] dark:border-[#1E3A5F] pb-4">
+              <div className="text-xs font-semibold text-[#0369A1] dark:text-[#38BDF8]">
                 التحقق العلني الفردي الآمن
               </div>
-              <h2 className="font-display text-lg font-bold text-[#0F172A]">
+              <h2 className="font-display text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                 فحص صلاحية بطاقة عضوية واحدة عبر الكود أو QR
               </h2>
-              <p className="text-xs text-[#475569] leading-relaxed">
+              <p className="text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">
                 أدخل رقم البطاقة الظاهر على الوجه الأمامي أو امسح رمز QR للتحقق الفوري من سريان البطاقة. الفحص الجماعي للكشوفات متاح حصراً للمخولين داخل استوديو العلامات.
               </p>
             </div>
 
             <form onSubmit={handleVerifyCard} className="space-y-3" noValidate>
-              <label htmlFor="verify-card-code" className="block text-xs font-semibold text-[#0F172A]">
+              <label htmlFor="verify-card-code" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0]">
                 رقم البطاقة أو محتوى رمز QR
               </label>
               <div className="flex flex-col sm:flex-row gap-2.5">
@@ -728,7 +728,7 @@ export function UnionGuideSection({
                   value={cardInput}
                   onChange={(e) => setCardInput(e.target.value)}
                   placeholder="ITSU-2026-0001"
-                  className="flex-1 rounded-lg border border-[#C8DFEF] bg-white px-3.5 py-2.5 text-sm font-mono-tabular text-left focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                  className="flex-1 rounded-lg border border-[#C8DFEF] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3.5 py-2.5 text-sm font-mono-tabular text-left focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
                 />
                 <button
                   type="submit"
@@ -746,7 +746,7 @@ export function UnionGuideSection({
                     onClick={() => void startCameraScanner()}
                     className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg itsu-btn-soft-theme text-xs font-semibold"
                   >
-                    <Camera className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
+                    <Camera className="w-3.5 h-3.5 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
                     <span>مسح بالكاميرا</span>
                   </button>
                 ) : (
@@ -761,7 +761,7 @@ export function UnionGuideSection({
                 )}
 
                 <label className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg itsu-btn-soft-theme text-xs font-semibold cursor-pointer">
-                  <Upload className="w-3.5 h-3.5 text-[#047857]" aria-hidden="true" />
+                  <Upload className="w-3.5 h-3.5 text-[#047857] dark:text-[#34D399]" aria-hidden="true" />
                   <span>قراءة من صورة QR</span>
                   <input
                     type="file"
@@ -788,13 +788,13 @@ export function UnionGuideSection({
             )}
 
             {scannerInfo && (
-              <div className="p-3 rounded-lg bg-[#F0F9FF] border border-[#BAE6FD] text-xs text-[#0369A1]">
+              <div className="p-3 rounded-lg bg-[#F0F9FF] dark:bg-[#0C263B] border border-[#BAE6FD] dark:border-[#1E496D] text-xs text-[#0369A1] dark:text-[#7DD3FC]">
                 {scannerInfo}
               </div>
             )}
 
             {cardError && (
-              <div role="alert" className="p-3.5 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-xs text-[#B91C1C]">
+              <div role="alert" className="p-3.5 rounded-lg bg-[#FEF2F2] dark:bg-[#3A161D] border border-[#FECACA] dark:border-[#7F1D1D] text-xs text-[#B91C1C] dark:text-[#FCA5A5]">
                 {cardError}
               </div>
             )}
@@ -802,7 +802,7 @@ export function UnionGuideSection({
             {cardResult === null && (
               <div
                 role="status"
-                className="p-4 rounded-lg bg-[#FEF2F2] border border-[#FECACA] flex items-start gap-2.5 text-xs text-[#B91C1C]"
+                className="p-4 rounded-lg bg-[#FEF2F2] dark:bg-[#3A161D] border border-[#FECACA] dark:border-[#7F1D1D] flex items-start gap-2.5 text-xs text-[#B91C1C] dark:text-[#FCA5A5]"
               >
                 <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
                 <div>
@@ -817,8 +817,8 @@ export function UnionGuideSection({
                 role="status"
                 className={`p-4 rounded-xl border space-y-2.5 text-xs ${
                   cardResult.status === 'active'
-                    ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#047857]'
-                    : 'bg-[#FEF2F2] border-[#FECACA] text-[#B91C1C]'
+                    ? 'bg-[#ECFDF5] dark:bg-[#0B2922] border-[#A7F3D0] dark:border-[#155E4B] text-[#047857] dark:text-[#6EE7B7]'
+                    : 'bg-[#FEF2F2] dark:bg-[#3A161D] border-[#FECACA] dark:border-[#7F1D1D] text-[#B91C1C] dark:text-[#FCA5A5]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2 font-bold">
@@ -838,21 +838,21 @@ export function UnionGuideSection({
                   </span>
                   <span className="font-mono-tabular">{cardResult.cardNumber}</span>
                 </div>
-                <div className="pt-2 border-t border-current/15 grid grid-cols-1 sm:grid-cols-2 gap-2 text-[#0F172A]">
+                <div className="pt-2 border-t border-current/15 grid grid-cols-1 sm:grid-cols-2 gap-2 text-[#0F172A] dark:text-[#F1F5F9]">
                   <div>
-                    <span className="text-[#475569]">حامل البطاقة: </span>
+                    <span className="text-[#475569] dark:text-[#94A3B8]">حامل البطاقة: </span>
                     <strong>{cardResult.holderName}</strong>
                   </div>
                   <div>
-                    <span className="text-[#475569]">الصفة: </span>
+                    <span className="text-[#475569] dark:text-[#94A3B8]">الصفة: </span>
                     <strong>{cardResult.roleTitle}</strong>
                   </div>
                   <div>
-                    <span className="text-[#475569]">القسم العلمي: </span>
+                    <span className="text-[#475569] dark:text-[#94A3B8]">القسم العلمي: </span>
                     <strong>{cardResult.department}</strong>
                   </div>
                   <div>
-                    <span className="text-[#475569]">العام: </span>
+                    <span className="text-[#475569] dark:text-[#94A3B8]">العام: </span>
                     <strong className="font-mono-tabular">{cardResult.issuedYear}</strong>
                   </div>
                 </div>

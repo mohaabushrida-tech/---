@@ -90,24 +90,24 @@ export function DigitalAndSignageStudio({
   return (
     <div className="space-y-6">
       {/* Sub-navigation */}
-      <div className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-4">
+      <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-5 space-y-4">
         <div className="space-y-1">
-          <div className="text-xs font-semibold text-[#0369A1]">
+          <div className="text-xs font-semibold text-[#0369A1] dark:text-[#38BDF8]">
             استوديو الهوية والمقاسات المعتمدة · جامعة سبها
           </div>
-          <h2 className="font-display text-xl font-extrabold text-[#0F172A]">
+          <h2 className="font-display text-xl font-extrabold text-[#0F172A] dark:text-[#F1F5F9]">
             {isPresident
               ? 'الشعار والختم، البطاقات (CR80)، الأظرف (DL)، المنشورات، واللافتات الميدانية'
               : 'دليل الشعارات، البطاقات (CR80)، الأظرف (DL)، وتوقيع البريد الموحد'}
           </h2>
-          <p className="text-xs text-[#475569] max-w-3xl">
+          <p className="text-xs text-[#475569] dark:text-[#CBD5E1] max-w-3xl">
             {isPresident
               ? 'كل قالب يعمل بمقاسه الحقيقي المعزول أو بحفظ PDF/PNG نظيف: الشعارات والختم بثلاثة قياسات معايرة، البطاقات بمقاس 85.6×54 مم بدون قص أو تمدد، واللافتات بتصدير PNG/SVG مباشر خالٍ من أخطاء المتصفح.'
               : 'كل قالب يعمل بمقاسه الحقيقي المعزول أو بحفظ PDF/PNG نظيف: الشعارات الرسمية المعتمدة وبطاقات التعريف بمقاس 85.6×54 مم بوجهين جاهزة للطباعة الفورية.'}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#E2E8F0]">
+        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#E2E8F0] dark:border-[#203959]">
           {tabs.map((t) => {
             const Icon = t.icon;
             return (
@@ -117,8 +117,8 @@ export function DigitalAndSignageStudio({
                 onClick={() => setSubView(t.id)}
                 className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border text-[13px] font-semibold transition-colors ${
                   subView === t.id
-                    ? 'bg-[#F0F9FF] text-[#0369A1] border-[#0284C7]'
-                    : 'bg-white text-[#475569] border-[#E2E8F0] hover:text-[#0F172A]'
+                    ? 'bg-[#F0F9FF] dark:bg-[#0284C7]/20 text-[#0369A1] dark:text-[#38BDF8] border-[#0284C7]'
+                    : 'bg-white dark:bg-[#102238] text-[#475569] dark:text-[#CBD5E1] border-[#E2E8F0] dark:border-[#203959] hover:text-[#0F172A] dark:hover:text-white'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" aria-hidden="true" />

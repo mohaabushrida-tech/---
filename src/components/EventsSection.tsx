@@ -547,7 +547,7 @@ export function EventsSection({
             })}
           </div>
 
-          <div className="text-xs font-mono-tabular text-[#334155] font-semibold">
+          <div className="text-xs font-mono-tabular text-[#334155] dark:text-[#CBD5E1] font-semibold">
             عدد الفعاليات: {filteredEvents.length}
           </div>
         </div>
@@ -555,7 +555,7 @@ export function EventsSection({
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
           <div className="relative flex-1">
             <Search
-              className="w-4 h-4 text-[#475569] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="w-4 h-4 text-[#475569] dark:text-[#94A3B8] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
             />
             <input
@@ -564,7 +564,7 @@ export function EventsSection({
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="ابحث بالعنوان أو المكان أو اللجنة..."
               aria-label="بحث في الفعاليات"
-              className="w-full min-h-[42px] rounded-lg border border-[#C8DFEF] bg-white/85 pr-9 pl-3 py-2 text-xs focus:bg-white focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+              className="w-full min-h-[42px] rounded-lg border border-[#C8DFEF] dark:border-[#244166] bg-white/85 dark:bg-[#102238] pr-9 pl-3 py-2 text-xs text-[#0F172A] dark:text-[#F1F5F9] focus:bg-white dark:focus:bg-[#132944] focus:border-[#0284C7] dark:focus:border-[#38BDF8] focus:outline-2 focus:outline-[#0284C7]/20"
             />
           </div>
 
@@ -573,7 +573,7 @@ export function EventsSection({
             onClick={() => setShowAdvancedFilters((prev) => !prev)}
             className={`min-h-[42px] inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg border text-xs font-semibold transition-all whitespace-nowrap ${
               showAdvancedFilters || committeeFilter !== 'all' || termFilter !== 'all'
-                ? 'itsu-btn-soft-theme border-[#0284C7] text-[#0369A1]'
+                ? 'itsu-btn-soft-theme border-[#0284C7] dark:border-[#38BDF8] text-[#0369A1] dark:text-[#7DD3FC]'
                 : 'itsu-btn-surface-tint'
             }`}
           >
@@ -588,12 +588,12 @@ export function EventsSection({
         </div>
 
         {showAdvancedFilters && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[#E2E8F0]">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[#E2E8F0] dark:border-[#203959]">
             <select
               aria-label="تصفية حسب اللجنة"
               value={committeeFilter}
               onChange={(e) => setCommitteeFilter(e.target.value)}
-              className="rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#0F172A]"
+              className="rounded-lg border border-[#CBD5E1] dark:border-[#244166] bg-[#F8FAFC] dark:bg-[#102238] px-3 py-2 text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9]"
             >
               <option value="all">جميع اللجان المنظمة</option>
               {committees.map((c) => (
@@ -607,7 +607,7 @@ export function EventsSection({
               aria-label="تصفية حسب الفصل الدراسي"
               value={termFilter}
               onChange={(e) => setTermFilter(e.target.value)}
-              className="rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#0F172A]"
+              className="rounded-lg border border-[#CBD5E1] dark:border-[#244166] bg-[#F8FAFC] dark:bg-[#102238] px-3 py-2 text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9]"
             >
               <option value="all">جميع الفصول / الدورات</option>
               {availableTerms.map((term) => (
@@ -623,7 +623,7 @@ export function EventsSection({
       {errorMessage && (
         <div
           role="alert"
-          className="p-3.5 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-xs font-medium text-[#B91C1C] flex items-center justify-between"
+          className="p-3.5 rounded-lg bg-[#FEF2F2] dark:bg-[#3A1219] border border-[#FECACA] dark:border-[#7F1D1D] text-xs font-medium text-[#B91C1C] dark:text-[#FCA5A5] flex items-center justify-between"
         >
           <span>{errorMessage}</span>
           <button type="button" onClick={() => setErrorMessage(null)} aria-label="إغلاق التنبيه">
@@ -635,7 +635,7 @@ export function EventsSection({
       {statusMessage && (
         <div
           role="status"
-          className="p-3.5 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-xs font-medium text-[#047857] flex items-center justify-between"
+          className="p-3.5 rounded-lg bg-[#ECFDF5] dark:bg-[#0A2E26] border border-[#A7F3D0] dark:border-[#1A5247] text-xs font-medium text-[#047857] dark:text-[#6EE7B7] flex items-center justify-between"
         >
           <span>{statusMessage}</span>
           <button type="button" onClick={() => setStatusMessage(null)} aria-label="إغلاق الرسالة">

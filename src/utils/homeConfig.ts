@@ -146,19 +146,17 @@ export const HOME_THEME_PRESETS: HomeThemePreset[] = [
   },
 ];
 
-const VALID_THEME_PRESET_IDS = new Set<HomeThemePresetId>([
-  'academic_sky',
-  'executive_navy',
-  'campus_emerald',
-  'sandstone_classic',
-  'custom',
-]);
+export const UNIFIED_ITSU_COLORS = {
+  neutralColorHex: '#F8FAFC',
+  primaryColorHex: '#0F172A',
+  secondaryColorHex: '#0284C7',
+  themePresetId: 'academic_sky' as HomeThemePresetId,
+  gradientBlendMode: 'tri_brand' as HomeGradientBlendMode,
+  chromeStyle: 'primary_footer' as HomeChromeStyle,
+};
 
-export function normalizeHomeThemePresetId(presetId?: string | null): HomeThemePresetId {
-  if (presetId && VALID_THEME_PRESET_IDS.has(presetId as HomeThemePresetId)) {
-    return presetId as HomeThemePresetId;
-  }
-  return 'academic_sky';
+export function normalizeHomeThemePresetId(_presetId?: string | null): HomeThemePresetId {
+  return UNIFIED_ITSU_COLORS.themePresetId;
 }
 
 export interface HomeGradientBlendPreset {
@@ -177,44 +175,12 @@ export const HOME_GRADIENT_PRESETS: HomeGradientBlendPreset[] = [
     badgeText: '#0F172A · #0284C7 · #10B981',
     swatchCss: 'linear-gradient(135deg, #0F172A 0%, #0B2545 36%, #0369A1 76%, #059669 100%)',
   },
-  {
-    id: 'navy_sky',
-    label: 'تدرج العمق التقني (كحلي + أزرق)',
-    description: 'تدرج هندسي هادئ بين الكحلي المؤسسي والأزرق التقني لثبات بصري عالٍ في العناوين.',
-    badgeText: '#0F172A · #0284C7',
-    swatchCss: 'linear-gradient(135deg, #0F172A 0%, #0B2545 48%, #0284C7 100%)',
-  },
-  {
-    id: 'sky_emerald',
-    label: 'تدرج الابتكار والنمو (أزرق + زمردي)',
-    description: 'انسياب لوني حديث يبرز ألوان الشعار (السهم الزمردي ونقاط الشبكة الزرقاء).',
-    badgeText: '#0F172A · #0369A1 · #047857',
-    swatchCss: 'linear-gradient(135deg, #0F172A 0%, #0369A1 54%, #047857 100%)',
-  },
-  {
-    id: 'horizon_mesh',
-    label: 'تدرج الأفق الضوئي (Mesh Blend)',
-    description: 'طبقات ضوئية متعددة الزوايا تمنح الواجهة عمقاً عصرياً مع أعلى تباين للنصوص البيضاء.',
-    badgeText: 'كحلي + إضاءة زرقاء وزمردية',
-    swatchCss:
-      'radial-gradient(circle at 12% 18%, rgba(16, 185, 129, 0.28) 0%, transparent 48%), radial-gradient(circle at 88% 82%, rgba(2, 132, 199, 0.34) 0%, transparent 52%), linear-gradient(135deg, #0F172A 0%, #0B2545 55%, #0F172A 100%)',
-  },
 ];
 
-const VALID_GRADIENT_MODES = new Set<HomeGradientBlendMode>([
-  'tri_brand',
-  'navy_sky',
-  'sky_emerald',
-  'horizon_mesh',
-]);
-
 export function normalizeHomeGradientBlendMode(
-  mode?: string | null
+  _mode?: string | null
 ): HomeGradientBlendMode {
-  if (mode && VALID_GRADIENT_MODES.has(mode as HomeGradientBlendMode)) {
-    return mode as HomeGradientBlendMode;
-  }
-  return 'tri_brand';
+  return UNIFIED_ITSU_COLORS.gradientBlendMode;
 }
 
 export interface HomeDisplaySystemPreset {
@@ -488,10 +454,10 @@ export function resolveHomeCustomization(
       target: spotlightTarget,
     },
     footerSummary: cfg?.footerSummary?.trim() || defaultFooter,
-    themePresetId: normalizeHomeThemePresetId(cfg?.themePresetId),
-    gradientBlendMode: normalizeHomeGradientBlendMode(cfg?.gradientBlendMode),
+    themePresetId: UNIFIED_ITSU_COLORS.themePresetId,
+    gradientBlendMode: UNIFIED_ITSU_COLORS.gradientBlendMode,
     displaySystem: normalizeHomeDisplaySystem(cfg?.displaySystem),
-    chromeStyle: cfg?.chromeStyle ?? 'primary_footer',
+    chromeStyle: UNIFIED_ITSU_COLORS.chromeStyle,
     cardRadius: cfg?.cardRadius ?? 'balanced',
     mediaLayout: cfg?.mediaLayout ?? 'editorial',
     newsLimit: clampDisplayLimit(cfg?.newsLimit, 2, 1, 6),
@@ -687,8 +653,8 @@ export function resolveGradientBlendStyles(params: {
 }
 
 export function resolveAccessibleThemeTokens(
-  brand?: Partial<BrandIdentityConfig> | null,
-  gradientBlendMode?: HomeGradientBlendMode | null
+  _brand?: Partial<BrandIdentityConfig> | null,
+  _gradientBlendMode?: HomeGradientBlendMode | null
 ): {
   bgHex: string;
   surfaceHex: string;
@@ -711,18 +677,10 @@ export function resolveAccessibleThemeTokens(
   accentBarGradientCss: string;
   identityRibbonGradientCss: string;
 } {
-  const bgHex =
-    brand?.neutralColorHex && isValidHexColor(brand.neutralColorHex)
-      ? brand.neutralColorHex.trim().toUpperCase()
-      : '#F8FAFC';
-  const primaryHex =
-    brand?.primaryColorHex && isValidHexColor(brand.primaryColorHex)
-      ? brand.primaryColorHex.trim().toUpperCase()
-      : '#0F172A';
-  const interactiveHex =
-    brand?.secondaryColorHex && isValidHexColor(brand.secondaryColorHex)
-      ? brand.secondaryColorHex.trim().toUpperCase()
-      : '#0284C7';
+  // Unified locked ITSU palette: fixed permanently across the site
+  const bgHex = UNIFIED_ITSU_COLORS.neutralColorHex;
+  const primaryHex = UNIFIED_ITSU_COLORS.primaryColorHex;
+  const interactiveHex = UNIFIED_ITSU_COLORS.secondaryColorHex;
 
   const surfaceHex = getRelativeLuminance(bgHex) > 0.96 ? '#FFFFFF' : mixHexColors('#FFFFFF', bgHex, 0.88);
   const borderHex = mixHexColors(primaryHex, '#FFFFFF', 0.14);
@@ -747,7 +705,7 @@ export function resolveAccessibleThemeTokens(
     interactiveHex,
     primarySoftHex,
     interactiveSoftHex,
-    mode: gradientBlendMode,
+    mode: UNIFIED_ITSU_COLORS.gradientBlendMode,
   });
 
   return {
@@ -802,9 +760,6 @@ export function sanitizeBrandIdentityConfig(
   brand: Partial<BrandIdentityConfig>
 ): BrandIdentityConfig {
   const academicYear = brand.academicYear?.trim().slice(0, 60);
-  const neutralRaw = (brand.neutralColorHex ?? '').trim().toUpperCase();
-  const primaryRaw = (brand.primaryColorHex ?? '').trim().toUpperCase();
-  const secondaryRaw = (brand.secondaryColorHex ?? '').trim().toUpperCase();
   const unionCodeRaw = (brand.unionCode ?? '').trim().toUpperCase();
 
   return {
@@ -830,15 +785,14 @@ export function sanitizeBrandIdentityConfig(
       3,
       120
     ),
-    neutralColorHex: isValidHexColor(neutralRaw) ? neutralRaw : '#F8FAFC',
-    primaryColorHex: isValidHexColor(primaryRaw) ? primaryRaw : '#0F172A',
-    secondaryColorHex: isValidHexColor(secondaryRaw) ? secondaryRaw : '#0284C7',
+    neutralColorHex: UNIFIED_ITSU_COLORS.neutralColorHex,
+    primaryColorHex: UNIFIED_ITSU_COLORS.primaryColorHex,
+    secondaryColorHex: UNIFIED_ITSU_COLORS.secondaryColorHex,
   };
 }
 
 const VALID_HERO_LAYOUTS = new Set<HomeHeroLayout>(['split', 'banner', 'compact']);
 const VALID_HERO_SURFACES = new Set<HomeHeroSurfaceStyle>(['surface', 'primary_band', 'tinted']);
-const VALID_CHROME_STYLES = new Set<HomeChromeStyle>(['primary_footer', 'dual_primary', 'light_clean']);
 const VALID_CARD_RADIUS = new Set<HomeCardRadiusStyle>(['sharp', 'balanced', 'soft']);
 const VALID_MEDIA_LAYOUTS = new Set<HomeMediaLayout>(['editorial', 'grid', 'compact']);
 
@@ -933,13 +887,10 @@ export function sanitizeHomeCustomizationConfig(
     ...(cfg.footerSummary?.trim()
       ? { footerSummary: cfg.footerSummary.trim().slice(0, 220) }
       : {}),
-    themePresetId: normalizeHomeThemePresetId(cfg.themePresetId),
-    gradientBlendMode: normalizeHomeGradientBlendMode(cfg.gradientBlendMode),
+    themePresetId: UNIFIED_ITSU_COLORS.themePresetId,
+    gradientBlendMode: UNIFIED_ITSU_COLORS.gradientBlendMode,
     displaySystem: normalizeHomeDisplaySystem(cfg.displaySystem),
-    chromeStyle:
-      cfg.chromeStyle && VALID_CHROME_STYLES.has(cfg.chromeStyle)
-        ? cfg.chromeStyle
-        : 'primary_footer',
+    chromeStyle: UNIFIED_ITSU_COLORS.chromeStyle,
     cardRadius:
       cfg.cardRadius && VALID_CARD_RADIUS.has(cfg.cardRadius)
         ? cfg.cardRadius

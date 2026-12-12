@@ -38,14 +38,14 @@ export function InitiativeMyPassesTab({
 }: InitiativeMyPassesTabProps) {
   return (
     <div className="space-y-6">
-      <div className="bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-4">
+      <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-1">
-            <div className="flex items-center gap-2 text-sm font-bold text-[#0F172A]">
-              <IdCard className="w-4 h-4 text-[#047857]" aria-hidden="true" />
+            <div className="flex items-center gap-2 text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+              <IdCard className="w-4 h-4 text-[#047857] dark:text-[#34D399]" aria-hidden="true" />
               <span>الدخول بالرقم الأكاديمي (رقم القيد) لمتابعة المبادرات</span>
             </div>
-            <p className="text-xs text-[#475569]">
+            <p className="text-xs text-[#475569] dark:text-[#CBD5E1]">
               {academicSessionStudentId
                 ? `الرقم الأكاديمي النشط حالياً: ${academicSessionStudentId}`
                 : 'أدخل رقم قيدك الأكاديمي مباشرة لعرض حالة طلباتك وبطاقات المشارك وإشعارات المبادرات المقبول بها.'}
@@ -57,7 +57,7 @@ export function InitiativeMyPassesTab({
               <button
                 type="button"
                 onClick={onRefreshAcademicPasses}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E2E8F0] text-xs font-semibold text-[#0F172A] hover:bg-[#F8FAFC]"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E2E8F0] dark:border-[#244062] text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] hover:bg-[#F8FAFC] dark:hover:bg-[#13253E]"
               >
                 <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>تحديث الحالة</span>
@@ -65,7 +65,7 @@ export function InitiativeMyPassesTab({
               <button
                 type="button"
                 onClick={onAcademicIdSignOut}
-                className="px-3 py-1.5 rounded-lg border border-[#FECACA] text-xs font-semibold text-[#B91C1C] hover:bg-[#FEF2F2]"
+                className="px-3 py-1.5 rounded-lg border border-[#FECACA] dark:border-[#7F1D1D] text-xs font-semibold text-[#B91C1C] dark:text-[#FCA5A5] hover:bg-[#FEF2F2] dark:hover:bg-[#3A161D]"
               >
                 تغيير الرقم
               </button>
@@ -85,7 +85,7 @@ export function InitiativeMyPassesTab({
               onChange={(e) => setLookupSidInput(e.target.value)}
               placeholder="أدخل رقم القيد (مثال: 20241088)"
               aria-label="رقم القيد الأكاديمي"
-              className="flex-1 rounded-lg border border-[#CBD5E1] px-3.5 py-2 text-sm font-mono-tabular text-left focus:border-[#047857] focus:outline-2 focus:outline-[#047857]/20"
+              className="flex-1 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3.5 py-2 text-sm font-mono-tabular text-left focus:border-[#047857] dark:focus:border-[#34D399] focus:outline-2 focus:outline-[#047857]/20"
             />
             <button
               type="submit"
@@ -98,7 +98,7 @@ export function InitiativeMyPassesTab({
         )}
 
         {lookupError && (
-          <div role="alert" className="text-xs font-medium text-[#B91C1C]">
+          <div role="alert" className="text-xs font-medium text-[#B91C1C] dark:text-[#FCA5A5]">
             {lookupError}
           </div>
         )}
@@ -136,17 +136,17 @@ export function InitiativeMyPassesTab({
             return (
               <article
                 key={rec.id}
-                className="bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-4"
+                className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-6 space-y-4"
               >
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-[#0369A1]">
+                  <span className="font-semibold text-[#0369A1] dark:text-[#38BDF8]">
                     {ini?.category ?? 'مبادرة'}
                   </span>
                   <span
                     className={
                       passActive
-                        ? 'text-[#047857] font-semibold'
-                        : 'text-[#475569] font-semibold'
+                        ? 'text-[#047857] dark:text-[#34D399] font-semibold'
+                        : 'text-[#475569] dark:text-[#94A3B8] font-semibold'
                     }
                   >
                     {passActive
@@ -159,7 +159,7 @@ export function InitiativeMyPassesTab({
                   </span>
                 </div>
 
-                <h3 className="font-display text-lg font-bold text-[#0F172A]">
+                <h3 className="font-display text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                   {rec.initiativeTitle}
                 </h3>
 
@@ -167,13 +167,13 @@ export function InitiativeMyPassesTab({
                   <>
                     <div className="rounded-xl border itsu-gradient-soft p-5 flex items-center justify-between gap-4">
                       <div className="space-y-1 min-w-0">
-                        <div className="font-mono-tabular text-xs font-semibold text-[#0369A1]">
+                        <div className="font-mono-tabular text-xs font-semibold text-[#0369A1] dark:text-[#7DD3FC]">
                           {rec.participantCardNumber}
                         </div>
-                        <div className="font-display text-base font-bold text-[#0F172A] truncate">
+                        <div className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9] truncate">
                           {rec.applicantName}
                         </div>
-                        <div className="text-[11px] font-mono-tabular text-[#475569]">
+                        <div className="text-[11px] font-mono-tabular text-[#475569] dark:text-[#CBD5E1]">
                           رقم القيد: {rec.studentId}
                         </div>
                       </div>
@@ -183,18 +183,18 @@ export function InitiativeMyPassesTab({
                       />
                     </div>
 
-                    <div className="pt-3 border-t border-[#E2E8F0] space-y-2">
-                      <div className="text-xs font-semibold text-[#0F172A]">
+                    <div className="pt-3 border-t border-[#E2E8F0] dark:border-[#203959] space-y-2">
+                      <div className="text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                         إشعارات المبادرة ({scopedNotifs.length})
                       </div>
                       {scopedNotifs.length === 0 ? (
-                        <p className="text-xs text-[#475569]">لا توجد إشعارات خاصة بهذه المبادرة حالياً.</p>
+                        <p className="text-xs text-[#475569] dark:text-[#94A3B8]">لا توجد إشعارات خاصة بهذه المبادرة حالياً.</p>
                       ) : (
                         <div className="space-y-2">
                           {scopedNotifs.map((n) => (
-                            <div key={n.id} className="p-3 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] text-xs space-y-1">
-                              <div className="font-bold text-[#0F172A]">{n.title}</div>
-                              <div className="text-[#475569]">{n.body}</div>
+                            <div key={n.id} className="p-3 rounded-lg bg-[#F8FAFC] dark:bg-[#102238] border border-[#E2E8F0] dark:border-[#203959] text-xs space-y-1">
+                              <div className="font-bold text-[#0F172A] dark:text-[#F1F5F9]">{n.title}</div>
+                              <div className="text-[#475569] dark:text-[#CBD5E1]">{n.body}</div>
                             </div>
                           ))}
                         </div>
@@ -202,7 +202,7 @@ export function InitiativeMyPassesTab({
                     </div>
                   </>
                 ) : (
-                  <p className="text-xs text-[#475569] leading-relaxed">
+                  <p className="text-xs text-[#475569] dark:text-[#CBD5E1] leading-relaxed">
                     {ini?.status === 'ended'
                       ? 'انتهت المبادرة وأُغلقت نافذتها وإشعاراتها وانتهى تسجيلك بها.'
                       : 'تقتصر البطاقة وإشعارات المبادرة على المشاركين المقبولين طوال فترة سريان المبادرة فقط.'}

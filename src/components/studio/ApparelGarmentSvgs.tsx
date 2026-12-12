@@ -20,7 +20,7 @@ export function StudioPhotoFrame({
   const [failed, setFailed] = useState(false);
 
   return (
-    <div className="relative w-full aspect-[4/3] rounded-xl overflow-hidden bg-[#F1F5F9] border border-[#E2E8F0]">
+    <div className="relative w-full aspect-[4/3] rounded-xl overflow-hidden bg-[#F1F5F9] dark:bg-[#102238] border border-[#E2E8F0] dark:border-[#203959]">
       {!failed ? (
         <img
           src={src}

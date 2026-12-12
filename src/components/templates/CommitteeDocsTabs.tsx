@@ -158,13 +158,13 @@ export function CommitteeDocsTabs({
       {/* TAB 3C: Event Invitation / Official Circular */}
       {activeTab === 'invitation' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          <div className="lg:col-span-5 bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-4">
-            <h2 className="font-display text-base font-bold text-[#0F172A] pb-3 border-b border-[#E2E8F0]">
+          <div className="lg:col-span-5 bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-6 space-y-4">
+            <h2 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9] pb-3 border-b border-[#E2E8F0] dark:border-[#203959]">
               بطاقة دعوة وتعميم فعالية رسمية
             </h2>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label htmlFor="inv-badge" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                <label htmlFor="inv-badge" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
                   التصنيف العلوي
                 </label>
                 <input
@@ -172,11 +172,11 @@ export function CommitteeDocsTabs({
                   type="text"
                   value={invBadge}
                   onChange={(e) => setInvBadge(e.target.value)}
-                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs font-semibold"
+                  className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs font-semibold"
                 />
               </div>
               <div>
-                <label htmlFor="inv-org" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                <label htmlFor="inv-org" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
                   الجهة المنظمة
                 </label>
                 <input
@@ -184,12 +184,12 @@ export function CommitteeDocsTabs({
                   type="text"
                   value={invOrganizers}
                   onChange={(e) => setInvOrganizers(e.target.value)}
-                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+                  className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs"
                 />
               </div>
             </div>
             <div>
-              <label htmlFor="inv-target" className="block text-xs font-semibold text-[#0F172A] mb-1">
+              <label htmlFor="inv-target" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
                 الفئة المدعوة
               </label>
               <input
@@ -197,11 +197,11 @@ export function CommitteeDocsTabs({
                 type="text"
                 value={invTarget}
                 onChange={(e) => setInvTarget(e.target.value)}
-                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs"
               />
             </div>
             <div>
-              <label htmlFor="inv-title" className="block text-xs font-semibold text-[#0F172A] mb-1">
+              <label htmlFor="inv-title" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
                 عنوان الفعالية / الملتقى
               </label>
               <input
@@ -209,11 +209,11 @@ export function CommitteeDocsTabs({
                 type="text"
                 value={invTitle}
                 onChange={(e) => setInvTitle(e.target.value)}
-                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm font-semibold"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-sm font-semibold"
               />
             </div>
             <div>
-              <label htmlFor="inv-date" className="block text-xs font-semibold text-[#0F172A] mb-1">
+              <label htmlFor="inv-date" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
                 الموعد والتوقيت
               </label>
               <input
@@ -221,11 +221,11 @@ export function CommitteeDocsTabs({
                 type="text"
                 value={invDateLine}
                 onChange={(e) => setInvDateLine(e.target.value)}
-                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs"
               />
             </div>
             <div>
-              <label htmlFor="inv-venue" className="block text-xs font-semibold text-[#0F172A] mb-1">
+              <label htmlFor="inv-venue" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
                 المكان والقاعة
               </label>
               <input
@@ -233,11 +233,11 @@ export function CommitteeDocsTabs({
                 type="text"
                 value={invVenue}
                 onChange={(e) => setInvVenue(e.target.value)}
-                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs"
               />
             </div>
             <div>
-              <label htmlFor="inv-details" className="block text-xs font-semibold text-[#0F172A] mb-1">
+              <label htmlFor="inv-details" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
                 محاور الفعالية ومحتوى الدعوة
               </label>
               <textarea
@@ -245,7 +245,7 @@ export function CommitteeDocsTabs({
                 rows={3}
                 value={invDetails}
                 onChange={(e) => setInvDetails(e.target.value)}
-                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs"
               />
             </div>
 
@@ -268,7 +268,7 @@ export function CommitteeDocsTabs({
             <DocumentDimensionFrame paperState={invPaper}>
               <div
                 ref={invitationRef}
-                className="itsu-fullpage-sheet itsu-keep-print-frame relative overflow-hidden bg-white border-2 border-[#0F172A] rounded-xl flex flex-col justify-between gap-5"
+                className="itsu-fullpage-sheet itsu-keep-light itsu-keep-print-frame relative overflow-hidden bg-white border-2 border-[#0F172A] rounded-xl flex flex-col justify-between gap-5"
                 style={{
                   padding: 'var(--itsu-preview-pad, 28px)',
                   minHeight: 'var(--itsu-preview-min-h, 520px)',
@@ -331,8 +331,8 @@ export function CommitteeDocsTabs({
       {/* TAB 3D: Signable Official Attendance & Participation Sheet */}
       {activeTab === 'attendance' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          <div className="lg:col-span-5 bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-4">
-            <h2 className="font-display text-base font-bold text-[#0F172A] pb-3 border-b border-[#E2E8F0]">
+          <div className="lg:col-span-5 bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-6 space-y-4">
+            <h2 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9] pb-3 border-b border-[#E2E8F0] dark:border-[#203959]">
               إعداد كشف الحضور وتوثيق المشاركين بالكاميرا
             </h2>
 
@@ -348,7 +348,7 @@ export function CommitteeDocsTabs({
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label htmlFor="att-ref" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                <label htmlFor="att-ref" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
                   الرقم الإشاري
                 </label>
                 <input
@@ -356,11 +356,11 @@ export function CommitteeDocsTabs({
                   type="text"
                   value={attRef}
                   onChange={(e) => setAttRef(e.target.value)}
-                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs font-mono-tabular"
+                  className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs font-mono-tabular"
                 />
               </div>
               <div>
-                <label htmlFor="att-date" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                <label htmlFor="att-date" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
                   التاريخ
                 </label>
                 <input
@@ -368,12 +368,12 @@ export function CommitteeDocsTabs({
                   type="text"
                   value={attDate}
                   onChange={(e) => setAttDate(e.target.value)}
-                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+                  className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs"
                 />
               </div>
             </div>
             <div>
-              <label htmlFor="att-title" className="block text-xs font-semibold text-[#0F172A] mb-1">
+              <label htmlFor="att-title" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
                 عنوان النشاط أو الجلسة
               </label>
               <input
@@ -381,11 +381,11 @@ export function CommitteeDocsTabs({
                 type="text"
                 value={attTitle}
                 onChange={(e) => setAttTitle(e.target.value)}
-                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm font-semibold"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-sm font-semibold"
               />
             </div>
             <div>
-              <label htmlFor="att-sup" className="block text-xs font-semibold text-[#0F172A] mb-1">
+              <label htmlFor="att-sup" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
                 مشرف الكشف / مقرر اللجنة
               </label>
               <input
@@ -393,13 +393,13 @@ export function CommitteeDocsTabs({
                 type="text"
                 value={attSupervisor}
                 onChange={(e) => setAttSupervisor(e.target.value)}
-                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs"
               />
             </div>
 
-            <div className="space-y-2 pt-2 border-t border-[#E2E8F0]">
+            <div className="space-y-2 pt-2 border-t border-[#E2E8F0] dark:border-[#203959]">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-bold text-[#0F172A] font-mono-tabular">
+                <span className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9] font-mono-tabular">
                   {attIsSample
                     ? `معاينة مبدئية (${attRows.length} أمثلة)`
                     : `قائمة الحضور المسجلة (${attRows.length})`}
@@ -409,7 +409,7 @@ export function CommitteeDocsTabs({
                     <button
                       type="button"
                       onClick={onResetAttendanceRows}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#B91C1C] hover:underline whitespace-nowrap"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#B91C1C] dark:text-[#F87171] hover:underline whitespace-nowrap"
                     >
                       <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>{attIsSample ? 'تفريغ الأمثلة' : 'تصفير الكشف'}</span>
@@ -418,7 +418,7 @@ export function CommitteeDocsTabs({
                   <button
                     type="button"
                     onClick={onAddAttendanceRow}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#0369A1] hover:underline whitespace-nowrap"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#0369A1] dark:text-[#38BDF8] hover:underline whitespace-nowrap"
                   >
                     <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>إضافة يدوية</span>
@@ -427,7 +427,7 @@ export function CommitteeDocsTabs({
               </div>
 
               {attRows.length === 0 ? (
-                <div className="p-4 rounded-lg border border-dashed border-[#CBD5E1] bg-[#F8FAFC] text-center text-xs text-[#475569]">
+                <div className="p-4 rounded-lg border border-dashed border-[#CBD5E1] dark:border-[#334155] bg-[#F8FAFC] dark:bg-[#102238] text-center text-xs text-[#475569] dark:text-[#CBD5E1]">
                   الكشف فارغ حالياً — شغّل الكاميرا بالأعلى ومرّر بطاقات الطلبة لإضافة كل بطاقة في صف جديد تلقائياً.
                 </div>
               ) : (
@@ -435,9 +435,9 @@ export function CommitteeDocsTabs({
                   {attRows.map((row, index) => (
                     <div
                       key={row.id}
-                      className="p-2 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] grid grid-cols-12 gap-1.5 items-center text-xs"
+                      className="p-2 rounded-lg border border-[#E2E8F0] dark:border-[#203959] bg-[#F8FAFC] dark:bg-[#102238] grid grid-cols-12 gap-1.5 items-center text-xs"
                     >
-                      <span className="col-span-1 text-center font-mono-tabular text-[11px] font-bold text-[#64748B]">
+                      <span className="col-span-1 text-center font-mono-tabular text-[11px] font-bold text-[#64748B] dark:text-[#94A3B8]">
                         {index + 1}
                       </span>
                       <input
@@ -445,27 +445,27 @@ export function CommitteeDocsTabs({
                         value={row.name}
                         aria-label="اسم المشارك"
                         onChange={(e) => onUpdateAttendanceRow(row.id, { name: e.target.value })}
-                        className="col-span-4 rounded border border-[#CBD5E1] bg-white px-2 py-1"
+                        className="col-span-4 rounded border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-2 py-1"
                       />
                       <input
                         type="text"
                         value={row.academicId}
                         aria-label="الرقم الأكاديمي"
                         onChange={(e) => onUpdateAttendanceRow(row.id, { academicId: e.target.value })}
-                        className="col-span-3 rounded border border-[#CBD5E1] bg-white px-2 py-1 font-mono-tabular text-center"
+                        className="col-span-3 rounded border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-2 py-1 font-mono-tabular text-center"
                       />
                       <input
                         type="text"
                         value={row.unit}
                         aria-label="الصفة أو المرحلة"
                         onChange={(e) => onUpdateAttendanceRow(row.id, { unit: e.target.value })}
-                        className="col-span-3 rounded border border-[#CBD5E1] bg-white px-2 py-1"
+                        className="col-span-3 rounded border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-2 py-1"
                       />
                       <button
                         type="button"
                         onClick={() => onRemoveAttendanceRow(row.id)}
                         aria-label={`حذف ${row.name}`}
-                        className="col-span-1 flex justify-center text-[#B91C1C] hover:text-[#991B1B]"
+                        className="col-span-1 flex justify-center text-[#B91C1C] dark:text-[#F87171] hover:text-[#991B1B]"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -480,9 +480,9 @@ export function CommitteeDocsTabs({
                 type="button"
                 disabled={attRows.length === 0}
                 onClick={onDownloadAttendanceCsv}
-                className="flex-1 min-h-[42px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg border border-[#CBD5E1] bg-white text-[#0F172A] text-xs font-semibold hover:border-[#0284C7] hover:text-[#0369A1] disabled:opacity-50 transition-colors whitespace-nowrap"
+                className="flex-1 min-h-[42px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#102238] text-[#0F172A] dark:text-[#F1F5F9] text-xs font-semibold hover:border-[#0284C7] hover:text-[#0369A1] dark:hover:text-[#38BDF8] disabled:opacity-50 transition-colors whitespace-nowrap"
               >
-                <Download className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
+                <Download className="w-3.5 h-3.5 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
                 <span>تصدير CSV ({attRows.length})</span>
               </button>
 
@@ -500,7 +500,7 @@ export function CommitteeDocsTabs({
             </div>
 
             {!canOfficialDocs && (
-              <p className="text-[11px] text-[#64748B]">
+              <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">
                 يمكنك طباعة كشف الحضور بصيغة A4 أو تصديره مباشرة كملف CSV؛ الحفظ في الأرشيف السحابي مخصص للرئاسة والمخوّل له.
               </p>
             )}
@@ -524,7 +524,7 @@ export function CommitteeDocsTabs({
             <DocumentDimensionFrame paperState={attPaper}>
               <div
                 ref={attendanceRef}
-                className="itsu-fullpage-sheet bg-white border border-[#CBD5E1] rounded-xl flex flex-col justify-between gap-5"
+                className="itsu-fullpage-sheet itsu-keep-light bg-white border border-[#CBD5E1] rounded-xl flex flex-col justify-between gap-5"
                 style={{
                   padding: 'var(--itsu-preview-pad, 28px)',
                   minHeight: 'var(--itsu-preview-min-h, 640px)',
@@ -612,20 +612,20 @@ export function CommitteeDocsTabs({
       {/* TAB 7: 3-Minute Rapid Event Documentation */}
       {activeTab === 'quick_doc' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          <section className="lg:col-span-5 bg-white border border-[#E2E8F0] rounded-xl p-6">
+          <section className="lg:col-span-5 bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-6">
             <form onSubmit={onQuickDocSubmit} className="space-y-4">
-              <div className="border-b border-[#E2E8F0] pb-3">
-                <h2 className="font-display text-base font-bold text-[#0F172A]">
+              <div className="border-b border-[#E2E8F0] dark:border-[#203959] pb-3">
+                <h2 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                   نموذج التوثيق السريع للفعاليات (قاعدة الـ 3 دقائق)
                 </h2>
-                <p className="text-xs text-[#475569] mt-1">
+                <p className="text-xs text-[#475569] dark:text-[#CBD5E1] mt-1">
                   توثيق فوري بعد انتهاء النشاط يتضمن عدد الحضور وملخص الخطة للطباعة A4 أو الحفظ السحابي.
                 </p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="sm:col-span-2">
-                  <label htmlFor="qd-title" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                  <label htmlFor="qd-title" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
                     اسم الفعالية / النشاط
                   </label>
                   <input
@@ -634,11 +634,11 @@ export function CommitteeDocsTabs({
                     value={qdTitle}
                     onChange={(e) => setQdTitle(e.target.value)}
                     placeholder="مثال: ورشة عمل Git & GitHub"
-                    className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                    className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
                   />
                 </div>
                 <div>
-                  <label htmlFor="qd-ref" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                  <label htmlFor="qd-ref" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
                     الرقم الإشاري
                   </label>
                   <input
@@ -646,11 +646,11 @@ export function CommitteeDocsTabs({
                     type="text"
                     value={qdRef}
                     onChange={(e) => onChangeQdRef(e.target.value)}
-                    className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs font-mono-tabular focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                    className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs font-mono-tabular focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
                   />
                 </div>
                 <div>
-                  <label htmlFor="qd-date" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                  <label htmlFor="qd-date" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
                     تاريخ التنفيذ
                   </label>
                   <input
@@ -658,18 +658,18 @@ export function CommitteeDocsTabs({
                     type="text"
                     value={qdDate}
                     onChange={(e) => setQdDate(e.target.value)}
-                    className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                    className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <label htmlFor="qd-comm" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                  <label htmlFor="qd-comm" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
                     اللجنة المنفذة
                   </label>
                   <select
                     id="qd-comm"
                     value={qdCommittee}
                     onChange={(e) => setQdCommittee(e.target.value)}
-                    className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm bg-white focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                    className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] px-3 py-2 text-sm bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
                   >
                     {committees.map((c) => (
                       <option key={c.id} value={c.name}>
@@ -679,7 +679,7 @@ export function CommitteeDocsTabs({
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="qd-att" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                  <label htmlFor="qd-att" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
                     عدد الحضور الرقمي
                   </label>
                   <input
@@ -688,11 +688,11 @@ export function CommitteeDocsTabs({
                     min={1}
                     value={qdAttendance}
                     onChange={(e) => setQdAttendance(e.target.value)}
-                    className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs font-mono-tabular focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                    className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs font-mono-tabular focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
                   />
                 </div>
                 <div>
-                  <label htmlFor="qd-rat" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                  <label htmlFor="qd-rat" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
                     متوسط التقييم (من 5)
                   </label>
                   <input
@@ -700,11 +700,11 @@ export function CommitteeDocsTabs({
                     type="text"
                     value={qdRating}
                     onChange={(e) => setQdRating(e.target.value)}
-                    className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs font-mono-tabular focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                    className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs font-mono-tabular focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <label htmlFor="qd-notes" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                  <label htmlFor="qd-notes" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
                     ملخص بطاقة الخطة والتنفيذ
                   </label>
                   <textarea
@@ -713,7 +713,7 @@ export function CommitteeDocsTabs({
                     value={qdPlanNotes}
                     onChange={(e) => setQdPlanNotes(e.target.value)}
                     placeholder="أبرز المخرجات، التوصيات، والمشاركون الرئيسيون..."
-                    className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                    className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
                   />
                 </div>
               </div>
@@ -728,7 +728,7 @@ export function CommitteeDocsTabs({
                   <span>{submitting ? 'جارٍ الحفظ...' : 'حفظ التوثيق في الأرشيف الرسمي'}</span>
                 </button>
               ) : (
-                <p className="text-[11px] text-[#64748B]">
+                <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">
                   الطباعة المباشرة متاحة للجنة عبر شريط الطباعة أدناه؛ الأرشفة السحابية النهائية تقتصر على رئيس الاتحاد والمخوّل له.
                 </p>
               )}
@@ -753,7 +753,7 @@ export function CommitteeDocsTabs({
             <DocumentDimensionFrame paperState={qdPaper}>
               <div
                 ref={quickDocRef}
-                className="itsu-fullpage-sheet bg-white border border-[#CBD5E1] rounded-xl flex flex-col justify-between gap-6"
+                className="itsu-fullpage-sheet itsu-keep-light bg-white border border-[#CBD5E1] rounded-xl flex flex-col justify-between gap-6"
                 style={{
                   padding: 'var(--itsu-preview-pad, 32px)',
                   minHeight: 'var(--itsu-preview-min-h, 640px)',

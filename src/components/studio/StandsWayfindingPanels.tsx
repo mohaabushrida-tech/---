@@ -50,13 +50,13 @@ export function AcrylicDoorPlatePanel({
   const doorPrintRef = useRef<HTMLDivElement>(null);
 
   return (
-    <section className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-4">
+    <section className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="font-display text-base font-bold text-[#0F172A]">
+          <h3 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
             5. اللوحة البابية الأكريليك (Architectural Door Plaque)
           </h3>
-          <p className="text-xs text-[#475569]">
+          <p className="text-xs text-[#475569] dark:text-[#CBD5E1]">
             مقاس <span className="font-mono-tabular font-semibold">{formatCmDimensions(doorW, doorH)}</span> · لوحة أكريليك مزدوجة الطبقات مع مسامير ستانلس
           </p>
         </div>
@@ -65,7 +65,7 @@ export function AcrylicDoorPlatePanel({
             <button
               type="button"
               onClick={() => void exportSignageBannerPng(doorSvgRef.current, 'ITSU-Door', doorW, doorH, 1500)}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#0F172A] text-white text-xs font-semibold"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#0F172A] dark:bg-[#0284C7] hover:bg-[#1E293B] dark:hover:bg-[#0369A1] text-white text-xs font-semibold transition-colors"
             >
               <ImageIcon className="w-3.5 h-3.5" aria-hidden="true" />
               <span>PNG</span>
@@ -75,9 +75,9 @@ export function AcrylicDoorPlatePanel({
               onClick={() =>
                 downloadSvgElementAsSvg(doorSvgRef.current, `ITSU-Door-${doorW}x${doorH}cm`)
               }
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#0F172A]"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] dark:border-[#334155] text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] hover:bg-[#F8FAFC] dark:hover:bg-[#102238] transition-colors"
             >
-              <Download className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
+              <Download className="w-3.5 h-3.5 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
               <span>SVG</span>
             </button>
             {onPrintElement && (
@@ -91,7 +91,7 @@ export function AcrylicDoorPlatePanel({
                     `طباعة بروفة اللوحة البابية الأكريليك بمقاس ${PRINT_FORMAT_SPECS[doorPdf].label}.`
                   )
                 }
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#0369A1]"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] dark:border-[#334155] text-xs font-semibold text-[#0369A1] dark:text-[#38BDF8] hover:bg-[#F0F9FF] dark:hover:bg-[#102238] transition-colors"
               >
                 <FileText className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>PDF ({PRINT_FORMAT_SPECS[doorPdf].shortName})</span>
@@ -109,14 +109,14 @@ export function AcrylicDoorPlatePanel({
               value={doorRoom}
               aria-label="اسم المقر أو القاعة"
               onChange={(e) => setDoorRoom(e.target.value)}
-              className="sm:col-span-2 rounded-lg border border-[#CBD5E1] px-3 py-1.5 font-semibold"
+              className="sm:col-span-2 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-1.5 font-semibold"
             />
             <input
               type="text"
               value={doorCode}
               aria-label="رمز المكتب أو القاعة"
               onChange={(e) => setDoorCode(e.target.value)}
-              className="rounded-lg border border-[#CBD5E1] px-3 py-1.5 font-mono-tabular"
+              className="rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-1.5 font-mono-tabular"
               dir="ltr"
             />
             <input
@@ -124,7 +124,7 @@ export function AcrylicDoorPlatePanel({
               value={doorSub}
               aria-label="الوصف الفرعي للوحة الباب"
               onChange={(e) => setDoorSub(e.target.value)}
-              className="sm:col-span-3 rounded-lg border border-[#CBD5E1] px-3 py-1.5"
+              className="sm:col-span-3 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-1.5"
             />
           </div>
 
@@ -254,13 +254,13 @@ export function StandsWayfindingPanels({
   return (
     <>
       {/* 6. Roll-up Stand */}
-      <section className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-4">
+      <section className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="font-display text-base font-bold text-[#0F172A]">
+            <h3 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               6. لافتة الوقوف المعمارية (Roll-up Stand)
             </h3>
-            <p className="text-xs text-[#475569]">
+            <p className="text-xs text-[#475569] dark:text-[#CBD5E1]">
               مقاس <span className="font-mono-tabular font-semibold">{formatCmDimensions(ruW, ruH)}</span> · أمان سفلي 15 سم داخل البكرة
             </p>
           </div>
@@ -269,7 +269,7 @@ export function StandsWayfindingPanels({
               <button
                 type="button"
                 onClick={() => void exportSignageBannerPng(rollupSvgRef.current, 'ITSU-Rollup', ruW, ruH, 1020)}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#0F172A] text-white text-xs font-semibold"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#0F172A] dark:bg-[#0284C7] hover:bg-[#1E293B] dark:hover:bg-[#0369A1] text-white text-xs font-semibold transition-colors"
               >
                 <ImageIcon className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>PNG</span>
@@ -279,9 +279,9 @@ export function StandsWayfindingPanels({
                 onClick={() =>
                   downloadSvgElementAsSvg(rollupSvgRef.current, `ITSU-Rollup-${ruW}x${ruH}cm`)
                 }
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#0F172A]"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] dark:border-[#334155] text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] hover:bg-[#F8FAFC] dark:hover:bg-[#102238] transition-colors"
               >
-                <Download className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
+                <Download className="w-3.5 h-3.5 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
                 <span>SVG</span>
               </button>
               {onPrintElement && (
@@ -295,7 +295,7 @@ export function StandsWayfindingPanels({
                       `طباعة بروفة لافتة Roll-up بمقاس ${PRINT_FORMAT_SPECS[ruPdf].label}.`
                     )
                   }
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#0369A1]"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] dark:border-[#334155] text-xs font-semibold text-[#0369A1] dark:text-[#38BDF8] hover:bg-[#F0F9FF] dark:hover:bg-[#102238] transition-colors"
                 >
                   <FileText className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>PDF ({PRINT_FORMAT_SPECS[ruPdf].shortName})</span>
@@ -313,21 +313,21 @@ export function StandsWayfindingPanels({
                 value={rollupTag}
                 aria-label="شارة موسم اللافتة"
                 onChange={(e) => setRollupTag(e.target.value)}
-                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-1.5"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-1.5"
               />
               <input
                 type="text"
                 value={rollupTitle}
                 aria-label="العنوان الرئيسي للافتة"
                 onChange={(e) => setRollupTitle(e.target.value)}
-                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-1.5 font-semibold"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-1.5 font-semibold"
               />
               <input
                 type="text"
                 value={rollupSub}
                 aria-label="السطر الفرعي للافتة"
                 onChange={(e) => setRollupSub(e.target.value)}
-                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-1.5"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-1.5"
               />
               <div className="flex flex-wrap items-center gap-2">
                 <input
@@ -337,7 +337,7 @@ export function StandsWayfindingPanels({
                   aria-label="بيانات رمز QR للافتة Roll-up"
                   onChange={(e) => setRollupQrData(e.target.value)}
                   placeholder="أدخل رابط التسجيل أو المبادرة ليظهر رمز QR في أسفل Roll-up"
-                  className="flex-1 min-w-[180px] rounded-lg border border-[#CBD5E1] px-3 py-1.5 font-mono-tabular text-left"
+                  className="flex-1 min-w-[180px] rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-1.5 font-mono-tabular text-left"
                 />
                 <button
                   type="button"
@@ -346,7 +346,7 @@ export function StandsWayfindingPanels({
                       `${OFFICIAL_PORTAL_URL}?initiative=${encodeURIComponent(rollupTitle)}`
                     )
                   }
-                  className="px-2.5 py-1.5 rounded-lg border border-[#0284C7] bg-[#F0F9FF] text-[#0369A1] font-semibold whitespace-nowrap"
+                  className="px-2.5 py-1.5 rounded-lg border border-[#0284C7] bg-[#F0F9FF] dark:bg-[#0284C7]/20 text-[#0369A1] dark:text-[#38BDF8] font-semibold whitespace-nowrap"
                 >
                   توليد تلقائي للـ QR
                 </button>
@@ -481,13 +481,13 @@ export function StandsWayfindingPanels({
       </section>
 
       {/* 7. Directional Wayfinding Stand */}
-      <section className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-4">
+      <section className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="font-display text-base font-bold text-[#0F172A]">
+            <h3 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               7. لوحة التوجيه الميداني بالأسهم (Wayfinding Totem)
             </h3>
-            <p className="text-xs text-[#475569]">
+            <p className="text-xs text-[#475569] dark:text-[#CBD5E1]">
               مقاس <span className="font-mono-tabular font-semibold">{formatCmDimensions(wayW, wayH)}</span> · إرشاد عالي الوضوح للقاعات والمسارات
             </p>
           </div>
@@ -496,7 +496,7 @@ export function StandsWayfindingPanels({
               <button
                 type="button"
                 onClick={() => void exportSignageBannerPng(waySvgRef.current, 'ITSU-Wayfinding', wayW, wayH, 1200)}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#0F172A] text-white text-xs font-semibold"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#0F172A] dark:bg-[#0284C7] hover:bg-[#1E293B] dark:hover:bg-[#0369A1] text-white text-xs font-semibold transition-colors"
               >
                 <ImageIcon className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>PNG</span>
@@ -506,9 +506,9 @@ export function StandsWayfindingPanels({
                 onClick={() =>
                   downloadSvgElementAsSvg(waySvgRef.current, `ITSU-Wayfinding-${wayW}x${wayH}cm`)
                 }
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#0F172A]"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] dark:border-[#334155] text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] hover:bg-[#F8FAFC] dark:hover:bg-[#102238] transition-colors"
               >
-                <Download className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
+                <Download className="w-3.5 h-3.5 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
                 <span>SVG</span>
               </button>
               {onPrintElement && (
@@ -522,7 +522,7 @@ export function StandsWayfindingPanels({
                       `طباعة بروفة لوحة التوجيه الميداني بمقاس ${PRINT_FORMAT_SPECS[wayPdf].label}.`
                     )
                   }
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#0369A1]"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] dark:border-[#334155] text-xs font-semibold text-[#0369A1] dark:text-[#38BDF8] hover:bg-[#F0F9FF] dark:hover:bg-[#102238] transition-colors"
                 >
                   <FileText className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>PDF ({PRINT_FORMAT_SPECS[wayPdf].shortName})</span>
@@ -541,14 +541,14 @@ export function StandsWayfindingPanels({
                   value={wayTitle}
                   aria-label="اسم القاعة أو الوجهة"
                   onChange={(e) => setWayTitle(e.target.value)}
-                  className="sm:col-span-2 rounded-lg border border-[#CBD5E1] px-3 py-1.5 font-semibold"
+                  className="sm:col-span-2 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-1.5 font-semibold"
                 />
                 <input
                   type="text"
                   value={wayDistance}
                   aria-label="المسافة والاتجاه التقريبي"
                   onChange={(e) => setWayDistance(e.target.value)}
-                  className="rounded-lg border border-[#CBD5E1] px-3 py-1.5 font-semibold"
+                  className="rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-1.5 font-semibold"
                 />
               </div>
               <input
@@ -556,7 +556,7 @@ export function StandsWayfindingPanels({
                 value={wayDetail}
                 aria-label="تفاصيل الدور والجناح"
                 onChange={(e) => setWayDetail(e.target.value)}
-                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-1.5"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-1.5"
               />
             </div>
 
@@ -577,7 +577,7 @@ export function StandsWayfindingPanels({
         ) : null}
 
         <div className="flex items-center gap-2 pt-1 text-xs">
-          <span className="font-semibold text-[#0F172A]">اتجاه السهم:</span>
+          <span className="font-semibold text-[#0F172A] dark:text-[#E2E8F0]">اتجاه السهم:</span>
           {[
             { id: 'left' as ArrowDirection, label: 'يسار', Icon: ArrowLeft },
             { id: 'up' as ArrowDirection, label: 'أمام', Icon: ArrowUp },
@@ -587,10 +587,10 @@ export function StandsWayfindingPanels({
               key={id}
               type="button"
               onClick={() => setWayDir(id)}
-              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md border text-xs font-semibold ${
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md border text-xs font-semibold transition-colors ${
                 wayDir === id
                   ? 'bg-[#0284C7] text-white border-[#0284C7]'
-                  : 'bg-white text-[#475569] border-[#CBD5E1]'
+                  : 'bg-white dark:bg-[#102238] text-[#475569] dark:text-[#CBD5E1] border-[#CBD5E1] dark:border-[#334155] hover:text-[#0F172A] dark:hover:text-white'
               }`}
             >
               <Icon className="w-3.5 h-3.5" aria-hidden="true" />

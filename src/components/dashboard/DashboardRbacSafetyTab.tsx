@@ -305,10 +305,10 @@ export function DashboardRbacSafetyTab({
   return (
     <div className="space-y-8">
       <div>
-        <h2 className="font-display text-xl font-bold text-[#0F172A]">
+        <h2 className="font-display text-xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
           مصفوفة الأدوار، حماية الرئاسة، وصمام الأمان الثلاثي (14 يوماً)
         </h2>
-        <p className="text-sm text-[#475569] mt-1">
+        <p className="text-sm text-[#475569] dark:text-[#CBD5E1] mt-1">
           لا يُعدَّل حساب رئيس الاتحاد ولا يُحذف إلا من الرئيس نفسه فقط، مع وجود صمام أمان ثلاثي بعد 14 يوماً من عدم النشاط وبروتوكول استرداد سري مشفر.
         </p>
       </div>
@@ -316,7 +316,7 @@ export function DashboardRbacSafetyTab({
       {rbacError && (
         <div
           role="alert"
-          className="p-3.5 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-xs font-medium text-[#B91C1C] flex items-center justify-between gap-3"
+          className="p-3.5 rounded-lg bg-[#FEF2F2] dark:bg-[#3A161D] border border-[#FECACA] dark:border-[#7F1D1D] text-xs font-medium text-[#B91C1C] dark:text-[#FCA5A5] flex items-center justify-between gap-3"
         >
           <span>{rbacError}</span>
           <button
@@ -329,22 +329,22 @@ export function DashboardRbacSafetyTab({
         </div>
       )}
 
-      <section className="bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E2E8F0] pb-4">
+      <section className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-6 space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E2E8F0] dark:border-[#203959] pb-4">
           <div className="flex items-center gap-2.5">
-            <Lock className="w-5 h-5 text-[#0369A1]" aria-hidden="true" />
+            <Lock className="w-5 h-5 text-[#0369A1] dark:text-[#38BDF8]" aria-hidden="true" />
             <div>
-              <h3 className="font-display text-base font-bold text-[#0F172A]">
+              <h3 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                 حماية حساب الرئيس وصمام الأمان الثلاثي
               </h3>
-              <p className="text-xs text-[#475569]">
+              <p className="text-xs text-[#475569] dark:text-[#CBD5E1]">
                 يُفعّل التصويت الثلاثي تلقائياً فقط عند انقطاع نشاط الرئيس لمدة 14 يوماً متصلة.
               </p>
             </div>
           </div>
           <span
             className={`text-xs font-semibold font-mono-tabular ${
-              safetyValveEval.inactivity.isInactive14Days ? 'text-[#B45309]' : 'text-[#047857]'
+              safetyValveEval.inactivity.isInactive14Days ? 'text-[#B45309] dark:text-[#FBBF24]' : 'text-[#047857] dark:text-[#34D399]'
             }`}
           >
             {safetyValveEval.inactivity.isInactive14Days
@@ -355,23 +355,23 @@ export function DashboardRbacSafetyTab({
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div className="space-y-3">
-            <div className="text-xs font-bold text-[#0F172A]">
+            <div className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               أعضاء صمام الأمان الثلاثة المعتمدون للتصويت ({safetyValveEval.electors.length} / 3):
             </div>
             {safetyValveEval.electors.length === 0 ? (
-              <p className="text-xs text-[#475569]">
+              <p className="text-xs text-[#475569] dark:text-[#CBD5E1]">
                 لا توجد حسابات إدارية مساعدة نشطة حالياً لتشكيل صمام الأمان.
               </p>
             ) : (
-              <div className="border border-[#E2E8F0] rounded-lg divide-y divide-[#E2E8F0]">
+              <div className="border border-[#E2E8F0] dark:border-[#203959] rounded-lg divide-y divide-[#E2E8F0] dark:divide-[#203959]">
                 {safetyValveEval.electors.map((el, idx) => (
                   <div key={el.uid} className="p-3 flex items-center justify-between gap-3 text-xs">
                     <div>
-                      <span className="font-mono-tabular text-[#475569] ml-2">{idx + 1}.</span>
-                      <strong className="text-[#0F172A]">{el.displayName || el.uid}</strong>
-                      <span className="text-[#475569] mr-2">({getRoleLabel(el.role)})</span>
+                      <span className="font-mono-tabular text-[#475569] dark:text-[#94A3B8] ml-2">{idx + 1}.</span>
+                      <strong className="text-[#0F172A] dark:text-[#F1F5F9]">{el.displayName || el.uid}</strong>
+                      <span className="text-[#475569] dark:text-[#CBD5E1] mr-2">({getRoleLabel(el.role)})</span>
                     </div>
-                    <span className="text-[11px] font-semibold text-[#0369A1]">
+                    <span className="text-[11px] font-semibold text-[#0369A1] dark:text-[#38BDF8]">
                       {el.source === 'selected'
                         ? 'مختار من الرئيس'
                         : `تلقائي (${el.permissionCount} أذونات)`}
@@ -382,8 +382,8 @@ export function DashboardRbacSafetyTab({
             )}
 
             {userRole === 'super_admin' && (
-              <div className="pt-3 border-t border-[#E2E8F0] space-y-2.5">
-                <div className="text-xs font-semibold text-[#0F172A]">
+              <div className="pt-3 border-t border-[#E2E8F0] dark:border-[#203959] space-y-2.5">
+                <div className="text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                   تحديد أو تعديل أمناء صمام الأمان (اختياري — بحد أقصى 3 حسابات):
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -401,8 +401,8 @@ export function DashboardRbacSafetyTab({
                           key={u.uid}
                           className={`inline-flex items-center gap-1.5 text-xs border rounded-lg px-2.5 py-1.5 cursor-pointer ${
                             checked
-                              ? 'border-[#047857] bg-[#ECFDF5] text-[#0F172A]'
-                              : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#475569]'
+                              ? 'border-[#047857] dark:border-[#155E4B] bg-[#ECFDF5] dark:bg-[#0B2922] text-[#0F172A] dark:text-[#F1F5F9]'
+                              : 'border-[#E2E8F0] dark:border-[#203959] bg-[#F8FAFC] dark:bg-[#102238] text-[#475569] dark:text-[#CBD5E1]'
                           } ${disabled ? 'opacity-45 cursor-not-allowed' : ''}`}
                         >
                           <input
@@ -418,7 +418,7 @@ export function DashboardRbacSafetyTab({
                                 setGuardianDraftUids((prev) => prev.filter((id) => id !== u.uid));
                               }
                             }}
-                            className="rounded border-[#CBD5E1]"
+                            className="rounded border-[#CBD5E1] dark:border-[#334155]"
                           />
                           <span>{u.fullName}</span>
                         </label>
@@ -429,7 +429,7 @@ export function DashboardRbacSafetyTab({
                   type="button"
                   disabled={savingGuardians}
                   onClick={() => void handleSaveGuardiansAction()}
-                  className="px-4 py-2 rounded-lg bg-[#0F172A] text-white text-xs font-semibold hover:bg-[#1E293B]"
+                  className="px-4 py-2 rounded-lg bg-[#0F172A] dark:bg-[#0284C7] text-white text-xs font-semibold hover:bg-[#1E293B] dark:hover:bg-[#0369A1]"
                 >
                   {savingGuardians ? 'جارٍ الحفظ...' : 'حفظ أمناء صمام الأمان'}
                 </button>
@@ -441,18 +441,18 @@ export function DashboardRbacSafetyTab({
             {userRole === 'super_admin' && (
               <form
                 onSubmit={handleSetEmergencyKeySubmit}
-                className="p-4 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-3"
+                className="p-4 rounded-xl bg-[#F8FAFC] dark:bg-[#102238] border border-[#E2E8F0] dark:border-[#203959] space-y-3"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-xs font-bold text-[#0F172A]">
-                    <KeyRound className="w-4 h-4 text-[#B45309]" aria-hidden="true" />
+                  <div className="flex items-center gap-2 text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                    <KeyRound className="w-4 h-4 text-[#B45309] dark:text-[#FBBF24]" aria-hidden="true" />
                     <span>رمز الاسترداد السري للطوارئ (تشفير SHA-256)</span>
                   </div>
                   <span
                     className={`text-[11px] font-semibold ${
                       safetyValveGovernance?.isRecoveryConfigured
-                        ? 'text-[#047857]'
-                        : 'text-[#B45309]'
+                        ? 'text-[#047857] dark:text-[#34D399]'
+                        : 'text-[#B45309] dark:text-[#FBBF24]'
                     }`}
                   >
                     {safetyValveGovernance?.isRecoveryConfigured
@@ -460,7 +460,7 @@ export function DashboardRbacSafetyTab({
                       : 'غير مضبوط بعد'}
                   </span>
                 </div>
-                <p className="text-[11px] text-[#475569] leading-relaxed">
+                <p className="text-[11px] text-[#475569] dark:text-[#CBD5E1] leading-relaxed">
                   يُتيح هذا الرمز استلام كامل صلاحيات رئيس الاتحاد عند فقدان الحساب دون الحاجة لانتظار 14 يوماً. يُخزن كقيمة مشفرة ولا يُكشف نصه الأصلي في قاعدة البيانات.
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -470,7 +470,7 @@ export function DashboardRbacSafetyTab({
                     value={emergencyPassphraseInput}
                     onChange={(e) => setEmergencyPassphraseInput(e.target.value)}
                     placeholder="عبارة سرية جديدة (8+ خانات)"
-                    className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs font-mono-tabular text-left"
+                    className="rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs font-mono-tabular text-left"
                   />
                   <input
                     type="password"
@@ -478,7 +478,7 @@ export function DashboardRbacSafetyTab({
                     value={emergencyConfirmInput}
                     onChange={(e) => setEmergencyConfirmInput(e.target.value)}
                     placeholder="تأكيد العبارة السرية"
-                    className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs font-mono-tabular text-left"
+                    className="rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs font-mono-tabular text-left"
                   />
                 </div>
                 <button
@@ -496,12 +496,12 @@ export function DashboardRbacSafetyTab({
             )}
 
             {safetyValveEval.inactivity.isInactive14Days && safetyValveEval.allowed && (
-              <div className="p-4 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] space-y-3">
-                <div className="flex items-center gap-2 text-xs font-bold text-[#92400E]">
+              <div className="p-4 rounded-xl bg-[#FFFBEB] dark:bg-[#2E210A] border border-[#FDE68A] dark:border-[#78350F] space-y-3">
+                <div className="flex items-center gap-2 text-xs font-bold text-[#92400E] dark:text-[#FDE68A]">
                   <Vote className="w-4 h-4" aria-hidden="true" />
                   <span>صندوق تصويت صمام الأمان (بعد 14 يوماً من عدم النشاط)</span>
                 </div>
-                <p className="text-xs text-[#92400E] leading-relaxed">
+                <p className="text-xs text-[#92400E] dark:text-[#FDE68A] leading-relaxed">
                   بصفتك أحد أعضاء صمام الأمان الثلاثة، يمكنك التصويت لتنصيب رئيس جديد للاتحاد. يتحقق النصاب عند موافقة{' '}
                   <strong className="font-mono-tabular">
                     {safetyValveEval.quorum.requiredVotes}
@@ -509,21 +509,21 @@ export function DashboardRbacSafetyTab({
                   من الأعضاء.
                 </p>
                 {safetyValveGovernance?.activeVote && (
-                  <div className="p-2.5 rounded-lg bg-white border border-[#FDE68A] text-xs space-y-1">
-                    <div>
+                  <div className="p-2.5 rounded-lg bg-white dark:bg-[#0E1C2F] border border-[#FDE68A] dark:border-[#78350F] text-xs space-y-1">
+                    <div className="dark:text-[#CBD5E1]">
                       المرشح الحالي:{' '}
-                      <strong className="text-[#0F172A]">
+                      <strong className="text-[#0F172A] dark:text-[#F1F5F9]">
                         {safetyValveGovernance.activeVote.proposedPresidentName}
                       </strong>
                     </div>
-                    <div className="font-mono-tabular text-[#0369A1]">
+                    <div className="font-mono-tabular text-[#0369A1] dark:text-[#38BDF8]">
                       الأصوات المسجلة: {safetyValveEval.quorum.currentVotes} /{' '}
                       {safetyValveEval.quorum.requiredVotes}
                     </div>
                   </div>
                 )}
                 {userUid && safetyValveEval.quorum.voterUids.includes(userUid) ? (
-                  <div className="p-3 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-xs font-semibold text-[#047857]">
+                  <div className="p-3 rounded-lg bg-[#ECFDF5] dark:bg-[#0B2922] border border-[#A7F3D0] dark:border-[#155E4B] text-xs font-semibold text-[#047857] dark:text-[#34D399]">
                     تم تسجيل صوتك في صمام الأمان بنجاح — بانتظار استكمال النصاب من بقية الأعضاء.
                   </div>
                 ) : (
@@ -536,7 +536,7 @@ export function DashboardRbacSafetyTab({
                         ''
                       }
                       onChange={(e) => setVoteCandidateUid(e.target.value)}
-                      className="flex-1 rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs"
+                      className="flex-1 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs"
                     >
                       <option value="">اختر المرشح لتنصيبه رئيساً...</option>
                       {allUsers
@@ -555,7 +555,7 @@ export function DashboardRbacSafetyTab({
                       type="button"
                       disabled={castingVote}
                       onClick={() => void handleCastSafetyValveVoteAction()}
-                      className="px-4 py-2 rounded-lg bg-[#0F172A] text-white text-xs font-semibold hover:bg-[#1E293B] whitespace-nowrap"
+                      className="px-4 py-2 rounded-lg bg-[#0F172A] dark:bg-[#0284C7] text-white text-xs font-semibold hover:bg-[#1E293B] dark:hover:bg-[#0369A1] whitespace-nowrap"
                     >
                       {castingVote ? 'جارٍ التصويت...' : 'تصويت لتنصيب الرئيس'}
                     </button>
@@ -567,10 +567,10 @@ export function DashboardRbacSafetyTab({
         </div>
       </section>
 
-      <div className="bg-white border border-[#E2E8F0] rounded-xl overflow-x-auto">
+      <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl overflow-x-auto">
         <table className="w-full text-right text-xs border-collapse">
           <thead>
-            <tr className="border-b border-[#E2E8F0] font-semibold text-[#475569]">
+            <tr className="border-b border-[#E2E8F0] dark:border-[#203959] font-semibold text-[#475569] dark:text-[#CBD5E1]">
               <th className="py-3.5 px-5">الدور الإداري</th>
               <th className="py-3.5 px-3">البطاقة الرقمية</th>
               <th className="py-3.5 px-3">ردود رسمية</th>
@@ -582,16 +582,16 @@ export function DashboardRbacSafetyTab({
               <th className="py-3.5 px-3">منح الأذونات</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#E2E8F0]">
+          <tbody className="divide-y divide-[#E2E8F0] dark:divide-[#203959]">
             {ROLE_PERMISSIONS_MATRIX.map((row) => (
               <tr
                 key={row.role}
-                className={row.role === userRole ? 'bg-[#ECFDF5]/60' : 'hover:bg-[#F8FAFC]'}
+                className={row.role === userRole ? 'bg-[#ECFDF5]/60 dark:bg-[#0B2922]/70' : 'hover:bg-[#F8FAFC] dark:hover:bg-[#13253E]'}
               >
-                <td className="py-3.5 px-5 font-semibold text-[#0F172A]">
+                <td className="py-3.5 px-5 font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                   {row.label}
                   {row.role === userRole && (
-                    <span className="mr-2 text-[#047857]">(دورك الحالي)</span>
+                    <span className="mr-2 text-[#047857] dark:text-[#34D399]">(دورك الحالي)</span>
                   )}
                 </td>
                 {[
@@ -605,7 +605,7 @@ export function DashboardRbacSafetyTab({
                   row.permissions.manageRoles,
                 ].map((allowed, idx) => (
                   <td key={idx} className="py-3.5 px-3 font-medium">
-                    <span className={allowed ? 'text-[#047857]' : 'text-[#475569]'}>
+                    <span className={allowed ? 'text-[#047857] dark:text-[#34D399]' : 'text-[#475569] dark:text-[#94A3B8]'}>
                       {allowed ? 'متاح' : '—'}
                     </span>
                   </td>
@@ -620,15 +620,15 @@ export function DashboardRbacSafetyTab({
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <UserCog className="w-5 h-5 text-[#0284C7]" aria-hidden="true" />
-              <h3 className="font-display text-lg font-bold text-[#0F172A]">
+              <UserCog className="w-5 h-5 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
+              <h3 className="font-display text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                 تعيين الأدوار والأذونات المخصصة للأعضاء (صلاحية رئيس الاتحاد)
               </h3>
             </div>
             {allUsers.length > 0 && (
               <div className="relative w-full sm:w-64">
                 <Search
-                  className="w-4 h-4 text-[#475569] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  className="w-4 h-4 text-[#475569] dark:text-[#94A3B8] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"
                   aria-hidden="true"
                 />
                 <input
@@ -637,18 +637,18 @@ export function DashboardRbacSafetyTab({
                   onChange={(e) => setRbacSearch(e.target.value)}
                   placeholder="بحث بالاسم أو البريد أو القيد..."
                   aria-label="بحث في قائمة الأعضاء والأدوار"
-                  className="w-full rounded-lg border border-[#CBD5E1] bg-white pr-9 pl-3 py-1.5 text-xs focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                  className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] pr-9 pl-3 py-1.5 text-xs focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
                 />
               </div>
             )}
           </div>
 
           {allUsers.length === 0 ? (
-            <p className="text-xs text-[#475569]">
+            <p className="text-xs text-[#475569] dark:text-[#CBD5E1]">
               سيظهر الأعضاء هنا بمجرد تسجيلهم وتقديمهم لطلبات العضوية.
             </p>
           ) : (
-            <div className="bg-white border border-[#E2E8F0] rounded-xl divide-y divide-[#E2E8F0]">
+            <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl divide-y divide-[#E2E8F0] dark:divide-[#203959]">
               {displayedRbacUsers.map((u) => {
                 const roleDoc = allRoles.find((r) => r.uid === u.uid);
                 const currentRole: UserRole = roleDoc?.role ?? 'student';
@@ -676,16 +676,16 @@ export function DashboardRbacSafetyTab({
                   <div key={u.uid} className="p-5 space-y-3">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="space-y-1">
-                        <div className="font-display text-sm font-bold text-[#0F172A]">
+                        <div className="font-display text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                           {u.fullName}
                         </div>
-                        <div className="font-mono-tabular text-xs text-[#475569]">{u.email}</div>
+                        <div className="font-mono-tabular text-xs text-[#475569] dark:text-[#CBD5E1]">{u.email}</div>
                         {currentRole === 'super_admin' && (
                           <div
                             className={`text-[11px] font-medium ${
                               !presidentSelfLock.allowed || isProtectedSolePresident
-                                ? 'text-[#B45309]'
-                                : 'text-[#047857]'
+                                ? 'text-[#B45309] dark:text-[#FBBF24]'
+                                : 'text-[#047857] dark:text-[#34D399]'
                             }`}
                           >
                             {!presidentSelfLock.allowed
@@ -709,7 +709,7 @@ export function DashboardRbacSafetyTab({
                               roleDoc?.committeeId
                             )
                           }
-                          className="rounded-lg border border-[#CBD5E1] px-3 py-1.5 text-xs bg-white font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="rounded-lg border border-[#CBD5E1] dark:border-[#334155] px-3 py-1.5 text-xs bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           <option value="student" disabled={isProtectedSolePresident}>
                             طالب مسجل
@@ -739,7 +739,7 @@ export function DashboardRbacSafetyTab({
                                 e.target.value
                               )
                             }
-                            className="rounded-lg border border-[#CBD5E1] px-3 py-1.5 text-xs bg-white text-[#0F172A]"
+                            className="rounded-lg border border-[#CBD5E1] dark:border-[#334155] px-3 py-1.5 text-xs bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9]"
                           >
                             <option value="">لجنة عامة (دون حصر)</option>
                             {sortedCommittees.map((c) => (
@@ -769,7 +769,7 @@ export function DashboardRbacSafetyTab({
                                 roleDoc?.committeeId
                               )
                             }
-                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#BAE6FD] bg-[#F0F9FF] text-[#0369A1] text-xs font-semibold hover:bg-[#E0F2FE] disabled:opacity-40 whitespace-nowrap"
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#BAE6FD] dark:border-[#1E496D] bg-[#F0F9FF] dark:bg-[#0C263B] text-[#0369A1] dark:text-[#38BDF8] text-xs font-semibold hover:bg-[#E0F2FE] dark:hover:bg-[#133552] disabled:opacity-40 whitespace-nowrap"
                           >
                             <Shield className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>تفعيل صلاحيات النائب القياسية</span>
@@ -782,7 +782,7 @@ export function DashboardRbacSafetyTab({
                             disabled={!deleteCheck.allowed || deletingUid === u.uid}
                             title={deleteCheck.reason ?? `حذف حساب ${u.fullName}`}
                             onClick={() => void handleDeleteUserAccountFromRbac(u)}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#FECACA] bg-white text-xs font-semibold text-[#B91C1C] hover:bg-[#FEF2F2] disabled:opacity-40 disabled:cursor-not-allowed"
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#FECACA] dark:border-[#7F1D1D] bg-white dark:bg-[#3A161D]/60 text-xs font-semibold text-[#B91C1C] dark:text-[#FCA5A5] hover:bg-[#FEF2F2] dark:hover:bg-[#3A161D] disabled:opacity-40 disabled:cursor-not-allowed"
                           >
                             <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>{deletingUid === u.uid ? 'جارٍ الحذف...' : 'حذف الحساب'}</span>
@@ -791,8 +791,8 @@ export function DashboardRbacSafetyTab({
                       </div>
                     </div>
 
-                    <div className="pt-2 border-t border-[#E2E8F0]">
-                      <div className="text-[11px] font-semibold text-[#475569] mb-2">
+                    <div className="pt-2 border-t border-[#E2E8F0] dark:border-[#203959]">
+                      <div className="text-[11px] font-semibold text-[#475569] dark:text-[#CBD5E1] mb-2">
                         الأذونات الخاصة الممنوحة من رئيس الاتحاد:
                       </div>
                       <div className="flex flex-wrap gap-2.5">
@@ -802,7 +802,7 @@ export function DashboardRbacSafetyTab({
                           return (
                             <label
                               key={permDef.key}
-                              className="inline-flex items-center gap-1.5 text-xs text-[#0F172A] cursor-pointer bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg px-2.5 py-1.5"
+                              className="inline-flex items-center gap-1.5 text-xs text-[#0F172A] dark:text-[#F1F5F9] cursor-pointer bg-[#F8FAFC] dark:bg-[#102238] border border-[#E2E8F0] dark:border-[#203959] rounded-lg px-2.5 py-1.5"
                               title={permDef.description}
                             >
                               <input
@@ -822,7 +822,7 @@ export function DashboardRbacSafetyTab({
                                     roleDoc?.committeeId
                                   );
                                 }}
-                                className="rounded border-[#CBD5E1]"
+                                className="rounded border-[#CBD5E1] dark:border-[#334155]"
                               />
                               <span>{permDef.label}</span>
                             </label>
@@ -834,14 +834,14 @@ export function DashboardRbacSafetyTab({
                 );
               })}
               {filteredRbacUsers.length > visibleRbacLimit && (
-                <div className="p-4 bg-[#F8FAFC] flex items-center justify-between gap-3 text-xs">
-                  <span className="text-[#475569]">
+                <div className="p-4 bg-[#F8FAFC] dark:bg-[#102238] flex items-center justify-between gap-3 text-xs">
+                  <span className="text-[#475569] dark:text-[#CBD5E1]">
                     عرض {displayedRbacUsers.length} من أصل {filteredRbacUsers.length} حساب
                   </span>
                   <button
                     type="button"
                     onClick={() => setVisibleRbacLimit((prev) => prev + 20)}
-                    className="px-3.5 py-1.5 rounded-lg border border-[#CBD5E1] bg-white font-semibold text-[#0F172A] hover:bg-[#F8FAFC]"
+                    className="px-3.5 py-1.5 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0E1C2F] font-semibold text-[#0F172A] dark:text-[#F1F5F9] hover:bg-[#F8FAFC] dark:hover:bg-[#13253E]"
                   >
                     عرض المزيد (+20)
                   </button>

@@ -63,10 +63,10 @@ export function PortalStatusBanners({
   return (
     <>
       {!isSignedIn && academicSessionStudentId && (
-        <div className="bg-gradient-to-l from-[#EEF7FF]/90 via-white/95 to-[#ECFDF5]/90 backdrop-blur-sm border-b border-[#D4E3EF]">
+        <div className="bg-gradient-to-l from-[#EEF7FF]/90 via-white/95 to-[#ECFDF5]/90 dark:from-[#0C2138]/95 dark:via-[#0E1C2F]/95 dark:to-[#0A2925]/95 backdrop-blur-sm border-b border-[#D4E3EF] dark:border-[#203959]">
           <div className="max-w-[1280px] mx-auto px-4 sm:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2.5 text-xs">
-            <div className="flex items-center gap-2 text-[#0F172A]">
-              <IdCard className="w-4 h-4 text-[#047857] shrink-0" aria-hidden="true" />
+            <div className="flex items-center gap-2 text-[#0F172A] dark:text-[#F1F5F9]">
+              <IdCard className="w-4 h-4 text-[#047857] dark:text-[#34D399] shrink-0" aria-hidden="true" />
               <span>
                 دخول بالرقم الأكاديمي:{' '}
                 <strong className="font-mono-tabular">{academicSessionStudentId}</strong>
@@ -80,7 +80,7 @@ export function PortalStatusBanners({
                 <button
                   type="button"
                   onClick={onOpenNotifications}
-                  className="min-h-[40px] inline-flex items-center gap-1.5 text-[#0369A1] font-semibold hover:underline"
+                  className="min-h-[40px] inline-flex items-center gap-1.5 text-[#0369A1] dark:text-[#38BDF8] font-semibold hover:underline"
                 >
                   <Bell className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>إشعارات المبادرة ({visibleNotificationsCount})</span>
@@ -103,7 +103,7 @@ export function PortalStatusBanners({
               <button
                 type="button"
                 onClick={onAcademicIdSignOut}
-                className="min-h-[38px] px-2 text-[#475569] hover:text-[#B91C1C] font-medium"
+                className="min-h-[38px] px-2 text-[#475569] dark:text-[#CBD5E1] hover:text-[#B91C1C] dark:hover:text-[#FCA5A5] font-medium"
               >
                 خروج الرقم الأكاديمي
               </button>
@@ -113,10 +113,10 @@ export function PortalStatusBanners({
       )}
 
       {isSignedIn && !isApprovedAccess && (
-        <div className="bg-gradient-to-l from-[#EEF7FF]/90 via-white/95 to-[#ECFDF5]/90 backdrop-blur-sm border-b border-[#D4E3EF]">
+        <div className="bg-gradient-to-l from-[#EEF7FF]/90 via-white/95 to-[#ECFDF5]/90 dark:from-[#0C2138]/95 dark:via-[#0E1C2F]/95 dark:to-[#0A2925]/95 backdrop-blur-sm border-b border-[#D4E3EF] dark:border-[#203959]">
           <div className="max-w-[1280px] mx-auto px-4 sm:px-8 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2.5 text-xs">
-            <div className="flex items-center gap-2 text-[#0F172A]">
-              <Clock3 className="w-4 h-4 text-[#0284C7] shrink-0" aria-hidden="true" />
+            <div className="flex items-center gap-2 text-[#0F172A] dark:text-[#F1F5F9]">
+              <Clock3 className="w-4 h-4 text-[#0284C7] dark:text-[#38BDF8] shrink-0" aria-hidden="true" />
               <span>
                 {hasInitiativeNotifications
                   ? 'حساب مشارك في مبادرة نشطة — يقتصر دخولك على نافذة المبادرة وإشعاراتها فقط حتى انتهائها.'
@@ -147,7 +147,7 @@ export function PortalStatusBanners({
               <button
                 type="button"
                 onClick={() => onNavigate('support')}
-                className="min-h-[40px] px-2 text-[#0369A1] font-medium hover:underline whitespace-nowrap"
+                className="min-h-[40px] px-2 text-[#0369A1] dark:text-[#38BDF8] font-medium hover:underline whitespace-nowrap"
               >
                 الشكاوى والدعم
               </button>
@@ -157,7 +157,7 @@ export function PortalStatusBanners({
       )}
 
       {isSignedIn && isApprovedAccess && (
-        <div className="hidden lg:block bg-gradient-to-l from-[#EEF7FF]/88 via-white/94 to-[#ECFDF5]/88 backdrop-blur-sm border-b border-[#D4E3EF]">
+        <div className="hidden lg:block bg-gradient-to-l from-[#EEF7FF]/88 via-white/94 to-[#ECFDF5]/88 dark:from-[#0C2138]/95 dark:via-[#0E1C2F]/95 dark:to-[#0A2925]/95 backdrop-blur-sm border-b border-[#D4E3EF] dark:border-[#203959]">
           <div className="max-w-[1280px] mx-auto px-4 sm:px-8 h-12 flex items-center justify-between gap-6">
             <div className="flex items-center gap-6 overflow-x-auto">
               {workspaceTabs.length > 0 ? (
@@ -170,12 +170,12 @@ export function PortalStatusBanners({
                       onClick={() => onNavigate(id)}
                       className={`relative h-12 inline-flex items-center gap-2 text-xs whitespace-nowrap transition-colors ${
                         isActive
-                          ? 'text-[#0F172A] font-bold'
-                          : 'text-[#475569] font-medium hover:text-[#0F172A]'
+                          ? 'text-[#0F172A] dark:text-[#F8FAFC] font-bold'
+                          : 'text-[#475569] dark:text-[#94A3B8] font-medium hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
                       }`}
                     >
                       <Icon
-                        className={`w-3.5 h-3.5 ${isActive ? 'text-[#0284C7]' : ''}`}
+                        className={`w-3.5 h-3.5 ${isActive ? 'text-[#0284C7] dark:text-[#38BDF8]' : ''}`}
                         aria-hidden="true"
                       />
                       <span>{label}</span>
@@ -194,19 +194,19 @@ export function PortalStatusBanners({
                   );
                 })
               ) : (
-                <span className="text-xs text-[#475569] whitespace-nowrap">
+                <span className="text-xs text-[#475569] dark:text-[#94A3B8] whitespace-nowrap">
                   عضو معتمد · كلية تقنية المعلومات
                 </span>
               )}
             </div>
 
-            <div className="flex items-center gap-2 text-xs text-[#475569] shrink-0">
+            <div className="flex items-center gap-2 text-xs text-[#475569] dark:text-[#94A3B8] shrink-0">
               <button
                 type="button"
                 onClick={() => onNavigate('membership')}
                 className="min-h-[34px] inline-flex items-center gap-1 px-2.5 py-1 rounded-md itsu-btn-surface-tint font-semibold whitespace-nowrap"
               >
-                <IdCard className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
+                <IdCard className="w-3.5 h-3.5 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
                 <span>بطاقتي</span>
               </button>
               <button
@@ -214,11 +214,11 @@ export function PortalStatusBanners({
                 onClick={onOpenNotifications}
                 className="min-h-[34px] inline-flex items-center gap-1 px-2.5 py-1 rounded-md itsu-btn-surface-tint font-semibold whitespace-nowrap"
               >
-                <Bell className="w-3.5 h-3.5 text-[#047857]" aria-hidden="true" />
+                <Bell className="w-3.5 h-3.5 text-[#047857] dark:text-[#34D399]" aria-hidden="true" />
                 <span>التنبيهات</span>
               </button>
-              <span className="whitespace-nowrap border-r border-[#E2E8F0] pr-2.5">
-                الصلاحية: <strong className="text-[#0F172A]">{getRoleLabel(userRole)}</strong>
+              <span className="whitespace-nowrap border-r border-[#E2E8F0] dark:border-[#203959] pr-2.5">
+                الصلاحية: <strong className="text-[#0F172A] dark:text-[#F1F5F9]">{getRoleLabel(userRole)}</strong>
               </span>
             </div>
           </div>
@@ -259,7 +259,7 @@ export function PortalStatusBanners({
 
       {authNotice && (
         <div className="max-w-[1280px] mx-auto w-full px-4 sm:px-8 pt-4">
-          <div className="bg-white border border-[#E2E8F0] rounded-lg px-4 py-3 flex items-center justify-between gap-4 text-xs text-[#475569]">
+          <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-lg px-4 py-3 flex items-center justify-between gap-4 text-xs text-[#475569] dark:text-[#CBD5E1]">
             <span>{authNotice}</span>
             <button type="button" onClick={onDismissAuthNotice} aria-label="إغلاق">
               <X className="w-4 h-4" />
@@ -270,10 +270,10 @@ export function PortalStatusBanners({
 
       {isSignedIn && roleSyncError && (
         <div role="alert" className="max-w-[1280px] mx-auto w-full px-4 sm:px-8 pt-4">
-          <div className="bg-[#FEF2F2] border border-[#FECACA] rounded-lg px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-[#991B1B]">
+          <div className="bg-[#FEF2F2] dark:bg-[#3A1219] border border-[#FECACA] dark:border-[#7F1D1D] rounded-lg px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-[#991B1B] dark:text-[#FCA5A5]">
             <div className="space-y-0.5 min-w-0">
               <div className="font-bold">تعذر استكمال مزامنة الصلاحيات والإعدادات مع الخادم</div>
-              <div className="text-[#B91C1C]">{roleSyncError}</div>
+              <div className="text-[#B91C1C] dark:text-[#FECACA]">{roleSyncError}</div>
             </div>
             <button
               type="button"

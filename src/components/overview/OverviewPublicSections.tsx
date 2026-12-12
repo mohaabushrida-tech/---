@@ -41,7 +41,7 @@ function getNewsCategoryVisual(category: NewsCategory) {
     case 'إعلان أكاديمي':
       return {
         icon: GraduationCap,
-        wrapperClass: 'bg-[#ECFDF5] border-b border-[#A7F3D0] text-[#047857]',
+        wrapperClass: 'bg-[#ECFDF5] dark:bg-[#0A2E26] border-b border-[#A7F3D0] dark:border-[#1A5247] text-[#047857] dark:text-[#6EE7B7]',
       };
     case 'تقرير إنجاز':
       return {
@@ -122,7 +122,7 @@ export function OverviewPublicSections({
     return (
       <section aria-label={heading.title} className="space-y-3">
         <div
-          className={`itsu-panel-tinted border ${radiusClass} overflow-hidden grid ${gridColsClass} divide-y sm:divide-y-0 sm:divide-x sm:divide-x-reverse divide-[#C7E3FA]`}
+          className={`itsu-panel-tinted border ${radiusClass} overflow-hidden grid ${gridColsClass} divide-y sm:divide-y-0 sm:divide-x sm:divide-x-reverse divide-[#C7E3FA] dark:divide-[#203959]`}
         >
           {visibleCards.map((card, index) => {
             const Icon = SERVICE_ICONS[card.id] ?? ShieldCheck;
@@ -132,7 +132,7 @@ export function OverviewPublicSections({
                 key={card.id}
                 type="button"
                 onClick={() => onCtaAction(card.target)}
-                className="p-4 sm:p-5 text-right transition-colors hover:bg-white/60 space-y-3 group flex flex-col justify-between"
+                className="p-4 sm:p-5 text-right transition-colors hover:bg-white/60 dark:hover:bg-[#132944]/70 space-y-3 group flex flex-col justify-between"
               >
                 <div className="flex items-center justify-between w-full">
                   <div className="inline-flex items-center gap-2">
@@ -434,7 +434,7 @@ export function OverviewPublicSections({
                 <div
                   className={`itsu-card-growth border ${radiusClass} overflow-hidden h-full flex flex-col justify-between`}
                 >
-                  <div className="px-4 py-3 border-b border-[#B7EBD6] bg-gradient-to-l from-[#E2F7EE] to-[#EFF7FF] flex items-center justify-between">
+                  <div className="px-4 py-3 border-b border-[#B7EBD6] dark:border-[#1A5247] bg-gradient-to-l from-[#E2F7EE] to-[#EFF7FF] dark:from-[#0A2D26] dark:to-[#0E243D] flex items-center justify-between">
                     <span className="font-display text-xs font-bold itsu-primary-text">
                       جدول الفعاليات القادمة
                     </span>
@@ -657,7 +657,7 @@ export function OverviewPublicSections({
                         compact
                       />
                     </td>
-                    <td className="py-3 px-4 font-mono-tabular text-[#047857] font-semibold">
+                    <td className="py-3 px-4 font-mono-tabular text-[#047857] dark:text-[#34D399] font-semibold">
                       {row.completedTasks}
                     </td>
                     <td className="py-3 px-4 font-mono-tabular">{row.eventsCount}</td>
@@ -686,7 +686,7 @@ export function OverviewPublicSections({
       <article
         key={photo.id}
         className={`group itsu-surface-card border itsu-card-hover transition-colors ${radiusClass} overflow-hidden ${
-          isImpactShowcase ? 'border-[#BAE6FD] shadow-[0_3px_14px_rgba(2,132,199,0.08)]' : 'shadow-[0_1px_3px_rgba(15,23,42,0.04)]'
+          isImpactShowcase ? 'border-[#BAE6FD] dark:border-[#1D4B73] shadow-[0_3px_14px_rgba(2,132,199,0.08)]' : 'shadow-[0_1px_3px_rgba(15,23,42,0.04)]'
         } flex flex-col justify-between`}
       >
         <div>
@@ -795,7 +795,7 @@ export function OverviewPublicSections({
             {leadPhoto && (
               <article
                 className={`itsu-surface-card border itsu-card-hover transition-colors ${radiusClass} overflow-hidden ${
-                  isImpactShowcase ? 'border-[#BAE6FD] shadow-[0_4px_16px_rgba(2,132,199,0.1)]' : 'shadow-[0_1px_3px_rgba(15,23,42,0.04)]'
+                  isImpactShowcase ? 'border-[#BAE6FD] dark:border-[#1D4B73] shadow-[0_4px_16px_rgba(2,132,199,0.1)]' : 'shadow-[0_1px_3px_rgba(15,23,42,0.04)]'
                 }`}
               >
                 {showMediaFrame && (

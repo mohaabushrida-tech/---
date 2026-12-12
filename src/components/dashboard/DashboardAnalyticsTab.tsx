@@ -55,19 +55,19 @@ function CompletionRateTooltip({ active, payload }: ChartTooltipProps) {
   return (
     <div
       dir="rtl"
-      className="rounded-lg border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-xs shadow-lg space-y-1 text-right"
+      className="rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0E1C2F] px-3.5 py-2.5 text-xs shadow-lg space-y-1 text-right"
     >
-      <div className="font-display font-bold text-[#0F172A]">{point.committeeName}</div>
-      <div className="text-[#047857] font-semibold">
+      <div className="font-display font-bold text-[#0F172A] dark:text-[#F1F5F9]">{point.committeeName}</div>
+      <div className="text-[#047857] dark:text-[#34D399] font-semibold">
         نسبة الإنجاز: <span className="font-mono-tabular">{point.completionRate}%</span>
       </div>
-      <div className="text-[#475569]">
-        المهام المكتملة: <span className="font-mono-tabular text-[#0F172A]">{point.completedTasks}</span> من{' '}
-        <span className="font-mono-tabular text-[#0F172A]">{point.totalTasks}</span>
+      <div className="text-[#475569] dark:text-[#CBD5E1]">
+        المهام المكتملة: <span className="font-mono-tabular text-[#0F172A] dark:text-[#F1F5F9]">{point.completedTasks}</span> من{' '}
+        <span className="font-mono-tabular text-[#0F172A] dark:text-[#F1F5F9]">{point.totalTasks}</span>
       </div>
-      <div className="text-[#475569]">
-        الفعاليات: <span className="font-mono-tabular text-[#0F172A]">{point.eventsCount}</span> · الهدف المخطط:{' '}
-        <span className="font-mono-tabular text-[#0F172A]">{point.plannedGoal}</span>
+      <div className="text-[#475569] dark:text-[#CBD5E1]">
+        الفعاليات: <span className="font-mono-tabular text-[#0F172A] dark:text-[#F1F5F9]">{point.eventsCount}</span> · الهدف المخطط:{' '}
+        <span className="font-mono-tabular text-[#0F172A] dark:text-[#F1F5F9]">{point.plannedGoal}</span>
       </div>
     </div>
   );
@@ -79,16 +79,16 @@ function TaskStatusBreakdownTooltip({ active, payload }: ChartTooltipProps) {
   return (
     <div
       dir="rtl"
-      className="rounded-lg border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-xs shadow-lg space-y-1 text-right"
+      className="rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0E1C2F] px-3.5 py-2.5 text-xs shadow-lg space-y-1 text-right"
     >
-      <div className="font-display font-bold text-[#0F172A]">{point.committeeName}</div>
-      <div className="text-[#047857]">
+      <div className="font-display font-bold text-[#0F172A] dark:text-[#F1F5F9]">{point.committeeName}</div>
+      <div className="text-[#047857] dark:text-[#34D399]">
         مكتملة: <span className="font-mono-tabular font-bold">{point.completedTasks}</span>
       </div>
-      <div className="text-[#0369A1]">
+      <div className="text-[#0369A1] dark:text-[#38BDF8]">
         قيد التنفيذ: <span className="font-mono-tabular font-bold">{point.inProgressTasks}</span>
       </div>
-      <div className="text-[#B45309]">
+      <div className="text-[#B45309] dark:text-[#FBBF24]">
         قيد الإعداد / متأخرة: <span className="font-mono-tabular font-bold">{point.pendingTasks}</span>
       </div>
     </div>
@@ -272,10 +272,10 @@ export function DashboardAnalyticsTab({
 
   return (
     <div className="space-y-8">
-      <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 sm:p-5 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+      <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-4 sm:p-5 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-3">
-          <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0F172A]">
-            <CalendarRange className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
+          <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+            <CalendarRange className="w-4 h-4 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
             <span>الفصل الدراسي النشط:</span>
           </div>
           <select
@@ -283,7 +283,7 @@ export function DashboardAnalyticsTab({
             disabled={termSaving}
             value={activeTermLabel}
             onChange={(e) => void handleSelectActiveTerm(e.target.value)}
-            className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5 text-xs font-semibold text-[#0F172A] disabled:opacity-50"
+            className="rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] px-3 py-1.5 text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] disabled:opacity-50"
           >
             {availableTerms.map((term) => (
               <option key={term} value={term}>
@@ -299,12 +299,12 @@ export function DashboardAnalyticsTab({
               onChange={(e) => setNewTermInput(e.target.value)}
               placeholder="إضافة فصل جديد (مثلاً: ربيع 2027)"
               aria-label="إضافة فصل دراسي جديد"
-              className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5 text-xs w-44"
+              className="rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-1.5 text-xs w-44"
             />
             <button
               type="submit"
               disabled={termSaving || newTermInput.trim().length < 2}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] hover:border-[#0F172A] text-xs font-semibold text-[#0F172A] disabled:opacity-40"
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-[#F8FAFC] dark:bg-[#102238] hover:border-[#0F172A] dark:hover:border-[#64748B] text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] disabled:opacity-40"
             >
               <Plus className="w-3.5 h-3.5" aria-hidden="true" />
               <span>تفعيل</span>
@@ -328,10 +328,10 @@ export function DashboardAnalyticsTab({
       </div>
 
       {userRole === 'super_admin' && (
-        <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-0.5 text-xs">
-            <div className="font-bold text-[#0F172A]">جاهزية الاستلام الرسمي للبوابة</div>
-            <p className="text-[#475569]">
+            <div className="font-bold text-[#0F172A] dark:text-[#F1F5F9]">جاهزية الاستلام الرسمي للبوابة</div>
+            <p className="text-[#475569] dark:text-[#CBD5E1]">
               تبدأ الإحصائيات من الصفر وتُحسب تلقائياً فقط من المهام والفعاليات التي يديرها الاتحاد فعلياً.
             </p>
           </div>
@@ -339,7 +339,7 @@ export function DashboardAnalyticsTab({
             type="button"
             disabled={purgingDemo}
             onClick={() => void handlePurgeDemoData()}
-            className="px-4 py-2 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] hover:border-[#0F172A] text-xs font-semibold text-[#0F172A] disabled:opacity-50 whitespace-nowrap self-start sm:self-auto"
+            className="px-4 py-2 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-[#F8FAFC] dark:bg-[#102238] hover:border-[#0F172A] dark:hover:border-[#64748B] text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] disabled:opacity-50 whitespace-nowrap self-start sm:self-auto"
           >
             {purgingDemo ? 'جارٍ الفحص والتنظيف...' : 'تنظيف أي بيانات تجريبية متبقية'}
           </button>
@@ -348,18 +348,18 @@ export function DashboardAnalyticsTab({
 
       <form
         onSubmit={handleSavePublicMetricsConfig}
-        className="bg-white border border-[#E2E8F0] rounded-xl p-5 sm:p-6 space-y-4"
+        className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-5 sm:p-6 space-y-4"
       >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#E2E8F0] pb-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#E2E8F0] dark:border-[#203959] pb-3">
           <div className="flex items-start gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-[#F0F9FF] border border-[#BAE6FD] text-[#0284C7] flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-[#F0F9FF] dark:bg-[#0C263B] border border-[#BAE6FD] dark:border-[#1E496D] text-[#0284C7] dark:text-[#38BDF8] flex items-center justify-center shrink-0">
               <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
             </div>
             <div>
-              <h2 className="font-display text-base font-bold text-[#0F172A]">
+              <h2 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                 إعدادات واجهة البداية والمؤشرات العامة للطلبة
               </h2>
-              <p className="text-xs text-[#475569] mt-0.5">
+              <p className="text-xs text-[#475569] dark:text-[#CBD5E1] mt-0.5">
                 أخفِ أرقام البداية الصفرية أو اعرض تقديرات وتوقعات معتمدة في الرئيسية.
               </p>
             </div>
@@ -367,7 +367,7 @@ export function DashboardAnalyticsTab({
           <button
             type="submit"
             disabled={savingPublicMetrics}
-            className="min-h-[40px] px-4 py-2 rounded-lg bg-[#0F172A] text-white text-xs font-semibold hover:bg-[#1E293B] disabled:opacity-50 shrink-0"
+            className="min-h-[40px] px-4 py-2 rounded-lg bg-[#0F172A] dark:bg-[#0284C7] text-white text-xs font-semibold hover:bg-[#1E293B] dark:hover:bg-[#0369A1] disabled:opacity-50 shrink-0"
           >
             {savingPublicMetrics ? 'جارٍ الحفظ...' : 'حفظ إعدادات الواجهة'}
           </button>
@@ -375,14 +375,14 @@ export function DashboardAnalyticsTab({
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label htmlFor="pub-metrics-mode" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+            <label htmlFor="pub-metrics-mode" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5">
               طريقة العرض في الصفحة الرئيسية
             </label>
             <select
               id="pub-metrics-mode"
               value={metricsMode}
               onChange={(e) => setMetricsMode(e.target.value as PublicMetricsMode)}
-              className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs font-semibold text-[#0F172A]"
+              className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] px-3 py-2 text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]"
             >
               <option value="prep_hidden">إخفاء أرقام الإنجاز مؤقتاً (فترة الاستعداد والبداية)</option>
               <option value="manual_override">أرقام تقديرية وتوقعات البداية (تعديل يدوي)</option>
@@ -391,7 +391,7 @@ export function DashboardAnalyticsTab({
           </div>
 
           <div>
-            <label htmlFor="pub-metrics-headline" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+            <label htmlFor="pub-metrics-headline" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5">
               عنوان قسم المؤشرات للطلبة
             </label>
             <input
@@ -400,15 +400,15 @@ export function DashboardAnalyticsTab({
               value={metricsHeadline}
               onChange={(e) => setMetricsHeadline(e.target.value)}
               placeholder="مؤشرات وتوقعات البداية للاتحاد"
-              className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+              className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs"
             />
           </div>
         </div>
 
         {metricsMode === 'manual_override' && (
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0]">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 rounded-lg bg-[#F8FAFC] dark:bg-[#102238] border border-[#E2E8F0] dark:border-[#203959]">
             <div>
-              <label htmlFor="pub-rate" className="block text-xs font-semibold text-[#0F172A] mb-1">
+              <label htmlFor="pub-rate" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1">
                 نسبة النجاح / الإنجاز (%)
               </label>
               <input
@@ -418,11 +418,11 @@ export function DashboardAnalyticsTab({
                 max={100}
                 value={metricsCompletionRate}
                 onChange={(e) => setMetricsCompletionRate(e.target.value)}
-                className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs font-mono-tabular"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs font-mono-tabular"
               />
             </div>
             <div>
-              <label htmlFor="pub-beneficiaries" className="block text-xs font-semibold text-[#0F172A] mb-1">
+              <label htmlFor="pub-beneficiaries" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1">
                 الطلبة المستهدفون / الحضور
               </label>
               <input
@@ -431,11 +431,11 @@ export function DashboardAnalyticsTab({
                 min={0}
                 value={metricsBeneficiaries}
                 onChange={(e) => setMetricsBeneficiaries(e.target.value)}
-                className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs font-mono-tabular"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs font-mono-tabular"
               />
             </div>
             <div>
-              <label htmlFor="pub-sat" className="block text-xs font-semibold text-[#0F172A] mb-1">
+              <label htmlFor="pub-sat" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1">
                 متوسط التقييم (من 5)
               </label>
               <input
@@ -446,11 +446,11 @@ export function DashboardAnalyticsTab({
                 step="0.1"
                 value={metricsSatisfaction}
                 onChange={(e) => setMetricsSatisfaction(e.target.value)}
-                className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs font-mono-tabular"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs font-mono-tabular"
               />
             </div>
             <div className="sm:col-span-3">
-              <label htmlFor="pub-note" className="block text-xs font-semibold text-[#0F172A] mb-1">
+              <label htmlFor="pub-note" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1">
                 ملاحظة توضيحية للطلبة (اختياري)
               </label>
               <input
@@ -459,112 +459,112 @@ export function DashboardAnalyticsTab({
                 value={metricsNote}
                 onChange={(e) => setMetricsNote(e.target.value)}
                 placeholder="أرقام متوقعة لخطة الفصل الحالي قابلة للتحديث"
-                className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs"
               />
             </div>
           </div>
         )}
 
-        <label className="inline-flex items-center gap-2 text-xs font-medium text-[#0F172A] cursor-pointer">
+        <label className="inline-flex items-center gap-2 text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9] cursor-pointer">
           <input
             type="checkbox"
             checked={metricsShowCommittees}
             onChange={(e) => setMetricsShowCommittees(e.target.checked)}
-            className="rounded border-[#CBD5E1]"
+            className="rounded border-[#CBD5E1] dark:border-[#334155]"
           />
           <span>إظهار جدول نسب إنجاز اللجان التفصيلي في الواجهة الرئيسية للطلبة</span>
         </label>
       </form>
 
-      <section className="bg-white border border-[#E2E8F0] rounded-xl shadow-[0_1px_3px_rgba(15,23,42,0.04)] grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x md:divide-x-reverse divide-[#E2E8F0]">
+      <section className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl shadow-[0_1px_3px_rgba(15,23,42,0.04)] grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x md:divide-x-reverse divide-[#E2E8F0] dark:divide-[#203959]">
         <article className="p-6 space-y-2.5">
-          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0369A1]">
+          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0369A1] dark:text-[#38BDF8]">
             <Activity className="w-3.5 h-3.5" aria-hidden="true" />
             <span>نسبة إنجاز المهام</span>
           </div>
-          <div className="font-mono-tabular text-3xl font-extrabold text-[#0F172A]">
+          <div className="font-mono-tabular text-3xl font-extrabold text-[#0F172A] dark:text-[#F1F5F9]">
             {report.activityAndCompletionRate}%
           </div>
-          <div className="w-full h-1.5 bg-[#E2E8F0] rounded-full overflow-hidden">
+          <div className="w-full h-1.5 bg-[#E2E8F0] dark:bg-[#1E3350] rounded-full overflow-hidden">
             <div
               className="h-full bg-[#0284C7] transition-all duration-300"
               style={{ width: `${report.activityAndCompletionRate}%` }}
             />
           </div>
-          <p className="text-xs text-[#475569]">
-            المهام المكتملة: <span className="font-mono-tabular font-semibold text-[#0F172A]">{report.completedTasksCount}</span> من{' '}
+          <p className="text-xs text-[#475569] dark:text-[#CBD5E1]">
+            المهام المكتملة: <span className="font-mono-tabular font-semibold text-[#0F172A] dark:text-[#F1F5F9]">{report.completedTasksCount}</span> من{' '}
             <span className="font-mono-tabular">{report.totalTasksCount}</span> · الفعاليات المنفذة:{' '}
-            <span className="font-mono-tabular font-semibold text-[#0F172A]">{report.executedEventsCount}</span>
+            <span className="font-mono-tabular font-semibold text-[#0F172A] dark:text-[#F1F5F9]">{report.executedEventsCount}</span>
           </p>
         </article>
 
         <article className="p-6 space-y-2.5">
-          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0369A1]">
+          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0369A1] dark:text-[#38BDF8]">
             <Users className="w-3.5 h-3.5" aria-hidden="true" />
             <span>الحضور والمشاركون</span>
           </div>
-          <div className="text-3xl font-extrabold text-[#0F172A] flex items-baseline gap-2">
+          <div className="text-3xl font-extrabold text-[#0F172A] dark:text-[#F1F5F9] flex items-baseline gap-2">
             <span className="font-mono-tabular">{report.totalBeneficiaries}</span>
             <span className="font-display text-lg font-bold">طالب</span>
           </div>
-          <div className="w-full h-1.5 bg-[#E2E8F0] rounded-full overflow-hidden">
+          <div className="w-full h-1.5 bg-[#E2E8F0] dark:bg-[#1E3350] rounded-full overflow-hidden">
             <div
-              className="h-full bg-[#0F172A] transition-all duration-300"
+              className="h-full bg-[#0F172A] dark:bg-[#38BDF8] transition-all duration-300"
               style={{ width: `${report.attendanceReachRate}%` }}
             />
           </div>
-          <p className="text-xs text-[#475569]">
+          <p className="text-xs text-[#475569] dark:text-[#CBD5E1]">
             نسبة الحضور المسجلة:{' '}
-            <span className="font-mono-tabular font-semibold text-[#0F172A]">{report.attendanceReachRate}%</span>
+            <span className="font-mono-tabular font-semibold text-[#0F172A] dark:text-[#F1F5F9]">{report.attendanceReachRate}%</span>
           </p>
         </article>
 
         <article className="p-6 space-y-2.5">
-          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#047857]">
+          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#047857] dark:text-[#34D399]">
             <Award className="w-3.5 h-3.5" aria-hidden="true" />
             <span>تقييم المشاركين</span>
           </div>
-          <div className="font-mono-tabular text-3xl font-extrabold text-[#0F172A]">
+          <div className="font-mono-tabular text-3xl font-extrabold text-[#0F172A] dark:text-[#F1F5F9]">
             <span dir="ltr" className="inline-block">
               {report.averageSatisfactionScore} / 5
             </span>
           </div>
-          <div className="w-full h-1.5 bg-[#E2E8F0] rounded-full overflow-hidden">
+          <div className="w-full h-1.5 bg-[#E2E8F0] dark:bg-[#1E3350] rounded-full overflow-hidden">
             <div
               className="h-full bg-[#10B981] transition-all duration-300"
               style={{ width: `${report.satisfactionPercentage}%` }}
             />
           </div>
-          <p className="text-xs text-[#475569]">
-            متوسط التقييم (<span className="font-mono-tabular font-semibold text-[#0F172A]">{report.satisfactionPercentage}%</span>) بناءً على تقييمات الفعاليات
+          <p className="text-xs text-[#475569] dark:text-[#CBD5E1]">
+            متوسط التقييم (<span className="font-mono-tabular font-semibold text-[#0F172A] dark:text-[#F1F5F9]">{report.satisfactionPercentage}%</span>) بناءً على تقييمات الفعاليات
           </p>
         </article>
       </section>
 
       <section aria-label="ملخص تقدم اللجان" className="space-y-4">
         {!hasAnyTaskOrEventData && (
-          <div className="p-3.5 rounded-lg bg-white border border-[#E2E8F0] text-xs text-[#475569] flex items-center justify-between gap-3">
+          <div className="p-3.5 rounded-lg bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] text-xs text-[#475569] dark:text-[#CBD5E1] flex items-center justify-between gap-3">
             <span>
               لم تُسجّل مهام أو فعاليات مكتملة بعد في هذا الفصل؛ ستتحدث الرسوم أدناه تلقائياً مع بدء التنفيذ.
             </span>
-            <span className="font-mono-tabular font-semibold text-[#0369A1] shrink-0">
+            <span className="font-mono-tabular font-semibold text-[#0369A1] dark:text-[#38BDF8] shrink-0">
               {committeeChartData.length} لجان نشطة
             </span>
           </div>
         )}
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <article className="lg:col-span-6 bg-white border border-[#E2E8F0] rounded-xl p-5 sm:p-6 shadow-[0_1px_3px_rgba(15,23,42,0.04)] space-y-4">
-            <div className="flex items-start justify-between gap-3 border-b border-[#E2E8F0] pb-3">
+          <article className="lg:col-span-6 bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-5 sm:p-6 shadow-[0_1px_3px_rgba(15,23,42,0.04)] space-y-4">
+            <div className="flex items-start justify-between gap-3 border-b border-[#E2E8F0] dark:border-[#203959] pb-3">
               <div>
-                <h2 className="font-display text-base font-bold text-[#0F172A]">تقدم كل لجنة</h2>
-                <p className="text-xs text-[#475569] mt-0.5">نسبة ما أُنجز من مهام وفعاليات كل لجنة</p>
+                <h2 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">تقدم كل لجنة</h2>
+                <p className="text-xs text-[#475569] dark:text-[#CBD5E1] mt-0.5">نسبة ما أُنجز من مهام وفعاليات كل لجنة</p>
               </div>
-              <span className="font-mono-tabular text-xs font-bold text-[#047857] shrink-0">0% – 100%</span>
+              <span className="font-mono-tabular text-xs font-bold text-[#047857] dark:text-[#34D399] shrink-0">0% – 100%</span>
             </div>
 
             {committeeChartData.length === 0 ? (
-              <div className="h-[240px] flex items-center justify-center text-xs text-[#475569]">
+              <div className="h-[240px] flex items-center justify-center text-xs text-[#475569] dark:text-[#94A3B8]">
                 لا توجد لجان نشطة لعرضها في الرسم البياني.
               </div>
             ) : (
@@ -575,20 +575,20 @@ export function DashboardAnalyticsTab({
                     layout="vertical"
                     margin={{ top: 6, right: 20, left: 6, bottom: 6 }}
                   >
-                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" horizontal={false} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="#94A3B8" strokeOpacity={0.28} horizontal={false} />
                     <XAxis
                       type="number"
                       domain={[0, 100]}
                       tickFormatter={(val: number) => `${val}%`}
-                      tick={{ fill: '#475569', fontSize: 11 }}
+                      tick={{ fill: '#64748B', fontSize: 11 }}
                     />
                     <YAxis
                       type="category"
                       dataKey="shortName"
                       width={145}
-                      tick={{ fill: '#0F172A', fontSize: 11, fontWeight: 600 }}
+                      tick={{ fill: '#64748B', fontSize: 11, fontWeight: 600 }}
                     />
-                    <Tooltip content={<CompletionRateTooltip />} cursor={{ fill: '#F8FAFC' }} />
+                    <Tooltip content={<CompletionRateTooltip />} cursor={{ fill: 'rgba(148,163,184,0.12)' }} />
                     <Bar
                       dataKey="completionRate"
                       name="نسبة الإنجاز"
@@ -613,19 +613,19 @@ export function DashboardAnalyticsTab({
             )}
           </article>
 
-          <article className="lg:col-span-6 bg-white border border-[#E2E8F0] rounded-xl p-5 sm:p-6 shadow-[0_1px_3px_rgba(15,23,42,0.04)] space-y-4">
-            <div className="flex items-start justify-between gap-3 border-b border-[#E2E8F0] pb-3">
+          <article className="lg:col-span-6 bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-5 sm:p-6 shadow-[0_1px_3px_rgba(15,23,42,0.04)] space-y-4">
+            <div className="flex items-start justify-between gap-3 border-b border-[#E2E8F0] dark:border-[#203959] pb-3">
               <div>
-                <h2 className="font-display text-base font-bold text-[#0F172A]">حالة المهام في كل لجنة</h2>
-                <p className="text-xs text-[#475569] mt-0.5">المهام المكتملة والجارية وقيد الإعداد</p>
+                <h2 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">حالة المهام في كل لجنة</h2>
+                <p className="text-xs text-[#475569] dark:text-[#CBD5E1] mt-0.5">المهام المكتملة والجارية وقيد الإعداد</p>
               </div>
-              <span className="font-mono-tabular text-xs font-semibold text-[#0369A1] shrink-0">
+              <span className="font-mono-tabular text-xs font-semibold text-[#0369A1] dark:text-[#38BDF8] shrink-0">
                 {report.totalTasksCount} مهمة
               </span>
             </div>
 
             {committeeChartData.length === 0 ? (
-              <div className="h-[240px] flex items-center justify-center text-xs text-[#475569]">
+              <div className="h-[240px] flex items-center justify-center text-xs text-[#475569] dark:text-[#94A3B8]">
                 لا توجد لجان نشطة لعرضها في الرسم البياني.
               </div>
             ) : (
@@ -636,21 +636,21 @@ export function DashboardAnalyticsTab({
                     layout="vertical"
                     margin={{ top: 6, right: 20, left: 6, bottom: 6 }}
                   >
-                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" horizontal={false} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="#94A3B8" strokeOpacity={0.28} horizontal={false} />
                     <XAxis
                       type="number"
                       allowDecimals={false}
-                      tick={{ fill: '#475569', fontSize: 11 }}
+                      tick={{ fill: '#64748B', fontSize: 11 }}
                     />
                     <YAxis
                       type="category"
                       dataKey="shortName"
                       width={145}
-                      tick={{ fill: '#0F172A', fontSize: 11, fontWeight: 600 }}
+                      tick={{ fill: '#64748B', fontSize: 11, fontWeight: 600 }}
                     />
                     <Tooltip
                       content={<TaskStatusBreakdownTooltip />}
-                      cursor={{ fill: '#F8FAFC' }}
+                      cursor={{ fill: 'rgba(148,163,184,0.12)' }}
                     />
                     <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '8px' }} />
                     <Bar
@@ -683,9 +683,9 @@ export function DashboardAnalyticsTab({
         </div>
       </section>
 
-      <div className="bg-white border border-[#E2E8F0] rounded-xl shadow-[0_1px_3px_rgba(15,23,42,0.04)] overflow-x-auto">
+      <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl shadow-[0_1px_3px_rgba(15,23,42,0.04)] overflow-x-auto">
         <table className="w-full text-right text-sm border-collapse">
-          <thead className="bg-[#0F172A] text-white text-xs">
+          <thead className="bg-[#0F172A] dark:bg-[#102238] text-white text-xs">
             <tr>
               <th className="py-3.5 px-5 font-semibold">اللجنة الفعّالة</th>
               <th className="py-3.5 px-4 font-semibold">الهدف المخطط</th>
@@ -696,28 +696,28 @@ export function DashboardAnalyticsTab({
               <th className="py-3.5 px-5 font-semibold">نسبة الإنجاز</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#E2E8F0]">
+          <tbody className="divide-y divide-[#E2E8F0] dark:divide-[#203959]">
             {report.committeeRows.map((row) => (
-              <tr key={row.committeeId} className="hover:bg-[#F8FAFC] transition-colors">
-                <td className="py-3.5 px-5 font-semibold text-[#0F172A]">
+              <tr key={row.committeeId} className="hover:bg-[#F8FAFC] dark:hover:bg-[#13253E] transition-colors">
+                <td className="py-3.5 px-5 font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                   <CommitteeMarker
                     committeeId={row.committeeId}
                     committeeName={row.committeeName}
                     compact
                   />
                 </td>
-                <td className="py-3.5 px-4 font-mono-tabular text-[#475569]">{row.plannedGoal}</td>
-                <td className="py-3.5 px-4 font-mono-tabular text-[#047857] font-semibold">
+                <td className="py-3.5 px-4 font-mono-tabular text-[#475569] dark:text-[#CBD5E1]">{row.plannedGoal}</td>
+                <td className="py-3.5 px-4 font-mono-tabular text-[#047857] dark:text-[#34D399] font-semibold">
                   {row.completedTasks}
                 </td>
-                <td className="py-3.5 px-4 font-mono-tabular text-[#0369A1]">
+                <td className="py-3.5 px-4 font-mono-tabular text-[#0369A1] dark:text-[#38BDF8]">
                   {row.inProgressTasks}
                 </td>
-                <td className="py-3.5 px-4 font-mono-tabular text-[#B45309]">
+                <td className="py-3.5 px-4 font-mono-tabular text-[#B45309] dark:text-[#FBBF24]">
                   {row.pendingTasks}
                 </td>
-                <td className="py-3.5 px-4 font-mono-tabular text-[#0F172A]">{row.eventsCount}</td>
-                <td className="py-3.5 px-5 font-mono-tabular font-bold text-[#0F172A]">
+                <td className="py-3.5 px-4 font-mono-tabular text-[#0F172A] dark:text-[#F1F5F9]">{row.eventsCount}</td>
+                <td className="py-3.5 px-5 font-mono-tabular font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                   {row.completionRate}%
                 </td>
               </tr>

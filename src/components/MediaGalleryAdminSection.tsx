@@ -120,12 +120,12 @@ export function MediaGalleryAdminSection({
 
   if (!canManageMedia) {
     return (
-      <div className="bg-white border border-[#E2E8F0] rounded-xl p-8 text-center space-y-2">
-        <Camera className="w-8 h-8 text-[#475569] mx-auto" aria-hidden="true" />
-        <h1 className="font-display text-xl font-bold text-[#0F172A]">
+      <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-8 text-center space-y-2">
+        <Camera className="w-8 h-8 text-[#475569] dark:text-[#94A3B8] mx-auto" aria-hidden="true" />
+        <h1 className="font-display text-xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
           لوحة إدارة صور فريق الإعلام
         </h1>
-        <p className="text-sm text-[#475569]">
+        <p className="text-sm text-[#475569] dark:text-[#CBD5E1]">
           هذا القسم مخصص لرئيس الاتحاد وأعضاء فريق الإعلام المصرح لهم برفع وإدارة صور المشاريع.
         </p>
       </div>
@@ -241,7 +241,7 @@ export function MediaGalleryAdminSection({
         icon={Camera}
         rightSlot={
           <div className="flex flex-wrap items-center gap-3 shrink-0">
-            <div className="px-3.5 py-2 rounded-lg itsu-panel-tinted border text-xs font-mono-tabular font-semibold text-[#0F172A]">
+            <div className="px-3.5 py-2 rounded-lg itsu-panel-tinted border text-xs font-mono-tabular font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
               إجمالي المعرض: {mediaPhotos.length}
             </div>
             {onOpenHomeCustomizer && (
@@ -251,7 +251,7 @@ export function MediaGalleryAdminSection({
                 className="min-h-[40px] inline-flex items-center gap-2 px-4 py-2 rounded-lg itsu-btn-theme-gradient text-xs font-bold whitespace-nowrap"
               >
                 <Paintbrush className="w-4 h-4 text-white" aria-hidden="true" />
-                <span>المظهر والهوية والألوان</span>
+                <span>تخصيص الواجهة الرئيسية</span>
               </button>
             )}
           </div>
@@ -260,12 +260,12 @@ export function MediaGalleryAdminSection({
       {/* Upload Form Sheet */}
       <section className="itsu-card-news border rounded-xl p-6 sm:p-8 space-y-6">
         {fileError && (
-          <div role="alert" className="p-3.5 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-xs font-medium text-[#B91C1C]">
+          <div role="alert" className="p-3.5 rounded-lg bg-[#FEF2F2] dark:bg-[#3A161D] border border-[#FECACA] dark:border-[#7F1D1D] text-xs font-medium text-[#B91C1C] dark:text-[#FCA5A5]">
             {fileError}
           </div>
         )}
         {feedback && (
-          <div role="status" className="p-3.5 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-xs font-medium text-[#047857]">
+          <div role="status" className="p-3.5 rounded-lg bg-[#ECFDF5] dark:bg-[#0B2922] border border-[#A7F3D0] dark:border-[#155E4B] text-xs font-medium text-[#047857] dark:text-[#34D399]">
             {feedback}
           </div>
         )}
@@ -273,7 +273,7 @@ export function MediaGalleryAdminSection({
         <form onSubmit={handleUploadSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           <div className="lg:col-span-7 space-y-4">
             <div>
-              <label htmlFor="med-title" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+              <label htmlFor="med-title" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5">
                 عنوان المشروع أو النشاط
               </label>
               <input
@@ -282,12 +282,12 @@ export function MediaGalleryAdminSection({
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="مثال: ختام هاكاثون الحرم الذكي"
-                className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3.5 py-2.5 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
               />
             </div>
 
             <div className="space-y-2">
-              <label htmlFor="med-tag" className="block text-xs font-semibold text-[#0F172A]">
+              <label htmlFor="med-tag" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                 تصنيف اللجنة أو المشروع
               </label>
               <select
@@ -296,7 +296,7 @@ export function MediaGalleryAdminSection({
                 onChange={(e) => {
                   if (e.target.value) setProjectTag(e.target.value);
                 }}
-                className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2 text-xs bg-white focus:border-[#0284C7]"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] px-3.5 py-2 text-xs bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] focus:border-[#0284C7]"
               >
                 <option value="">اختيار سريع من اللجان أو كتابة تصنيف مخصص...</option>
                 {presetTags.map((tag) => (
@@ -311,12 +311,12 @@ export function MediaGalleryAdminSection({
                 value={projectTag}
                 onChange={(e) => setProjectTag(e.target.value)}
                 placeholder="أو اكتب تصنيفاً مخصصاً..."
-                className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3.5 py-2.5 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
               />
             </div>
 
             <div>
-              <label htmlFor="med-cap" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+              <label htmlFor="med-cap" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5">
                 وصف مختصر للتوثيق
               </label>
               <textarea
@@ -325,12 +325,12 @@ export function MediaGalleryAdminSection({
                 value={caption}
                 onChange={(e) => setCaption(e.target.value)}
                 placeholder="اكتب وصفاً موجزاً يوضح تفاصيل الفعالية أو الإنجاز..."
-                className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3.5 py-2.5 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
               />
             </div>
 
             <div>
-              <label htmlFor="med-file" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+              <label htmlFor="med-file" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5">
                 اختيار ملف الصورة (JPEG / PNG / WebP)
               </label>
               <input
@@ -338,16 +338,16 @@ export function MediaGalleryAdminSection({
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
                 onChange={handleFileChange}
-                className="block w-full text-xs text-[#475569] file:ml-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-[#0F172A] file:text-white file:text-xs file:font-semibold hover:file:bg-[#1E293B]"
+                className="block w-full text-xs text-[#475569] dark:text-[#CBD5E1] file:ml-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-[#0F172A] dark:file:bg-[#0284C7] file:text-white file:text-xs file:font-semibold hover:file:bg-[#1E293B] dark:hover:file:bg-[#0369A1]"
               />
             </div>
 
-            <label className="inline-flex items-center gap-2 text-xs font-medium text-[#0F172A] cursor-pointer">
+            <label className="inline-flex items-center gap-2 text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9] cursor-pointer">
               <input
                 type="checkbox"
                 checked={isFeaturedPublic}
                 onChange={(e) => setIsFeaturedPublic(e.target.checked)}
-                className="rounded border-[#CBD5E1]"
+                className="rounded border-[#CBD5E1] dark:border-[#334155]"
               />
               <span>عرض هذه الصورة في الواجهة العامة للزوار فور الرفع</span>
             </label>
@@ -365,20 +365,20 @@ export function MediaGalleryAdminSection({
           </div>
 
           <div className="lg:col-span-5 space-y-2.5">
-            <div className="text-xs font-semibold text-[#475569]">معاينة الصورة قبل النشر</div>
+            <div className="text-xs font-semibold text-[#475569] dark:text-[#CBD5E1]">معاينة الصورة قبل النشر</div>
             {imageDataUrl ? (
               <div className="space-y-2">
                 <img
                   src={imageDataUrl}
                   alt="معاينة الصورة المختارة"
-                  className="w-full aspect-[4/3] object-cover rounded-xl border border-[#E2E8F0]"
+                  className="w-full aspect-[4/3] object-cover rounded-xl border border-[#E2E8F0] dark:border-[#203959]"
                 />
-                <div className="text-[11px] font-mono-tabular text-[#047857]">
+                <div className="text-[11px] font-mono-tabular text-[#047857] dark:text-[#34D399]">
                   الحجم المضغوط: {Math.round(imageDataUrl.length / 1024)} KB
                 </div>
               </div>
             ) : (
-              <div className="aspect-[4/3] rounded-xl border border-dashed border-[#CBD5E1] bg-[#F8FAFC] flex items-center justify-center text-xs text-[#475569]">
+              <div className="aspect-[4/3] rounded-xl border border-dashed border-[#CBD5E1] dark:border-[#334155] bg-[#F8FAFC] dark:bg-[#102238] flex items-center justify-center text-xs text-[#475569] dark:text-[#94A3B8]">
                 اختر صورة لعرض المعاينة
               </div>
             )}
@@ -389,26 +389,26 @@ export function MediaGalleryAdminSection({
       {/* Media Management Grid */}
       <section className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <h2 className="font-display text-xl font-bold text-[#0F172A]">
+          <h2 className="font-display text-xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
             الصور المسجلة في المعرض (<span className="font-mono-tabular">{filteredPhotos.length}</span>)
           </h2>
 
           <div className="flex flex-wrap items-center gap-2.5">
             <div className="relative">
-              <Search className="w-3.5 h-3.5 text-[#475569] absolute right-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
+              <Search className="w-3.5 h-3.5 text-[#475569] dark:text-[#94A3B8] absolute right-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
               <input
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="بحث بالعنوان أو التصنيف..."
-                className="rounded-lg border border-[#CBD5E1] pr-8 pl-3 py-1.5 text-xs bg-white focus:border-[#0284C7]"
+                className="rounded-lg border border-[#CBD5E1] dark:border-[#334155] pr-8 pl-3 py-1.5 text-xs bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] focus:border-[#0284C7]"
               />
             </div>
             <select
               aria-label="تصفية ظهور الصور"
               value={visibilityFilter}
               onChange={(e) => setVisibilityFilter(e.target.value as 'all' | 'public' | 'hidden')}
-              className="rounded-lg border border-[#CBD5E1] px-3 py-1.5 text-xs bg-white focus:border-[#0284C7]"
+              className="rounded-lg border border-[#CBD5E1] dark:border-[#334155] px-3 py-1.5 text-xs bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] focus:border-[#0284C7]"
             >
               <option value="all">كل الصور</option>
               <option value="public">ظاهرة للزوار</option>
@@ -418,7 +418,7 @@ export function MediaGalleryAdminSection({
         </div>
 
         {filteredPhotos.length === 0 ? (
-          <div className="itsu-surface-card border rounded-xl p-8 text-center text-xs text-[#475569]">
+          <div className="itsu-surface-card border rounded-xl p-8 text-center text-xs text-[#475569] dark:text-[#CBD5E1]">
             لا توجد صور مطابقة لمعايير البحث والتصفية.
           </div>
         ) : (
@@ -437,31 +437,31 @@ export function MediaGalleryAdminSection({
                 />
                 <div className="p-5 space-y-1.5">
                   <div className="flex items-center justify-between text-[11px]">
-                    <span className="text-[#0369A1] font-semibold">{photo.projectTag}</span>
+                    <span className="text-[#0369A1] dark:text-[#38BDF8] font-semibold">{photo.projectTag}</span>
                     <span
                       className={
                         photo.isFeaturedPublic
-                          ? 'text-[#047857] font-semibold'
-                          : 'text-[#475569]'
+                          ? 'text-[#047857] dark:text-[#34D399] font-semibold'
+                          : 'text-[#475569] dark:text-[#94A3B8]'
                       }
                     >
                       {photo.isFeaturedPublic ? 'ظاهرة للزوار' : 'مخفية عن الزوار'}
                     </span>
                   </div>
-                  <h3 className="font-display text-base font-bold text-[#0F172A]">
+                  <h3 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                     {photo.title}
                   </h3>
-                  <p className="text-xs text-[#475569] line-clamp-2 leading-relaxed">
+                  <p className="text-xs text-[#475569] dark:text-[#CBD5E1] line-clamp-2 leading-relaxed">
                     {photo.caption}
                   </p>
                 </div>
               </div>
 
-              <div className="px-5 py-3.5 border-t border-[#E2E8F0] flex items-center justify-between gap-2">
+              <div className="px-5 py-3.5 border-t border-[#E2E8F0] dark:border-[#203959] flex items-center justify-between gap-2">
                 <button
                   type="button"
                   onClick={() => void handleToggleVisibility(photo)}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0369A1] hover:underline"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0369A1] dark:text-[#38BDF8] hover:underline"
                 >
                   {photo.isFeaturedPublic ? (
                     <>
@@ -478,7 +478,7 @@ export function MediaGalleryAdminSection({
                 <button
                   type="button"
                   onClick={() => void handleDeletePhoto(photo)}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#B91C1C] hover:underline"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#B91C1C] dark:text-[#FCA5A5] hover:underline"
                 >
                   <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>حذف</span>

@@ -92,7 +92,7 @@ export function AdminDashboardRibbon({
     <nav
       id="itsu-admin-ribbon"
       aria-label="شريط أقسام لوحة الإدارة"
-      className="sticky top-[56px] lg:top-[70px] z-30 bg-white border-b border-[#CBD5E1] shadow-[0_2px_6px_rgba(15,23,42,0.04)] print:hidden"
+      className="sticky top-[56px] lg:top-[70px] z-30 bg-white dark:bg-[#0B1626] border-b border-[#CBD5E1] dark:border-[#203959] shadow-[0_2px_6px_rgba(15,23,42,0.04)] dark:shadow-none print:hidden"
     >
       {/* Tier 1: Primary Categories directly flush beneath TopBar */}
       <div className="max-w-[1280px] mx-auto px-2 sm:px-8">
@@ -123,8 +123,8 @@ export function AdminDashboardRibbon({
                   isExpanded
                     ? 'bg-[#0284C7] text-white border-[#0284C7] shadow-xs'
                     : containsActive
-                      ? 'bg-[#F0F9FF] text-[#0369A1] border-[#BAE6FD]'
-                      : 'bg-[#F8FAFC] text-[#334155] border-[#E2E8F0] hover:border-[#94A3B8] hover:text-[#0F172A]'
+                      ? 'bg-[#F0F9FF] dark:bg-[#0C263B] text-[#0369A1] dark:text-[#38BDF8] border-[#BAE6FD] dark:border-[#1E496D]'
+                      : 'bg-[#F8FAFC] dark:bg-[#102238] text-[#334155] dark:text-[#CBD5E1] border-[#E2E8F0] dark:border-[#203959] hover:border-[#94A3B8] dark:hover:border-[#38BDF8]/50 hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
                 }`}
               >
                 <GroupIcon className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -164,7 +164,7 @@ export function AdminDashboardRibbon({
       {expandedGroupData && (
         <div
           id={`admin-ribbon-tier2-${expandedGroupData.id}`}
-          className="bg-[#F8FAFC] border-t border-[#E2E8F0]"
+          className="bg-[#F8FAFC] dark:bg-[#0E1C2F] border-t border-[#E2E8F0] dark:border-[#203959]"
         >
           <div className="max-w-[1280px] mx-auto px-2 sm:px-8 py-1.5 flex items-center gap-1.5 sm:gap-2 overflow-x-auto itsu-hide-scrollbar sm:flex-wrap">
             {expandedGroupData.items.map((tabId) => {
@@ -182,13 +182,13 @@ export function AdminDashboardRibbon({
                   aria-pressed={isSelected}
                   className={`min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
                     isSelected
-                      ? 'bg-[#0F172A] text-white border-[#0F172A] shadow-xs'
-                      : 'bg-white text-[#334155] border-[#E2E8F0] hover:border-[#0284C7] hover:text-[#0F172A]'
+                      ? 'bg-[#0F172A] dark:bg-[#0284C7] text-white border-[#0F172A] dark:border-[#0284C7] shadow-xs'
+                      : 'bg-white dark:bg-[#102238] text-[#334155] dark:text-[#CBD5E1] border-[#E2E8F0] dark:border-[#203959] hover:border-[#0284C7] dark:hover:border-[#38BDF8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
                   }`}
                 >
                   <Icon
                     className={`w-3.5 h-3.5 shrink-0 ${
-                      isSelected ? 'text-[#38BDF8]' : 'text-[#0284C7]'
+                      isSelected ? 'text-[#38BDF8] dark:text-white' : 'text-[#0284C7] dark:text-[#38BDF8]'
                     }`}
                     aria-hidden="true"
                   />
@@ -197,7 +197,7 @@ export function AdminDashboardRibbon({
                     <span
                       className={`font-mono-tabular px-1.5 py-0.5 rounded text-[10px] leading-none ${
                         isSelected
-                          ? 'bg-[#0284C7] text-white'
+                          ? 'bg-[#0284C7] dark:bg-white dark:text-[#0284C7] text-white'
                           : 'bg-[#0284C7] text-white'
                       }`}
                     >

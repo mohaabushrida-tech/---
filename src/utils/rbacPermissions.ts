@@ -558,8 +558,8 @@ export const DASHBOARD_TAB_META: Record<
   },
   appearance: {
     group: 'operations',
-    label: 'المظهر والهوية والألوان',
-    description: 'إدارة ألوان المنصة، دمج التدرجات، تنسيق الرئيسية، وإظهار المؤشرات للزوار.',
+    label: 'تخصيص الواجهة والمحتوى',
+    description: 'تنظيم نصوص الترحيب، ترتيب الأقسام، الخدمات السريعة، وإظهار المؤشرات (الألوان موحّدة وثابتة).',
   },
   rbac: {
     group: 'leadership',

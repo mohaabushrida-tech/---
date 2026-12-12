@@ -207,15 +207,15 @@ export function QrAttendanceScanner({
   };
 
   return (
-    <div className="rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] p-4 space-y-3">
+    <div className="rounded-xl border border-[#CBD5E1] dark:border-[#244062] bg-[#F8FAFC] dark:bg-[#102238] p-4 space-y-3">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div className="flex items-start gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-white border border-[#BAE6FD] text-[#0284C7] flex items-center justify-center shrink-0">
+          <div className="w-8 h-8 rounded-lg bg-white dark:bg-[#0C263B] border border-[#BAE6FD] dark:border-[#1E496D] text-[#0284C7] dark:text-[#38BDF8] flex items-center justify-center shrink-0">
             <QrCode className="w-4 h-4" aria-hidden="true" />
           </div>
           <div>
-            <div className="text-xs font-bold text-[#0F172A]">{title}</div>
-            <p className="text-[11px] text-[#475569] leading-relaxed">{subtitle}</p>
+            <div className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">{title}</div>
+            <p className="text-[11px] text-[#475569] dark:text-[#94A3B8] leading-relaxed">{subtitle}</p>
           </div>
         </div>
 
@@ -240,8 +240,8 @@ export function QrAttendanceScanner({
             </button>
           )}
 
-          <label className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#CBD5E1] bg-white text-[#0F172A] text-xs font-semibold hover:border-[#0284C7] cursor-pointer whitespace-nowrap shrink-0">
-            <Upload className="w-3.5 h-3.5 text-[#047857]" aria-hidden="true" />
+          <label className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0E1C2F] text-[#0F172A] dark:text-[#E2E8F0] text-xs font-semibold hover:border-[#0284C7] dark:hover:border-[#38BDF8] cursor-pointer whitespace-nowrap shrink-0">
+            <Upload className="w-3.5 h-3.5 text-[#047857] dark:text-[#34D399]" aria-hidden="true" />
             <span>من صورة QR</span>
             <input
               type="file"
@@ -281,12 +281,12 @@ export function QrAttendanceScanner({
           onChange={(e) => setManualInput(e.target.value)}
           placeholder={placeholder}
           aria-label={title}
-          className="flex-1 min-h-[40px] rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs font-mono-tabular text-left focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+          className="flex-1 min-h-[40px] rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-2 text-xs font-mono-tabular text-left focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
         />
         <button
           type="submit"
           disabled={busy || !manualInput.trim()}
-          className="min-h-[40px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#0F172A] text-white text-xs font-semibold hover:bg-[#1E293B] disabled:opacity-50 whitespace-nowrap shrink-0"
+          className="min-h-[40px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg itsu-btn-sovereign-gradient text-white text-xs font-semibold disabled:opacity-50 whitespace-nowrap shrink-0"
         >
           <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
           <span>{busy ? 'جارٍ التحقق...' : submitLabel}</span>
@@ -294,7 +294,7 @@ export function QrAttendanceScanner({
       </form>
 
       {infoMsg && (
-        <div className="p-2.5 rounded-lg bg-[#F0F9FF] border border-[#BAE6FD] text-xs text-[#0369A1]">
+        <div className="p-2.5 rounded-lg bg-[#F0F9FF] dark:bg-[#0C263B] border border-[#BAE6FD] dark:border-[#1E496D] text-xs text-[#0369A1] dark:text-[#7DD3FC]">
           {infoMsg}
         </div>
       )}
@@ -304,10 +304,10 @@ export function QrAttendanceScanner({
           role="status"
           className={`p-2.5 rounded-lg border text-xs font-semibold ${
             !lastOutcome.ok
-              ? 'bg-[#FEF2F2] border-[#FECACA] text-[#B91C1C]'
+              ? 'bg-[#FEF2F2] dark:bg-[#3A161D] border-[#FECACA] dark:border-[#7F1D1D] text-[#B91C1C] dark:text-[#FCA5A5]'
               : lastOutcome.duplicate
-                ? 'bg-[#FFFBEB] border-[#FDE68A] text-[#92400E]'
-                : 'bg-[#ECFDF5] border-[#A7F3D0] text-[#047857]'
+                ? 'bg-[#FFFBEB] dark:bg-[#2E210A] border-[#FDE68A] dark:border-[#78350F] text-[#92400E] dark:text-[#FDE68A]'
+                : 'bg-[#ECFDF5] dark:bg-[#0B2922] border-[#A7F3D0] dark:border-[#155E4B] text-[#047857] dark:text-[#6EE7B7]'
           }`}
         >
           {lastOutcome.message}

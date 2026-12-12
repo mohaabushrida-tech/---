@@ -147,14 +147,14 @@ export function PresentationDeckSection({
   };
 
   return (
-    <section className="bg-white border border-[#E2E8F0] rounded-xl p-5 sm:p-6 space-y-5">
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#E2E8F0] pb-4">
+    <section className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-5 sm:p-6 space-y-5">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#E2E8F0] dark:border-[#203959] pb-4">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#047857]">
+          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#047857] dark:text-[#34D399]">
             <Layers className="w-3.5 h-3.5" aria-hidden="true" />
             <span>العروض التقديمية المعتمدة (16:9 Widescreen · 8 شرائح مترابطة)</span>
           </div>
-          <h3 className="font-display text-lg font-bold text-[#0F172A]">
+          <h3 className="font-display text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
             مجموعة شرائح العرض الرسمي — تقارير اللجان والندوات والختام التفاعلي
           </h3>
         </div>
@@ -166,7 +166,7 @@ export function PresentationDeckSection({
               onClick={() =>
                 void onExportPng(slideSvgRef.current, `ITSU-${activeSlideId}`, 1920, 1080)
               }
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#0F172A] text-white text-xs font-semibold"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#0F172A] dark:bg-[#0284C7] hover:bg-[#1E293B] dark:hover:bg-[#0369A1] text-white text-xs font-semibold transition-colors"
             >
               <ImageIcon className="w-3.5 h-3.5" aria-hidden="true" />
               <span>تصدير الشريحة (1920×1080)</span>
@@ -176,7 +176,7 @@ export function PresentationDeckSection({
               onClick={() =>
                 downloadSvgElementAsSvg(slideSvgRef.current, `ITSU-${activeSlideId}`)
               }
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#0F172A]"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#CBD5E1] dark:border-[#334155] text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] hover:bg-[#F8FAFC] dark:hover:bg-[#102238] transition-colors"
             >
               <span>SVG</span>
             </button>
@@ -191,7 +191,7 @@ export function PresentationDeckSection({
                     'سيتم تجهيز الشرائح الثماني بتنسيق عرضي كامل لحفظها كعرض تقديمي PDF موحد.'
                   )
                 }
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#0369A1] text-white text-xs font-semibold"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#0369A1] hover:bg-[#0284C7] text-white text-xs font-semibold transition-colors"
               >
                 <FileText className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>حفظ العرض الكامل (8 شرائح PDF)</span>
@@ -212,11 +212,11 @@ export function PresentationDeckSection({
               onClick={() => setActiveSlideId(s.id)}
               className={`p-2.5 rounded-xl border text-right transition-colors ${
                 active
-                  ? 'bg-[#0F172A] text-white border-[#0F172A]'
-                  : 'bg-[#F8FAFC] text-[#0F172A] border-[#E2E8F0] hover:border-[#94A3B8]'
+                  ? 'bg-[#0F172A] dark:bg-[#0284C7] text-white border-[#0F172A] dark:border-[#0284C7]'
+                  : 'bg-[#F8FAFC] dark:bg-[#102238] text-[#0F172A] dark:text-[#E2E8F0] border-[#E2E8F0] dark:border-[#203959] hover:border-[#94A3B8] dark:hover:border-[#475569]'
               }`}
             >
-              <div className={`font-mono-tabular text-[11px] font-bold ${active ? 'text-[#38BDF8]' : 'text-[#0284C7]'}`}>
+              <div className={`font-mono-tabular text-[11px] font-bold ${active ? 'text-[#38BDF8] dark:text-[#E0F2FE]' : 'text-[#0284C7] dark:text-[#38BDF8]'}`}>
                 {s.indexLabel}
               </div>
               <div className="text-xs font-bold mt-0.5 truncate">{s.label}</div>
@@ -227,9 +227,9 @@ export function PresentationDeckSection({
 
       {/* Contextual Editor Inputs for Active Slide */}
       {!readOnlyShowcase && (
-        <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-4 grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+        <div className="bg-[#F8FAFC] dark:bg-[#102238] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-4 grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
           <div>
-            <label htmlFor="slide-kicker" className="block font-semibold text-[#0F172A] mb-1">
+            <label htmlFor="slide-kicker" className="block font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
               الشريط العلوي للشرائح
             </label>
             <input
@@ -237,11 +237,11 @@ export function PresentationDeckSection({
               type="text"
               value={slideKicker}
               onChange={(e) => setSlideKicker(e.target.value)}
-              className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5"
+              className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-1.5"
             />
           </div>
           <div>
-            <label htmlFor="slide-title" className="block font-semibold text-[#0F172A] mb-1">
+            <label htmlFor="slide-title" className="block font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
               العنوان الرئيسي للعرض
             </label>
             <input
@@ -249,13 +249,13 @@ export function PresentationDeckSection({
               type="text"
               value={slideTitle}
               onChange={(e) => setSlideTitle(e.target.value)}
-              className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5 font-semibold"
+              className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-1.5 font-semibold"
             />
           </div>
 
           {(activeSlideId === 'slide_cover' || activeSlideId === 'slide_team') && (
             <div className="md:col-span-2">
-              <label htmlFor="slide-sub" className="block font-semibold text-[#0F172A] mb-1">
+              <label htmlFor="slide-sub" className="block font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
                 العنوان الفرعي والجهة المنظمة
               </label>
               <input
@@ -263,7 +263,7 @@ export function PresentationDeckSection({
                 type="text"
                 value={slideSub}
                 onChange={(e) => setSlideSub(e.target.value)}
-                className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-1.5"
               />
             </div>
           )}
@@ -271,7 +271,7 @@ export function PresentationDeckSection({
           {(activeSlideId === 'slide_agenda' || activeSlideId === 'slide_timeline') &&
             slideBullets.map((b, i) => (
               <div key={`sb-${i}`}>
-                <label className="block font-semibold text-[#0F172A] mb-1">
+                <label className="block font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
                   البند 0{i + 1}
                 </label>
                 <input
@@ -282,7 +282,7 @@ export function PresentationDeckSection({
                     next[i] = e.target.value;
                     setSlideBullets(next);
                   }}
-                  className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5"
+                  className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-1.5"
                 />
               </div>
             ))}
@@ -295,14 +295,14 @@ export function PresentationDeckSection({
                   value={slideStat1Val}
                   aria-label="المؤشر الأول"
                   onChange={(e) => setSlideStat1Val(e.target.value)}
-                  className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5 font-mono-tabular font-bold"
+                  className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-1.5 font-mono-tabular font-bold"
                 />
                 <input
                   type="text"
                   value={slideStat1Lbl}
                   aria-label="تسمية المؤشر الأول"
                   onChange={(e) => setSlideStat1Lbl(e.target.value)}
-                  className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5"
+                  className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-1.5"
                 />
               </div>
               <div className="space-y-1">
@@ -311,14 +311,14 @@ export function PresentationDeckSection({
                   value={slideStat2Val}
                   aria-label="المؤشر الثاني"
                   onChange={(e) => setSlideStat2Val(e.target.value)}
-                  className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5 font-mono-tabular font-bold"
+                  className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-1.5 font-mono-tabular font-bold"
                 />
                 <input
                   type="text"
                   value={slideStat2Lbl}
                   aria-label="تسمية المؤشر الثاني"
                   onChange={(e) => setSlideStat2Lbl(e.target.value)}
-                  className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5"
+                  className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-1.5"
                 />
               </div>
               <div className="space-y-1">
@@ -327,14 +327,14 @@ export function PresentationDeckSection({
                   value={slideStat3Val}
                   aria-label="المؤشر الثالث"
                   onChange={(e) => setSlideStat3LblVal(e.target.value)}
-                  className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5 font-mono-tabular font-bold"
+                  className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-1.5 font-mono-tabular font-bold"
                 />
                 <input
                   type="text"
                   value={slideStat3Lbl}
                   aria-label="تسمية المؤشر الثالث"
                   onChange={(e) => setSlideStat3Lbl(e.target.value)}
-                  className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5"
+                  className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-1.5"
                 />
               </div>
             </div>
@@ -348,14 +348,14 @@ export function PresentationDeckSection({
                   value={slideTrackALabel}
                   aria-label="عنوان المسار الأول"
                   onChange={(e) => setSlideTrackALabel(e.target.value)}
-                  className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5 font-bold"
+                  className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-1.5 font-bold"
                 />
                 <input
                   type="text"
                   value={slideTrackADesc}
                   aria-label="وصف المسار الأول"
                   onChange={(e) => setSlideTrackADesc(e.target.value)}
-                  className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5"
+                  className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-1.5"
                 />
               </div>
               <div className="space-y-1">
@@ -364,14 +364,14 @@ export function PresentationDeckSection({
                   value={slideTrackBLabel}
                   aria-label="عنوان المسار الثاني"
                   onChange={(e) => setSlideTrackBLabel(e.target.value)}
-                  className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5 font-bold"
+                  className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-1.5 font-bold"
                 />
                 <input
                   type="text"
                   value={slideTrackBDesc}
                   aria-label="وصف المسار الثاني"
                   onChange={(e) => setSlideTrackBDesc(e.target.value)}
-                  className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5"
+                  className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-1.5"
                 />
               </div>
             </>
@@ -379,7 +379,7 @@ export function PresentationDeckSection({
 
           {activeSlideId === 'slide_quote' && (
             <div className="md:col-span-2">
-              <label htmlFor="slide-quote" className="block font-semibold text-[#0F172A] mb-1">
+              <label htmlFor="slide-quote" className="block font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
                 نص الاقتباس أو الرسالة الرئيسية
               </label>
               <input
@@ -387,7 +387,7 @@ export function PresentationDeckSection({
                 type="text"
                 value={slideQuoteText}
                 onChange={(e) => setSlideQuoteText(e.target.value)}
-                className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5 font-semibold"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-1.5 font-semibold"
               />
             </div>
           )}
@@ -395,7 +395,7 @@ export function PresentationDeckSection({
           {activeSlideId === 'slide_closing' && (
             <div className="md:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
-                <label htmlFor="slide-closing-url" className="block font-semibold text-[#0F172A] mb-1">
+                <label htmlFor="slide-closing-url" className="block font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
                   بيانات التواصل الظاهرة بالشريحة
                 </label>
                 <input
@@ -404,18 +404,18 @@ export function PresentationDeckSection({
                   dir="ltr"
                   value={slideClosingUrl}
                   onChange={(e) => setSlideClosingUrl(e.target.value)}
-                  className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5 font-mono-tabular text-left"
+                  className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-1.5 font-mono-tabular text-left"
                 />
               </div>
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label htmlFor="slide-qr-data" className="font-semibold text-[#0F172A]">
+                  <label htmlFor="slide-qr-data" className="font-semibold text-[#0F172A] dark:text-[#E2E8F0]">
                     بيانات رمز QR الخاص بشريحة الختام
                   </label>
                   <button
                     type="button"
                     onClick={() => setSlideQrData(OFFICIAL_PORTAL_URL)}
-                    className="text-[11px] font-semibold text-[#0369A1] hover:underline"
+                    className="text-[11px] font-semibold text-[#0369A1] dark:text-[#38BDF8] hover:underline"
                   >
                     توليد رابط البوابة
                   </button>
@@ -427,7 +427,7 @@ export function PresentationDeckSection({
                   value={slideQrData}
                   onChange={(e) => setSlideQrData(e.target.value)}
                   placeholder="أدخل الرابط أو النص ليصنع موضع QR الرمز تلقائياً"
-                  className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5 font-mono-tabular text-left"
+                  className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-1.5 font-mono-tabular text-left"
                 />
               </div>
             </div>
@@ -436,7 +436,7 @@ export function PresentationDeckSection({
       )}
 
       {/* Active Interactive 16:9 Slide Stage */}
-      <div ref={slidePrintRef} className="rounded-xl overflow-hidden border border-[#CBD5E1] shadow-sm">
+      <div ref={slidePrintRef} className="rounded-xl overflow-hidden border border-[#CBD5E1] dark:border-[#334155] shadow-sm">
         <SlideDeckSvgRenderer
           slideId={activeSlideId}
           slideUid={`slide-active-${uid}`}
@@ -455,7 +455,7 @@ export function PresentationDeckSection({
             className={`group rounded-lg overflow-hidden border text-right transition-all ${
               activeSlideId === meta.id
                 ? 'border-[#0284C7] ring-2 ring-[#0284C7]/25'
-                : 'border-[#E2E8F0] hover:border-[#94A3B8]'
+                : 'border-[#E2E8F0] dark:border-[#203959] hover:border-[#94A3B8] dark:hover:border-[#475569]'
             }`}
           >
             <div className="pointer-events-none">
@@ -466,9 +466,9 @@ export function PresentationDeckSection({
                 {...sharedSlideProps}
               />
             </div>
-            <div className="px-2.5 py-1.5 bg-[#F8FAFC] border-t border-[#E2E8F0] flex items-center justify-between text-[10.5px]">
-              <span className="font-bold text-[#0F172A] truncate">{meta.label}</span>
-              <span className="font-mono-tabular text-[#0369A1]">{meta.indexLabel}</span>
+            <div className="px-2.5 py-1.5 bg-[#F8FAFC] dark:bg-[#102238] border-t border-[#E2E8F0] dark:border-[#203959] flex items-center justify-between text-[10.5px]">
+              <span className="font-bold text-[#0F172A] dark:text-[#F1F5F9] truncate">{meta.label}</span>
+              <span className="font-mono-tabular text-[#0369A1] dark:text-[#38BDF8]">{meta.indexLabel}</span>
             </div>
           </button>
         ))}
@@ -477,7 +477,7 @@ export function PresentationDeckSection({
       {/* Hidden Clean 8-Slide Printable PDF Deck */}
       {!readOnlyShowcase && (
         <div className="sr-only" aria-hidden="true">
-          <div ref={fullDeckPrintRef} className="space-y-6 bg-white p-4">
+          <div ref={fullDeckPrintRef} className="itsu-keep-light space-y-6 bg-white p-4">
             {SLIDE_LAYOUT_TEMPLATES.map((meta) => (
               <div
                 key={`print-slide-${meta.id}`}

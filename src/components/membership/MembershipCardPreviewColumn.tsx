@@ -32,7 +32,7 @@ export function MembershipCardPreviewColumn({
   return (
     <section className="lg:col-span-5 itsu-card-sovereign border rounded-xl p-6 space-y-4">
       <div className="flex items-center justify-between">
-        <h2 className="font-display text-lg font-bold text-[#0F172A]">
+        <h2 className="font-display text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
           {isApprovedMember ? 'البطاقة الإلكترونية' : 'معاينة البطاقة الإلكترونية'}
         </h2>
       </div>
@@ -107,7 +107,7 @@ export function MembershipCardPreviewColumn({
 
           {userProfile.committeeInterest && (
             <div className="flex items-center justify-between text-xs px-1">
-              <span className="text-[#475569]">اللجنة المكلّف بها</span>
+              <span className="text-[#475569] dark:text-[#94A3B8]">اللجنة المكلّف بها</span>
               <CommitteeMarker committeeName={userProfile.committeeInterest} compact />
             </div>
           )}
@@ -173,12 +173,12 @@ export function MembershipCardPreviewColumn({
           </div>
 
           <div className="space-y-2 py-1">
-            <div className="flex items-center gap-2 text-[#0F172A]">
+            <div className="flex items-center gap-2 text-[#0F172A] dark:text-[#F1F5F9]">
               {userProfile?.membershipStatus === 'suspended' ||
               userProfile?.membershipStatus === 'rejected' ? (
-                <ShieldAlert className="w-4 h-4 text-[#B91C1C] shrink-0" aria-hidden="true" />
+                <ShieldAlert className="w-4 h-4 text-[#B91C1C] dark:text-[#FCA5A5] shrink-0" aria-hidden="true" />
               ) : (
-                <Clock3 className="w-4 h-4 text-[#0284C7] shrink-0" aria-hidden="true" />
+                <Clock3 className="w-4 h-4 text-[#0284C7] dark:text-[#38BDF8] shrink-0" aria-hidden="true" />
               )}
               <h3 className="font-display text-sm font-bold">
                 {userProfile?.membershipStatus === 'rejected'
@@ -190,7 +190,7 @@ export function MembershipCardPreviewColumn({
                       : 'خطوات تفعيل البطاقة'}
               </h3>
             </div>
-            <p className="text-xs text-[#475569] leading-relaxed">
+            <p className="text-xs text-[#475569] dark:text-[#CBD5E1] leading-relaxed">
               {userProfile?.membershipStatus === 'rejected'
                 ? 'لم تتم الموافقة على الطلب؛ يمكنك تعديل بياناتك وإعادة التقديم أو التواصل عبر الشكاوى.'
                 : userProfile?.membershipStatus === 'suspended'
@@ -204,19 +204,19 @@ export function MembershipCardPreviewColumn({
       )}
 
       {emailNotifications.length > 0 && (
-        <div className="pt-4 border-t border-[#E2E8F0] space-y-2.5">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-[#0F172A]">
-            <Mail className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
+        <div className="pt-4 border-t border-[#E2E8F0] dark:border-[#203959] space-y-2.5">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+            <Mail className="w-3.5 h-3.5 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
             <span>سجل إشعارات البريد الإلكتروني</span>
           </div>
           <div className="space-y-2">
             {emailNotifications.slice(0, 2).map((item) => (
               <div
                 key={item.id}
-                className="p-3 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] text-xs space-y-1"
+                className="p-3 rounded-lg bg-[#F8FAFC] dark:bg-[#102238] border border-[#E2E8F0] dark:border-[#203959] text-xs space-y-1"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-[#0F172A]">
+                  <span className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                     {item.membershipStatus === 'active'
                       ? 'إشعار قبول وتفعيل العضوية'
                       : 'إشعار تحديث حالة العضوية'}
@@ -224,16 +224,16 @@ export function MembershipCardPreviewColumn({
                   <span
                     className={`font-semibold ${
                       item.deliveryStatus === 'sent'
-                        ? 'text-[#047857]'
+                        ? 'text-[#047857] dark:text-[#34D399]'
                         : item.deliveryStatus === 'failed'
-                          ? 'text-[#B91C1C]'
-                          : 'text-[#0369A1]'
+                          ? 'text-[#B91C1C] dark:text-[#FCA5A5]'
+                          : 'text-[#0369A1] dark:text-[#38BDF8]'
                     }`}
                   >
                     {getEmailDeliveryStatusLabel(item.deliveryStatus)}
                   </span>
                 </div>
-                <div className="font-mono-tabular text-[11px] text-[#475569]" dir="ltr">
+                <div className="font-mono-tabular text-[11px] text-[#475569] dark:text-[#94A3B8]" dir="ltr">
                   {item.recipientEmail} · {item.createdAt.slice(0, 10)}
                 </div>
               </div>

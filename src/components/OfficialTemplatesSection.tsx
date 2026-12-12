@@ -281,12 +281,12 @@ export function OfficialTemplatesSection({
 
   if (!canCommitteeDocs) {
     return (
-      <div className="bg-white border border-[#E2E8F0] rounded-xl p-8 text-center space-y-3">
-        <Lock className="w-8 h-8 text-[#475569] mx-auto" aria-hidden="true" />
-        <h1 className="font-display text-xl font-bold text-[#0F172A]">
+      <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-8 text-center space-y-3">
+        <Lock className="w-8 h-8 text-[#475569] dark:text-[#94A3B8] mx-auto" aria-hidden="true" />
+        <h1 className="font-display text-xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
           القوالب والوثائق الإدارية
         </h1>
-        <p className="text-sm text-[#475569] max-w-md mx-auto">
+        <p className="text-sm text-[#475569] dark:text-[#CBD5E1] max-w-md mx-auto">
           هذا القسم مخصص لرؤساء اللجان للوصول إلى قوالب الأنشطة وكشوف الحضور، ولرئاسة الاتحاد والمخوّلين لإصدار الوثائق السيادية والأرشيف.
         </p>
       </div>
@@ -714,10 +714,10 @@ export function OfficialTemplatesSection({
             } itsu-card-growth border rounded-xl p-3 space-y-2`}
           >
             <div className="flex items-center justify-between px-1">
-              <span className="text-[11px] font-bold text-[#047857]">
+              <span className="text-[11px] font-bold text-[#047857] dark:text-[#34D399]">
                 قوالب اللجان والأنشطة التشغيلية
               </span>
-              <span className="text-[11px] text-[#475569]">لرؤساء اللجان والإدارة</span>
+              <span className="text-[11px] text-[#475569] dark:text-[#CBD5E1]">لرؤساء اللجان والإدارة</span>
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
               <button
@@ -766,11 +766,11 @@ export function OfficialTemplatesSection({
           {canOfficialDocs ? (
             <div className="lg:col-span-7 itsu-card-sovereign border rounded-xl p-3 space-y-2">
               <div className="flex items-center justify-between px-1">
-                <span className="text-[11px] font-bold text-[#0F172A] inline-flex items-center gap-1">
-                  <ShieldCheck className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
+                <span className="text-[11px] font-bold text-[#0F172A] dark:text-[#F1F5F9] inline-flex items-center gap-1">
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
                   <span>الوثائق السيادية للإدارة العليا</span>
                 </span>
-                <span className="text-[11px] text-[#0369A1] font-medium">
+                <span className="text-[11px] text-[#0369A1] dark:text-[#38BDF8] font-medium">
                   حصرية لرئيس الاتحاد والمخوّل له
                 </span>
               </div>
@@ -843,7 +843,7 @@ export function OfficialTemplatesSection({
               </div>
             </div>
           ) : (
-            <div className="lg:col-span-12 flex items-center gap-2 text-xs text-[#64748B] px-1">
+            <div className="lg:col-span-12 flex items-center gap-2 text-xs text-[#64748B] dark:text-[#94A3B8] px-1">
               <Lock className="w-3.5 h-3.5 text-[#94A3B8] shrink-0" aria-hidden="true" />
               <span>
                 الوثائق السيادية (الترويسة الرسمية، القرار الإداري، محضر الاجتماع، طلب الميزانية، والأرشيف) مخصصة لرئيس الاتحاد والمخوّل له.
@@ -856,7 +856,7 @@ export function OfficialTemplatesSection({
       {errorMsg && (
         <div
           role="alert"
-          className="p-3.5 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-xs font-medium text-[#B91C1C] flex items-center justify-between"
+          className="p-3.5 rounded-lg bg-[#FEF2F2] dark:bg-[#3A161D] border border-[#FECACA] dark:border-[#7F1D1D] text-xs font-medium text-[#B91C1C] dark:text-[#FCA5A5] flex items-center justify-between"
         >
           <span>{errorMsg}</span>
           <button type="button" onClick={() => setErrorMsg(null)} aria-label="إغلاق">
@@ -868,7 +868,7 @@ export function OfficialTemplatesSection({
       {feedback && (
         <div
           role="status"
-          className="p-3.5 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-xs font-medium text-[#047857] flex items-center justify-between"
+          className="p-3.5 rounded-lg bg-[#ECFDF5] dark:bg-[#0B2922] border border-[#A7F3D0] dark:border-[#155E4B] text-xs font-medium text-[#047857] dark:text-[#34D399] flex items-center justify-between"
         >
           <span>{feedback}</span>
           <button type="button" onClick={() => setFeedback(null)} aria-label="إغلاق">
@@ -878,16 +878,16 @@ export function OfficialTemplatesSection({
       )}
 
       {isDocQrTab && (
-        <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="flex items-start gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-[#F0F9FF] border border-[#BAE6FD] flex items-center justify-center shrink-0">
-              <QrCode className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
+            <div className="w-8 h-8 rounded-lg bg-[#F0F9FF] dark:bg-[#0C263B] border border-[#BAE6FD] dark:border-[#1E496D] flex items-center justify-center shrink-0">
+              <QrCode className="w-4 h-4 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
             </div>
             <div>
-              <div className="text-xs font-bold text-[#0F172A]">
+              <div className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                 بيانات موضع رمز QR في المستند الرسمي
               </div>
-              <div className="text-[11px] text-[#475569]">
+              <div className="text-[11px] text-[#475569] dark:text-[#CBD5E1]">
                 يظهر موضع الرمز جاهزاً في زاوية المستند، وبمجرد إدخال البيانات أو النقر على «صناعة من بيانات النموذج» يُرسم رمز QR فوراً.
               </div>
             </div>
@@ -900,7 +900,7 @@ export function OfficialTemplatesSection({
               aria-label="بيانات رمز QR للمستند الرسمي"
               onChange={(e) => setDocQrPayload(e.target.value)}
               placeholder={`أدخل نص/رابط التوثيق أو اضغط صناعة (${activeAutoQrPayload})`}
-              className="flex-1 min-w-[200px] rounded-lg border border-[#CBD5E1] px-3 py-1.5 text-xs font-mono-tabular text-left"
+              className="flex-1 min-w-[200px] rounded-lg border border-[#CBD5E1] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-1.5 text-xs font-mono-tabular text-left"
             />
             <button
               type="button"
@@ -912,7 +912,7 @@ export function OfficialTemplatesSection({
             <button
               type="button"
               onClick={() => setDocQrPayload(OFFICIAL_PORTAL_URL)}
-              className="px-3 py-1.5 rounded-lg border border-[#047857] bg-[#ECFDF5] text-[#047857] text-xs font-semibold hover:bg-[#D1FAE5] whitespace-nowrap"
+              className="px-3 py-1.5 rounded-lg border border-[#047857] dark:border-[#155E4B] bg-[#ECFDF5] dark:bg-[#0B2922] text-[#047857] dark:text-[#34D399] text-xs font-semibold hover:bg-[#D1FAE5] dark:hover:bg-[#134E4A] whitespace-nowrap"
             >
               رابط موقع الاتحاد
             </button>
@@ -920,7 +920,7 @@ export function OfficialTemplatesSection({
               <button
                 type="button"
                 onClick={() => setDocQrPayload('')}
-                className="px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#475569] hover:text-[#0F172A]"
+                className="px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] dark:border-[#334155] text-xs font-semibold text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]"
               >
                 تفريغ
               </button>

@@ -614,11 +614,11 @@ export function MembershipCardSection({
       {showEmailVerificationBanner && (
         <div
           role="status"
-          className="p-4 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] text-xs text-[#92400E] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          className="p-4 rounded-xl bg-[#FFFBEB] dark:bg-[#2E210A] border border-[#FDE68A] dark:border-[#78350F] text-xs text-[#92400E] dark:text-[#FDE68A] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
         >
           <div className="space-y-1">
-            <div className="flex items-center gap-2 font-bold text-[#0F172A]">
-              <Mail className="w-4 h-4 text-[#B45309] shrink-0" aria-hidden="true" />
+            <div className="flex items-center gap-2 font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+              <Mail className="w-4 h-4 text-[#B45309] dark:text-[#FBBF24] shrink-0" aria-hidden="true" />
               <span>تأكيد البريد الإلكتروني لحماية الحساب واستعادة كلمة المرور</span>
             </div>
             <p className="leading-relaxed">
@@ -629,10 +629,10 @@ export function MembershipCardSection({
               ؛ يرجى فتح الرابط لضمان استعادة حسابك بأمان عند نسيان الرمز السري.
             </p>
             {verifyFeedback && (
-              <div className="font-semibold text-[#047857]">{verifyFeedback}</div>
+              <div className="font-semibold text-[#047857] dark:text-[#6EE7B7]">{verifyFeedback}</div>
             )}
             {verifyError && (
-              <div className="font-semibold text-[#B91C1C]">{verifyError}</div>
+              <div className="font-semibold text-[#B91C1C] dark:text-[#FCA5A5]">{verifyError}</div>
             )}
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0">

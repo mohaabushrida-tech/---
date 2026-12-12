@@ -37,16 +37,16 @@ export function PortalFooter({
 
   if (activeSection !== 'overview') {
     return (
-      <footer className="mt-10 border-t border-[#C8DFEF] bg-gradient-to-l from-[#EEF7FF]/80 via-white/70 to-[#ECFDF5]/80 backdrop-blur-xs">
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-8 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] font-medium text-[#475569]">
+      <footer className="mt-10 border-t border-[#C8DFEF] dark:border-[#203959] bg-gradient-to-l from-[#EEF7FF]/80 via-white/70 to-[#ECFDF5]/80 dark:from-[#0C2138]/90 dark:via-[#0E1C2F]/90 dark:to-[#0A2925]/90 backdrop-blur-xs">
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-8 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] font-medium text-[#475569] dark:text-[#94A3B8]">
           <span>
             اتحاد طلبة كلية تقنية المعلومات — جامعة سبها © {new Date().getFullYear()}
           </span>
-          <div className="font-mono-tabular flex flex-wrap items-center justify-center gap-2 text-[#0369A1]">
+          <div className="font-mono-tabular flex flex-wrap items-center justify-center gap-2 text-[#0369A1] dark:text-[#38BDF8]">
             <span dir="ltr" className="inline-block">
               {resolvedEmail}
             </span>
-            <span aria-hidden="true" className="text-[#94A3B8]">
+            <span aria-hidden="true" className="text-[#94A3B8] dark:text-[#64748B]">
               ·
             </span>
             <span dir="ltr" className="inline-block">

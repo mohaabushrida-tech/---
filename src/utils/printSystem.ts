@@ -316,10 +316,16 @@ export function buildDynamicPageStyleCss(
 
 const PRINT_HOST_ID = 'itsu-print-host';
 const PRINT_STYLE_ID = 'itsu-dynamic-page-style';
+const PRINT_WAS_DARK_ATTR = 'data-itsu-print-was-dark';
 
 export function cleanupIsolatedPrintHost(): void {
   if (typeof document === 'undefined') return;
   document.body.classList.remove('itsu-printing-isolated');
+  const rootEl = document.documentElement;
+  if (rootEl.getAttribute(PRINT_WAS_DARK_ATTR) === 'true') {
+    rootEl.classList.add('dark');
+    rootEl.removeAttribute(PRINT_WAS_DARK_ATTR);
+  }
   const existingHost = document.getElementById(PRINT_HOST_ID);
   if (existingHost) {
     existingHost.remove();
@@ -424,6 +430,13 @@ export function triggerIsolatedPrint(
 
   host.appendChild(clone);
   document.body.appendChild(host);
+  const rootEl = document.documentElement;
+  if (rootEl.classList.contains('dark')) {
+    rootEl.setAttribute(PRINT_WAS_DARK_ATTR, 'true');
+    rootEl.classList.remove('dark');
+  } else {
+    rootEl.removeAttribute(PRINT_WAS_DARK_ATTR);
+  }
   document.body.classList.add('itsu-printing-isolated');
 
   let cleaned = false;

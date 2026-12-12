@@ -17,10 +17,12 @@ export interface SectionVisualProfile {
   moodLabel: string;
   gradientCss: string;
   editorialGradientCss: string;
+  darkEditorialGradientCss: string;
   badgeGradientCss: string;
   accentBarGradientCss: string;
   softSurfaceBg: string;
   softBorderColor: string;
+  darkSoftBorderColor: string;
   surfaceCardClass: string;
   buttonMood: SectionButtonMood;
   buttonGradientClass: string;
@@ -36,10 +38,12 @@ function buildSectionGradient(
   headerVariant: SectionHeaderVariant;
   bannerGradient: string;
   editorialGradient: string;
+  darkEditorialGradient: string;
   badgeGradient: string;
   accentBar: string;
   softSurface: string;
   softBorder: string;
+  darkSoftBorder: string;
   surfaceCardClass: string;
 } {
   const modeAngle =
@@ -51,10 +55,12 @@ function buildSectionGradient(
         headerVariant: 'editorial_tint',
         bannerGradient: `linear-gradient(${modeAngle}, #0F172A 0%, #0C4A6E 50%, #0E7490 100%)`,
         editorialGradient: `linear-gradient(${modeAngle}, #DCEFFD 0%, #F1F8FF 52%, #E1FAEF 100%)`,
+        darkEditorialGradient: `linear-gradient(${modeAngle}, #0B223C 0%, #0F1E34 52%, #0A2A2D 100%)`,
         badgeGradient: 'linear-gradient(135deg, #0369A1 0%, #0D9488 100%)',
         accentBar: 'linear-gradient(90deg, #0369A1 0%, #0E7490 52%, #059669 100%)',
         softSurface: '#EDF6FF',
         softBorder: '#B8DDF8',
+        darkSoftBorder: '#1E466C',
         surfaceCardClass: 'itsu-card-news',
       };
     case 'events':
@@ -62,10 +68,12 @@ function buildSectionGradient(
         headerVariant: 'showcase_gradient',
         bannerGradient: `linear-gradient(${modeAngle}, #064E3B 0%, #0E7490 48%, #0369A1 100%)`,
         editorialGradient: `linear-gradient(${modeAngle}, #DFFAEA 0%, #EEFCF7 52%, #E2F2FE 100%)`,
+        darkEditorialGradient: `linear-gradient(${modeAngle}, #0A2E25 0%, #0C2538 52%, #0D2640 100%)`,
         badgeGradient: 'linear-gradient(135deg, rgba(16,185,129,0.34) 0%, rgba(14,165,233,0.36) 100%)',
         accentBar: 'linear-gradient(90deg, #10B981 0%, #0E7490 52%, #0284C7 100%)',
         softSurface: '#ECFDF5',
         softBorder: '#A7F3D0',
+        darkSoftBorder: '#1B5B4A',
         surfaceCardClass: 'itsu-card-growth',
       };
     case 'initiatives':
@@ -73,21 +81,25 @@ function buildSectionGradient(
         headerVariant: 'showcase_gradient',
         bannerGradient: `linear-gradient(${modeAngle}, #065F46 0%, #0F766E 46%, #0369A1 100%)`,
         editorialGradient: `linear-gradient(${modeAngle}, #DCFCE7 0%, #ECFDF5 50%, #E0F2FE 100%)`,
+        darkEditorialGradient: `linear-gradient(${modeAngle}, #0A2F26 0%, #0C2B33 50%, #0D2540 100%)`,
         badgeGradient: 'linear-gradient(135deg, rgba(16,185,129,0.36) 0%, rgba(2,132,199,0.36) 100%)',
         accentBar: 'linear-gradient(90deg, #10B981 0%, #0D9488 50%, #0284C7 100%)',
         softSurface: '#ECFDF5',
         softBorder: '#A7F3D0',
+        darkSoftBorder: '#1B5B4A',
         surfaceCardClass: 'itsu-card-growth',
       };
     case 'membership':
       return {
         headerVariant: 'showcase_gradient',
-        bannerGradient: `linear-gradient(${modeAngle}, var(--itsu-primary, #0F172A) 0%, #1E3A8A 44%, #0369A1 78%, #047857 100%)`,
+        bannerGradient: `linear-gradient(${modeAngle}, #0F172A 0%, #1E3A8A 44%, #0369A1 78%, #047857 100%)`,
         editorialGradient: `linear-gradient(${modeAngle}, #E6EFFA 0%, #F0F7FF 52%, #E4FAEF 100%)`,
+        darkEditorialGradient: `linear-gradient(${modeAngle}, #0F2038 0%, #102542 52%, #0B2A2B 100%)`,
         badgeGradient: 'linear-gradient(135deg, rgba(56,189,248,0.28) 0%, rgba(16,185,129,0.3) 100%)',
         accentBar: 'linear-gradient(90deg, #0F172A 0%, #0284C7 52%, #10B981 100%)',
         softSurface: '#EEF5FC',
         softBorder: '#C7D7E8',
+        darkSoftBorder: '#244166',
         surfaceCardClass: 'itsu-card-sovereign',
       };
     case 'support':
@@ -95,10 +107,12 @@ function buildSectionGradient(
         headerVariant: 'calm_trust',
         bannerGradient: `linear-gradient(${modeAngle}, #1E1B4B 0%, #0F172A 46%, #0E7490 100%)`,
         editorialGradient: `linear-gradient(${modeAngle}, #EAEBFD 0%, #F3F6FD 52%, #E4F8F6 100%)`,
+        darkEditorialGradient: `linear-gradient(${modeAngle}, #161B3B 0%, #0E1C2F 52%, #0B2933 100%)`,
         badgeGradient: 'linear-gradient(135deg, rgba(125,211,252,0.28) 0%, rgba(45,212,191,0.28) 100%)',
         accentBar: 'linear-gradient(90deg, #4338CA 0%, #0369A1 56%, #059669 100%)',
         softSurface: '#F1F5FB',
         softBorder: '#CBD5E1',
+        darkSoftBorder: '#263E63',
         surfaceCardClass: 'itsu-card-sovereign',
       };
     case 'guide':
@@ -106,10 +120,12 @@ function buildSectionGradient(
         headerVariant: 'editorial_tint',
         bannerGradient: `linear-gradient(${modeAngle}, #0F172A 0%, #0369A1 54%, #059669 100%)`,
         editorialGradient: `linear-gradient(${modeAngle}, #DDF2FC 0%, #EFF9FF 50%, #DCFCE7 100%)`,
+        darkEditorialGradient: `linear-gradient(${modeAngle}, #0C233C 0%, #0E1E34 50%, #0B2B26 100%)`,
         badgeGradient: 'linear-gradient(135deg, #0284C7 0%, #047857 100%)',
         accentBar: 'linear-gradient(90deg, #0284C7 0%, #0D9488 52%, #059669 100%)',
         softSurface: '#EBF7FF',
         softBorder: '#B9E1FB',
+        darkSoftBorder: '#1E466C',
         surfaceCardClass: 'itsu-card-news',
       };
     case 'tasks':
@@ -117,10 +133,12 @@ function buildSectionGradient(
         headerVariant: 'compact_workspace',
         bannerGradient: `linear-gradient(${modeAngle}, #0F172A 0%, #1E293B 55%, #047857 100%)`,
         editorialGradient: `linear-gradient(${modeAngle}, #E6F6F0 0%, #F4F9FD 55%, #E7F2FD 100%)`,
+        darkEditorialGradient: `linear-gradient(${modeAngle}, #0B2B25 0%, #0E1F34 55%, #0C243D 100%)`,
         badgeGradient: 'linear-gradient(135deg, #047857 0%, #0369A1 100%)',
         accentBar: 'linear-gradient(90deg, #047857 0%, #0E7490 54%, #0369A1 100%)',
         softSurface: '#F0F9F6',
         softBorder: '#BCEBD9',
+        darkSoftBorder: '#1B5B4A',
         surfaceCardClass: 'itsu-card-growth',
       };
     case 'media_admin':
@@ -128,10 +146,12 @@ function buildSectionGradient(
         headerVariant: 'compact_workspace',
         bannerGradient: `linear-gradient(${modeAngle}, #0C4A6E 0%, #0369A1 50%, #047857 100%)`,
         editorialGradient: `linear-gradient(${modeAngle}, #E1F1FE 0%, #F4FAFF 54%, #E3F9F1 100%)`,
+        darkEditorialGradient: `linear-gradient(${modeAngle}, #0B233C 0%, #0E1E34 54%, #0A2B29 100%)`,
         badgeGradient: 'linear-gradient(135deg, #0284C7 0%, #059669 100%)',
         accentBar: 'linear-gradient(90deg, #0284C7 0%, #0EA5E9 50%, #10B981 100%)',
         softSurface: '#EDF7FF',
         softBorder: '#BAE6FD',
+        darkSoftBorder: '#1E466C',
         surfaceCardClass: 'itsu-card-news',
       };
     case 'media_studio':
@@ -139,10 +159,12 @@ function buildSectionGradient(
         headerVariant: 'compact_workspace',
         bannerGradient: `linear-gradient(${modeAngle}, #0F172A 0%, #0369A1 46%, #0D9488 100%)`,
         editorialGradient: `linear-gradient(${modeAngle}, #DFF7F4 0%, #F1FBFA 50%, #E1F2FE 100%)`,
+        darkEditorialGradient: `linear-gradient(${modeAngle}, #0A2B2B 0%, #0E1F33 50%, #0C253E 100%)`,
         badgeGradient: 'linear-gradient(135deg, #0D9488 0%, #0369A1 100%)',
         accentBar: 'linear-gradient(90deg, #0F172A 0%, #0284C7 48%, #0D9488 100%)',
         softSurface: '#ECFCFA',
         softBorder: '#99F6E4',
+        darkSoftBorder: '#1A595A',
         surfaceCardClass: 'itsu-card-news',
       };
     case 'official_templates':
@@ -150,10 +172,12 @@ function buildSectionGradient(
         headerVariant: 'compact_workspace',
         bannerGradient: `linear-gradient(${modeAngle}, #090D16 0%, #0F172A 58%, #0369A1 100%)`,
         editorialGradient: `linear-gradient(${modeAngle}, #E7EEF8 0%, #F5F8FC 54%, #E3F2FD 100%)`,
+        darkEditorialGradient: `linear-gradient(${modeAngle}, #0E1C32 0%, #102038 54%, #0C2440 100%)`,
         badgeGradient: 'linear-gradient(135deg, #0F172A 0%, #0369A1 100%)',
         accentBar: 'linear-gradient(90deg, #0F172A 0%, #1E3A8A 54%, #0284C7 100%)',
         softSurface: '#EEF4FA',
         softBorder: '#C7D7E8',
+        darkSoftBorder: '#244166',
         surfaceCardClass: 'itsu-card-sovereign',
       };
     case 'dashboard':
@@ -161,10 +185,12 @@ function buildSectionGradient(
         headerVariant: 'compact_workspace',
         bannerGradient: `linear-gradient(${modeAngle}, #0F172A 0%, #0369A1 54%, #059669 100%)`,
         editorialGradient: `linear-gradient(${modeAngle}, #E5EFFB 0%, #F4F8FD 52%, #E3FAEE 100%)`,
+        darkEditorialGradient: `linear-gradient(${modeAngle}, #0E1F38 0%, #0E1D31 52%, #0B2C28 100%)`,
         badgeGradient: 'linear-gradient(135deg, #0F172A 0%, #0369A1 55%, #047857 100%)',
         accentBar: 'linear-gradient(90deg, #0F172A 0%, #0284C7 55%, #059669 100%)',
         softSurface: '#EEF5FC',
         softBorder: '#C7D7E8',
+        darkSoftBorder: '#244166',
         surfaceCardClass: 'itsu-card-sovereign',
       };
     case 'overview':
@@ -173,10 +199,12 @@ function buildSectionGradient(
         headerVariant: 'showcase_gradient',
         bannerGradient: `var(--itsu-hero-gradient, linear-gradient(${modeAngle}, #0F172A 0%, #0369A1 54%, #059669 100%))`,
         editorialGradient: `linear-gradient(${modeAngle}, #E2F1FD 0%, #F2F9FF 50%, #E2FAEF 100%)`,
+        darkEditorialGradient: `linear-gradient(${modeAngle}, #0B233C 0%, #0E1D31 50%, #0A2B28 100%)`,
         badgeGradient: 'linear-gradient(135deg, rgba(2,132,199,0.3) 0%, rgba(5,150,105,0.28) 100%)',
         accentBar: 'var(--itsu-bar-gradient, linear-gradient(90deg, #0F172A 0%, #0284C7 55%, #059669 100%))',
         softSurface: '#EFF7FD',
         softBorder: '#BAE6FD',
+        darkSoftBorder: '#1E466C',
         surfaceCardClass: 'itsu-surface-card',
       };
   }
@@ -210,7 +238,7 @@ const SECTION_COPY: Record<
     moodLabel: 'طابع النشرة السماوية',
     buttonMood: 'theme',
     buttonGradientClass: 'itsu-btn-theme-gradient',
-    kickerTextClass: 'text-[#0369A1]',
+    kickerTextClass: 'text-[#0369A1] dark:text-[#38BDF8]',
   },
   events: {
     kicker: 'الحراك الطلابي والتدريب · ITSU',
@@ -255,7 +283,7 @@ const SECTION_COPY: Record<
     moodLabel: 'طابع الدليل المعرفي',
     buttonMood: 'theme',
     buttonGradientClass: 'itsu-btn-theme-gradient',
-    kickerTextClass: 'text-[#0369A1]',
+    kickerTextClass: 'text-[#0369A1] dark:text-[#38BDF8]',
   },
   tasks: {
     kicker: 'التنسيق والمتابعة التنفيذية · ITSU',
@@ -264,7 +292,7 @@ const SECTION_COPY: Record<
     moodLabel: 'طابع القيادة والتنفيذ',
     buttonMood: 'growth',
     buttonGradientClass: 'itsu-btn-growth-gradient',
-    kickerTextClass: 'text-[#047857]',
+    kickerTextClass: 'text-[#047857] dark:text-[#34D399]',
   },
   media_admin: {
     kicker: 'إدارة التغطيات البصرية · ITSU',
@@ -273,7 +301,7 @@ const SECTION_COPY: Record<
     moodLabel: 'طابع التغطية البصرية',
     buttonMood: 'theme',
     buttonGradientClass: 'itsu-btn-theme-gradient',
-    kickerTextClass: 'text-[#0369A1]',
+    kickerTextClass: 'text-[#0369A1] dark:text-[#38BDF8]',
   },
   media_studio: {
     kicker: 'الهوية البصرية والشهادات · ITSU',
@@ -282,7 +310,7 @@ const SECTION_COPY: Record<
     moodLabel: 'طابع التصميم والاستوديو',
     buttonMood: 'theme',
     buttonGradientClass: 'itsu-btn-theme-gradient',
-    kickerTextClass: 'text-[#0F766E]',
+    kickerTextClass: 'text-[#0F766E] dark:text-[#2DD4BF]',
   },
   official_templates: {
     kicker: 'المراسلات والقرارات المعتمدة · ITSU',
@@ -291,16 +319,16 @@ const SECTION_COPY: Record<
     moodLabel: 'طابع البروتوكول المؤسسي',
     buttonMood: 'sovereign',
     buttonGradientClass: 'itsu-btn-sovereign-gradient',
-    kickerTextClass: 'text-[#0369A1]',
+    kickerTextClass: 'text-[#0369A1] dark:text-[#38BDF8]',
   },
   dashboard: {
     kicker: 'الإدارة المركزية المبسطة · ITSU',
-    title: 'لوحة الإدارة واللجان والمظهر',
-    subtitle: 'مؤشرات الأداء، العضويات، اللجان، تخصيص المظهر والألوان، والصلاحيات والأمان.',
+    title: 'لوحة الإدارة واللجان والمحتوى',
+    subtitle: 'مؤشرات الأداء، العضويات، اللجان، تخصيص الواجهة والمحتوى، والصلاحيات والأمان.',
     moodLabel: 'طابع القيادة الشاملة',
     buttonMood: 'sovereign',
     buttonGradientClass: 'itsu-btn-sovereign-gradient',
-    kickerTextClass: 'text-[#0369A1]',
+    kickerTextClass: 'text-[#0369A1] dark:text-[#38BDF8]',
   },
 };
 
@@ -319,10 +347,12 @@ export function resolveSectionVisualProfile(
     moodLabel: copy.moodLabel,
     gradientCss: grad.bannerGradient,
     editorialGradientCss: grad.editorialGradient,
+    darkEditorialGradientCss: grad.darkEditorialGradient,
     badgeGradientCss: grad.badgeGradient,
     accentBarGradientCss: grad.accentBar,
     softSurfaceBg: grad.softSurface,
     softBorderColor: grad.softBorder,
+    darkSoftBorderColor: grad.darkSoftBorder,
     surfaceCardClass: grad.surfaceCardClass,
     buttonMood: copy.buttonMood,
     buttonGradientClass: copy.buttonGradientClass,

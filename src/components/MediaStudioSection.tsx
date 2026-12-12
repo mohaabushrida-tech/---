@@ -167,12 +167,12 @@ export function MediaStudioSection({
 
   if (!canAccessMediaStudio) {
     return (
-      <div className="bg-white border border-[#E2E8F0] rounded-xl p-8 text-center space-y-3">
-        <Lock className="w-8 h-8 text-[#475569] mx-auto" aria-hidden="true" />
-        <h1 className="font-display text-xl font-bold text-[#0F172A]">
+      <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-8 text-center space-y-3">
+        <Lock className="w-8 h-8 text-[#475569] dark:text-[#94A3B8] mx-auto" aria-hidden="true" />
+        <h1 className="font-display text-xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
           استوديو الإعلام وشهادات الشكر
         </h1>
-        <p className="text-sm text-[#475569] max-w-md mx-auto">
+        <p className="text-sm text-[#475569] dark:text-[#CBD5E1] max-w-md mx-auto">
           هذا القسم مخصص لفريق الإعلام والجهات المخوّلة بصلاحية القوالب والهوية البصرية.
         </p>
       </div>
@@ -264,7 +264,7 @@ export function MediaStudioSection({
               aria-pressed={active}
               className={`text-right rounded-xl border p-3.5 transition-all flex flex-col gap-2 min-h-[92px] ${
                 active
-                  ? 'itsu-btn-soft-theme border-[#0284C7] shadow-sm'
+                  ? 'itsu-btn-soft-theme border-[#0284C7] dark:border-[#38BDF8] shadow-sm'
                   : 'itsu-surface-card itsu-card-hover'
               }`}
             >
@@ -273,16 +273,16 @@ export function MediaStudioSection({
                   className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
                     active
                       ? 'itsu-btn-theme-gradient text-white'
-                      : 'bg-[#EEF6FD] text-[#0369A1]'
+                      : 'bg-[#EEF6FD] dark:bg-[#102238] text-[#0369A1] dark:text-[#38BDF8]'
                   }`}
                 >
                   <Icon className="w-4 h-4" aria-hidden="true" />
                 </span>
-                <span className="text-xs font-bold text-[#0F172A] leading-snug">
+                <span className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9] leading-snug">
                   {category.label}
                 </span>
               </div>
-              <p className="text-[11px] text-[#475569] leading-relaxed">
+              <p className="text-[11px] text-[#475569] dark:text-[#CBD5E1] leading-relaxed">
                 {category.description}
               </p>
             </button>
@@ -293,7 +293,7 @@ export function MediaStudioSection({
       {errorMsg && (
         <div
           role="alert"
-          className="p-3.5 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-xs font-medium text-[#B91C1C] flex items-center justify-between"
+          className="p-3.5 rounded-lg bg-[#FEF2F2] dark:bg-[#3A161D] border border-[#FECACA] dark:border-[#7F1D1D] text-xs font-medium text-[#B91C1C] dark:text-[#FCA5A5] flex items-center justify-between"
         >
           <span>{errorMsg}</span>
           <button type="button" onClick={() => setErrorMsg(null)} aria-label="إغلاق">
@@ -305,7 +305,7 @@ export function MediaStudioSection({
       {feedback && (
         <div
           role="status"
-          className="p-3.5 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-xs font-medium text-[#047857] flex items-center justify-between"
+          className="p-3.5 rounded-lg bg-[#ECFDF5] dark:bg-[#0B2922] border border-[#A7F3D0] dark:border-[#155E4B] text-xs font-medium text-[#047857] dark:text-[#34D399] flex items-center justify-between"
         >
           <span>{feedback}</span>
           <button type="button" onClick={() => setFeedback(null)} aria-label="إغلاق">
@@ -317,10 +317,10 @@ export function MediaStudioSection({
       {/* Active Category Banner */}
       <div className="flex flex-wrap items-center justify-between gap-2 itsu-panel-tinted border rounded-xl px-4 py-3">
         <div className="flex items-center gap-2.5">
-          <currentCategory.Icon className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
+          <currentCategory.Icon className="w-4 h-4 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
           <div>
-            <div className="text-xs font-bold text-[#0F172A]">{currentCategory.label}</div>
-            <div className="text-[11px] text-[#334155]">{currentCategory.description}</div>
+            <div className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">{currentCategory.label}</div>
+            <div className="text-[11px] text-[#334155] dark:text-[#CBD5E1]">{currentCategory.description}</div>
           </div>
         </div>
       </div>
@@ -330,14 +330,14 @@ export function MediaStudioSection({
         <div className="space-y-4">
           <div className="itsu-card-news border rounded-xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div className="flex items-start gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-[#F0F9FF] border border-[#BAE6FD] flex items-center justify-center shrink-0">
-                <QrCode className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
+              <div className="w-8 h-8 rounded-lg bg-[#F0F9FF] dark:bg-[#0C263B] border border-[#BAE6FD] dark:border-[#1E496D] flex items-center justify-center shrink-0">
+                <QrCode className="w-4 h-4 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
               </div>
               <div>
-                <div className="text-xs font-bold text-[#0F172A]">
+                <div className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                   رمز التحقق QR للشهادة التقديرية
                 </div>
-                <div className="text-[11px] text-[#475569]">
+                <div className="text-[11px] text-[#475569] dark:text-[#CBD5E1]">
                   يُدرج الرمز في أعلى الشهادة للتحقق السريع أو ربطه ببوابة الاتحاد.
                 </div>
               </div>
@@ -350,7 +350,7 @@ export function MediaStudioSection({
                 aria-label="بيانات رمز QR للشهادة"
                 onChange={(e) => setCertQrPayload(e.target.value)}
                 placeholder={`أدخل نص أو رابط التوثيق (${autoCertQrPayload})`}
-                className="flex-1 min-w-[200px] rounded-lg border border-[#CBD5E1] px-3 py-1.5 text-xs font-mono-tabular text-left"
+                className="flex-1 min-w-[200px] rounded-lg border border-[#CBD5E1] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-1.5 text-xs font-mono-tabular text-left"
               />
               <button
                 type="button"
@@ -362,7 +362,7 @@ export function MediaStudioSection({
               <button
                 type="button"
                 onClick={() => setCertQrPayload(OFFICIAL_PORTAL_URL)}
-                className="px-3 py-1.5 rounded-lg border border-[#047857] bg-[#ECFDF5] text-[#047857] text-xs font-semibold hover:bg-[#D1FAE5] whitespace-nowrap"
+                className="px-3 py-1.5 rounded-lg border border-[#047857] dark:border-[#155E4B] bg-[#ECFDF5] dark:bg-[#0B2922] text-[#047857] dark:text-[#34D399] text-xs font-semibold hover:bg-[#D1FAE5] dark:hover:bg-[#134E4A] whitespace-nowrap"
               >
                 رابط موقع الاتحاد
               </button>
@@ -370,7 +370,7 @@ export function MediaStudioSection({
                 <button
                   type="button"
                   onClick={() => setCertQrPayload('')}
-                  className="px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#475569] hover:text-[#0F172A]"
+                  className="px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] dark:border-[#334155] text-xs font-semibold text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]"
                 >
                   تفريغ
                 </button>
@@ -379,13 +379,13 @@ export function MediaStudioSection({
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            <div className="lg:col-span-4 bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-4">
-              <h2 className="font-display text-base font-bold text-[#0F172A] pb-3 border-b border-[#E2E8F0]">
+            <div className="lg:col-span-4 bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-6 space-y-4">
+              <h2 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9] pb-3 border-b border-[#E2E8F0] dark:border-[#203959]">
                 بيانات الشهادة التقديرية
               </h2>
 
               <div>
-                <label htmlFor="media-cert-name" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                <label htmlFor="media-cert-name" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5">
                   اسم المكرم / المشارك
                 </label>
                 <input
@@ -393,11 +393,11 @@ export function MediaStudioSection({
                   type="text"
                   value={certRecipient}
                   onChange={(e) => setCertRecipient(e.target.value)}
-                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                  className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
                 />
               </div>
               <div>
-                <label htmlFor="media-cert-role" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                <label htmlFor="media-cert-role" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5">
                   سبب التكريم / الصفة
                 </label>
                 <input
@@ -405,11 +405,11 @@ export function MediaStudioSection({
                   type="text"
                   value={certRole}
                   onChange={(e) => setCertRole(e.target.value)}
-                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                  className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
                 />
               </div>
               <div>
-                <label htmlFor="media-cert-evt" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                <label htmlFor="media-cert-evt" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5">
                   الفعالية أو المشروع
                 </label>
                 <input
@@ -417,11 +417,11 @@ export function MediaStudioSection({
                   type="text"
                   value={certEvent}
                   onChange={(e) => setCertEvent(e.target.value)}
-                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                  className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
                 />
               </div>
               <div>
-                <label htmlFor="media-cert-president" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                <label htmlFor="media-cert-president" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5">
                   اسم رئيس اتحاد الطلبة
                 </label>
                 <input
@@ -432,11 +432,11 @@ export function MediaStudioSection({
                     setCertPresidentEdited(true);
                     setCertPresidentName(e.target.value);
                   }}
-                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                  className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
                 />
               </div>
               <div>
-                <label htmlFor="media-cert-head" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                <label htmlFor="media-cert-head" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5">
                   التوقيع الثاني
                 </label>
                 <input
@@ -444,11 +444,11 @@ export function MediaStudioSection({
                   type="text"
                   value={certCommitteeHead}
                   onChange={(e) => setCertCommitteeHead(e.target.value)}
-                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                  className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
                 />
               </div>
               <div>
-                <label htmlFor="media-cert-date" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                <label htmlFor="media-cert-date" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5">
                   تاريخ الإصدار
                 </label>
                 <input
@@ -456,11 +456,11 @@ export function MediaStudioSection({
                   type="text"
                   value={certDate}
                   onChange={(e) => setCertDate(e.target.value)}
-                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                  className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
                 />
               </div>
-              <div className="rounded-lg border border-[#BAE6FD] bg-[#F0F9FF] p-3 space-y-2">
-                <div className="text-[11px] font-bold text-[#0369A1]">
+              <div className="rounded-lg border border-[#BAE6FD] dark:border-[#1E496D] bg-[#F0F9FF] dark:bg-[#0C263B] p-3 space-y-2">
+                <div className="text-[11px] font-bold text-[#0369A1] dark:text-[#38BDF8]">
                   اتجاه الشهادة وملء الورقة (100% من الصفحة)
                 </div>
                 <div className="grid grid-cols-2 gap-2">
@@ -470,8 +470,8 @@ export function MediaStudioSection({
                     aria-pressed={certPaper.format === 'a4-landscape'}
                     className={`px-3 py-2 rounded-lg border text-xs font-bold transition-colors ${
                       certPaper.format === 'a4-landscape'
-                        ? 'bg-[#0F172A] text-white border-[#0F172A]'
-                        : 'bg-white text-[#0F172A] border-[#CBD5E1] hover:border-[#0284C7]'
+                        ? 'bg-[#0F172A] dark:bg-[#0284C7] text-white border-[#0F172A] dark:border-[#0284C7]'
+                        : 'bg-white dark:bg-[#102238] text-[#0F172A] dark:text-[#F1F5F9] border-[#CBD5E1] dark:border-[#334155] hover:border-[#0284C7]'
                     }`}
                   >
                     أفقي (A4 عرضي)
@@ -482,8 +482,8 @@ export function MediaStudioSection({
                     aria-pressed={certPaper.format === 'a4-portrait'}
                     className={`px-3 py-2 rounded-lg border text-xs font-bold transition-colors ${
                       certPaper.format === 'a4-portrait'
-                        ? 'bg-[#0F172A] text-white border-[#0F172A]'
-                        : 'bg-white text-[#0F172A] border-[#CBD5E1] hover:border-[#0284C7]'
+                        ? 'bg-[#0F172A] dark:bg-[#0284C7] text-white border-[#0F172A] dark:border-[#0284C7]'
+                        : 'bg-white dark:bg-[#102238] text-[#0F172A] dark:text-[#F1F5F9] border-[#CBD5E1] dark:border-[#334155] hover:border-[#0284C7]'
                     }`}
                   >
                     عمودي (A4 طولي)

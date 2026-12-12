@@ -254,8 +254,8 @@ export function OfficialCardsPrintTab({
 
   if (!canPrint) {
     return (
-      <div className="p-6 rounded-xl bg-white border border-[#E2E8F0] text-xs text-[#475569] flex items-center gap-2">
-        <Lock className="w-4 h-4 text-[#0369A1] shrink-0" aria-hidden="true" />
+      <div className="p-6 rounded-xl bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] text-xs text-[#475569] dark:text-[#CBD5E1] flex items-center gap-2">
+        <Lock className="w-4 h-4 text-[#0369A1] dark:text-[#38BDF8] shrink-0" aria-hidden="true" />
         <span>
           البطاقة الرسمية الكاملة وطباعتها للتسليم يداً بيد وإدارة طلبات بدل الفاقد محصورة في رئيس الاتحاد أو المخوّل بإذن «طباعة وإصدار البطاقات الكاملة».
         </span>
@@ -484,22 +484,22 @@ export function OfficialCardsPrintTab({
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <FileWarning className="w-5 h-5 text-[#0284C7]" aria-hidden="true" />
-            <h2 className="font-display text-xl font-bold text-[#0F172A]">
+            <FileWarning className="w-5 h-5 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
+            <h2 className="font-display text-xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               طلبات إخراج بطاقة جديدة / بدل فاقد
             </h2>
           </div>
-          <span className="font-mono-tabular text-xs font-semibold text-[#0369A1]">
+          <span className="font-mono-tabular text-xs font-semibold text-[#0369A1] dark:text-[#38BDF8]">
             طلبات جديدة: {pendingLostRequests.length}
           </span>
         </div>
 
         {lostCardRequests.length === 0 ? (
-          <div className="bg-white border border-[#E2E8F0] rounded-xl p-8 text-center text-xs text-[#475569]">
+          <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-8 text-center text-xs text-[#475569] dark:text-[#94A3B8]">
             لا توجد طلبات بطاقات بديلة أو جديدة مسجلة حالياً.
           </div>
         ) : (
-          <div className="bg-white border border-[#E2E8F0] rounded-xl divide-y divide-[#E2E8F0]">
+          <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl divide-y divide-[#E2E8F0] dark:divide-[#203959]">
             {lostCardRequests.map((req) => {
               const member = allUsers.find((u) => u.uid === req.applicantUid);
               const previewPhoto =
@@ -513,27 +513,27 @@ export function OfficialCardsPrintTab({
                         <img
                           src={previewPhoto}
                           alt={`صورة ${req.applicantName}`}
-                          className="w-14 h-16 rounded-lg object-cover border border-[#CBD5E1] shrink-0"
+                          className="w-14 h-16 rounded-lg object-cover border border-[#CBD5E1] dark:border-[#334155] shrink-0"
                         />
                       ) : (
-                        <div className="w-14 h-16 rounded-lg border border-dashed border-[#CBD5E1] bg-[#F8FAFC] flex items-center justify-center text-[9px] text-[#475569] text-center p-1 shrink-0">
+                        <div className="w-14 h-16 rounded-lg border border-dashed border-[#CBD5E1] dark:border-[#334155] bg-[#F8FAFC] dark:bg-[#102238] flex items-center justify-center text-[9px] text-[#475569] dark:text-[#94A3B8] text-center p-1 shrink-0">
                           بدون صورة
                         </div>
                       )}
                       <div className="space-y-1 text-xs">
-                        <div className="font-display text-sm font-bold text-[#0F172A]">
+                        <div className="font-display text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                           {req.applicantName}
                         </div>
-                        <div className="font-mono-tabular text-[#475569]">
-                          الرمز السابق: <strong className="text-[#B91C1C]">{req.oldCardNumber}</strong>
+                        <div className="font-mono-tabular text-[#475569] dark:text-[#CBD5E1]">
+                          الرمز السابق: <strong className="text-[#B91C1C] dark:text-[#FCA5A5]">{req.oldCardNumber}</strong>
                           {req.newCardNumber && (
                             <>
                               {' '}
-                              → الجديد: <strong className="text-[#047857]">{req.newCardNumber}</strong>
+                              → الجديد: <strong className="text-[#047857] dark:text-[#34D399]">{req.newCardNumber}</strong>
                             </>
                           )}
                         </div>
-                        <div className="text-[#0369A1] font-semibold">
+                        <div className="text-[#0369A1] dark:text-[#38BDF8] font-semibold">
                           خيار الصورة:{' '}
                           {req.photoChoice === 'new_photo'
                             ? 'صورة شخصية جديدة مرفقة'
@@ -545,12 +545,12 @@ export function OfficialCardsPrintTab({
                     <span
                       className={`text-xs font-bold ${
                         req.status === 'delivered'
-                          ? 'text-[#047857]'
+                          ? 'text-[#047857] dark:text-[#34D399]'
                           : req.status === 'issued'
-                            ? 'text-[#0369A1]'
+                            ? 'text-[#0369A1] dark:text-[#38BDF8]'
                             : req.status === 'rejected'
-                              ? 'text-[#B91C1C]'
-                              : 'text-[#B45309]'
+                              ? 'text-[#B91C1C] dark:text-[#FCA5A5]'
+                              : 'text-[#B45309] dark:text-[#FBBF24]'
                       }`}
                     >
                       {req.status === 'delivered'
@@ -563,8 +563,8 @@ export function OfficialCardsPrintTab({
                     </span>
                   </div>
 
-                  <p className="text-xs text-[#475569]">
-                    <strong className="text-[#0F172A]">سبب الطلب:</strong> {req.reason}
+                  <p className="text-xs text-[#475569] dark:text-[#CBD5E1]">
+                    <strong className="text-[#0F172A] dark:text-[#F1F5F9]">سبب الطلب:</strong> {req.reason}
                   </p>
 
                   {req.status === 'pending' && (
@@ -576,7 +576,7 @@ export function OfficialCardsPrintTab({
                           setLostNotes((prev) => ({ ...prev, [req.id]: e.target.value }))
                         }
                         placeholder="ملاحظة إدارية (اختياري)..."
-                        className="flex-1 rounded-lg border border-[#CBD5E1] px-3 py-1.5 text-xs"
+                        className="flex-1 rounded-lg border border-[#CBD5E1] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-1.5 text-xs"
                       />
                       <div className="flex items-center gap-2 shrink-0">
                         <button
@@ -592,7 +592,7 @@ export function OfficialCardsPrintTab({
                           type="button"
                           disabled={busyId === req.id}
                           onClick={() => void handleRejectLost(req)}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#FECACA] text-xs font-semibold text-[#B91C1C] hover:bg-[#FEF2F2] disabled:opacity-50"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#FECACA] dark:border-[#7F1D1D] text-xs font-semibold text-[#B91C1C] dark:text-[#FCA5A5] hover:bg-[#FEF2F2] dark:hover:bg-[#3A161D] disabled:opacity-50"
                         >
                           <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>رفض</span>
@@ -608,13 +608,13 @@ export function OfficialCardsPrintTab({
       </section>
 
       {/* 2. Official Full Card Printing & Hand-to-Hand Delivery Desk */}
-      <section className="pt-6 border-t border-[#E2E8F0] space-y-5">
+      <section className="pt-6 border-t border-[#E2E8F0] dark:border-[#203959] space-y-5">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div className="space-y-1">
-            <h2 className="font-display text-xl font-bold text-[#0F172A]">
+            <h2 className="font-display text-xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               مكتب طباعة البطاقات الرسمية ذات الوجهين (CR80 85.6 × 54 مم)
             </h2>
-            <p className="text-xs text-[#475569]">
+            <p className="text-xs text-[#475569] dark:text-[#CBD5E1]">
               تُطبع البطاقة الرسمية بوجهين بمقاس البطاقة الفعلي (85.6×54 مم) مباشرة للطابعات أو PDF/PNG بدون إجبار ورق A4.
             </p>
           </div>
@@ -634,8 +634,8 @@ export function OfficialCardsPrintTab({
                 onClick={() => setFilter(f.id)}
                 className={`px-3 py-1.5 rounded-lg text-[13px] font-semibold border transition-colors ${
                   filter === f.id
-                    ? 'bg-[#F0F9FF] text-[#0369A1] border-[#0284C7]'
-                    : 'bg-white text-[#475569] border-[#E2E8F0] hover:text-[#0F172A]'
+                    ? 'bg-[#F0F9FF] dark:bg-[#0C263B] text-[#0369A1] dark:text-[#38BDF8] border-[#0284C7] dark:border-[#38BDF8]'
+                    : 'bg-white dark:bg-[#0E1C2F] text-[#475569] dark:text-[#CBD5E1] border-[#E2E8F0] dark:border-[#203959] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
                 }`}
               >
                 {f.label}
@@ -646,7 +646,7 @@ export function OfficialCardsPrintTab({
               type="button"
               disabled={batchUids.length === 0}
               onClick={() => void triggerBatchPrint('cr80-card')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#0F172A] text-white text-[13px] font-semibold hover:bg-[#1E293B] disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#0F172A] dark:bg-[#0284C7] text-white text-[13px] font-semibold hover:bg-[#1E293B] dark:hover:bg-[#0369A1] disabled:opacity-40"
             >
               <Printer className="w-3.5 h-3.5" aria-hidden="true" />
               <span>طباعة الدفعة CR80 ({batchUids.length})</span>
@@ -655,7 +655,7 @@ export function OfficialCardsPrintTab({
               <button
                 type="button"
                 onClick={() => void triggerBatchPrint('cr80-sheet')}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] bg-white text-[11px] font-semibold text-[#475569] hover:text-[#0F172A]"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0E1C2F] text-[11px] font-semibold text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]"
               >
                 <span>شيت A4 للقص (اختياري)</span>
               </button>
@@ -664,16 +664,16 @@ export function OfficialCardsPrintTab({
         </div>
 
         {photoUploadError && (
-          <div role="alert" className="p-3 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-xs text-[#B91C1C]">
+          <div role="alert" className="p-3 rounded-lg bg-[#FEF2F2] dark:bg-[#3A161D] border border-[#FECACA] dark:border-[#7F1D1D] text-xs text-[#B91C1C] dark:text-[#FCA5A5]">
             {photoUploadError}
           </div>
         )}
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Members List */}
-          <div className="lg:col-span-7 bg-white border border-[#E2E8F0] rounded-xl divide-y divide-[#E2E8F0]">
+          <div className="lg:col-span-7 bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl divide-y divide-[#E2E8F0] dark:divide-[#203959]">
             {filteredMembers.length === 0 ? (
-              <div className="p-8 text-center text-xs text-[#475569]">
+              <div className="p-8 text-center text-xs text-[#475569] dark:text-[#94A3B8]">
                 لا يوجد أعضاء مطابقون لهذا التصنيف حالياً.
               </div>
             ) : (
@@ -684,7 +684,7 @@ export function OfficialCardsPrintTab({
                   <div
                     key={member.uid}
                     className={`p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
-                      isActivePreview ? 'bg-[#F8FAFC]' : ''
+                      isActivePreview ? 'bg-[#F8FAFC] dark:bg-[#13253E]' : ''
                     }`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
@@ -693,32 +693,32 @@ export function OfficialCardsPrintTab({
                         checked={isSelectedBatch}
                         onChange={() => toggleBatchUid(member.uid)}
                         aria-label={`تحديد ${member.fullName} للطباعة المجمعة`}
-                        className="rounded border-[#CBD5E1]"
+                        className="rounded border-[#CBD5E1] dark:border-[#334155]"
                       />
                       {member.photoDataUrl ? (
                         <img
                           src={member.photoDataUrl}
                           alt={member.fullName}
-                          className="w-11 h-14 rounded-md object-cover border border-[#CBD5E1] shrink-0"
+                          className="w-11 h-14 rounded-md object-cover border border-[#CBD5E1] dark:border-[#334155] shrink-0"
                         />
                       ) : (
-                        <div className="w-11 h-14 rounded-md border border-dashed border-[#CBD5E1] bg-white flex items-center justify-center text-[9px] text-[#475569] text-center shrink-0">
+                        <div className="w-11 h-14 rounded-md border border-dashed border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#102238] flex items-center justify-center text-[9px] text-[#475569] dark:text-[#94A3B8] text-center shrink-0">
                           بلا صورة
                         </div>
                       )}
 
                       <div className="min-w-0 space-y-0.5 text-xs">
-                        <div className="font-bold text-[#0F172A] truncate">{member.fullName}</div>
-                        <div className="font-mono-tabular text-[#0369A1]">
+                        <div className="font-bold text-[#0F172A] dark:text-[#F1F5F9] truncate">{member.fullName}</div>
+                        <div className="font-mono-tabular text-[#0369A1] dark:text-[#38BDF8]">
                           {member.cardNumber}
                         </div>
                         <div
                           className={`text-[11px] font-semibold ${
                             member.cardDelivered
-                              ? 'text-[#047857]'
+                              ? 'text-[#047857] dark:text-[#34D399]'
                               : member.photoDataUrl
-                                ? 'text-[#0284C7]'
-                                : 'text-[#B45309]'
+                                ? 'text-[#0284C7] dark:text-[#38BDF8]'
+                                : 'text-[#B45309] dark:text-[#FBBF24]'
                           }`}
                         >
                           {member.cardDelivered
@@ -732,10 +732,10 @@ export function OfficialCardsPrintTab({
 
                     <div className="flex flex-wrap items-center gap-2 shrink-0">
                       <label
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] bg-white text-[11px] font-semibold text-[#0F172A] hover:bg-[#F8FAFC] cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] dark:border-[#203959] bg-white dark:bg-[#102238] text-[11px] font-semibold text-[#0F172A] dark:text-[#F1F5F9] hover:bg-[#F8FAFC] dark:hover:bg-[#13253E] cursor-pointer"
                         title="رفع أو تحديث الصورة الشخصية من المكتب"
                       >
-                        <Camera className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
+                        <Camera className="w-3.5 h-3.5 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
                         <span>{member.photoDataUrl ? 'تحديث صورة' : 'إرفاق صورة'}</span>
                         <input
                           type="file"
@@ -751,7 +751,7 @@ export function OfficialCardsPrintTab({
                           setSelectedPrintUid(member.uid);
                           setPrintMode('single');
                         }}
-                        className="px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] bg-white text-xs font-semibold text-[#0F172A] hover:bg-[#F8FAFC]"
+                        className="px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] dark:border-[#203959] bg-white dark:bg-[#102238] text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] hover:bg-[#F8FAFC] dark:hover:bg-[#13253E]"
                       >
                         معاينة
                       </button>
@@ -759,7 +759,7 @@ export function OfficialCardsPrintTab({
                       <button
                         type="button"
                         onClick={() => void triggerSinglePrint(member.uid)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#0F172A] text-white text-xs font-semibold hover:bg-[#1E293B]"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#0F172A] dark:bg-[#0284C7] text-white text-xs font-semibold hover:bg-[#1E293B] dark:hover:bg-[#0369A1]"
                       >
                         <Printer className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>طباعة</span>
@@ -784,13 +784,13 @@ export function OfficialCardsPrintTab({
           </div>
 
           {/* Official Two-Sided Printable Card Preview */}
-          <div className="lg:col-span-5 bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] pb-3">
+          <div className="lg:col-span-5 bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] dark:border-[#203959] pb-3">
               <div>
-                <h3 className="font-display text-base font-bold text-[#0F172A]">
+                <h3 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                   معاينة البطاقة الرسمية (وجهان · 85.6 × 54 مم)
                 </h3>
-                <p className="text-[11px] text-[#475569]">
+                <p className="text-[11px] text-[#475569] dark:text-[#CBD5E1]">
                   البطاقة المطبوعة تصدر بوجهين منفصلين بمقاس البطاقة الفعلي
                 </p>
               </div>
@@ -799,7 +799,7 @@ export function OfficialCardsPrintTab({
                   <button
                     type="button"
                     onClick={() => void triggerSinglePrint(activeSingleMember.uid, 'cr80-card')}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-[#0F172A] text-white text-[11px] font-semibold hover:bg-[#1E293B]"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-[#0F172A] dark:bg-[#0284C7] text-white text-[11px] font-semibold hover:bg-[#1E293B] dark:hover:bg-[#0369A1]"
                   >
                     <Printer className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>طباعة CR80 (85.6×54 مم)</span>
@@ -807,7 +807,7 @@ export function OfficialCardsPrintTab({
                   <button
                     type="button"
                     onClick={() => void triggerSinglePrint(activeSingleMember.uid, 'cr80-sheet')}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-[#CBD5E1] text-[11px] font-semibold text-[#475569] hover:text-[#0F172A]"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-[#CBD5E1] dark:border-[#334155] text-[11px] font-semibold text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]"
                   >
                     <span>A4 للقص (اختياري)</span>
                   </button>
@@ -816,7 +816,7 @@ export function OfficialCardsPrintTab({
             </div>
 
             {/* Print Side Mode Selector */}
-            <div className="grid grid-cols-3 gap-1.5 bg-[#F8FAFC] p-1 rounded-lg border border-[#E2E8F0] text-[11px]">
+            <div className="grid grid-cols-3 gap-1.5 bg-[#F8FAFC] dark:bg-[#102238] p-1 rounded-lg border border-[#E2E8F0] dark:border-[#203959] text-[11px]">
               {(
                 [
                   { id: 'both', label: 'الوجهان معاً' },
@@ -831,7 +831,7 @@ export function OfficialCardsPrintTab({
                   className={`py-1.5 px-2 rounded-md font-bold transition-colors ${
                     cardSide === opt.id
                       ? 'bg-[#0284C7] text-white'
-                      : 'text-[#475569] hover:text-[#0F172A]'
+                      : 'text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
                   }`}
                 >
                   {opt.label}
@@ -844,7 +844,7 @@ export function OfficialCardsPrintTab({
                 <div ref={singleCardPrintRef} className="itsu-cr80-print-stack space-y-3">
                   {(cardSide === 'both' || cardSide === 'front') && (
                     <div className="itsu-cr80-print-page space-y-1">
-                      <div className="print:hidden text-[11px] font-bold text-[#0369A1]">
+                      <div className="print:hidden text-[11px] font-bold text-[#0369A1] dark:text-[#38BDF8]">
                         الوجه الأمامي (بيانات العضو)
                       </div>
                       <OfficialFullCardFrontGraphic
@@ -855,7 +855,7 @@ export function OfficialCardsPrintTab({
                   )}
                   {(cardSide === 'both' || cardSide === 'back') && (
                     <div ref={singleBackWrapperRef} className="itsu-cr80-print-page space-y-1">
-                      <div className="print:hidden text-[11px] font-bold text-[#047857]">
+                      <div className="print:hidden text-[11px] font-bold text-[#047857] dark:text-[#34D399]">
                         الوجه الخلفي (التحقق QR والبصمة السداسية)
                       </div>
                       <OfficialFullCardBackGraphic member={activeSingleMember} />
@@ -864,30 +864,32 @@ export function OfficialCardsPrintTab({
                 </div>
 
                 {/* High-Res PNG Export Buttons */}
-                <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#E2E8F0]">
+                <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#E2E8F0] dark:border-[#203959]">
                   <button
                     type="button"
                     onClick={() => void handleDownloadCardPng(activeSingleMember, 'front')}
-                    className="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#0F172A] hover:bg-[#F8FAFC]"
+                    className="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] dark:border-[#334155] text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] hover:bg-[#F8FAFC] dark:hover:bg-[#13253E]"
                   >
-                    <Download className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
+                    <Download className="w-3.5 h-3.5 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
                     <span>تصدير PNG الأمامي</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => void handleDownloadCardPng(activeSingleMember, 'back')}
-                    className="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#0F172A] hover:bg-[#F8FAFC]"
+                    className="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] dark:border-[#334155] text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] hover:bg-[#F8FAFC] dark:hover:bg-[#13253E]"
                   >
-                    <Download className="w-3.5 h-3.5 text-[#047857]" aria-hidden="true" />
+                    <Download className="w-3.5 h-3.5 text-[#047857] dark:text-[#34D399]" aria-hidden="true" />
                     <span>تصدير PNG الخلفي</span>
                   </button>
                 </div>
 
-                <div className="text-xs text-[#475569] flex items-center justify-between pt-2 border-t border-[#E2E8F0]">
+                <div className="text-xs text-[#475569] dark:text-[#CBD5E1] flex items-center justify-between pt-2 border-t border-[#E2E8F0] dark:border-[#203959]">
                   <span>حالة التسليم الفعلي</span>
                   <strong
                     className={
-                      activeSingleMember.cardDelivered ? 'text-[#047857]' : 'text-[#B45309]'
+                      activeSingleMember.cardDelivered
+                        ? 'text-[#047857] dark:text-[#34D399]'
+                        : 'text-[#B45309] dark:text-[#FBBF24]'
                     }
                   >
                     {activeSingleMember.cardDelivered
@@ -897,7 +899,7 @@ export function OfficialCardsPrintTab({
                 </div>
               </div>
             ) : (
-              <p className="text-xs text-[#475569]">
+              <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
                 اختر عضواً من القائمة لمعاينة بطاقته الرسمية ذات الوجهين وطباعتها.
               </p>
             )}
@@ -906,12 +908,12 @@ export function OfficialCardsPrintTab({
 
         {/* Batch Preview & Hidden Native CR80 Print Stack */}
         {batchMembers.length > 0 && (
-          <div className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-3">
-            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2.5">
-              <div className="text-xs font-bold text-[#0F172A]">
+          <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-5 space-y-3">
+            <div className="flex items-center justify-between border-b border-[#E2E8F0] dark:border-[#203959] pb-2.5">
+              <div className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                 معاينة الدفعة المحددة ({batchMembers.length} عضو · مقاس البطاقة 85.6 × 54 مم)
               </div>
-              <span className="text-[11px] font-mono-tabular text-[#0369A1]">
+              <span className="text-[11px] font-mono-tabular text-[#0369A1] dark:text-[#38BDF8]">
                 {printMode === 'batch' ? 'جاهز للطباعة المجمعة CR80' : 'محدد للدفعة'}
               </span>
             </div>
@@ -919,7 +921,7 @@ export function OfficialCardsPrintTab({
             {/* Optional A4 Cutting Sheet Source */}
             <div
               ref={batchSheetRef}
-              className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-white p-2"
+              className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-white p-2 rounded-lg"
             >
               {batchMembers.map((member) => (
                 <div key={member.uid} className="space-y-2">
@@ -963,14 +965,14 @@ export function OfficialCardsPrintTab({
       </section>
 
       {/* Authorized Staff Batch Card Verification Panel (Up to 100 Codes + CSV Export) */}
-      <section className="bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-5">
-        <div className="border-b border-[#E2E8F0] pb-4 flex flex-wrap items-center justify-between gap-2">
+      <section className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-6 space-y-5">
+        <div className="border-b border-[#E2E8F0] dark:border-[#203959] pb-4 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <div className="text-xs font-bold text-[#047857]">أداة المراجعة والتسليم الإداري</div>
-            <h3 className="font-display text-lg font-bold text-[#0F172A]">
+            <div className="text-xs font-bold text-[#047857] dark:text-[#34D399]">أداة المراجعة والتسليم الإداري</div>
+            <h3 className="font-display text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               التحقق الجماعي من صلاحية البطاقات (حتى 100 كود)
             </h3>
-            <p className="text-xs text-[#475569] mt-0.5">
+            <p className="text-xs text-[#475569] dark:text-[#CBD5E1] mt-0.5">
               الصق قائمة من أكواد البطاقات لفحص حالتها دفعة واحدة وتصدير التقرير بصيغة CSV (مخصص لفريق البطاقات فقط).
             </p>
           </div>
@@ -978,7 +980,7 @@ export function OfficialCardsPrintTab({
 
         <form onSubmit={handleBatchVerifySubmit} className="space-y-3" noValidate>
           <div className="flex items-center justify-between gap-2">
-            <label htmlFor="admin-batch-verify-codes" className="text-xs font-semibold text-[#0F172A]">
+            <label htmlFor="admin-batch-verify-codes" className="text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
               قائمة أكواد البطاقات أو محتويات QR
             </label>
             <button
@@ -991,7 +993,7 @@ export function OfficialCardsPrintTab({
                     .join('\n') || 'ITSU-2026-0001'
                 )
               }
-              className="text-[11px] font-semibold text-[#0369A1] hover:underline"
+              className="text-[11px] font-semibold text-[#0369A1] dark:text-[#38BDF8] hover:underline"
             >
               تعبئة من البطاقات المعتمدة
             </button>
@@ -1003,10 +1005,10 @@ export function OfficialCardsPrintTab({
             value={batchVerifyInput}
             onChange={(e) => setBatchVerifyInput(e.target.value)}
             placeholder={`ITSU-2026-0001\nITSU-2026-0002\n${OFFICIAL_PORTAL_URL}?verify=ITSU-2026-0003`}
-            className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-xs font-mono-tabular text-left focus:border-[#047857] focus:outline-2 focus:outline-[#047857]/20"
+            className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3.5 py-2.5 text-xs font-mono-tabular text-left focus:border-[#047857] focus:outline-2 focus:outline-[#047857]/20"
           />
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[11px] font-mono-tabular text-[#475569]">
+            <span className="text-[11px] font-mono-tabular text-[#475569] dark:text-[#94A3B8]">
               الأكواد المستخرجة للفحص: {parseBulkCardCodes(batchVerifyInput, 100).length} / 100
             </span>
             <button
@@ -1021,7 +1023,7 @@ export function OfficialCardsPrintTab({
         </form>
 
         {batchVerifyError && (
-          <div role="alert" className="p-3 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-xs text-[#B91C1C]">
+          <div role="alert" className="p-3 rounded-lg bg-[#FEF2F2] dark:bg-[#3A161D] border border-[#FECACA] dark:border-[#7F1D1D] text-xs text-[#B91C1C] dark:text-[#FCA5A5]">
             {batchVerifyError}
           </div>
         )}
@@ -1029,29 +1031,29 @@ export function OfficialCardsPrintTab({
         {batchSummary && batchVerifyResults && (
           <div className="space-y-3 pt-1">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
-              <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-2.5">
-                <div className="font-mono-tabular text-base font-extrabold text-[#0F172A]">
+              <div className="rounded-lg border border-[#E2E8F0] dark:border-[#203959] bg-[#F8FAFC] dark:bg-[#102238] p-2.5">
+                <div className="font-mono-tabular text-base font-extrabold text-[#0F172A] dark:text-[#F1F5F9]">
                   {batchSummary.total}
                 </div>
-                <div className="text-[11px] text-[#475569]">الإجمالي</div>
+                <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">الإجمالي</div>
               </div>
-              <div className="rounded-lg border border-[#A7F3D0] bg-[#ECFDF5] p-2.5">
-                <div className="font-mono-tabular text-base font-extrabold text-[#047857]">
+              <div className="rounded-lg border border-[#A7F3D0] dark:border-[#155E4B] bg-[#ECFDF5] dark:bg-[#0B2922] p-2.5">
+                <div className="font-mono-tabular text-base font-extrabold text-[#047857] dark:text-[#6EE7B7]">
                   {batchSummary.active}
                 </div>
-                <div className="text-[11px] text-[#047857]">سارية</div>
+                <div className="text-[11px] text-[#047857] dark:text-[#6EE7B7]">سارية</div>
               </div>
-              <div className="rounded-lg border border-[#FDE68A] bg-[#FFFBEB] p-2.5">
-                <div className="font-mono-tabular text-base font-extrabold text-[#B45309]">
+              <div className="rounded-lg border border-[#FDE68A] dark:border-[#78350F] bg-[#FFFBEB] dark:bg-[#2E210A] p-2.5">
+                <div className="font-mono-tabular text-base font-extrabold text-[#B45309] dark:text-[#FDE68A]">
                   {batchSummary.suspended + batchSummary.revoked}
                 </div>
-                <div className="text-[11px] text-[#B45309]">موقوفة/ملغاة</div>
+                <div className="text-[11px] text-[#B45309] dark:text-[#FDE68A]">موقوفة/ملغاة</div>
               </div>
-              <div className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] p-2.5">
-                <div className="font-mono-tabular text-base font-extrabold text-[#B91C1C]">
+              <div className="rounded-lg border border-[#FECACA] dark:border-[#7F1D1D] bg-[#FEF2F2] dark:bg-[#3A161D] p-2.5">
+                <div className="font-mono-tabular text-base font-extrabold text-[#B91C1C] dark:text-[#FCA5A5]">
                   {batchSummary.notFound + batchSummary.invalid}
                 </div>
-                <div className="text-[11px] text-[#B91C1C]">غير موجودة</div>
+                <div className="text-[11px] text-[#B91C1C] dark:text-[#FCA5A5]">غير موجودة</div>
               </div>
             </div>
 
@@ -1071,8 +1073,8 @@ export function OfficialCardsPrintTab({
                     onClick={() => setBatchVerifyFilter(f.id as 'all' | 'active' | 'issues')}
                     className={`px-2.5 py-1 rounded border font-semibold ${
                       batchVerifyFilter === f.id
-                        ? 'bg-[#0F172A] text-white border-[#0F172A]'
-                        : 'bg-white text-[#475569] border-[#CBD5E1]'
+                        ? 'bg-[#0F172A] dark:bg-[#0284C7] text-white border-[#0F172A] dark:border-[#0284C7]'
+                        : 'bg-white dark:bg-[#102238] text-[#475569] dark:text-[#CBD5E1] border-[#CBD5E1] dark:border-[#334155]'
                     }`}
                   >
                     {f.label}
@@ -1082,16 +1084,16 @@ export function OfficialCardsPrintTab({
               <button
                 type="button"
                 onClick={handleExportBatchCsv}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#CBD5E1] bg-white text-[#0F172A] font-semibold hover:border-[#0284C7]"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#102238] text-[#0F172A] dark:text-[#F1F5F9] font-semibold hover:border-[#0284C7] dark:hover:border-[#38BDF8]"
               >
-                <Download className="w-3 h-3 text-[#0284C7]" aria-hidden="true" />
+                <Download className="w-3 h-3 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
                 <span>تصدير CSV</span>
               </button>
             </div>
 
-            <div className="overflow-x-auto border border-[#E2E8F0] rounded-lg max-h-72 overflow-y-auto">
+            <div className="overflow-x-auto border border-[#E2E8F0] dark:border-[#203959] rounded-lg max-h-72 overflow-y-auto">
               <table className="w-full text-right text-xs">
-                <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#475569]">
+                <thead className="bg-[#F8FAFC] dark:bg-[#102238] border-b border-[#E2E8F0] dark:border-[#203959] text-[#475569] dark:text-[#CBD5E1]">
                   <tr>
                     <th className="py-2 px-3 font-semibold">الكود</th>
                     <th className="py-2 px-3 font-semibold">الحالة</th>
@@ -1099,21 +1101,21 @@ export function OfficialCardsPrintTab({
                     <th className="py-2 px-3 font-semibold">القسم</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#F1F5F9]">
+                <tbody className="divide-y divide-[#F1F5F9] dark:divide-[#203959]">
                   {filteredBatchVerifyResults.map((item) => {
                     const badge =
                       item.outcome === 'active'
-                        ? { text: 'سارية ومعتمدة', cls: 'bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]' }
+                        ? { text: 'سارية ومعتمدة', cls: 'bg-[#ECFDF5] dark:bg-[#0B2922] text-[#047857] dark:text-[#6EE7B7] border-[#A7F3D0] dark:border-[#155E4B]' }
                         : item.outcome === 'suspended'
-                          ? { text: 'موقوفة مؤقتاً', cls: 'bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]' }
+                          ? { text: 'موقوفة مؤقتاً', cls: 'bg-[#FFFBEB] dark:bg-[#2E210A] text-[#B45309] dark:text-[#FDE68A] border-[#FDE68A] dark:border-[#78350F]' }
                           : item.outcome === 'revoked'
-                            ? { text: 'ملغاة', cls: 'bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]' }
+                            ? { text: 'ملغاة', cls: 'bg-[#FEF2F2] dark:bg-[#3A161D] text-[#B91C1C] dark:text-[#FCA5A5] border-[#FECACA] dark:border-[#7F1D1D]' }
                             : item.outcome === 'invalid_format'
-                              ? { text: 'صيغة خاطئة', cls: 'bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]' }
-                              : { text: 'غير موجودة', cls: 'bg-[#F8FAFC] text-[#475569] border-[#CBD5E1]' };
+                              ? { text: 'صيغة خاطئة', cls: 'bg-[#FEF2F2] dark:bg-[#3A161D] text-[#B91C1C] dark:text-[#FCA5A5] border-[#FECACA] dark:border-[#7F1D1D]' }
+                              : { text: 'غير موجودة', cls: 'bg-[#F8FAFC] dark:bg-[#102238] text-[#475569] dark:text-[#CBD5E1] border-[#CBD5E1] dark:border-[#334155]' };
                     return (
                       <tr key={item.normalizedCode}>
-                        <td className="py-2 px-3 font-mono-tabular font-semibold text-[#0F172A]" dir="ltr">
+                        <td className="py-2 px-3 font-mono-tabular font-semibold text-[#0F172A] dark:text-[#F1F5F9]" dir="ltr">
                           {item.normalizedCode}
                         </td>
                         <td className="py-2 px-3">
@@ -1121,10 +1123,10 @@ export function OfficialCardsPrintTab({
                             {badge.text}
                           </span>
                         </td>
-                        <td className="py-2 px-3 font-semibold text-[#0F172A]">
+                        <td className="py-2 px-3 font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                           {item.verification?.holderName ?? '—'}
                         </td>
-                        <td className="py-2 px-3 text-[#475569]">
+                        <td className="py-2 px-3 text-[#475569] dark:text-[#CBD5E1]">
                           {item.verification?.department ?? '—'}
                         </td>
                       </tr>

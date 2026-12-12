@@ -87,18 +87,18 @@ export function HeroBannerTab({
 }: HeroBannerTabProps) {
   return (
     <>
-      <section className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-4">
-        <h3 className="font-display text-sm sm:text-base font-bold text-[#0F172A] border-b border-[#E2E8F0] pb-2.5">
-          تخطيط واجهة الترحيب ونمط الخلفية
+      <section className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-5 space-y-4">
+        <h3 className="font-display text-sm sm:text-base font-bold text-[#0F172A] dark:text-[#F1F5F9] border-b border-[#E2E8F0] dark:border-[#203959] pb-2.5">
+          تخطيط واجهة الترحيب وهيكلة البطاقة
         </h3>
 
         <div className="space-y-2">
-          <div className="text-xs font-semibold text-[#334155]">شكل التخطيط الهندسي:</div>
+          <div className="text-xs font-semibold text-[#334155] dark:text-[#CBD5E1]">شكل التخطيط الهندسي:</div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             {(
               [
                 { id: 'split', title: 'متوازن مع صورة جانبية', desc: 'نصوص يميناً وصورة يساراً' },
-                { id: 'banner', title: 'غلاف بانورامي عريض', desc: 'تغطية شاملة بلون الهوية والصورة' },
+                { id: 'banner', title: 'غلاف بانورامي عريض', desc: 'تغطية شاملة بهوية الاتحاد والصورة' },
                 { id: 'compact', title: 'ترحيب مدمج وسريع', desc: 'بدون صورة لتسريع وصول الخدمات' },
               ] as const
             ).map((l) => (
@@ -108,26 +108,26 @@ export function HeroBannerTab({
                 onClick={() => onChangeHeroLayout(l.id)}
                 className={`p-3 rounded-xl border text-right transition-colors ${
                   heroLayout === l.id
-                    ? 'border-[#0284C7] bg-[#F0F9FF] ring-1 ring-[#0284C7]'
-                    : 'border-[#E2E8F0] bg-[#F8FAFC] hover:bg-white'
+                    ? 'border-[#0284C7] bg-[#F0F9FF] dark:bg-[#0C2A44] ring-1 ring-[#0284C7]'
+                    : 'border-[#E2E8F0] dark:border-[#203959] bg-[#F8FAFC] dark:bg-[#13263E] hover:bg-white dark:hover:bg-[#18304E]'
                 }`}
               >
-                <div className="text-xs font-bold text-[#0F172A]">{l.title}</div>
-                <div className="text-[11px] text-[#475569] mt-0.5">{l.desc}</div>
+                <div className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">{l.title}</div>
+                <div className="text-[11px] text-[#475569] dark:text-[#94A3B8] mt-0.5">{l.desc}</div>
               </button>
             ))}
           </div>
         </div>
 
         {heroLayout !== 'banner' && (
-          <div className="space-y-2 pt-2 border-t border-[#F1F5F9]">
-            <div className="text-xs font-semibold text-[#334155]">خلفية صندوق الترحيب:</div>
+          <div className="space-y-2 pt-2 border-t border-[#F1F5F9] dark:border-[#203959]">
+            <div className="text-xs font-semibold text-[#334155] dark:text-[#CBD5E1]">نمط سطح الترحيب (ضمن الألوان الموحدة):</div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               {(
                 [
-                  { id: 'primary_band', title: 'التدرج الكحلي الرسمي (موصى به)' },
-                  { id: 'surface', title: 'أبيض نظيف (60%)' },
-                  { id: 'tinted', title: 'تدرج ناعم متكامل' },
+                  { id: 'primary_band', title: 'الشريط الرسمي الداكن (موصى به)' },
+                  { id: 'surface', title: 'سطح البطاقة القياسي' },
+                  { id: 'tinted', title: 'تدرج جوي هادئ' },
                 ] as const
               ).map((s) => (
                 <button
@@ -136,8 +136,8 @@ export function HeroBannerTab({
                   onClick={() => onChangeHeroSurfaceStyle(s.id)}
                   className={`p-2.5 rounded-xl border text-center text-xs font-bold transition-colors ${
                     heroSurfaceStyle === s.id
-                      ? 'border-[#0284C7] bg-[#F0F9FF] text-[#0369A1]'
-                      : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#334155]'
+                      ? 'border-[#0284C7] bg-[#F0F9FF] dark:bg-[#0C2A44] text-[#0369A1] dark:text-[#7DD3FC]'
+                      : 'border-[#E2E8F0] dark:border-[#203959] bg-[#F8FAFC] dark:bg-[#13263E] text-[#334155] dark:text-[#CBD5E1]'
                   }`}
                 >
                   {s.title}
@@ -147,7 +147,7 @@ export function HeroBannerTab({
           </div>
         )}
 
-        <label className="flex items-center gap-2.5 pt-2 text-xs font-semibold text-[#0F172A] cursor-pointer">
+        <label className="flex items-center gap-2.5 pt-2 text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] cursor-pointer">
           <input
             type="checkbox"
             checked={showHeroStatsBar}
@@ -158,17 +158,17 @@ export function HeroBannerTab({
         </label>
       </section>
 
-      <section className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-3.5">
-        <div className="flex items-center justify-between gap-2 border-b border-[#E2E8F0] pb-2.5">
+      <section className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-5 space-y-3.5">
+        <div className="flex items-center justify-between gap-2 border-b border-[#E2E8F0] dark:border-[#203959] pb-2.5">
           <div>
-            <h3 className="font-display text-sm font-bold text-[#0F172A]">
+            <h3 className="font-display text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               شريط التنويه / الإعلان المثبت أعلى الصفحة
             </h3>
-            <p className="text-[11px] text-[#475569]">
+            <p className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
               مثالي لإعلان مواعيد التسجيل، المسابقات، أو التعاميم الهامة.
             </p>
           </div>
-          <label className="inline-flex items-center gap-2 text-xs font-bold cursor-pointer">
+          <label className="inline-flex items-center gap-2 text-xs font-bold cursor-pointer text-[#0F172A] dark:text-[#F1F5F9]">
             <input
               type="checkbox"
               checked={spotlightEnabled}
@@ -182,7 +182,7 @@ export function HeroBannerTab({
         {spotlightEnabled && (
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
             <div className="sm:col-span-6">
-              <label htmlFor="hc-spot-text" className="block text-[11px] font-semibold text-[#475569] mb-1">
+              <label htmlFor="hc-spot-text" className="block text-[11px] font-semibold text-[#475569] dark:text-[#CBD5E1] mb-1">
                 نص الإعلان المختصر
               </label>
               <input
@@ -192,11 +192,11 @@ export function HeroBannerTab({
                 value={spotlightText}
                 onChange={(e) => onChangeSpotlightText(e.target.value)}
                 placeholder="مثال: فتح باب التسجيل في معسكر الأمن السيبراني حتى الخميس"
-                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs bg-white"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#203959] px-3 py-2 text-xs bg-white dark:bg-[#13263E] dark:text-[#F1F5F9]"
               />
             </div>
             <div className="sm:col-span-3">
-              <label htmlFor="hc-spot-btn" className="block text-[11px] font-semibold text-[#475569] mb-1">
+              <label htmlFor="hc-spot-btn" className="block text-[11px] font-semibold text-[#475569] dark:text-[#CBD5E1] mb-1">
                 نص الزر
               </label>
               <input
@@ -205,18 +205,18 @@ export function HeroBannerTab({
                 maxLength={48}
                 value={spotlightLinkLabel}
                 onChange={(e) => onChangeSpotlightLinkLabel(e.target.value)}
-                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs bg-white"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#203959] px-3 py-2 text-xs bg-white dark:bg-[#13263E] dark:text-[#F1F5F9]"
               />
             </div>
             <div className="sm:col-span-3">
-              <label htmlFor="hc-spot-target" className="block text-[11px] font-semibold text-[#475569] mb-1">
+              <label htmlFor="hc-spot-target" className="block text-[11px] font-semibold text-[#475569] dark:text-[#CBD5E1] mb-1">
                 وجهة الانتقال
               </label>
               <select
                 id="hc-spot-target"
                 value={spotlightTarget}
                 onChange={(e) => onChangeSpotlightTarget(e.target.value as HomeCtaTarget)}
-                className="w-full rounded-lg border border-[#CBD5E1] px-2.5 py-2 text-xs bg-white"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#203959] px-2.5 py-2 text-xs bg-white dark:bg-[#13263E] dark:text-[#F1F5F9]"
               >
                 {HOME_CTA_TARGETS.map((t) => (
                   <option key={t.id} value={t.id}>
@@ -229,14 +229,14 @@ export function HeroBannerTab({
         )}
       </section>
 
-      <section className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-4">
-        <h3 className="font-display text-sm sm:text-base font-bold text-[#0F172A] border-b border-[#E2E8F0] pb-2.5">
+      <section className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-5 space-y-4">
+        <h3 className="font-display text-sm sm:text-base font-bold text-[#0F172A] dark:text-[#F1F5F9] border-b border-[#E2E8F0] dark:border-[#203959] pb-2.5">
           نصوص الترحيب والأزرار والصورة الرئيسية
         </h3>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div>
-            <label htmlFor="hc-badge" className="block text-xs font-semibold text-[#334155] mb-1">
+            <label htmlFor="hc-badge" className="block text-xs font-semibold text-[#334155] dark:text-[#CBD5E1] mb-1">
               السطر التعريفي أعلى العنوان
             </label>
             <input
@@ -245,11 +245,11 @@ export function HeroBannerTab({
               maxLength={100}
               value={heroBadge}
               onChange={(e) => onChangeHeroBadge(e.target.value)}
-              className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs bg-white"
+              className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#203959] px-3 py-2 text-xs bg-white dark:bg-[#13263E] dark:text-[#F1F5F9]"
             />
           </div>
           <div>
-            <label htmlFor="hc-title" className="block text-xs font-semibold text-[#334155] mb-1">
+            <label htmlFor="hc-title" className="block text-xs font-semibold text-[#334155] dark:text-[#CBD5E1] mb-1">
               العنوان الرئيسي الكبير
             </label>
             <input
@@ -258,13 +258,13 @@ export function HeroBannerTab({
               maxLength={140}
               value={heroTitle}
               onChange={(e) => onChangeHeroTitle(e.target.value)}
-              className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs font-bold bg-white"
+              className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#203959] px-3 py-2 text-xs font-bold bg-white dark:bg-[#13263E] dark:text-[#F1F5F9]"
             />
           </div>
         </div>
 
         <div>
-          <label htmlFor="hc-subtitle" className="block text-xs font-semibold text-[#334155] mb-1">
+          <label htmlFor="hc-subtitle" className="block text-xs font-semibold text-[#334155] dark:text-[#CBD5E1] mb-1">
             النبذة المختصرة تحت العنوان
           </label>
           <textarea
@@ -273,14 +273,14 @@ export function HeroBannerTab({
             maxLength={280}
             value={heroSubtitle}
             onChange={(e) => onChangeHeroSubtitle(e.target.value)}
-            className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs bg-white resize-none"
+            className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#203959] px-3 py-2 text-xs bg-white dark:bg-[#13263E] dark:text-[#F1F5F9] resize-none"
           />
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2 border-t border-[#F1F5F9]">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2 border-t border-[#F1F5F9] dark:border-[#203959]">
           <div className="space-y-2">
-            <label htmlFor="hc-cta" className="block text-xs font-semibold text-[#334155]">
-              الزر الرئيسي (10% تفاعلي)
+            <label htmlFor="hc-cta" className="block text-xs font-semibold text-[#334155] dark:text-[#CBD5E1]">
+              الزر الرئيسي
             </label>
             <input
               id="hc-cta"
@@ -288,13 +288,13 @@ export function HeroBannerTab({
               maxLength={48}
               value={heroPrimaryCtaLabel}
               onChange={(e) => onChangePrimaryCtaLabel(e.target.value)}
-              className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs bg-white"
+              className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#203959] px-3 py-2 text-xs bg-white dark:bg-[#13263E] dark:text-[#F1F5F9]"
             />
             <select
               aria-label="وجهة الزر الرئيسي"
               value={heroPrimaryCtaTarget}
               onChange={(e) => onChangePrimaryCtaTarget(e.target.value as HomeCtaTarget)}
-              className="w-full rounded-lg border border-[#CBD5E1] px-2.5 py-1.5 text-xs bg-[#F8FAFC]"
+              className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#203959] px-2.5 py-1.5 text-xs bg-[#F8FAFC] dark:bg-[#13263E] dark:text-[#F1F5F9]"
             >
               {HOME_CTA_TARGETS.map((t) => (
                 <option key={t.id} value={t.id}>
@@ -305,7 +305,7 @@ export function HeroBannerTab({
           </div>
 
           <div className="space-y-2">
-            <label htmlFor="hc-cta-sec" className="block text-xs font-semibold text-[#334155]">
+            <label htmlFor="hc-cta-sec" className="block text-xs font-semibold text-[#334155] dark:text-[#CBD5E1]">
               الزر الثانوي
             </label>
             <input
@@ -314,13 +314,13 @@ export function HeroBannerTab({
               maxLength={48}
               value={heroSecondaryCtaLabel}
               onChange={(e) => onChangeSecondaryCtaLabel(e.target.value)}
-              className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs bg-white"
+              className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#203959] px-3 py-2 text-xs bg-white dark:bg-[#13263E] dark:text-[#F1F5F9]"
             />
             <select
               aria-label="وجهة الزر الثانوي"
               value={heroSecondaryCtaTarget}
               onChange={(e) => onChangeSecondaryCtaTarget(e.target.value as HomeCtaTarget | 'auth')}
-              className="w-full rounded-lg border border-[#CBD5E1] px-2.5 py-1.5 text-xs bg-[#F8FAFC]"
+              className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#203959] px-2.5 py-1.5 text-xs bg-[#F8FAFC] dark:bg-[#13263E] dark:text-[#F1F5F9]"
             >
               <option value="auth">الوجهة: نافذة تسجيل الدخول / رقم القيد</option>
               {HOME_CTA_TARGETS.map((t) => (
@@ -332,9 +332,9 @@ export function HeroBannerTab({
           </div>
         </div>
 
-        <div className="pt-3 border-t border-[#F1F5F9] space-y-3">
+        <div className="pt-3 border-t border-[#F1F5F9] dark:border-[#203959] space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-[#334155] inline-flex items-center gap-1.5">
+            <span className="text-xs font-semibold text-[#334155] dark:text-[#CBD5E1] inline-flex items-center gap-1.5">
               <ImagePlus className="w-4 h-4 itsu-accent-text" aria-hidden="true" />
               <span>صورة الواجهة الرئيسية</span>
             </span>
@@ -359,7 +359,7 @@ export function HeroBannerTab({
                 <button
                   type="button"
                   onClick={() => onChangeHeroImageUrl('')}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] bg-white text-xs text-[#475569] hover:text-[#0F172A]"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] dark:border-[#203959] bg-white dark:bg-[#13263E] text-xs text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-white"
                 >
                   صورة الكلية الافتراضية
                 </button>
@@ -369,7 +369,7 @@ export function HeroBannerTab({
 
           {mediaPhotos.length > 0 && (
             <div className="space-y-1.5">
-              <div className="text-[11px] font-semibold text-[#475569]">
+              <div className="text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8]">
                 أو اختر صورة مباشرة من معرض الإعلام ({mediaPhotos.length}):
               </div>
               <div className="flex items-center gap-2 overflow-x-auto pb-1">
@@ -387,7 +387,7 @@ export function HeroBannerTab({
                       className={`relative w-16 h-12 rounded-lg overflow-hidden border shrink-0 transition-all ${
                         isPicked
                           ? 'border-[#0284C7] ring-2 ring-[#0284C7]'
-                          : 'border-[#CBD5E1] opacity-85 hover:opacity-100'
+                          : 'border-[#CBD5E1] dark:border-[#203959] opacity-85 hover:opacity-100'
                       }`}
                     >
                       <img
@@ -404,7 +404,7 @@ export function HeroBannerTab({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label htmlFor="hc-img-url" className="block text-[11px] font-semibold text-[#475569] mb-1">
+              <label htmlFor="hc-img-url" className="block text-[11px] font-semibold text-[#475569] dark:text-[#CBD5E1] mb-1">
                 رابط صورة مباشر (https)
               </label>
               <input
@@ -419,11 +419,11 @@ export function HeroBannerTab({
                 readOnly={heroImageUrl.startsWith('data:image/')}
                 onChange={(e) => onChangeHeroImageUrl(e.target.value)}
                 placeholder="اتركه فارغاً للصورة الافتراضية"
-                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs bg-white font-mono-tabular"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#203959] px-3 py-2 text-xs bg-white dark:bg-[#13263E] dark:text-[#F1F5F9] font-mono-tabular"
               />
             </div>
             <div>
-              <label htmlFor="hc-img-caption" className="block text-[11px] font-semibold text-[#475569] mb-1">
+              <label htmlFor="hc-img-caption" className="block text-[11px] font-semibold text-[#475569] dark:text-[#CBD5E1] mb-1">
                 التعليق الظاهر على الصورة
               </label>
               <input
@@ -432,7 +432,7 @@ export function HeroBannerTab({
                 maxLength={120}
                 value={heroImageCaption}
                 onChange={(e) => onChangeHeroImageCaption(e.target.value)}
-                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs bg-white"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#203959] px-3 py-2 text-xs bg-white dark:bg-[#13263E] dark:text-[#F1F5F9]"
               />
             </div>
           </div>

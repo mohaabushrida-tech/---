@@ -455,15 +455,15 @@ export function ConfidentialSupportSection({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Complaint Submission Form */}
         <section className="lg:col-span-6 itsu-card-sovereign border rounded-xl p-6 sm:p-8 space-y-5">
-          <div className="pb-3 border-b border-[#C7D7E8] flex items-center justify-between gap-2">
-            <h2 className="font-display text-lg font-bold text-[#0F172A]">
+          <div className="pb-3 border-b border-[#C7D7E8] dark:border-[#244062] flex items-center justify-between gap-2">
+            <h2 className="font-display text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               تقديم شكوى أو مقترح بسرية
             </h2>
-            <span className="text-[11px] font-semibold text-[#047857]">متاح للجميع</span>
+            <span className="text-[11px] font-semibold text-[#047857] dark:text-[#34D399]">متاح للجميع</span>
           </div>
 
           {error && (
-            <div role="alert" className="p-3.5 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-xs text-[#B91C1C]">
+            <div role="alert" className="p-3.5 rounded-lg bg-[#FEF2F2] dark:bg-[#3A161D] border border-[#FECACA] dark:border-[#7F1D1D] text-xs text-[#B91C1C] dark:text-[#FCA5A5]">
               {error}
             </div>
           )}
@@ -473,21 +473,21 @@ export function ConfidentialSupportSection({
             <div
               role="status"
               ref={receiptPrintRef}
-              className="rounded-xl border-2 border-[#047857] bg-[#ECFDF5] p-5 space-y-3 text-xs text-[#0F172A]"
+              className="rounded-xl border-2 border-[#047857] dark:border-[#10B981] bg-[#ECFDF5] dark:bg-[#0B2922] print:bg-[#ECFDF5] p-5 space-y-3 text-xs text-[#0F172A] dark:text-[#F1F5F9] print:text-[#0F172A]"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#A7F3D0]">
-                <div className="flex items-center gap-2 font-bold text-[#047857]">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#A7F3D0] dark:border-[#155E4B]">
+                <div className="flex items-center gap-2 font-bold text-[#047857] dark:text-[#34D399]">
                   <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span>تم استلام البلاغ · احتفظ بإيصال المتابعة السري</span>
                 </div>
-                <span className="font-mono-tabular text-[11px] text-[#047857]">
+                <span className="font-mono-tabular text-[11px] text-[#047857] dark:text-[#34D399]">
                   {latestReceipt.createdAt}
                 </span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <div className="bg-white border border-[#A7F3D0] rounded-lg p-3 space-y-1">
-                  <div className="text-[11px] text-[#475569]">رقم المرجع</div>
+                <div className="bg-white dark:bg-[#0E1C2F] border border-[#A7F3D0] dark:border-[#155E4B] rounded-lg p-3 space-y-1">
+                  <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">رقم المرجع</div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-mono-tabular font-bold text-sm" dir="ltr">
                       {latestReceipt.id}
@@ -495,11 +495,11 @@ export function ConfidentialSupportSection({
                     <button
                       type="button"
                       onClick={() => void handleCopyText(latestReceipt.id, 'id')}
-                      className="text-[#0369A1] hover:text-[#0F172A]"
+                      className="text-[#0369A1] dark:text-[#38BDF8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]"
                       aria-label="نسخ رقم المرجع"
                     >
                       {copiedReceiptField === 'id' ? (
-                        <Check className="w-3.5 h-3.5 text-[#047857]" />
+                        <Check className="w-3.5 h-3.5 text-[#047857] dark:text-[#34D399]" />
                       ) : (
                         <Copy className="w-3.5 h-3.5" />
                       )}
@@ -507,20 +507,20 @@ export function ConfidentialSupportSection({
                   </div>
                 </div>
 
-                <div className="bg-white border border-[#A7F3D0] rounded-lg p-3 space-y-1">
-                  <div className="text-[11px] text-[#475569]">رمز المتابعة (8 خانات)</div>
+                <div className="bg-white dark:bg-[#0E1C2F] border border-[#A7F3D0] dark:border-[#155E4B] rounded-lg p-3 space-y-1">
+                  <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">رمز المتابعة (8 خانات)</div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono-tabular font-extrabold text-sm text-[#047857]" dir="ltr">
+                    <span className="font-mono-tabular font-extrabold text-sm text-[#047857] dark:text-[#34D399]" dir="ltr">
                       {latestReceipt.receiptCode}
                     </span>
                     <button
                       type="button"
                       onClick={() => void handleCopyText(latestReceipt.receiptCode, 'code')}
-                      className="text-[#0369A1] hover:text-[#0F172A]"
+                      className="text-[#0369A1] dark:text-[#38BDF8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]"
                       aria-label="نسخ رمز المتابعة"
                     >
                       {copiedReceiptField === 'code' ? (
-                        <Check className="w-3.5 h-3.5 text-[#047857]" />
+                        <Check className="w-3.5 h-3.5 text-[#047857] dark:text-[#34D399]" />
                       ) : (
                         <Copy className="w-3.5 h-3.5" />
                       )}
@@ -529,7 +529,7 @@ export function ConfidentialSupportSection({
                 </div>
               </div>
 
-              <div className="text-[11px] text-[#334155] flex flex-wrap gap-x-4 gap-y-1">
+              <div className="text-[11px] text-[#334155] dark:text-[#CBD5E1] flex flex-wrap gap-x-4 gap-y-1">
                 <span>
                   القناة:{' '}
                   <strong>
@@ -559,7 +559,7 @@ export function ConfidentialSupportSection({
                       'all'
                     )
                   }
-                  className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-[#A7F3D0] text-[#047857] font-semibold hover:bg-[#F0FDF4]"
+                  className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-[#0E1C2F] border border-[#A7F3D0] dark:border-[#155E4B] text-[#047857] dark:text-[#34D399] font-semibold hover:bg-[#F0FDF4] dark:hover:bg-[#13382E]"
                 >
                   {copiedReceiptField === 'all' ? (
                     <Check className="w-3.5 h-3.5" aria-hidden="true" />
@@ -605,11 +605,11 @@ export function ConfidentialSupportSection({
             {/* Mandatory Unpreselected Channel Choice */}
             <div>
               <div className="flex items-center justify-between gap-2 mb-2">
-                <span className="block text-xs font-semibold text-[#0F172A]">
+                <span className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                   1. اختر القناة المختصة (اختيار إلزامي)
                 </span>
                 {channelType === null && (
-                  <span className="text-[11px] font-semibold text-[#B45309]">
+                  <span className="text-[11px] font-semibold text-[#B45309] dark:text-[#FBBF24]">
                     غير محددة بعد
                   </span>
                 )}
@@ -649,22 +649,22 @@ export function ConfidentialSupportSection({
                       }}
                       className={`min-h-[56px] text-right p-3 rounded-xl border-2 flex items-center gap-3 transition-colors ${
                         active
-                          ? 'bg-[#F0F9FF] border-[#0284C7] text-[#0F172A]'
-                          : 'bg-[#F8FAFC] border-[#E2E8F0] text-[#475569] hover:border-[#94A3B8]'
+                          ? 'bg-[#F0F9FF] dark:bg-[#0C263B] border-[#0284C7] dark:border-[#38BDF8] text-[#0F172A] dark:text-[#F1F5F9]'
+                          : 'bg-[#F8FAFC] dark:bg-[#102238] border-[#E2E8F0] dark:border-[#244062] text-[#475569] dark:text-[#94A3B8] hover:border-[#94A3B8] dark:hover:border-[#475569]'
                       }`}
                     >
                       <div
                         className={`w-9 h-9 rounded-lg border flex items-center justify-center shrink-0 ${
                           active
                             ? 'bg-[#0284C7] border-[#0284C7] text-white'
-                            : 'bg-white border-[#CBD5E1] text-[#64748B]'
+                            : 'bg-white dark:bg-[#0E1C2F] border-[#CBD5E1] dark:border-[#334155] text-[#64748B] dark:text-[#94A3B8]'
                         }`}
                       >
                         <ChIcon className="w-4 h-4" aria-hidden="true" />
                       </div>
                       <div className="min-w-0">
-                        <div className="text-xs font-bold text-[#0F172A]">{ch.title}</div>
-                        <div className="text-[11px] text-[#475569] truncate">{ch.subtitle}</div>
+                        <div className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">{ch.title}</div>
+                        <div className="text-[11px] text-[#475569] dark:text-[#94A3B8] truncate">{ch.subtitle}</div>
                       </div>
                     </button>
                   );
@@ -675,14 +675,14 @@ export function ConfidentialSupportSection({
             {/* Category + Urgency Selectors */}
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
               <div className="sm:col-span-7">
-                <label htmlFor="sup-category" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                <label htmlFor="sup-category" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5">
                   2. تصنيف البلاغ
                 </label>
                 <select
                   id="sup-category"
                   value={category}
                   onChange={(e) => setCategory(e.target.value as SupportCategory)}
-                  className="w-full min-h-[42px] rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs font-semibold text-[#0F172A] focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                  className="w-full min-h-[42px] rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#102238] px-3 py-2 text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
                 >
                   {SUPPORT_CATEGORIES.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -692,7 +692,7 @@ export function ConfidentialSupportSection({
                 </select>
               </div>
               <div className="sm:col-span-5">
-                <span className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                <span className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5">
                   درجة الأولوية
                 </span>
                 <div className="grid grid-cols-2 gap-1.5" role="radiogroup" aria-label="درجة الأولوية">
@@ -709,9 +709,9 @@ export function ConfidentialSupportSection({
                         className={`min-h-[42px] px-2.5 py-2 rounded-lg border text-xs font-bold inline-flex items-center justify-center gap-1 transition-colors ${
                           active
                             ? isUrgent
-                              ? 'bg-[#FFFBEB] border-[#D97706] text-[#B45309]'
-                              : 'bg-[#F0F9FF] border-[#0284C7] text-[#0369A1]'
-                            : 'bg-white border-[#CBD5E1] text-[#475569] hover:border-[#94A3B8]'
+                              ? 'bg-[#FFFBEB] dark:bg-[#2E210A] border-[#D97706] dark:border-[#F59E0B] text-[#B45309] dark:text-[#FBBF24]'
+                              : 'bg-[#F0F9FF] dark:bg-[#0C263B] border-[#0284C7] dark:border-[#38BDF8] text-[#0369A1] dark:text-[#7DD3FC]'
+                            : 'bg-white dark:bg-[#102238] border-[#CBD5E1] dark:border-[#334155] text-[#475569] dark:text-[#94A3B8] hover:border-[#94A3B8] dark:hover:border-[#475569]'
                         }`}
                       >
                         {isUrgent && <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />}
@@ -725,7 +725,7 @@ export function ConfidentialSupportSection({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label htmlFor="sup-name" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                <label htmlFor="sup-name" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1.5">
                   الاسم (اختياري)
                 </label>
                 <input
@@ -734,11 +734,11 @@ export function ConfidentialSupportSection({
                   value={reporterName}
                   onChange={(e) => setReporterName(e.target.value)}
                   placeholder="اتركه فارغاً للإرسال المجهول"
-                  className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                  className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] px-3.5 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
                 />
               </div>
               <div>
-                <label htmlFor="sup-contact" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                <label htmlFor="sup-contact" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1.5">
                   بريد أو هاتف للتواصل (اختياري)
                 </label>
                 <input
@@ -747,13 +747,13 @@ export function ConfidentialSupportSection({
                   value={reporterContact}
                   onChange={(e) => setReporterContact(e.target.value)}
                   placeholder="بريد جامعي أو رقم هاتف"
-                  className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                  className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] px-3.5 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
                 />
               </div>
             </div>
 
             <div>
-              <label htmlFor="sup-subj" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+              <label htmlFor="sup-subj" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1.5">
                 موضوع البلاغ أو المقترح
               </label>
               <input
@@ -762,12 +762,12 @@ export function ConfidentialSupportSection({
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
                 placeholder="مثال: إشكالية تعارض جدول امتحان المعمل"
-                className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] px-3.5 py-2.5 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
               />
             </div>
 
             <div>
-              <label htmlFor="sup-details" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+              <label htmlFor="sup-details" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1.5">
                 التفاصيل
               </label>
               <textarea
@@ -776,7 +776,7 @@ export function ConfidentialSupportSection({
                 value={details}
                 onChange={(e) => setDetails(e.target.value)}
                 placeholder="اكتب التفاصيل بدقة للمتابعة والمعالجة..."
-                className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] px-3.5 py-2.5 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
               />
             </div>
 
@@ -793,10 +793,10 @@ export function ConfidentialSupportSection({
 
         {/* Privacy Charter / Ticket Feed / Officer Console */}
         <section className="lg:col-span-6 itsu-surface-card border rounded-xl overflow-hidden">
-          <div className="px-6 py-5 border-b border-[#C8DFEF] bg-gradient-to-l from-[#EEF6FE]/80 to-[#EDFDF6]/60 flex flex-wrap items-center justify-between gap-3">
+          <div className="px-6 py-5 border-b border-[#C8DFEF] dark:border-[#203959] bg-gradient-to-l from-[#EEF6FE]/80 to-[#EDFDF6]/60 dark:from-[#102742] dark:to-[#0C2926] flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <ShieldCheck className="w-5 h-5 text-[#0284C7]" aria-hidden="true" />
-              <h2 className="font-display text-lg font-bold text-[#0F172A]">
+              <ShieldCheck className="w-5 h-5 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
+              <h2 className="font-display text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                 {canManageSupport
                   ? 'صندوق البلاغات الواردة للوحدة'
                   : userUid
@@ -805,14 +805,14 @@ export function ConfidentialSupportSection({
               </h2>
             </div>
             {(userUid || publicReceipts.length > 0) && (
-              <span className="font-mono-tabular text-xs font-semibold text-[#475569]">
+              <span className="font-mono-tabular text-xs font-semibold text-[#475569] dark:text-[#94A3B8]">
                 {userUid ? visibleTickets.length : publicReceipts.length}
               </span>
             )}
           </div>
 
           {userUid && (
-            <div className="px-6 py-3.5 border-b border-[#C8DFEF] itsu-panel-tinted space-y-2.5 text-xs">
+            <div className="px-6 py-3.5 border-b border-[#C8DFEF] dark:border-[#203959] itsu-panel-tinted space-y-2.5 text-xs">
               {canManageMaleChannel && canManageFemaleChannel && (
                 <div className="flex flex-wrap items-center gap-1.5">
                   {(
@@ -828,8 +828,8 @@ export function ConfidentialSupportSection({
                       onClick={() => setChannelFilter(key)}
                       className={`px-3 py-1 rounded-lg border font-semibold transition-colors ${
                         channelFilter === key
-                          ? 'bg-white text-[#0369A1] border-[#0284C7]'
-                          : 'bg-transparent text-[#475569] border-transparent hover:text-[#0F172A]'
+                          ? 'bg-white dark:bg-[#0C263B] text-[#0369A1] dark:text-[#38BDF8] border-[#0284C7] dark:border-[#38BDF8]'
+                          : 'bg-transparent text-[#475569] dark:text-[#94A3B8] border-transparent hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
                       }`}
                     >
                       {label}
@@ -864,7 +864,7 @@ export function ConfidentialSupportSection({
                 </div>
                 <div className="relative flex-1 sm:max-w-[210px]">
                   <Search
-                    className="w-3.5 h-3.5 text-[#64748B] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                    className="w-3.5 h-3.5 text-[#64748B] dark:text-[#94A3B8] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
                     aria-hidden="true"
                   />
                   <input
@@ -873,7 +873,7 @@ export function ConfidentialSupportSection({
                     onChange={(e) => setOfficerSearch(e.target.value)}
                     placeholder="بحث بالعنوان أو التصنيف..."
                     aria-label="بحث في البلاغات"
-                    className="w-full rounded-lg border border-[#C8DFEF] bg-white pr-8 pl-2.5 py-1.5 text-xs focus:border-[#0284C7] focus:outline-none"
+                    className="w-full rounded-lg border border-[#C8DFEF] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] pr-8 pl-2.5 py-1.5 text-xs focus:border-[#0284C7] focus:outline-none"
                   />
                 </div>
               </div>
@@ -886,7 +886,7 @@ export function ConfidentialSupportSection({
 
               <div id="sup-receipt-tracker" className="p-4 rounded-xl itsu-panel-tinted border space-y-3">
                 <form onSubmit={handleLookupTracker} className="space-y-3">
-                  <div className="text-xs font-bold text-[#0F172A]">متابعة حالة بلاغ سابق بالإيصال</div>
+                  <div className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">متابعة حالة بلاغ سابق بالإيصال</div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <input
                       type="text"
@@ -895,7 +895,7 @@ export function ConfidentialSupportSection({
                       onChange={(e) => setTrackerTicketId(e.target.value)}
                       placeholder="رقم المرجع (مثل sup_123)"
                       aria-label="رقم مرجع الشكوى"
-                      className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs font-mono-tabular text-right placeholder:text-right"
+                      className="rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-2 text-xs font-mono-tabular text-right placeholder:text-right"
                     />
                     <input
                       type="text"
@@ -904,7 +904,7 @@ export function ConfidentialSupportSection({
                       onChange={(e) => setTrackerCode(e.target.value)}
                       placeholder="رمز المتابعة (8 خانات)"
                       aria-label="رمز متابعة الشكوى"
-                      className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs font-mono-tabular text-right placeholder:text-right"
+                      className="rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-2 text-xs font-mono-tabular text-right placeholder:text-right"
                     />
                   </div>
                   <button
@@ -918,21 +918,21 @@ export function ConfidentialSupportSection({
                 </form>
 
                 {trackerError && (
-                  <div role="alert" className="text-xs text-[#B91C1C]">
+                  <div role="alert" className="text-xs text-[#B91C1C] dark:text-[#FCA5A5]">
                     {trackerError}
                   </div>
                 )}
 
                 {trackerResult === null && (
-                  <div role="status" className="text-xs text-[#B91C1C]">
+                  <div role="status" className="text-xs text-[#B91C1C] dark:text-[#FCA5A5]">
                     لم يُعثر على سجل متابعة مطابق لرقم المرجع ورمز المتابعة المدخلين.
                   </div>
                 )}
 
                 {trackerResult && (
-                  <div role="status" className="p-3.5 rounded-lg bg-white border border-[#CBD5E1] space-y-3 text-xs">
+                  <div role="status" className="p-3.5 rounded-lg bg-white dark:bg-[#0E1C2F] border border-[#CBD5E1] dark:border-[#244062] space-y-3 text-xs">
                     <div className="flex items-center justify-between font-bold">
-                      <span className="text-[#0F172A]">
+                      <span className="text-[#0F172A] dark:text-[#F1F5F9]">
                         {trackerResult.channelType === 'female_affairs'
                           ? 'وحدة شؤون الطالبات'
                           : 'وحدة شؤون الطلاب'}
@@ -940,10 +940,10 @@ export function ConfidentialSupportSection({
                       <span
                         className={
                           trackerResult.status === 'resolved'
-                            ? 'text-[#047857]'
+                            ? 'text-[#047857] dark:text-[#34D399]'
                             : trackerResult.status === 'in_review'
-                              ? 'text-[#0369A1]'
-                              : 'text-[#B45309]'
+                              ? 'text-[#0369A1] dark:text-[#38BDF8]'
+                              : 'text-[#B45309] dark:text-[#FBBF24]'
                         }
                       >
                         {trackerResult.status === 'resolved'
@@ -954,44 +954,44 @@ export function ConfidentialSupportSection({
                       </span>
                     </div>
                     {trackerResult.resolutionNote && (
-                      <p className="text-[#047857] font-medium">
+                      <p className="text-[#047857] dark:text-[#6EE7B7] font-medium">
                         رد الوحدة: {trackerResult.resolutionNote}
                       </p>
                     )}
 
                     {trackerResult.messages && trackerResult.messages.length > 0 && (
-                      <div className="space-y-2 pt-2 border-t border-[#E2E8F0]">
-                        <div className="font-bold text-[#0F172A]">المراسلات المتبادلة</div>
+                      <div className="space-y-2 pt-2 border-t border-[#E2E8F0] dark:border-[#203959]">
+                        <div className="font-bold text-[#0F172A] dark:text-[#F1F5F9]">المراسلات المتبادلة</div>
                         {trackerResult.messages.map((m, idx) => (
                           <div
                             key={`${m.createdAt}-${idx}`}
                             className={`p-2.5 rounded-lg border ${
                               m.senderType === 'officer'
-                                ? 'bg-[#F0F9FF] border-[#BAE6FD]'
-                                : 'bg-[#F8FAFC] border-[#E2E8F0]'
+                                ? 'bg-[#F0F9FF] dark:bg-[#0C263B] border-[#BAE6FD] dark:border-[#1E496D]'
+                                : 'bg-[#F8FAFC] dark:bg-[#102238] border-[#E2E8F0] dark:border-[#203959]'
                             }`}
                           >
                             <div className="flex items-center justify-between text-[11px] font-semibold mb-0.5">
-                              <span className="text-[#0F172A]">{m.senderName}</span>
-                              <span className="font-mono-tabular text-[#64748B]">
+                              <span className="text-[#0F172A] dark:text-[#F1F5F9]">{m.senderName}</span>
+                              <span className="font-mono-tabular text-[#64748B] dark:text-[#94A3B8]">
                                 {m.createdAt.slice(0, 10)}
                               </span>
                             </div>
-                            <p className="text-[#334155] leading-relaxed">{m.body}</p>
+                            <p className="text-[#334155] dark:text-[#CBD5E1] leading-relaxed">{m.body}</p>
                           </div>
                         ))}
                       </div>
                     )}
 
                     {trackerResult.status !== 'resolved' && (
-                      <form onSubmit={handlePublicTrackerReply} className="pt-2 border-t border-[#E2E8F0] space-y-2">
+                      <form onSubmit={handlePublicTrackerReply} className="pt-2 border-t border-[#E2E8F0] dark:border-[#203959] space-y-2">
                         <textarea
                           rows={2}
                           value={publicReplyText}
                           onChange={(e) => setPublicReplyText(e.target.value)}
                           placeholder="أضف توضيحاً أو رداً للوحدة المختصة..."
                           aria-label="تعقيب مقدم الشكوى"
-                          className="w-full rounded-lg border border-[#CBD5E1] px-3 py-1.5 text-xs bg-white"
+                          className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] px-3 py-1.5 text-xs bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9]"
                         />
                         <button
                           type="submit"
@@ -1007,15 +1007,15 @@ export function ConfidentialSupportSection({
               </div>
 
               {publicReceipts.length > 0 && (
-                <div className="divide-y divide-[#E2E8F0] border-t border-[#E2E8F0] pt-2">
-                  <div className="py-2 text-xs font-bold text-[#0F172A]">
+                <div className="divide-y divide-[#E2E8F0] dark:divide-[#203959] border-t border-[#E2E8F0] dark:border-[#203959] pt-2">
+                  <div className="py-2 text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                     إيصالاتك المحفوظة في هذا المتصفح
                   </div>
                   {publicReceipts.map((rec) => {
                     const parsedRec = parseSupportSubject(rec.subject);
                     return (
                       <div key={rec.id} className="py-3 text-xs space-y-1">
-                        <div className="flex items-center justify-between gap-2 text-[#047857] font-semibold">
+                        <div className="flex items-center justify-between gap-2 text-[#047857] dark:text-[#34D399] font-semibold">
                           <span>{parsedRec.cleanSubject}</span>
                           <button
                             type="button"
@@ -1024,15 +1024,15 @@ export function ConfidentialSupportSection({
                               setTrackerCode(rec.receiptCode);
                               void runTrackerLookup(rec.id, rec.receiptCode);
                             }}
-                            className="text-[#0369A1] hover:underline whitespace-nowrap"
+                            className="text-[#0369A1] dark:text-[#38BDF8] hover:underline whitespace-nowrap"
                           >
                             تعبئة واستعلام
                           </button>
                         </div>
-                        <div className="font-mono-tabular text-[#475569]">
+                        <div className="font-mono-tabular text-[#475569] dark:text-[#94A3B8]">
                           المرجع: {rec.id} · الرمز: {rec.receiptCode}
                         </div>
-                        <div className="text-[#475569]">
+                        <div className="text-[#475569] dark:text-[#94A3B8]">
                           {rec.channelType === 'female_affairs' ? 'وحدة شؤون الطالبات' : 'وحدة شؤون الطلاب'}
                           {(rec.category || parsedRec.category) && (
                             <> · {rec.category ?? parsedRec.category}</>
@@ -1045,11 +1045,11 @@ export function ConfidentialSupportSection({
               )}
             </div>
           ) : visibleTickets.length === 0 ? (
-            <div className="p-10 text-center text-sm text-[#475569]">
+            <div className="p-10 text-center text-sm text-[#475569] dark:text-[#94A3B8]">
               لا توجد بلاغات أو شكاوى مطابقة للتصفية الحالية.
             </div>
           ) : (
-            <div className="divide-y divide-[#E2E8F0]">
+            <div className="divide-y divide-[#E2E8F0] dark:divide-[#203959]">
               {visibleTickets.map((t) => {
                 const isExpanded = expandedTicketId === t.id;
                 const isOfficerForTicket = hasSupportChannelAccess(
@@ -1064,16 +1064,16 @@ export function ConfidentialSupportSection({
                   <article key={t.id} className="p-6 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-semibold text-[#0369A1]">
+                        <span className="font-semibold text-[#0369A1] dark:text-[#38BDF8]">
                           {t.channelType === 'female_affairs' ? 'وحدة شؤون الطالبات' : 'وحدة شؤون الطلاب'}
                         </span>
                         {parsed.category && (
-                          <span className="px-2 py-0.5 rounded bg-[#F1F5F9] border border-[#E2E8F0] text-[11px] font-semibold text-[#334155]">
+                          <span className="px-2 py-0.5 rounded bg-[#F1F5F9] dark:bg-[#13253E] border border-[#E2E8F0] dark:border-[#244062] text-[11px] font-semibold text-[#334155] dark:text-[#CBD5E1]">
                             {parsed.category}
                           </span>
                         )}
                         {parsed.urgency === 'مستعجل' && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#FFFBEB] border border-[#FDE68A] text-[11px] font-bold text-[#B45309]">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#FFFBEB] dark:bg-[#2E210A] border border-[#FDE68A] dark:border-[#78350F] text-[11px] font-bold text-[#B45309] dark:text-[#FBBF24]">
                             <AlertTriangle className="w-3 h-3" aria-hidden="true" />
                             <span>مستعجل</span>
                           </span>
@@ -1082,10 +1082,10 @@ export function ConfidentialSupportSection({
                       <span
                         className={`font-semibold ${
                           t.status === 'resolved'
-                            ? 'text-[#047857]'
+                            ? 'text-[#047857] dark:text-[#34D399]'
                             : t.status === 'in_review'
-                              ? 'text-[#0369A1]'
-                              : 'text-[#B45309]'
+                              ? 'text-[#0369A1] dark:text-[#38BDF8]'
+                              : 'text-[#B45309] dark:text-[#FBBF24]'
                         }`}
                       >
                         {t.status === 'resolved'
@@ -1096,20 +1096,20 @@ export function ConfidentialSupportSection({
                       </span>
                     </div>
 
-                    <h3 className="font-display text-base font-bold text-[#0F172A]">
+                    <h3 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                       {parsed.cleanSubject}
                     </h3>
-                    <p className="text-xs text-[#475569] leading-relaxed">{t.details}</p>
+                    <p className="text-xs text-[#475569] dark:text-[#CBD5E1] leading-relaxed">{t.details}</p>
 
                     {isOfficerForTicket && (t.reporterName || t.reporterContact) && (
-                      <div className="text-[11px] text-[#475569] flex flex-wrap gap-3 pt-1">
+                      <div className="text-[11px] text-[#475569] dark:text-[#94A3B8] flex flex-wrap gap-3 pt-1">
                         {t.reporterName && <span>المرسل: {t.reporterName}</span>}
                         {t.reporterContact && <span>التواصل: {t.reporterContact}</span>}
                       </div>
                     )}
 
                     {t.resolutionNote && (
-                      <div className="p-3 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-xs text-[#047857] flex items-start gap-2">
+                      <div className="p-3 rounded-lg bg-[#ECFDF5] dark:bg-[#0B2922] border border-[#A7F3D0] dark:border-[#155E4B] text-xs text-[#047857] dark:text-[#6EE7B7] flex items-start gap-2">
                         <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
                         <span>رد الوحدة: {t.resolutionNote}</span>
                       </div>
@@ -1123,20 +1123,20 @@ export function ConfidentialSupportSection({
                           setTicketReplyText('');
                           setExpandedTicketId(isExpanded ? null : t.id);
                         }}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] text-xs font-semibold text-[#0369A1] hover:border-[#0284C7]"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E2E8F0] dark:border-[#244062] bg-[#F8FAFC] dark:bg-[#102238] text-xs font-semibold text-[#0369A1] dark:text-[#38BDF8] hover:border-[#0284C7] dark:hover:border-[#38BDF8]"
                       >
                         <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>{isExpanded ? 'إخفاء المراسلات السرية' : 'المراسلات السرية والردود'}</span>
                       </button>
-                      <span className="font-mono-tabular text-[11px] text-[#64748B]">
+                      <span className="font-mono-tabular text-[11px] text-[#64748B] dark:text-[#94A3B8]">
                         {t.createdAt.slice(0, 10)}
                       </span>
                     </div>
 
                     {isExpanded && (
-                      <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-3">
+                      <div className="p-3.5 rounded-xl bg-[#F8FAFC] dark:bg-[#102238] border border-[#E2E8F0] dark:border-[#203959] space-y-3">
                         {ticketMessages.length === 0 ? (
-                          <div className="text-xs text-[#475569]">
+                          <div className="text-xs text-[#475569] dark:text-[#94A3B8]">
                             لا توجد رسائل متبادلة بعد. يمكنك إرسال رسالة لبدء المتابعة السرية.
                           </div>
                         ) : (
@@ -1146,17 +1146,17 @@ export function ConfidentialSupportSection({
                                 key={msg.id}
                                 className={`p-2.5 rounded-lg border text-xs ${
                                   msg.senderType === 'officer'
-                                    ? 'bg-[#F0F9FF] border-[#BAE6FD]'
-                                    : 'bg-white border-[#E2E8F0]'
+                                    ? 'bg-[#F0F9FF] dark:bg-[#0C263B] border-[#BAE6FD] dark:border-[#1E496D]'
+                                    : 'bg-white dark:bg-[#0E1C2F] border-[#E2E8F0] dark:border-[#203959]'
                                 }`}
                               >
                                 <div className="flex items-center justify-between text-[11px] font-semibold mb-1">
-                                  <span className="text-[#0F172A]">{msg.senderName}</span>
-                                  <span className="font-mono-tabular text-[#64748B]">
+                                  <span className="text-[#0F172A] dark:text-[#F1F5F9]">{msg.senderName}</span>
+                                  <span className="font-mono-tabular text-[#64748B] dark:text-[#94A3B8]">
                                     {msg.createdAt.slice(0, 16).replace('T', ' ')}
                                   </span>
                                 </div>
-                                <p className="text-[#334155] leading-relaxed">{msg.body}</p>
+                                <p className="text-[#334155] dark:text-[#CBD5E1] leading-relaxed">{msg.body}</p>
                               </div>
                             ))}
                           </div>
@@ -1165,7 +1165,7 @@ export function ConfidentialSupportSection({
                         {t.status !== 'resolved' && (
                           <form
                             onSubmit={(e) => void handleSendTicketMessage(t, e)}
-                            className="flex flex-col sm:flex-row gap-2 pt-2 border-t border-[#E2E8F0]"
+                            className="flex flex-col sm:flex-row gap-2 pt-2 border-t border-[#E2E8F0] dark:border-[#203959]"
                           >
                             <input
                               type="text"
@@ -1177,7 +1177,7 @@ export function ConfidentialSupportSection({
                                   : 'أضف رسالة أو توضيحاً للوحدة...'
                               }
                               aria-label="نص الرسالة السرية"
-                              className="flex-1 rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5 text-xs"
+                              className="flex-1 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-1.5 text-xs"
                             />
                             <button
                               type="submit"
@@ -1193,11 +1193,11 @@ export function ConfidentialSupportSection({
 
                     {isOfficerForTicket && (
                       ticketActions.isClosed ? (
-                        <div className="pt-3 border-t border-[#E2E8F0] text-[11px] font-semibold text-[#047857]">
+                        <div className="pt-3 border-t border-[#E2E8F0] dark:border-[#203959] text-[11px] font-semibold text-[#047857] dark:text-[#34D399]">
                           تم اعتماد المعالجة وإغلاق هذا البلاغ.
                         </div>
                       ) : (
-                        <div className="pt-3 border-t border-[#E2E8F0] space-y-2">
+                        <div className="pt-3 border-t border-[#E2E8F0] dark:border-[#203959] space-y-2">
                           {ticketActions.showResolutionInput && (
                             <input
                               type="text"
@@ -1206,7 +1206,7 @@ export function ConfidentialSupportSection({
                               onChange={(e) =>
                                 setResolutionNotes((prev) => ({ ...prev, [t.id]: e.target.value }))
                               }
-                              className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5 text-xs"
+                              className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-1.5 text-xs"
                             />
                           )}
                           <div className="flex flex-wrap items-center gap-2">
@@ -1215,7 +1215,7 @@ export function ConfidentialSupportSection({
                                 type="button"
                                 disabled={busyTicketId === t.id}
                                 onClick={() => void handleUpdateTicketStatus(t, 'in_review')}
-                                className="px-3 py-1.5 rounded-lg border border-[#E2E8F0] bg-white text-xs text-[#0369A1] font-medium hover:bg-[#F8FAFC] disabled:opacity-50"
+                                className="px-3 py-1.5 rounded-lg border border-[#E2E8F0] dark:border-[#244062] bg-white dark:bg-[#102238] text-xs text-[#0369A1] dark:text-[#38BDF8] font-medium hover:bg-[#F8FAFC] dark:hover:bg-[#162C46] disabled:opacity-50"
                               >
                                 قيد المراجعة
                               </button>

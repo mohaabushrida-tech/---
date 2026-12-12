@@ -52,28 +52,28 @@ export function EventCard({
     <article className="itsu-card-growth border itsu-card-hover rounded-xl p-6 flex flex-col justify-between gap-5 transition-all">
       <div>
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <div className="flex flex-wrap items-center gap-2 text-[13px] text-[#475569]">
+          <div className="flex flex-wrap items-center gap-2 text-[13px] text-[#475569] dark:text-[#94A3B8]">
             <CommitteeMarker
               committeeId={evt.committeeId}
               committeeName={evt.committeeName}
               compact
             />
             <span aria-hidden="true">·</span>
-            <span className="font-medium text-[#0F172A]">{evt.category}</span>
+            <span className="font-medium text-[#0F172A] dark:text-[#E2E8F0]">{evt.category}</span>
             {evt.termLabel && (
               <>
                 <span aria-hidden="true">·</span>
-                <span className="text-[#475569]">{evt.termLabel}</span>
+                <span className="text-[#475569] dark:text-[#94A3B8]">{evt.termLabel}</span>
               </>
             )}
             <span aria-hidden="true">·</span>
             <span
               className={
                 evt.status === 'completed'
-                  ? 'font-semibold text-[#047857]'
+                  ? 'font-semibold text-[#047857] dark:text-[#34D399]'
                   : evt.status === 'ongoing'
-                    ? 'font-semibold text-[#0369A1]'
-                    : 'font-semibold text-[#0F172A]'
+                    ? 'font-semibold text-[#0369A1] dark:text-[#38BDF8]'
+                    : 'font-semibold text-[#0F172A] dark:text-[#F1F5F9]'
               }
             >
               {statusText}
@@ -85,7 +85,7 @@ export function EventCard({
               <button
                 type="button"
                 onClick={() => onOpenAttendance(evt)}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-[#E2E8F0] text-[11px] font-semibold text-[#0369A1] hover:bg-[#F0F9FF]"
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-[#E2E8F0] dark:border-[#203959] text-[11px] font-semibold text-[#0369A1] dark:text-[#38BDF8] hover:bg-[#F0F9FF] dark:hover:bg-[#0C2A44]"
                 aria-label={`كشف حضور فعالية ${evt.title}`}
               >
                 <ClipboardCheck className="w-3.5 h-3.5" aria-hidden="true" />
@@ -94,7 +94,7 @@ export function EventCard({
               <button
                 type="button"
                 onClick={() => onEdit(evt)}
-                className="p-1.5 rounded-lg border border-[#E2E8F0] text-[#0F172A] hover:bg-[#F8FAFC]"
+                className="p-1.5 rounded-lg border border-[#E2E8F0] dark:border-[#203959] text-[#0F172A] dark:text-[#F1F5F9] hover:bg-[#F8FAFC] dark:hover:bg-[#132944]"
                 aria-label={`تعديل فعالية ${evt.title}`}
               >
                 <Edit3 className="w-3.5 h-3.5" />
@@ -103,7 +103,7 @@ export function EventCard({
                 <button
                   type="button"
                   onClick={() => onDelete(evt)}
-                  className="p-1.5 rounded-lg border border-[#E2E8F0] text-[#B91C1C] hover:bg-[#FEF2F2]"
+                  className="p-1.5 rounded-lg border border-[#E2E8F0] dark:border-[#203959] text-[#B91C1C] dark:text-[#FCA5A5] hover:bg-[#FEF2F2] dark:hover:bg-[#3A1219]"
                   aria-label={`حذف فعالية ${evt.title}`}
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -113,32 +113,32 @@ export function EventCard({
           )}
         </div>
 
-        <h2 className="font-display text-lg font-bold text-[#0F172A] mb-2">{evt.title}</h2>
-        <p className="text-sm text-[#475569] leading-relaxed mb-5">{evt.description}</p>
+        <h2 className="font-display text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9] mb-2">{evt.title}</h2>
+        <p className="text-sm text-[#475569] dark:text-[#94A3B8] leading-relaxed mb-5">{evt.description}</p>
 
-        <div className="space-y-2 text-xs text-[#475569] pt-4 border-t border-[#E2E8F0]">
+        <div className="space-y-2 text-xs text-[#475569] dark:text-[#94A3B8] pt-4 border-t border-[#E2E8F0] dark:border-[#1E3B3E]">
           <div className="flex items-center gap-2">
-            <Calendar className="w-4 h-4 text-[#0284C7] shrink-0" aria-hidden="true" />
+            <Calendar className="w-4 h-4 text-[#0284C7] dark:text-[#38BDF8] shrink-0" aria-hidden="true" />
             <span>{evt.dateLabel}</span>
           </div>
           <div className="flex items-center gap-2">
-            <MapPin className="w-4 h-4 text-[#0284C7] shrink-0" aria-hidden="true" />
+            <MapPin className="w-4 h-4 text-[#0284C7] dark:text-[#38BDF8] shrink-0" aria-hidden="true" />
             <span>{evt.location}</span>
           </div>
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <Users className="w-4 h-4 text-[#047857] shrink-0" aria-hidden="true" />
+                <Users className="w-4 h-4 text-[#047857] dark:text-[#34D399] shrink-0" aria-hidden="true" />
                 <span>
                   المقاعد المحجوزة:{' '}
-                  <span dir="ltr" className="inline-block font-mono-tabular font-semibold text-[#0F172A]">
+                  <span dir="ltr" className="inline-block font-mono-tabular font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                     {evt.attendeesCount} / {evt.capacity}
                   </span>
                 </span>
               </div>
-              <span className="font-mono-tabular text-[#0369A1] font-semibold">{occupancy}%</span>
+              <span className="font-mono-tabular text-[#0369A1] dark:text-[#38BDF8] font-semibold">{occupancy}%</span>
             </div>
-            <div className="w-full h-1.5 rounded-full bg-[#DCE9F2] overflow-hidden">
+            <div className="w-full h-1.5 rounded-full bg-[#DCE9F2] dark:bg-[#19324D] overflow-hidden">
               <div
                 className={`h-full rounded-full transition-all duration-300 ${
                   occupancy >= 90 ? 'bg-[#B91C1C]' : 'itsu-gradient-bar'
@@ -150,16 +150,16 @@ export function EventCard({
         </div>
       </div>
 
-      <div className="pt-4 border-t border-[#E2E8F0] space-y-3">
+      <div className="pt-4 border-t border-[#E2E8F0] dark:border-[#1E3B3E] space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             {isJoined ? (
-              <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-[13px] font-semibold bg-[#ECFDF5] text-[#047857] border border-[#A7F3D0] whitespace-nowrap">
+              <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-[13px] font-semibold bg-[#ECFDF5] dark:bg-[#0A2E26] text-[#047857] dark:text-[#6EE7B7] border border-[#A7F3D0] dark:border-[#1A5247] whitespace-nowrap">
                 <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>تم تأكيد التسجيل</span>
               </span>
             ) : evt.status === 'completed' || isFull ? (
-              <span className="px-3.5 py-2 rounded-lg text-[13px] font-semibold bg-[#F8FAFC] text-[#475569] border border-[#E2E8F0] whitespace-nowrap">
+              <span className="px-3.5 py-2 rounded-lg text-[13px] font-semibold bg-[#F8FAFC] dark:bg-[#102238] text-[#475569] dark:text-[#94A3B8] border border-[#E2E8F0] dark:border-[#203959] whitespace-nowrap">
                 {evt.status === 'completed' ? 'انتهت الفعالية' : 'اكتمل العدد'}
               </span>
             ) : (
@@ -178,7 +178,7 @@ export function EventCard({
                 type="button"
                 disabled={submitting}
                 onClick={() => onCancelRsvp(evt)}
-                className="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-[#FECACA] text-xs font-semibold text-[#B91C1C] hover:bg-[#FEF2F2] whitespace-nowrap"
+                className="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-[#FECACA] dark:border-[#7F1D1D] text-xs font-semibold text-[#B91C1C] dark:text-[#FCA5A5] hover:bg-[#FEF2F2] dark:hover:bg-[#3A1219] whitespace-nowrap"
               >
                 <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>إلغاء التسجيل</span>
@@ -189,7 +189,7 @@ export function EventCard({
           <button
             type="button"
             onClick={() => onOpenRating(evt)}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0369A1] hover:underline whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0369A1] dark:text-[#38BDF8] hover:underline whitespace-nowrap"
           >
             <Star className="w-3.5 h-3.5" aria-hidden="true" />
             <span>تقييم وملاحظات</span>
@@ -197,9 +197,9 @@ export function EventCard({
         </div>
 
         {canManageThis && (
-          <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#E2E8F0] text-[11px]">
-            <span className="text-[#475569]">حالة التنفيذ:</span>
-            <span className="px-2 py-1 rounded bg-[#0F172A] text-white font-semibold">
+          <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#E2E8F0] dark:border-[#1E3B3E] text-[11px]">
+            <span className="text-[#475569] dark:text-[#94A3B8]">حالة التنفيذ:</span>
+            <span className="px-2 py-1 rounded bg-[#0F172A] dark:bg-[#162C46] text-white font-semibold">
               {evt.status === 'upcoming'
                 ? 'قادمة'
                 : evt.status === 'ongoing'
@@ -211,7 +211,7 @@ export function EventCard({
                 key={st}
                 type="button"
                 onClick={() => onQuickStatusUpdate(evt, st)}
-                className="px-2 py-1 rounded border bg-white text-[#475569] border-[#E2E8F0] hover:text-[#0F172A] hover:border-[#CBD5E1] transition-colors"
+                className="px-2 py-1 rounded border bg-white dark:bg-[#102238] text-[#475569] dark:text-[#CBD5E1] border-[#E2E8F0] dark:border-[#244166] hover:text-[#0F172A] dark:hover:text-[#FFFFFF] hover:border-[#CBD5E1] dark:hover:border-[#38BDF8] transition-colors"
               >
                 {st === 'upcoming'
                   ? 'تعيين كقادمة'

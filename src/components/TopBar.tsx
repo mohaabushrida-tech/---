@@ -12,14 +12,17 @@ import {
   LogIn,
   LogOut,
   Menu,
+  Moon,
   Newspaper,
   Palette,
   ShieldAlert,
+  Sun,
   X,
 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useAccessibleDialog } from '../hooks/useAccessibleDialog';
 import type { HomeChromeStyle, NavSection } from '../types/itsu';
+import type { ColorMode } from '../utils/colorMode';
 import { getMobileBottomNavSections } from '../utils/rbac';
 import { ItsuMark } from './ItsuBrand';
 import { PWAInstallButton } from './PWAInstallButton';
@@ -46,6 +49,8 @@ interface TopBarProps {
   institutionSubtitle?: string;
   brandCode?: string;
   chromeStyle?: HomeChromeStyle;
+  colorMode?: ColorMode;
+  onToggleColorMode?: () => void;
 }
 
 const PUBLIC_NAV_ITEMS: { id: NavSection; label: string; Icon: typeof Home }[] = [
@@ -125,6 +130,8 @@ export function TopBar({
   institutionSubtitle = 'كلية تقنية المعلومات',
   brandCode = 'ITSU',
   chromeStyle = 'primary_footer',
+  colorMode = 'light',
+  onToggleColorMode,
 }: TopBarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const drawerPanelRef = useRef<HTMLElement>(null);
@@ -172,14 +179,14 @@ export function TopBar({
   return (
     <>
       <header
-        className={`sticky top-0 z-40 border-b itsu-border-theme shadow-[0_2px_10px_rgba(2,132,199,0.06)] print:hidden ${
+        className={`sticky top-0 z-40 border-b itsu-border-theme shadow-[0_2px_10px_rgba(2,132,199,0.06)] dark:shadow-[0_4px_18px_rgba(2,6,23,0.45)] print:hidden ${
           isPrimaryHeader
             ? 'itsu-gradient-bg border-white/15'
-            : 'bg-gradient-to-l from-[#EEF7FF]/92 via-white/95 to-[#ECFDF5]/92 backdrop-blur-md itsu-primary-text'
+            : 'bg-gradient-to-l from-[#EEF7FF]/92 via-white/95 to-[#ECFDF5]/92 dark:from-[#0C1A2E]/95 dark:via-[#0A1525]/96 dark:to-[#0A2022]/95 backdrop-blur-md itsu-primary-text'
         }`}
       >
         <div className="h-[3px] w-full itsu-identity-ribbon" aria-hidden="true" />
-        <div className="max-w-[1280px] mx-auto px-3 sm:px-8 h-[54px] lg:h-[68px] flex items-center justify-between gap-3 sm:gap-6">
+        <div className="max-w-[1280px] mx-auto px-3 sm:px-8 h-[54px] lg:h-[68px] flex items-center justify-between gap-2 sm:gap-5">
           {/* Zone 1: Single-Line Institutional Brand Lockup */}
           <button
             type="button"
@@ -189,7 +196,7 @@ export function TopBar({
             }`}
             aria-label="العودة إلى الصفحة الرئيسية لاتحاد طلبة كلية تقنية المعلومات"
           >
-            <ItsuMark theme={isPrimaryHeader ? 'light' : 'dark'} size={30} />
+            <ItsuMark theme={isPrimaryHeader || colorMode === 'dark' ? 'light' : 'dark'} size={30} />
             <span className="sm:hidden font-display text-[12.5px] font-extrabold tracking-tight whitespace-nowrap">
               {resolvedMobileBrand}
             </span>
@@ -238,16 +245,37 @@ export function TopBar({
             })}
           </nav>
 
-          {/* Zone 3: Primary Actions + Always-Visible Notification Bell + Single Mobile Hamburger */}
-          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+          {/* Zone 3: Dark Mode + Primary Actions + Notification Bell + Mobile Hamburger */}
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             <div className="hidden sm:inline-flex">
               <PWAInstallButton />
             </div>
 
+            {onToggleColorMode && (
+              <button
+                type="button"
+                onClick={onToggleColorMode}
+                aria-pressed={colorMode === 'dark'}
+                aria-label={colorMode === 'dark' ? 'التبديل إلى العرض النهاري' : 'التبديل إلى العرض الليلي'}
+                title={colorMode === 'dark' ? 'العرض النهاري' : 'العرض الليلي'}
+                className={`min-h-[40px] min-w-[40px] lg:min-h-[44px] lg:min-w-[44px] inline-flex items-center justify-center rounded-lg border transition-colors shrink-0 ${
+                  isPrimaryHeader
+                    ? 'border-white/25 bg-white/10 text-white hover:bg-white/20'
+                    : 'itsu-btn-surface-tint text-[#0F172A] dark:text-[#FCD34D]'
+                }`}
+              >
+                {colorMode === 'dark' ? (
+                  <Sun className="w-4 h-4 text-[#FBBF24]" aria-hidden="true" />
+                ) : (
+                  <Moon className="w-4 h-4 text-[#0369A1]" aria-hidden="true" />
+                )}
+              </button>
+            )}
+
             <button
               type="button"
               onClick={onOpenNotifications}
-              className={`relative min-h-[44px] min-w-[44px] lg:min-w-0 inline-flex items-center justify-center gap-1.5 px-2.5 lg:px-3 py-2 rounded-lg border text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+              className={`relative min-h-[40px] min-w-[40px] lg:min-h-[44px] lg:min-w-0 inline-flex items-center justify-center gap-1.5 px-2.5 lg:px-3 py-2 rounded-lg border text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                 isPrimaryHeader
                   ? 'border-white/25 bg-white/10 text-white hover:bg-white/20'
                   : 'itsu-btn-soft-theme itsu-accent-text'
@@ -326,7 +354,7 @@ export function TopBar({
       {/* Fixed Mobile Bottom Thumb Navigation Bar (Strictly 4 direct sections — zero drawer duplication) */}
       <nav
         aria-label="شريط التنقل السريع للهاتف"
-        className="fixed bottom-0 left-0 right-0 z-40 lg:hidden bg-gradient-to-t from-white/96 via-[#F5FAFF]/95 to-[#EEF9F5]/95 backdrop-blur-md border-t border-[#C8DFEF] shadow-[0_-3px_14px_rgba(2,132,199,0.08)] pb-[env(safe-area-inset-bottom)] print:hidden"
+        className="fixed bottom-0 left-0 right-0 z-40 lg:hidden bg-gradient-to-t from-white/96 via-[#F5FAFF]/95 to-[#EEF9F5]/95 dark:from-[#0C192C]/96 dark:via-[#0E1C2F]/96 dark:to-[#0A2024]/95 backdrop-blur-md border-t border-[#C8DFEF] dark:border-[#203959] shadow-[0_-3px_14px_rgba(2,132,199,0.08)] dark:shadow-[0_-4px_16px_rgba(2,6,23,0.45)] pb-[env(safe-area-inset-bottom)] print:hidden"
       >
         <div className="grid grid-cols-4 h-[58px] max-w-lg mx-auto">
           {bottomNavItems.map(({ id, label }) => {
@@ -338,7 +366,9 @@ export function TopBar({
                 type="button"
                 onClick={() => handleNav(id)}
                 className={`relative min-h-[44px] flex flex-col items-center justify-center gap-0.5 px-1 transition-colors whitespace-nowrap ${
-                  isActive ? 'itsu-accent-text font-bold' : 'text-[#475569] font-medium hover:text-[#0F172A]'
+                  isActive
+                    ? 'itsu-accent-text font-bold'
+                    : 'text-[#475569] dark:text-[#94A3B8] font-medium hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
                 }`}
                 aria-current={isActive ? 'page' : undefined}
               >
@@ -377,14 +407,14 @@ export function TopBar({
         <aside
           ref={drawerPanelRef}
           tabIndex={-1}
-          className={`fixed top-0 right-0 bottom-0 w-[min(320px,86vw)] bg-white border-l border-[#E2E8F0] shadow-2xl flex flex-col transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] pb-[env(safe-area-inset-bottom)] focus:outline-none ${
+          className={`fixed top-0 right-0 bottom-0 w-[min(320px,86vw)] bg-white dark:bg-[#0E1C2F] border-l border-[#E2E8F0] dark:border-[#203959] shadow-2xl flex flex-col transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] pb-[env(safe-area-inset-bottom)] focus:outline-none ${
             mobileOpen ? 'translate-x-0' : 'translate-x-full'
           }`}
         >
           {/* Drawer Header */}
-          <div className="px-4 h-[56px] sm:h-[70px] border-b border-[#E2E8F0] flex items-center justify-between gap-3 shrink-0">
+          <div className="px-4 h-[56px] sm:h-[70px] border-b border-[#E2E8F0] dark:border-[#203959] flex items-center justify-between gap-3 shrink-0">
             <div className="flex items-center gap-2.5 min-w-0">
-              <ItsuMark theme="dark" size={28} />
+              <ItsuMark theme={colorMode === 'dark' ? 'light' : 'dark'} size={28} />
               <div className="min-w-0">
                 <div className="font-display text-[13px] font-extrabold itsu-primary-text truncate">
                   {resolvedDesktopBrand}
@@ -397,7 +427,7 @@ export function TopBar({
             <button
               type="button"
               onClick={() => setMobileOpen(false)}
-              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg itsu-neutral-text hover:bg-[#F8FAFC] hover:text-[var(--itsu-primary,#0F172A)] border itsu-border-theme transition-colors"
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg itsu-neutral-text hover:bg-[#F8FAFC] dark:hover:bg-[#13263E] hover:text-[var(--itsu-ink,#0F172A)] border itsu-border-theme transition-colors"
               aria-label="إغلاق القائمة"
             >
               <X className="w-4 h-4" />
@@ -407,7 +437,7 @@ export function TopBar({
           {/* Drawer Body */}
           <div className="flex-1 overflow-y-auto px-4 py-5 space-y-5">
             {(userEmail || academicSessionStudentId) && (
-              <div className="p-3.5 rounded-xl bg-[#F8FAFC] border itsu-border-theme space-y-1">
+              <div className="p-3.5 rounded-xl bg-[#F8FAFC] dark:bg-[#13263E] border itsu-border-theme space-y-1">
                 <div className="text-[13px] font-bold itsu-primary-text truncate">
                   {userEmail ? userName || userEmail : `رقم القيد: ${academicSessionStudentId}`}
                 </div>
@@ -439,7 +469,7 @@ export function TopBar({
                       className={`w-full min-h-[46px] flex items-center justify-between px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
                         isActive
                           ? 'itsu-accent-soft border font-bold'
-                          : 'itsu-neutral-text hover:bg-[#F8FAFC] hover:text-[var(--itsu-primary,#0F172A)] border border-transparent'
+                          : 'itsu-neutral-text hover:bg-[#F8FAFC] dark:hover:bg-[#13263E] hover:text-[var(--itsu-ink,#0F172A)] border border-transparent'
                       }`}
                     >
                       <span className="inline-flex items-center gap-2.5">
@@ -473,7 +503,7 @@ export function TopBar({
                       className={`w-full min-h-[46px] flex items-center justify-between px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
                         isActive
                           ? 'itsu-btn-theme font-semibold'
-                          : 'itsu-primary-text hover:bg-[#F8FAFC]'
+                          : 'itsu-primary-text hover:bg-[#F8FAFC] dark:hover:bg-[#13263E]'
                       }`}
                     >
                       <span className="inline-flex items-center gap-2.5">
@@ -503,7 +533,7 @@ export function TopBar({
                 setMobileOpen(false);
                 onOpenNotifications();
               }}
-              className="w-full min-h-[46px] flex items-center justify-between px-3.5 py-2.5 rounded-lg border itsu-border-theme bg-[#F8FAFC] itsu-card-hover text-sm font-medium itsu-primary-text transition-colors"
+              className="w-full min-h-[46px] flex items-center justify-between px-3.5 py-2.5 rounded-lg border itsu-border-theme bg-[#F8FAFC] dark:bg-[#13263E] itsu-card-hover text-sm font-medium itsu-primary-text transition-colors"
             >
               <span className="inline-flex items-center gap-2.5">
                 <Bell className="w-4 h-4 itsu-accent-text" aria-hidden="true" />
@@ -513,10 +543,31 @@ export function TopBar({
                 {notificationBadgeCount}
               </span>
             </button>
+
+            {onToggleColorMode && (
+              <button
+                type="button"
+                onClick={onToggleColorMode}
+                aria-pressed={colorMode === 'dark'}
+                className="w-full min-h-[46px] flex items-center justify-between px-3.5 py-2.5 rounded-lg border itsu-border-theme bg-[#F8FAFC] dark:bg-[#13263E] itsu-card-hover text-sm font-medium itsu-primary-text transition-colors"
+              >
+                <span className="inline-flex items-center gap-2.5">
+                  {colorMode === 'dark' ? (
+                    <Sun className="w-4 h-4 text-[#FBBF24]" aria-hidden="true" />
+                  ) : (
+                    <Moon className="w-4 h-4 itsu-accent-text" aria-hidden="true" />
+                  )}
+                  <span>{colorMode === 'dark' ? 'التبديل إلى العرض النهاري' : 'التبديل إلى العرض الليلي'}</span>
+                </span>
+                <span className="text-[11px] font-bold itsu-accent-text">
+                  {colorMode === 'dark' ? 'داكن' : 'فاتح'}
+                </span>
+              </button>
+            )}
           </div>
 
           {/* Drawer Footer */}
-          <div className="p-4 border-t itsu-border-theme bg-[#F8FAFC] shrink-0 space-y-2.5">
+          <div className="p-4 border-t itsu-border-theme bg-[#F8FAFC] dark:bg-[#0B1726] shrink-0 space-y-2.5">
             <PWAInstallButton compact />
             {userEmail ? (
               <button

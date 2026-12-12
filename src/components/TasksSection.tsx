@@ -487,7 +487,7 @@ export function TasksSection({
       {actionError && (
         <div
           role="alert"
-          className="p-3.5 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-xs font-medium text-[#B91C1C] flex items-center justify-between"
+          className="p-3.5 rounded-lg bg-[#FEF2F2] dark:bg-[#3A161D] border border-[#FECACA] dark:border-[#7F1D1D] text-xs font-medium text-[#B91C1C] dark:text-[#FCA5A5] flex items-center justify-between"
         >
           <span>{actionError}</span>
           <button type="button" onClick={() => setActionError(null)} aria-label="إغلاق التنبيه">
@@ -508,7 +508,7 @@ export function TasksSection({
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-semibold whitespace-nowrap transition-all ${
                   viewMode === 'board'
                     ? 'itsu-btn-growth-gradient'
-                    : 'text-[#334155] hover:text-[#0F172A] hover:bg-white/60'
+                    : 'text-[#334155] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] hover:bg-white/60 dark:hover:bg-[#13253E]'
                 }`}
               >
                 <Columns3 className="w-3.5 h-3.5" aria-hidden="true" />
@@ -520,7 +520,7 @@ export function TasksSection({
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-semibold whitespace-nowrap transition-all ${
                   viewMode === 'table'
                     ? 'itsu-btn-growth-gradient'
-                    : 'text-[#334155] hover:text-[#0F172A] hover:bg-white/60'
+                    : 'text-[#334155] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] hover:bg-white/60 dark:hover:bg-[#13253E]'
                 }`}
               >
                 <Table2 className="w-3.5 h-3.5" aria-hidden="true" />
@@ -559,9 +559,9 @@ export function TasksSection({
       )}
 
       {!hasCouncilAccess && (
-        <div className="p-4 rounded-xl itsu-panel-tinted border flex items-center justify-between gap-4 text-[13px] text-[#334155]">
+        <div className="p-4 rounded-xl itsu-panel-tinted border flex items-center justify-between gap-4 text-[13px] text-[#334155] dark:text-[#CBD5E1]">
           <div className="flex items-center gap-2.5">
-            <Lock className="w-4 h-4 text-[#0284C7] shrink-0" aria-hidden="true" />
+            <Lock className="w-4 h-4 text-[#0284C7] dark:text-[#38BDF8] shrink-0" aria-hidden="true" />
             <span>
               أنت تستعرض حالياً نموذج متابعة مهام المجلس للقراءة فقط. التعديل وإسناد المهام متاح لأعضاء المجلس ورؤساء اللجان المعتمدين.
             </span>
@@ -612,7 +612,7 @@ export function TasksSection({
             aria-label="تصفية حسب الأولوية"
             value={priorityFilter}
             onChange={(e) => setPriorityFilter(e.target.value as 'all' | TaskPriority)}
-            className="rounded-lg border border-[#C8DFEF] bg-white/95 px-3 py-2 text-xs font-medium text-[#0F172A]"
+            className="rounded-lg border border-[#C8DFEF] dark:border-[#334155] bg-white/95 dark:bg-[#0B1120] px-3 py-2 text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9]"
           >
             <option value="all">جميع الأولويات</option>
             <option value="high">أولوية عالية</option>
@@ -624,7 +624,7 @@ export function TasksSection({
             aria-label="تصفية حسب الحالة"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as 'all' | TaskStatus)}
-            className="rounded-lg border border-[#C8DFEF] bg-white/95 px-3 py-2 text-xs font-medium text-[#0F172A]"
+            className="rounded-lg border border-[#C8DFEF] dark:border-[#334155] bg-white/95 dark:bg-[#0B1120] px-3 py-2 text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9]"
           >
             <option value="all">جميع الحالات</option>
             <option value="pending">قيد الإعداد</option>
@@ -635,27 +635,27 @@ export function TasksSection({
       </div>
 
       {viewMode === 'board' ? (
-        <div className="itsu-surface-card border rounded-xl overflow-hidden grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x lg:divide-x-reverse divide-[#D4E3EF]">
+        <div className="itsu-surface-card border rounded-xl overflow-hidden grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x lg:divide-x-reverse divide-[#D4E3EF] dark:divide-[#203959]">
           {STATUS_COLUMNS.map((col) => {
             const colTasks = filteredTasks.filter((t) => t.status === col.status);
             return (
               <section key={col.status} className="p-5 flex flex-col gap-4">
-                <div className="flex items-start justify-between border-b border-[#E2E8F0] pb-3.5">
+                <div className="flex items-start justify-between border-b border-[#E2E8F0] dark:border-[#203959] pb-3.5">
                   <div>
-                    <h2 className="font-display text-sm font-bold text-[#0F172A]">{col.title}</h2>
-                    <p className="text-[11px] text-[#475569] mt-0.5">{col.subtitle}</p>
+                    <h2 className="font-display text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">{col.title}</h2>
+                    <p className="text-[11px] text-[#475569] dark:text-[#94A3B8] mt-0.5">{col.subtitle}</p>
                   </div>
-                  <span className="font-mono-tabular text-xs font-bold text-[#0F172A]">
+                  <span className="font-mono-tabular text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                     {colTasks.length}
                   </span>
                 </div>
 
                 {colTasks.length === 0 ? (
-                  <div className="py-10 text-center text-xs text-[#475569]">
+                  <div className="py-10 text-center text-xs text-[#475569] dark:text-[#94A3B8]">
                     لا توجد مهام في هذه المرحلة.
                   </div>
                 ) : (
-                  <div className="divide-y divide-[#E2E8F0]">
+                  <div className="divide-y divide-[#E2E8F0] dark:divide-[#203959]">
                     {colTasks.map((task) => {
                       const editable =
                         userUid !== null &&
@@ -686,10 +686,10 @@ export function TasksSection({
           })}
         </div>
       ) : (
-        <div className="bg-white border border-[#E2E8F0] rounded-xl overflow-x-auto">
+        <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl overflow-x-auto">
           <table className="w-full text-right text-sm border-collapse">
             <thead>
-              <tr className="border-b border-[#E2E8F0] text-xs font-semibold text-[#475569]">
+              <tr className="border-b border-[#E2E8F0] dark:border-[#203959] text-xs font-semibold text-[#475569] dark:text-[#CBD5E1]">
                 <th className="py-3.5 px-5">عنوان المهمة</th>
                 <th className="py-3.5 px-4">اللجنة المسؤولة</th>
                 <th className="py-3.5 px-4">العضو المكلف</th>
@@ -699,7 +699,7 @@ export function TasksSection({
                 {canManageTasks && <th className="py-3.5 px-5">الإجراء</th>}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E2E8F0]">
+            <tbody className="divide-y divide-[#E2E8F0] dark:divide-[#203959]">
               {filteredTasks.map((task) => {
                 const editable =
                   userUid !== null &&
@@ -710,12 +710,12 @@ export function TasksSection({
                     currentStatus: task.status,
                   });
                 return (
-                  <tr key={task.id} className="hover:bg-[#F8FAFC]">
-                    <td className="py-3.5 px-5 font-semibold text-[#0F172A]">
+                  <tr key={task.id} className="hover:bg-[#F8FAFC] dark:hover:bg-[#13253E]">
+                    <td className="py-3.5 px-5 font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                       <button
                         type="button"
                         onClick={() => setDetailTask(task)}
-                        className="text-right hover:text-[#0369A1] transition-colors"
+                        className="text-right hover:text-[#0369A1] dark:hover:text-[#38BDF8] transition-colors"
                       >
                         {task.title}
                       </button>
@@ -727,17 +727,17 @@ export function TasksSection({
                         compact
                       />
                     </td>
-                    <td className="py-3.5 px-4 text-[#0F172A]">{task.assigneeName}</td>
-                    <td className="py-3.5 px-4 text-xs font-medium text-[#475569]">
+                    <td className="py-3.5 px-4 text-[#0F172A] dark:text-[#F1F5F9]">{task.assigneeName}</td>
+                    <td className="py-3.5 px-4 text-xs font-medium text-[#475569] dark:text-[#CBD5E1]">
                       {TASK_PRIORITY_LABELS[task.priority]}
                     </td>
-                    <td className="py-3.5 px-4 font-mono-tabular text-xs text-[#475569]">
+                    <td className="py-3.5 px-4 font-mono-tabular text-xs text-[#475569] dark:text-[#CBD5E1]">
                       <div className="flex items-center gap-1.5">
-                        <span className={isTaskOverdue(task.dueDate, task.status) ? 'text-[#B91C1C] font-semibold' : ''}>
+                        <span className={isTaskOverdue(task.dueDate, task.status) ? 'text-[#B91C1C] dark:text-[#FCA5A5] font-semibold' : ''}>
                           {task.dueDate}
                         </span>
                         {isTaskOverdue(task.dueDate, task.status) && (
-                          <span className="text-[11px] font-bold text-[#B91C1C]">(متأخرة)</span>
+                          <span className="text-[11px] font-bold text-[#B91C1C] dark:text-[#FCA5A5]">(متأخرة)</span>
                         )}
                       </div>
                     </td>
@@ -749,7 +749,7 @@ export function TasksSection({
                           onChange={(e) =>
                             void handleStatusChange(task, e.target.value as TaskStatus)
                           }
-                          className="rounded-lg border border-[#CBD5E1] px-2 py-1 text-xs bg-white"
+                          className="rounded-lg border border-[#CBD5E1] dark:border-[#334155] px-2 py-1 text-xs bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9]"
                         >
                           <option value="pending">قيد الإعداد</option>
                           <option value="in_progress">قيد التنفيذ</option>
@@ -759,10 +759,10 @@ export function TasksSection({
                         <span
                           className={
                             task.status === 'completed'
-                              ? 'text-[#047857]'
+                              ? 'text-[#047857] dark:text-[#34D399]'
                               : task.status === 'in_progress'
-                                ? 'text-[#0369A1]'
-                                : 'text-[#B45309]'
+                                ? 'text-[#0369A1] dark:text-[#38BDF8]'
+                                : 'text-[#B45309] dark:text-[#FBBF24]'
                           }
                         >
                           {getTaskStatusLabel(task.status)}
@@ -775,7 +775,7 @@ export function TasksSection({
                           <button
                             type="button"
                             onClick={() => setDetailTask(task)}
-                            className="p-1.5 rounded-lg border border-[#E2E8F0] text-[#0369A1] hover:bg-[#F0F9FF]"
+                            className="p-1.5 rounded-lg border border-[#E2E8F0] dark:border-[#203959] text-[#0369A1] dark:text-[#38BDF8] hover:bg-[#F0F9FF] dark:hover:bg-[#0C263B]"
                             aria-label={`تفاصيل وتعليقات ${task.title}`}
                           >
                             <MessageSquare className="w-3.5 h-3.5" />
@@ -785,7 +785,7 @@ export function TasksSection({
                               <button
                                 type="button"
                                 onClick={() => openEditModal(task)}
-                                className="p-1.5 rounded-lg border border-[#E2E8F0] text-[#0F172A] hover:bg-[#F8FAFC]"
+                                className="p-1.5 rounded-lg border border-[#E2E8F0] dark:border-[#203959] text-[#0F172A] dark:text-[#F1F5F9] hover:bg-[#F8FAFC] dark:hover:bg-[#13253E]"
                                 aria-label={`تعديل ${task.title}`}
                               >
                                 <Edit3 className="w-3.5 h-3.5" />
@@ -793,7 +793,7 @@ export function TasksSection({
                               <button
                                 type="button"
                                 onClick={() => void handleDeleteTask(task)}
-                                className="p-1.5 rounded-lg border border-[#E2E8F0] text-[#B91C1C] hover:bg-[#FEF2F2]"
+                                className="p-1.5 rounded-lg border border-[#E2E8F0] dark:border-[#203959] text-[#B91C1C] dark:text-[#FCA5A5] hover:bg-[#FEF2F2] dark:hover:bg-[#3A161D]"
                                 aria-label={`حذف ${task.title}`}
                               >
                                 <Trash2 className="w-3.5 h-3.5" />

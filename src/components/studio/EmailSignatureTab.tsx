@@ -55,12 +55,12 @@ export function EmailSignatureTab({ presidentName, onNotify }: EmailSignatureTab
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-      <div className="lg:col-span-5 bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-3 text-xs">
-        <h3 className="font-display text-base font-bold text-[#0F172A] pb-2 border-b border-[#E2E8F0]">
+      <div className="lg:col-span-5 bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-6 space-y-3 text-xs">
+        <h3 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9] pb-2 border-b border-[#E2E8F0] dark:border-[#203959]">
           بيانات التوقيع الموحد للبريد الإلكتروني
         </h3>
         <div>
-          <label htmlFor="sig-name" className="block font-semibold text-[#0F172A] mb-1">
+          <label htmlFor="sig-name" className="block font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
             الاسم الكامل
           </label>
           <input
@@ -68,11 +68,11 @@ export function EmailSignatureTab({ presidentName, onNotify }: EmailSignatureTab
             type="text"
             value={sigName}
             onChange={(e) => setSigName(e.target.value)}
-            className="w-full rounded-lg border border-[#CBD5E1] px-3 py-1.5"
+            className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-1.5"
           />
         </div>
         <div>
-          <label htmlFor="sig-role" className="block font-semibold text-[#0F172A] mb-1">
+          <label htmlFor="sig-role" className="block font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
             الصفة والكلية
           </label>
           <input
@@ -80,12 +80,12 @@ export function EmailSignatureTab({ presidentName, onNotify }: EmailSignatureTab
             type="text"
             value={sigRole}
             onChange={(e) => setSigRole(e.target.value)}
-            className="w-full rounded-lg border border-[#CBD5E1] px-3 py-1.5"
+            className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-1.5"
           />
         </div>
         <div className="grid grid-cols-2 gap-2">
           <div>
-            <label htmlFor="sig-email" className="block font-semibold text-[#0F172A] mb-1">
+            <label htmlFor="sig-email" className="block font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
               البريد الإلكتروني
             </label>
             <input
@@ -94,11 +94,11 @@ export function EmailSignatureTab({ presidentName, onNotify }: EmailSignatureTab
               dir="ltr"
               value={sigEmail}
               onChange={(e) => setSigEmail(e.target.value)}
-              className="w-full rounded-lg border border-[#CBD5E1] px-3 py-1.5 font-mono-tabular"
+              className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-1.5 font-mono-tabular"
             />
           </div>
           <div>
-            <label htmlFor="sig-dom" className="block font-semibold text-[#0F172A] mb-1">
+            <label htmlFor="sig-dom" className="block font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
               الموقع
             </label>
             <input
@@ -107,12 +107,12 @@ export function EmailSignatureTab({ presidentName, onNotify }: EmailSignatureTab
               dir="ltr"
               value={sigDomain}
               onChange={(e) => setSigDomain(e.target.value)}
-              className="w-full rounded-lg border border-[#CBD5E1] px-3 py-1.5 font-mono-tabular"
+              className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-1.5 font-mono-tabular"
             />
           </div>
         </div>
         <div>
-          <label htmlFor="sig-loc" className="block font-semibold text-[#0F172A] mb-1">
+          <label htmlFor="sig-loc" className="block font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
             المقر والجامعة
           </label>
           <input
@@ -120,7 +120,7 @@ export function EmailSignatureTab({ presidentName, onNotify }: EmailSignatureTab
             type="text"
             value={sigLocation}
             onChange={(e) => setSigLocation(e.target.value)}
-            className="w-full rounded-lg border border-[#CBD5E1] px-3 py-1.5"
+            className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-1.5"
           />
         </div>
 
@@ -128,7 +128,7 @@ export function EmailSignatureTab({ presidentName, onNotify }: EmailSignatureTab
           <button
             type="button"
             onClick={() => void handleCopySignature('html')}
-            className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#0F172A] text-white text-xs font-semibold hover:bg-[#1E293B]"
+            className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#0F172A] dark:bg-[#0284C7] text-white text-xs font-semibold hover:bg-[#1E293B] dark:hover:bg-[#0369A1]"
           >
             {copiedSig === 'html' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
             <span>{copiedSig === 'html' ? 'تم النسخ' : 'نسخ كود HTML'}</span>
@@ -136,19 +136,19 @@ export function EmailSignatureTab({ presidentName, onNotify }: EmailSignatureTab
           <button
             type="button"
             onClick={() => void handleCopySignature('plain')}
-            className="px-4 py-2 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#0F172A] hover:bg-[#F8FAFC]"
+            className="px-4 py-2 rounded-lg border border-[#CBD5E1] dark:border-[#334155] text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] hover:bg-[#F8FAFC] dark:hover:bg-[#13253E]"
           >
             {copiedSig === 'plain' ? 'تم النسخ' : 'نسخ نصي'}
           </button>
         </div>
       </div>
 
-      <div className="lg:col-span-7 bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-4">
-        <h3 className="font-display text-base font-bold text-[#0F172A]">
+      <div className="lg:col-span-7 bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-6 space-y-4">
+        <h3 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
           معاينة التوقيع الرسمي (HTML / Plain)
         </h3>
-        <div className="p-6 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
-          <div className="bg-white border border-[#E2E8F0] rounded-xl p-5 flex flex-col sm:flex-row items-center gap-6">
+        <div className="p-6 rounded-xl bg-[#F8FAFC] dark:bg-[#102238] border border-[#E2E8F0] dark:border-[#203959]">
+          <div className="itsu-keep-light bg-white border border-[#E2E8F0] rounded-xl p-5 flex flex-col sm:flex-row items-center gap-6">
             <div className="sm:border-l sm:border-[#0284C7] sm:pl-6 flex flex-col items-center text-center shrink-0">
               <ItsuLogo variant="vertical" appearance="color" />
             </div>

@@ -122,7 +122,7 @@ export function InitiativeCatalogTab({
 
         <div className="relative sm:w-64">
           <Search
-            className="w-4 h-4 text-[#475569] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"
+            className="w-4 h-4 text-[#475569] dark:text-[#94A3B8] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"
             aria-hidden="true"
           />
           <input
@@ -131,7 +131,7 @@ export function InitiativeCatalogTab({
             onChange={(e) => setCatalogSearchQuery(e.target.value)}
             placeholder="بحث في المبادرات والدورات..."
             aria-label="بحث في المبادرات"
-            className="w-full rounded-lg border border-[#C8DFEF] bg-white/85 pr-9 pl-3 py-2 text-[13px] focus:bg-white focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+            className="w-full rounded-lg border border-[#C8DFEF] dark:border-[#334155] bg-white/85 dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] pr-9 pl-3 py-2 text-[13px] focus:bg-white dark:focus:bg-[#102238] focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
           />
         </div>
       </div>
@@ -156,7 +156,7 @@ export function InitiativeCatalogTab({
         />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          <div className="lg:col-span-5 itsu-surface-card border rounded-xl overflow-hidden divide-y divide-[#D4E6F4]">
+          <div className="lg:col-span-5 itsu-surface-card border rounded-xl overflow-hidden divide-y divide-[#D4E6F4] dark:divide-[#203959]">
             {filteredInitiatives.map((ini) => {
               const isSelected = selectedInitiative?.id === ini.id;
               const myApp = myPassRecords.find((a) => a.initiativeId === ini.id);
@@ -170,19 +170,19 @@ export function InitiativeCatalogTab({
                   onClick={() => onSelectInitiative(ini)}
                   className={`w-full text-right p-5 space-y-2 transition-colors block ${
                     isSelected
-                      ? 'bg-gradient-to-l from-[#E2F7EE]/85 via-[#F0F9FF]/85 to-white'
-                      : 'bg-white/60 hover:bg-[#F1F9FF]'
+                      ? 'bg-gradient-to-l from-[#E2F7EE]/85 via-[#F0F9FF]/85 to-white dark:from-[#0C2F28]/85 dark:via-[#0D2842]/85 dark:to-[#0E1C2F]'
+                      : 'bg-white/60 dark:bg-[#0E1C2F]/60 hover:bg-[#F1F9FF] dark:hover:bg-[#142742]'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="font-semibold text-[#0369A1]">{ini.category}</span>
+                    <span className="font-semibold text-[#0369A1] dark:text-[#38BDF8]">{ini.category}</span>
                     <span className={`font-semibold ${getInitiativeStatusStyle(ini.status)}`}>
                       {getInitiativeStatusLabel(ini.status)}
                     </span>
                   </div>
-                  <h2 className="font-display text-base font-bold text-[#0F172A]">{ini.title}</h2>
-                  <p className="text-[13px] text-[#475569] line-clamp-2">{ini.description}</p>
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-[#475569]">
+                  <h2 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">{ini.title}</h2>
+                  <p className="text-[13px] text-[#475569] dark:text-[#CBD5E1] line-clamp-2">{ini.description}</p>
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-[#475569] dark:text-[#94A3B8]">
                     <CommitteeMarker
                       committeeId={ini.committeeId}
                       committeeName={ini.committeeName}
@@ -193,7 +193,7 @@ export function InitiativeCatalogTab({
                     </span>
                   </div>
                   {myApp && (
-                    <div className="pt-1 text-xs font-semibold text-[#047857]">
+                    <div className="pt-1 text-xs font-semibold text-[#047857] dark:text-[#34D399]">
                       {activePass
                         ? 'بطاقة المشارك مفعّلة لهذه المبادرة'
                         : ini.status === 'ended'
@@ -210,14 +210,14 @@ export function InitiativeCatalogTab({
 
           <div className="lg:col-span-7">
             {selectedInitiative ? (
-              <section className="itsu-card-growth border rounded-xl overflow-hidden divide-y divide-[#CBE7DD]">
+              <section className="itsu-card-growth border rounded-xl overflow-hidden divide-y divide-[#CBE7DD] dark:divide-[#1A5247]">
                 <div className="p-6 sm:p-8 space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-semibold text-[#0369A1]">
+                      <span className="font-semibold text-[#0369A1] dark:text-[#38BDF8]">
                         {selectedInitiative.category}
                       </span>
-                      <span aria-hidden="true" className="text-[#CBD5E1]">·</span>
+                      <span aria-hidden="true" className="text-[#CBD5E1] dark:text-[#475569]">·</span>
                       <CommitteeMarker
                         committeeId={selectedInitiative.committeeId}
                         committeeName={selectedInitiative.committeeName}
@@ -231,25 +231,25 @@ export function InitiativeCatalogTab({
                     </span>
                   </div>
 
-                  <h2 className="font-display text-2xl font-extrabold text-[#0F172A]">
+                  <h2 className="font-display text-2xl font-extrabold text-[#0F172A] dark:text-[#F1F5F9]">
                     {selectedInitiative.title}
                   </h2>
-                  <p className="text-sm text-[#475569] leading-relaxed">
+                  <p className="text-sm text-[#475569] dark:text-[#CBD5E1] leading-relaxed">
                     {selectedInitiative.description}
                   </p>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-xs text-[#475569]">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-xs text-[#475569] dark:text-[#CBD5E1]">
                     <div className="flex items-center gap-1.5">
-                      <CalendarDays className="w-4 h-4 text-[#0284C7] shrink-0" aria-hidden="true" />
+                      <CalendarDays className="w-4 h-4 text-[#0284C7] dark:text-[#38BDF8] shrink-0" aria-hidden="true" />
                       <span>{selectedInitiative.dateLabel}</span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <MapPin className="w-4 h-4 text-[#0284C7] shrink-0" aria-hidden="true" />
+                      <MapPin className="w-4 h-4 text-[#0284C7] dark:text-[#38BDF8] shrink-0" aria-hidden="true" />
                       <span>{selectedInitiative.location}</span>
                     </div>
                     <div className="font-mono-tabular">
                       المقاعد:{' '}
-                      <strong className="text-[#0F172A]">
+                      <strong className="text-[#0F172A] dark:text-[#F1F5F9]">
                         {getLiveAcceptedCount(selectedInitiative)} /{' '}
                         {selectedInitiative.capacity}
                       </strong>{' '}
@@ -266,10 +266,10 @@ export function InitiativeCatalogTab({
                 {selectedPassActive && selectedRecord ? (
                   <div className="p-6 sm:p-8 space-y-6">
                     <div>
-                      <div className="text-xs font-semibold text-[#047857]">
+                      <div className="text-xs font-semibold text-[#047857] dark:text-[#34D399]">
                         بطاقة مشارك معتمدة · تقتصر على هذه المبادرة فقط
                       </div>
-                      <h3 className="font-display text-lg font-bold text-[#0F172A]">
+                      <h3 className="font-display text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                         نافذة المشارك في المبادرة
                       </h3>
                     </div>
@@ -291,24 +291,24 @@ export function InitiativeCatalogTab({
                       <div className="relative flex items-start justify-between gap-3">
                         <ItsuLogo variant="horizontal" theme="dark" />
                         <div className="text-left">
-                          <div className="font-mono-tabular text-xs font-bold text-[#0369A1]">
+                          <div className="font-mono-tabular text-xs font-bold text-[#0369A1] dark:text-[#7DD3FC]">
                             {selectedRecord.participantCardNumber}
                           </div>
-                          <div className="text-xs font-semibold text-[#047857]">
+                          <div className="text-xs font-semibold text-[#047857] dark:text-[#34D399]">
                             بطاقة مشارك ({selectedInitiative.category})
                           </div>
                         </div>
                       </div>
 
-                      <div className="relative flex items-end justify-between gap-4 pt-4 border-t border-[#E2E8F0]">
+                      <div className="relative flex items-end justify-between gap-4 pt-4 border-t border-[#E2E8F0] dark:border-[#1E3B5C]">
                         <div className="min-w-0">
-                          <div className="font-display text-lg font-bold text-[#0F172A] truncate">
+                          <div className="font-display text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9] truncate">
                             {selectedRecord.applicantName}
                           </div>
-                          <div className="text-xs font-semibold text-[#0369A1] truncate">
+                          <div className="text-xs font-semibold text-[#0369A1] dark:text-[#7DD3FC] truncate">
                             {selectedInitiative.title}
                           </div>
-                          <div className="text-xs font-mono-tabular text-[#475569] mt-0.5 truncate">
+                          <div className="text-xs font-mono-tabular text-[#475569] dark:text-[#CBD5E1] mt-0.5 truncate">
                             رقم القيد: {selectedRecord.studentId}
                           </div>
                         </div>
@@ -319,43 +319,43 @@ export function InitiativeCatalogTab({
                       </div>
                     </div>
 
-                    <div className="pt-6 border-t border-[#E2E8F0] space-y-3">
+                    <div className="pt-6 border-t border-[#E2E8F0] dark:border-[#1A5247] space-y-3">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                          <Bell className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
-                          <h4 className="font-display text-base font-bold text-[#0F172A]">
+                          <Bell className="w-4 h-4 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
+                          <h4 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                             إشعارات هذه المبادرة فقط
                           </h4>
                         </div>
-                        <span className="font-mono-tabular text-xs text-[#475569]">
+                        <span className="font-mono-tabular text-xs text-[#475569] dark:text-[#94A3B8]">
                           {selectedInitiativeNotifications.length} إشعار
                         </span>
                       </div>
 
                       {selectedInitiativeNotifications.length === 0 ? (
-                        <p className="text-xs text-[#475569]">
+                        <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
                           لا توجد إشعارات منشورة لهذه المبادرة حتى الآن.
                         </p>
                       ) : (
-                        <div className="border border-[#E2E8F0] rounded-xl divide-y divide-[#E2E8F0]">
+                        <div className="border border-[#E2E8F0] dark:border-[#203959] rounded-xl divide-y divide-[#E2E8F0] dark:divide-[#203959] bg-white/60 dark:bg-[#0E1C2F]/60">
                           {selectedInitiativeNotifications.map((n) => (
                             <article key={n.id} className="p-4 space-y-1">
-                              <div className="flex items-center justify-between text-[11px] text-[#475569]">
+                              <div className="flex items-center justify-between text-[11px] text-[#475569] dark:text-[#94A3B8]">
                                 <span
                                   className={
                                     n.isUrgent
-                                      ? 'text-[#B91C1C] font-semibold'
-                                      : 'text-[#0369A1] font-semibold'
+                                      ? 'text-[#B91C1C] dark:text-[#FCA5A5] font-semibold'
+                                      : 'text-[#0369A1] dark:text-[#38BDF8] font-semibold'
                                   }
                                 >
                                   {n.isUrgent ? 'تنبيه عاجل للمشاركين' : 'إشعار المبادرة'}
                                 </span>
                                 <span className="font-mono-tabular">{n.createdAt.slice(0, 10)}</span>
                               </div>
-                              <div className="font-display text-sm font-bold text-[#0F172A]">
+                              <div className="font-display text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                                 {n.title}
                               </div>
-                              <p className="text-xs text-[#475569] leading-relaxed">{n.body}</p>
+                              <p className="text-xs text-[#475569] dark:text-[#CBD5E1] leading-relaxed">{n.body}</p>
                             </article>
                           ))}
                         </div>
@@ -364,23 +364,23 @@ export function InitiativeCatalogTab({
                   </div>
                 ) : selectedInitiative.status === 'ended' ? (
                   <div className="p-6 sm:p-8 space-y-3">
-                    <div className="flex items-center gap-2.5 text-[#0F172A]">
-                      <Lock className="w-5 h-5 text-[#475569]" aria-hidden="true" />
+                    <div className="flex items-center gap-2.5 text-[#0F172A] dark:text-[#F1F5F9]">
+                      <Lock className="w-5 h-5 text-[#475569] dark:text-[#94A3B8]" aria-hidden="true" />
                       <h3 className="font-display text-lg font-bold">
                         انتهت المبادرة — انتهى التسجيل وانتهت صلاحية البطاقة
                       </h3>
                     </div>
-                    <p className="text-sm text-[#475569] leading-relaxed">
+                    <p className="text-sm text-[#475569] dark:text-[#CBD5E1] leading-relaxed">
                       أُغلقت نافذة هذه المبادرة وتوقفت بطاقات المشاركين والإشعارات المرتبطة بها تلقائياً فور انتهاء المبادرة.
                     </p>
                   </div>
                 ) : selectedRecord ? (
                   <div className="p-6 sm:p-8 space-y-3">
-                    <div className="flex items-center gap-2.5 text-[#0F172A]">
+                    <div className="flex items-center gap-2.5 text-[#0F172A] dark:text-[#F1F5F9]">
                       {selectedRecord.status === 'rejected' ? (
-                        <ShieldAlert className="w-5 h-5 text-[#B91C1C]" aria-hidden="true" />
+                        <ShieldAlert className="w-5 h-5 text-[#B91C1C] dark:text-[#F87171]" aria-hidden="true" />
                       ) : (
-                        <Clock3 className="w-5 h-5 text-[#0284C7]" aria-hidden="true" />
+                        <Clock3 className="w-5 h-5 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
                       )}
                       <h3 className="font-display text-lg font-bold">
                         {selectedRecord.status === 'rejected'
@@ -388,7 +388,7 @@ export function InitiativeCatalogTab({
                           : 'طلب مشاركتك في المبادرة قيد المراجعة'}
                       </h3>
                     </div>
-                    <p className="text-sm text-[#475569] leading-relaxed">
+                    <p className="text-sm text-[#475569] dark:text-[#CBD5E1] leading-relaxed">
                       {selectedRecord.status === 'rejected'
                         ? 'نعتذر، تم استيفاء المقاعد أو لم يستوفِ الطلب شروط هذه المبادرة.'
                         : `تم استلام استمارتك برقم القيد (${selectedRecord.studentId}). ستُصدر لك بطاقة مشارك مخصصة وتُفتح إشعارات المبادرة فور الاعتماد.`}
@@ -396,23 +396,23 @@ export function InitiativeCatalogTab({
                   </div>
                 ) : selectedInitiative.status === 'registration_closed' ? (
                   <div className="p-6 sm:p-8 space-y-3">
-                    <div className="flex items-center gap-2.5 text-[#B45309]">
+                    <div className="flex items-center gap-2.5 text-[#B45309] dark:text-[#FBBF24]">
                       <Lock className="w-5 h-5" aria-hidden="true" />
                       <h3 className="font-display text-lg font-bold">
                         باب التسجيل في هذه المبادرة مغلق حالياً
                       </h3>
                     </div>
-                    <p className="text-sm text-[#475569]">
+                    <p className="text-sm text-[#475569] dark:text-[#CBD5E1]">
                       تم إيقاف استقبال طلبات المشاركة لهذه المبادرة من قبل الإدارة المشرفة.
                     </p>
                   </div>
                 ) : (
                   <form onSubmit={onApplySubmit} className="p-6 sm:p-8 space-y-5" noValidate>
                     <div className="space-y-1">
-                      <h3 className="font-display text-lg font-bold text-[#0F172A]">
+                      <h3 className="font-display text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                         استمارة التقديم المبسطة لـ «{selectedInitiative.title}»
                       </h3>
-                      <p className="text-xs text-[#475569]">
+                      <p className="text-xs text-[#475569] dark:text-[#CBD5E1]">
                         لا يُطلب اسم مستخدم أو رمز سري — أدخل الاسم الرباعي، رقم القيد، رقم الهاتف، والبريد الاختياري فقط.
                       </p>
                     </div>
@@ -420,7 +420,7 @@ export function InitiativeCatalogTab({
                     {formError && (
                       <div
                         role="alert"
-                        className="p-3.5 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-xs font-medium text-[#B91C1C]"
+                        className="p-3.5 rounded-lg bg-[#FEF2F2] dark:bg-[#3A161D] border border-[#FECACA] dark:border-[#7F1D1D] text-xs font-medium text-[#B91C1C] dark:text-[#FCA5A5]"
                       >
                         {formError}
                       </div>
@@ -428,7 +428,7 @@ export function InitiativeCatalogTab({
                     {formSuccess && (
                       <div
                         role="status"
-                        className="p-3.5 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-xs font-medium text-[#047857]"
+                        className="p-3.5 rounded-lg bg-[#ECFDF5] dark:bg-[#0B2922] border border-[#A7F3D0] dark:border-[#155E4B] text-xs font-medium text-[#047857] dark:text-[#6EE7B7]"
                       >
                         {formSuccess}
                       </div>
@@ -436,8 +436,8 @@ export function InitiativeCatalogTab({
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
-                        <label htmlFor="ini-app-name" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
-                          الاسم الرباعي <span className="text-[#B91C1C]">*</span>
+                        <label htmlFor="ini-app-name" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5">
+                          الاسم الرباعي <span className="text-[#B91C1C] dark:text-[#FCA5A5]">*</span>
                         </label>
                         <input
                           id="ini-app-name"
@@ -445,13 +445,13 @@ export function InitiativeCatalogTab({
                           value={applicantName}
                           onChange={(e) => setApplicantName(e.target.value)}
                           placeholder="مثال: محمد علي عمر الشريف"
-                          className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                          className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
                         />
                       </div>
 
                       <div>
-                        <label htmlFor="ini-app-sid" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
-                          رقم القيد / الرقم الأكاديمي <span className="text-[#B91C1C]">*</span>
+                        <label htmlFor="ini-app-sid" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5">
+                          رقم القيد / الرقم الأكاديمي <span className="text-[#B91C1C] dark:text-[#FCA5A5]">*</span>
                         </label>
                         <input
                           id="ini-app-sid"
@@ -460,13 +460,13 @@ export function InitiativeCatalogTab({
                           value={studentId}
                           onChange={(e) => setStudentId(e.target.value)}
                           placeholder="20241088"
-                          className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm font-mono-tabular text-left focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                          className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-2 text-sm font-mono-tabular text-left focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
                         />
                       </div>
 
                       <div>
-                        <label htmlFor="ini-app-phone" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
-                          رقم الهاتف <span className="text-[#B91C1C]">*</span>
+                        <label htmlFor="ini-app-phone" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5">
+                          رقم الهاتف <span className="text-[#B91C1C] dark:text-[#FCA5A5]">*</span>
                         </label>
                         <input
                           id="ini-app-phone"
@@ -475,12 +475,12 @@ export function InitiativeCatalogTab({
                           value={phone}
                           onChange={(e) => setPhone(e.target.value)}
                           placeholder="0912345678"
-                          className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm font-mono-tabular text-left focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                          className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-2 text-sm font-mono-tabular text-left focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
                         />
                       </div>
 
                       <div>
-                        <label htmlFor="ini-app-email" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                        <label htmlFor="ini-app-email" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5">
                           البريد الإلكتروني (اختياري)
                         </label>
                         <input
@@ -490,20 +490,20 @@ export function InitiativeCatalogTab({
                           value={applicantEmail}
                           onChange={(e) => setApplicantEmail(e.target.value)}
                           placeholder="student@example.com"
-                          className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm font-mono-tabular text-left focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                          className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-2 text-sm font-mono-tabular text-left focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
                         />
                       </div>
                     </div>
 
-                    <div className="pt-4 border-t border-[#E2E8F0] space-y-4">
+                    <div className="pt-4 border-t border-[#E2E8F0] dark:border-[#1A5247] space-y-4">
                       {selectedInitiative.formFields.map((field) => {
                         const inputId = `ini-field-${selectedInitiative.id}-${field.id}`;
                         const value = responses[field.id] ?? '';
                         return (
                           <div key={field.id}>
-                            <label htmlFor={inputId} className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                            <label htmlFor={inputId} className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5">
                               {field.label}{' '}
-                              {field.required && <span className="text-[#B91C1C]">*</span>}
+                              {field.required && <span className="text-[#B91C1C] dark:text-[#FCA5A5]">*</span>}
                             </label>
                             {field.type === 'select' && field.options ? (
                               <select
@@ -515,7 +515,7 @@ export function InitiativeCatalogTab({
                                     [field.id]: e.target.value,
                                   }))
                                 }
-                                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2.5 text-sm bg-white focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] px-3 py-2.5 text-sm bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
                               >
                                 <option value="">اختر من القائمة...</option>
                                 {field.options.map((opt) => (
@@ -536,7 +536,7 @@ export function InitiativeCatalogTab({
                                   }))
                                 }
                                 placeholder={field.placeholder ?? ''}
-                                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2.5 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-2.5 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
                               />
                             ) : (
                               <input
@@ -550,7 +550,7 @@ export function InitiativeCatalogTab({
                                   }))
                                 }
                                 placeholder={field.placeholder ?? ''}
-                                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2.5 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-2.5 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
                               />
                             )}
                           </div>
@@ -558,8 +558,8 @@ export function InitiativeCatalogTab({
                       })}
                     </div>
 
-                    <div className="pt-3 border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-3">
-                      <span className="text-xs text-[#475569]">
+                    <div className="pt-3 border-t border-[#E2E8F0] dark:border-[#1A5247] flex flex-wrap items-center justify-between gap-3">
+                      <span className="text-xs text-[#475569] dark:text-[#CBD5E1]">
                         التسجيل مفتوح حتى عند إغلاق باب العضوية، وتتابع حالتك برقم القيد فقط.
                       </span>
                       <button

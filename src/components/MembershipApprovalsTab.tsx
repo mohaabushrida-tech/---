@@ -361,7 +361,7 @@ export function MembershipApprovalsTab({
     if (u.membershipStatus === 'pending') {
       if (!canApprove && !canAssignCommittee) {
         return (
-          <span className="text-[11px] text-[#475569]">
+          <span className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
             {u.committeeInterest || 'يُحدد مع القبول'}
           </span>
         );
@@ -374,7 +374,7 @@ export function MembershipApprovalsTab({
             onChange={(e) =>
               setCommitteeDrafts((prev) => ({ ...prev, [u.uid]: e.target.value }))
             }
-            className="w-full rounded-lg border border-[#CBD5E1] px-2 py-1.5 text-xs bg-white"
+            className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] px-2 py-1.5 text-xs bg-white"
           >
             <option value="">غير مكلّف بلجنة</option>
             {committeeOptions.map((name) => (
@@ -383,14 +383,14 @@ export function MembershipApprovalsTab({
               </option>
             ))}
           </select>
-          <div className="text-[10px] text-[#0369A1]">يُعتمد تلقائياً عند الضغط على «قبول العضوية»</div>
+          <div className="text-[10px] text-[#0369A1] dark:text-[#38BDF8]">يُعتمد تلقائياً عند الضغط على «قبول العضوية»</div>
         </div>
       );
     }
 
     if (u.membershipStatus !== 'active') {
       return (
-        <span className="text-[11px] text-[#475569]">
+        <span className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
           {u.committeeInterest || 'غير متاح لهذه الحالة'}
         </span>
       );
@@ -398,7 +398,7 @@ export function MembershipApprovalsTab({
 
     if (!canAssignCommittee) {
       return (
-        <span className="text-xs font-medium text-[#0F172A]">
+        <span className="text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9]">
           {u.committeeInterest || 'غير مكلّف'}
         </span>
       );
@@ -412,7 +412,7 @@ export function MembershipApprovalsTab({
           onChange={(e) =>
             setCommitteeDrafts((prev) => ({ ...prev, [u.uid]: e.target.value }))
           }
-          className="flex-1 rounded-lg border border-[#CBD5E1] px-2 py-1.5 text-xs bg-white"
+          className="flex-1 rounded-lg border border-[#CBD5E1] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] px-2 py-1.5 text-xs bg-white"
         >
           <option value="">غير مكلّف بلجنة</option>
           {committeeOptions.map((name) => (
@@ -425,7 +425,7 @@ export function MembershipApprovalsTab({
           type="button"
           disabled={busyId === u.uid || currentValue === (u.committeeInterest ?? '')}
           onClick={() => void handleAssignCommittee(u)}
-          className="px-2.5 py-1.5 rounded-lg bg-[#0F172A] text-white text-[11px] font-semibold hover:bg-[#1E293B] disabled:opacity-40 whitespace-nowrap"
+          className="px-2.5 py-1.5 rounded-lg bg-[#0F172A] dark:bg-[#0284C7] text-white text-[11px] font-semibold hover:bg-[#1E293B] dark:hover:bg-[#0369A1] disabled:opacity-40 whitespace-nowrap"
         >
           حفظ اللجنة
         </button>
@@ -436,19 +436,19 @@ export function MembershipApprovalsTab({
   return (
     <div className="space-y-8">
       {canToggleMembershipRegistration(userRole) && (
-        <section className="bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E2E8F0] pb-4">
+        <section className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-6 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E2E8F0] dark:border-[#203959] pb-4">
             <div>
-              <h2 className="font-display text-lg font-bold text-[#0F172A]">
+              <h2 className="font-display text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                 التحكم بباب التسجيل في عضوية الاتحاد (صلاحية رئيس الاتحاد)
               </h2>
-              <p className="text-xs text-[#475569] mt-1">
+              <p className="text-xs text-[#475569] dark:text-[#CBD5E1] mt-1">
                 الحالة الحالية:{' '}
                 <strong
                   className={
                     unionSettings.membershipRegistrationOpen
-                      ? 'text-[#047857]'
-                      : 'text-[#B91C1C]'
+                      ? 'text-[#047857] dark:text-[#34D399]'
+                      : 'text-[#B91C1C] dark:text-[#FCA5A5]'
                   }
                 >
                   {unionSettings.membershipRegistrationOpen
@@ -480,7 +480,7 @@ export function MembershipApprovalsTab({
           </div>
 
           <div>
-            <label htmlFor="closed-reason" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+            <label htmlFor="closed-reason" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5">
               رسالة توضيحية للطلبة عند إغلاق التسجيل (اختياري)
             </label>
             <input
@@ -489,7 +489,7 @@ export function MembershipApprovalsTab({
               value={closedReasonInput}
               onChange={(e) => setClosedReasonInput(e.target.value)}
               placeholder="مثال: تم الاكتفاء بالدفعة الحالية وسيُعاد فتح التسجيل مطلع الفصل القادم."
-              className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+              className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs"
             />
           </div>
         </section>
@@ -499,40 +499,40 @@ export function MembershipApprovalsTab({
         <section className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Users className="w-5 h-5 text-[#0284C7]" aria-hidden="true" />
-              <h2 className="font-display text-xl font-bold text-[#0F172A]">
+              <Users className="w-5 h-5 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
+              <h2 className="font-display text-xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                 تعيين وتغيير لجان الأعضاء المعتمدين
               </h2>
             </div>
-            <span className="font-mono-tabular text-xs text-[#475569]">
+            <span className="font-mono-tabular text-xs text-[#475569] dark:text-[#94A3B8]">
               الأعضاء النشطون: {activeMembers.length}
             </span>
           </div>
 
           {activeMembers.length === 0 ? (
-            <div className="bg-white border border-[#E2E8F0] rounded-xl p-8 text-center text-xs text-[#475569]">
+            <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-8 text-center text-xs text-[#475569] dark:text-[#94A3B8]">
               لا يوجد أعضاء مقبولون حالياً لتعيين لجانهم.
             </div>
           ) : (
-            <div className="bg-white border border-[#E2E8F0] rounded-xl overflow-x-auto">
+            <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl overflow-x-auto">
               <table className="w-full text-right text-sm border-collapse">
                 <thead>
-                  <tr className="border-b border-[#E2E8F0] text-xs font-semibold text-[#475569]">
+                  <tr className="border-b border-[#E2E8F0] dark:border-[#203959] text-xs font-semibold text-[#475569] dark:text-[#CBD5E1]">
                     <th className="py-3.5 px-4">العضو</th>
                     <th className="py-3.5 px-4">القيد والقسم</th>
                     <th className="py-3.5 px-4">اللجنة المكلف بها</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E2E8F0]">
+                <tbody className="divide-y divide-[#E2E8F0] dark:divide-[#203959]">
                   {activeMembers.map((u) => (
-                    <tr key={u.uid} className="hover:bg-[#F8FAFC]">
+                    <tr key={u.uid} className="hover:bg-[#F8FAFC] dark:hover:bg-[#13253E]">
                       <td className="py-3.5 px-4">
-                        <div className="font-semibold text-[#0F172A]">{u.fullName}</div>
-                        <div className="font-mono-tabular text-[11px] text-[#0369A1]" dir="ltr">
+                        <div className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">{u.fullName}</div>
+                        <div className="font-mono-tabular text-[11px] text-[#0369A1] dark:text-[#38BDF8]" dir="ltr">
                           @{u.username || '—'} · {u.cardNumber}
                         </div>
                       </td>
-                      <td className="py-3.5 px-4 text-xs text-[#475569]">
+                      <td className="py-3.5 px-4 text-xs text-[#475569] dark:text-[#CBD5E1]">
                         {u.studentId} · {u.department}
                       </td>
                       <td className="py-3.5 px-4">{renderCommitteeCell(u)}</td>
@@ -544,8 +544,8 @@ export function MembershipApprovalsTab({
           )}
         </section>
       ) : !canApprove ? (
-        <div className="p-6 rounded-xl bg-white border border-[#E2E8F0] text-xs text-[#475569] flex items-center gap-2">
-          <Lock className="w-4 h-4 text-[#0369A1] shrink-0" aria-hidden="true" />
+        <div className="p-6 rounded-xl bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] text-xs text-[#475569] dark:text-[#CBD5E1] flex items-center gap-2">
+          <Lock className="w-4 h-4 text-[#0369A1] dark:text-[#38BDF8] shrink-0" aria-hidden="true" />
           <span>
             اعتماد طلبات العضوية ومراجعة طلبات تعديل البيانات متاحان لرئيس الاتحاد أو الحسابات المخولة بإذن «إدارة العضويات وطلبات التعديل».
           </span>
@@ -555,7 +555,7 @@ export function MembershipApprovalsTab({
           {/* Applicants Table */}
           <section className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-display text-xl font-bold text-[#0F172A]">
+              <h2 className="font-display text-xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                 مراجعة طلبات العضوية وتكليف اللجان وإدارة الحسابات
               </h2>
               <div className="flex flex-wrap items-center gap-3">
@@ -564,13 +564,13 @@ export function MembershipApprovalsTab({
                     type="button"
                     disabled={syncingDirectory}
                     onClick={() => void handleBackfillDirectory()}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#CBD5E1] bg-white text-xs font-semibold text-[#0F172A] hover:bg-[#F8FAFC] disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0E1C2F] text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] hover:bg-[#F8FAFC] dark:hover:bg-[#13253E] disabled:opacity-50"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${syncingDirectory ? 'animate-spin' : ''}`} aria-hidden="true" />
                     <span>{syncingDirectory ? 'جارٍ المزامنة...' : 'مزامنة دليل الأعضاء'}</span>
                   </button>
                 )}
-                <span className="font-mono-tabular text-xs text-[#475569]">
+                <span className="font-mono-tabular text-xs text-[#475569] dark:text-[#94A3B8]">
                   قيد المراجعة: {allUsers.filter((u) => u.membershipStatus === 'pending').length} · الإجمالي: {allUsers.length}
                 </span>
               </div>
@@ -580,7 +580,7 @@ export function MembershipApprovalsTab({
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="relative flex-1 sm:max-w-sm">
                   <Search
-                    className="w-4 h-4 text-[#475569] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                    className="w-4 h-4 text-[#475569] dark:text-[#94A3B8] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"
                     aria-hidden="true"
                   />
                   <input
@@ -589,14 +589,14 @@ export function MembershipApprovalsTab({
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="بحث بالاسم أو رقم القيد أو اسم المستخدم..."
                     aria-label="بحث في طلبات العضوية"
-                    className="w-full rounded-lg border border-[#CBD5E1] bg-white pr-9 pl-3 py-2 text-xs focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                    className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] pr-9 pl-3 py-2 text-xs focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
                   />
                 </div>
                 <select
                   aria-label="تصفية حسب حالة العضوية"
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value as 'all' | MembershipStatus)}
-                  className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs font-semibold text-[#0F172A]"
+                  className="rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] px-3 py-2 text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]"
                 >
                   <option value="all">جميع الحالات ({allUsers.length})</option>
                   <option value="pending">
@@ -616,16 +616,16 @@ export function MembershipApprovalsTab({
             )}
 
             {filteredUsers.length === 0 ? (
-              <div className="bg-white border border-[#E2E8F0] rounded-xl p-10 text-center text-sm text-[#475569]">
+              <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-10 text-center text-sm text-[#475569] dark:text-[#94A3B8]">
                 {allUsers.length === 0
                   ? 'لا توجد طلبات عضوية مسجلة في قاعدة البيانات بعد.'
                   : 'لا توجد نتائج مطابقة لمعايير البحث أو التصفية.'}
               </div>
             ) : (
-              <div className="bg-white border border-[#E2E8F0] rounded-xl overflow-x-auto">
+              <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl overflow-x-auto">
                 <table className="w-full text-right text-sm border-collapse">
                   <thead>
-                    <tr className="border-b border-[#E2E8F0] text-xs font-semibold text-[#475569]">
+                    <tr className="border-b border-[#E2E8F0] dark:border-[#203959] text-xs font-semibold text-[#475569] dark:text-[#CBD5E1]">
                       <th className="py-3.5 px-4">الطالب والحساب</th>
                       <th className="py-3.5 px-4">القيد والقسم</th>
                       <th className="py-3.5 px-4">رمز البطاقة</th>
@@ -635,7 +635,7 @@ export function MembershipApprovalsTab({
                       <th className="py-3.5 px-4">الإجراء</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E2E8F0]">
+                  <tbody className="divide-y divide-[#E2E8F0] dark:divide-[#203959]">
                     {filteredUsers.slice(0, visibleLimit).map((u) => {
                       const targetRole: UserRole =
                         allRoles.find((r) => r.uid === u.uid)?.role ?? 'student';
@@ -660,22 +660,22 @@ export function MembershipApprovalsTab({
                         rowActions.showDelete;
 
                       return (
-                        <tr key={u.uid} className="hover:bg-[#F8FAFC] align-top">
+                        <tr key={u.uid} className="hover:bg-[#F8FAFC] dark:hover:bg-[#13253E] align-top">
                           <td className="py-3.5 px-4 space-y-0.5">
-                            <div className="font-semibold text-[#0F172A]">{u.fullName}</div>
-                            <div className="font-mono-tabular text-[11px] text-[#0369A1]" dir="ltr">
+                            <div className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">{u.fullName}</div>
+                            <div className="font-mono-tabular text-[11px] text-[#0369A1] dark:text-[#38BDF8]" dir="ltr">
                               @{u.username || '—'} · {u.email}
                             </div>
                           </td>
-                          <td className="py-3.5 px-4 text-xs text-[#475569] space-y-0.5">
-                            <div className="font-mono-tabular font-semibold text-[#0F172A]">
+                          <td className="py-3.5 px-4 text-xs text-[#475569] dark:text-[#CBD5E1] space-y-0.5">
+                            <div className="font-mono-tabular font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                               {u.studentId}
                             </div>
                             <div>
                               {u.department} · {u.semester}
                             </div>
                           </td>
-                          <td className="py-3.5 px-4 font-mono-tabular text-xs text-[#0369A1]">
+                          <td className="py-3.5 px-4 font-mono-tabular text-xs text-[#0369A1] dark:text-[#38BDF8]">
                             {u.cardNumber === 'PENDING-0000' || u.cardNumber === 'PENDING-APPROVAL'
                               ? 'بانتظار القبول'
                               : u.cardNumber}
@@ -684,10 +684,10 @@ export function MembershipApprovalsTab({
                             <span
                               className={
                                 u.membershipStatus === 'active'
-                                  ? 'text-[#047857]'
+                                  ? 'text-[#047857] dark:text-[#34D399]'
                                   : u.membershipStatus === 'rejected' || u.membershipStatus === 'suspended'
-                                    ? 'text-[#B91C1C]'
-                                    : 'text-[#B45309]'
+                                    ? 'text-[#B91C1C] dark:text-[#FCA5A5]'
+                                    : 'text-[#B45309] dark:text-[#FBBF24]'
                               }
                             >
                               {u.membershipStatus === 'active'
@@ -705,10 +705,10 @@ export function MembershipApprovalsTab({
                                 <div
                                   className={`flex items-center gap-1 text-[11px] font-medium ${
                                     latestEmail.deliveryStatus === 'sent'
-                                      ? 'text-[#047857]'
+                                      ? 'text-[#047857] dark:text-[#34D399]'
                                       : latestEmail.deliveryStatus === 'failed'
-                                        ? 'text-[#B91C1C]'
-                                        : 'text-[#0369A1]'
+                                        ? 'text-[#B91C1C] dark:text-[#FCA5A5]'
+                                        : 'text-[#0369A1] dark:text-[#38BDF8]'
                                   }`}
                                   title={latestEmail.errorMessage || latestEmail.subject}
                                 >
@@ -732,10 +732,10 @@ export function MembershipApprovalsTab({
                                   }))
                                 }
                                 placeholder="سبب اختياري عند الرفض..."
-                                className="w-36 rounded-lg border border-[#CBD5E1] px-2.5 py-1.5 text-xs bg-white"
+                                className="w-36 rounded-lg border border-[#CBD5E1] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] px-2.5 py-1.5 text-xs bg-white"
                               />
                             ) : u.rejectionReason ? (
-                              <span className="text-xs text-[#B91C1C]">{u.rejectionReason}</span>
+                              <span className="text-xs text-[#B91C1C] dark:text-[#FCA5A5]">{u.rejectionReason}</span>
                             ) : (
                               <span className="text-xs text-[#94A3B8]">—</span>
                             )}
@@ -759,7 +759,7 @@ export function MembershipApprovalsTab({
                                     type="button"
                                     disabled={busyId === u.uid}
                                     onClick={() => void handleApprovalChange(u, 'rejected')}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#FECACA] text-xs font-semibold text-[#B91C1C] hover:bg-[#FEF2F2] disabled:opacity-50 whitespace-nowrap"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#FECACA] dark:border-[#7F1D1D] text-xs font-semibold text-[#B91C1C] dark:text-[#FCA5A5] hover:bg-[#FEF2F2] dark:hover:bg-[#3A161D] disabled:opacity-50 whitespace-nowrap"
                                   >
                                     <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
                                     <span>رفض</span>
@@ -781,7 +781,7 @@ export function MembershipApprovalsTab({
                                     type="button"
                                     disabled={busyId === u.uid}
                                     onClick={() => void handleApprovalChange(u, 'suspended')}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] text-xs font-medium text-[#475569] hover:bg-[#F8FAFC] disabled:opacity-50 whitespace-nowrap"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] dark:border-[#203959] text-xs font-medium text-[#475569] dark:text-[#CBD5E1] hover:bg-[#F8FAFC] dark:hover:bg-[#13253E] disabled:opacity-50 whitespace-nowrap"
                                   >
                                     <ShieldAlert className="w-3.5 h-3.5" aria-hidden="true" />
                                     <span>إيقاف</span>
@@ -793,7 +793,7 @@ export function MembershipApprovalsTab({
                                     disabled={busyId === u.uid}
                                     title={`حذف حساب ${u.fullName}`}
                                     onClick={() => void handleDeleteAccount(u)}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#FECACA] bg-[#FEF2F2] text-xs font-semibold text-[#B91C1C] hover:bg-[#FEE2E2] disabled:opacity-40 whitespace-nowrap"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#FECACA] dark:border-[#7F1D1D] bg-[#FEF2F2] dark:bg-[#3A161D] text-xs font-semibold text-[#B91C1C] dark:text-[#FCA5A5] hover:bg-[#FEE2E2] dark:hover:bg-[#4C1D24] disabled:opacity-40 whitespace-nowrap"
                                   >
                                     <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                                     <span>حذف الحساب</span>
@@ -801,7 +801,7 @@ export function MembershipApprovalsTab({
                                 )}
                               </div>
                             ) : (
-                              <span className="text-xs font-medium text-[#64748B]">
+                              <span className="text-xs font-medium text-[#64748B] dark:text-[#94A3B8]">
                                 {u.membershipStatus === 'active'
                                   ? 'عضوية مفعّلة'
                                   : u.membershipStatus === 'rejected'
@@ -816,14 +816,14 @@ export function MembershipApprovalsTab({
                   </tbody>
                 </table>
                 {filteredUsers.length > visibleLimit && (
-                  <div className="px-4 py-3 border-t border-[#E2E8F0] bg-[#F8FAFC] flex items-center justify-between text-xs">
-                    <span className="text-[#475569] font-mono-tabular">
+                  <div className="px-4 py-3 border-t border-[#E2E8F0] dark:border-[#203959] bg-[#F8FAFC] dark:bg-[#102238] flex items-center justify-between text-xs">
+                    <span className="text-[#475569] dark:text-[#CBD5E1] font-mono-tabular">
                       عرض {Math.min(visibleLimit, filteredUsers.length)} من أصل {filteredUsers.length} طلب
                     </span>
                     <button
                       type="button"
                       onClick={() => setVisibleLimit((prev) => prev + 20)}
-                      className="px-4 py-1.5 rounded-lg bg-white border border-[#CBD5E1] font-semibold text-[#0F172A] hover:border-[#0284C7]"
+                      className="px-4 py-1.5 rounded-lg bg-white dark:bg-[#0E1C2F] border border-[#CBD5E1] dark:border-[#334155] font-semibold text-[#0F172A] dark:text-[#F1F5F9] hover:border-[#0284C7] dark:hover:border-[#38BDF8]"
                     >
                       عرض المزيد
                     </button>
@@ -834,43 +834,43 @@ export function MembershipApprovalsTab({
           </section>
 
           {/* Profile Change Requests Queue */}
-          <section className="pt-6 border-t border-[#E2E8F0] space-y-4">
+          <section className="pt-6 border-t border-[#E2E8F0] dark:border-[#203959] space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Edit3 className="w-5 h-5 text-[#0284C7]" aria-hidden="true" />
-                <h2 className="font-display text-xl font-bold text-[#0F172A]">
+                <Edit3 className="w-5 h-5 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
+                <h2 className="font-display text-xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                   طلبات تعديل بيانات الأعضاء المقيدة
                 </h2>
               </div>
-              <span className="font-mono-tabular text-xs text-[#0369A1] font-semibold">
+              <span className="font-mono-tabular text-xs text-[#0369A1] dark:text-[#38BDF8] font-semibold">
                 بانتظار المراجعة: {pendingChangeRequests.length}
               </span>
             </div>
 
             {profileChangeRequests.length === 0 ? (
-              <div className="bg-white border border-[#E2E8F0] rounded-xl p-8 text-center text-xs text-[#475569]">
+              <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-8 text-center text-xs text-[#475569] dark:text-[#94A3B8]">
                 لا توجد طلبات تعديل بيانات مقدمة حالياً.
               </div>
             ) : (
-              <div className="bg-white border border-[#E2E8F0] rounded-xl divide-y divide-[#E2E8F0]">
+              <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl divide-y divide-[#E2E8F0] dark:divide-[#203959]">
                 {profileChangeRequests.map((req) => (
                   <article key={req.id} className="p-5 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div className="space-y-0.5">
-                        <div className="font-display text-sm font-bold text-[#0F172A]">
+                        <div className="font-display text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                           {req.applicantName}
                         </div>
-                        <div className="font-mono-tabular text-xs text-[#0369A1]">
+                        <div className="font-mono-tabular text-xs text-[#0369A1] dark:text-[#38BDF8]">
                           رمز البطاقة الحالي: {req.currentCardNumber}
                         </div>
                       </div>
                       <span
                         className={`text-xs font-bold ${
                           req.status === 'approved'
-                            ? 'text-[#047857]'
+                            ? 'text-[#047857] dark:text-[#34D399]'
                             : req.status === 'rejected'
-                              ? 'text-[#B91C1C]'
-                              : 'text-[#B45309]'
+                              ? 'text-[#B91C1C] dark:text-[#FCA5A5]'
+                              : 'text-[#B45309] dark:text-[#FBBF24]'
                         }`}
                       >
                         {req.status === 'approved'
@@ -881,35 +881,35 @@ export function MembershipApprovalsTab({
                       </span>
                     </div>
 
-                    <div className="p-3.5 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                    <div className="p-3.5 rounded-lg bg-[#F8FAFC] dark:bg-[#102238] border border-[#E2E8F0] dark:border-[#203959] grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
                       <div>
-                        <span className="text-[#475569]">الاسم المقترح: </span>
-                        <strong className="text-[#0F172A]">{req.proposedFullName || '—'}</strong>
+                        <span className="text-[#475569] dark:text-[#94A3B8]">الاسم المقترح: </span>
+                        <strong className="text-[#0F172A] dark:text-[#F1F5F9]">{req.proposedFullName || '—'}</strong>
                       </div>
                       <div>
-                        <span className="text-[#475569]">رقم القيد: </span>
-                        <strong className="font-mono-tabular text-[#0F172A]">
+                        <span className="text-[#475569] dark:text-[#94A3B8]">رقم القيد: </span>
+                        <strong className="font-mono-tabular text-[#0F172A] dark:text-[#F1F5F9]">
                           {req.proposedStudentId || '—'}
                         </strong>
                       </div>
                       <div>
-                        <span className="text-[#475569]">القسم: </span>
-                        <strong className="text-[#0F172A]">{req.proposedDepartment || '—'}</strong>
+                        <span className="text-[#475569] dark:text-[#94A3B8]">القسم: </span>
+                        <strong className="text-[#0F172A] dark:text-[#F1F5F9]">{req.proposedDepartment || '—'}</strong>
                       </div>
                       <div>
-                        <span className="text-[#475569]">الفصل: </span>
-                        <strong className="text-[#0F172A]">{req.proposedSemester || '—'}</strong>
+                        <span className="text-[#475569] dark:text-[#94A3B8]">الفصل: </span>
+                        <strong className="text-[#0F172A] dark:text-[#F1F5F9]">{req.proposedSemester || '—'}</strong>
                       </div>
                       <div>
-                        <span className="text-[#475569]">الهاتف: </span>
-                        <strong className="font-mono-tabular text-[#0F172A]">
+                        <span className="text-[#475569] dark:text-[#94A3B8]">الهاتف: </span>
+                        <strong className="font-mono-tabular text-[#0F172A] dark:text-[#F1F5F9]">
                           {req.proposedPhone || '—'}
                         </strong>
                       </div>
                     </div>
 
-                    <div className="text-xs text-[#475569]">
-                      <strong className="text-[#0F172A]">سبب التعديل:</strong> {req.reason}
+                    <div className="text-xs text-[#475569] dark:text-[#CBD5E1]">
+                      <strong className="text-[#0F172A] dark:text-[#F1F5F9]">سبب التعديل:</strong> {req.reason}
                     </div>
 
                     {req.status === 'pending' && (
@@ -921,7 +921,7 @@ export function MembershipApprovalsTab({
                             setChangeNotes((prev) => ({ ...prev, [req.id]: e.target.value }))
                           }
                           placeholder="ملاحظة إدارية للعضو (اختياري)..."
-                          className="flex-1 rounded-lg border border-[#CBD5E1] px-3 py-1.5 text-xs"
+                          className="flex-1 rounded-lg border border-[#CBD5E1] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-1.5 text-xs"
                         />
                         <div className="flex items-center gap-2 shrink-0">
                           <button
@@ -936,7 +936,7 @@ export function MembershipApprovalsTab({
                             type="button"
                             disabled={busyId === req.id}
                             onClick={() => void handleReviewChangeRequest(req, false)}
-                            className="px-3.5 py-1.5 rounded-lg border border-[#FECACA] text-xs font-semibold text-[#B91C1C] hover:bg-[#FEF2F2] disabled:opacity-50"
+                            className="px-3.5 py-1.5 rounded-lg border border-[#FECACA] dark:border-[#7F1D1D] text-xs font-semibold text-[#B91C1C] dark:text-[#FCA5A5] hover:bg-[#FEF2F2] dark:hover:bg-[#3A161D] disabled:opacity-50"
                           >
                             رفض
                           </button>

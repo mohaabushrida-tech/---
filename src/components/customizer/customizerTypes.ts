@@ -7,7 +7,7 @@ import {
   resolveAccessibleThemeTokens,
 } from '../../utils/homeConfig';
 
-export type CustomizerEditorTab = 'theme' | 'hero' | 'sections' | 'services';
+export type CustomizerEditorTab = 'hero' | 'sections' | 'services';
 
 export const SAFE_DEFAULT_BRAND: BrandIdentityConfig = SEED_UNION_SETTINGS.brandIdentity ?? {
   unionName: 'اتحاد طلبة كلية تقنية المعلومات',

@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import type { HomeGradientBlendMode, NavSection } from '../types/itsu';
 import { resolveSectionVisualProfile } from '../utils/sectionTheme';
 
@@ -25,15 +25,18 @@ export function SectionVisualBanner({
   children,
 }: SectionVisualBannerProps) {
   const profile = resolveSectionVisualProfile(section, blendMode);
+  const bannerCssVars = {
+    '--itsu-banner-bg': profile.editorialGradientCss,
+    '--itsu-banner-bg-dark': profile.darkEditorialGradientCss,
+    '--itsu-banner-border': profile.softBorderColor,
+    '--itsu-banner-border-dark': profile.darkSoftBorderColor,
+  } as CSSProperties;
 
   if (profile.headerVariant === 'compact_workspace') {
     return (
       <header
-        className="relative overflow-hidden rounded-xl border shadow-[0_3px_14px_rgba(2,132,199,0.07)] text-[#0F172A]"
-        style={{
-          backgroundImage: profile.editorialGradientCss,
-          borderColor: profile.softBorderColor,
-        }}
+        className="itsu-banner-workspace relative overflow-hidden rounded-xl border shadow-[0_3px_14px_rgba(2,132,199,0.07)]"
+        style={bannerCssVars}
       >
         <div
           className="pointer-events-none absolute inset-x-0 top-0 h-[3px]"
@@ -53,10 +56,10 @@ export function SectionVisualBanner({
               <div className={`text-[11px] font-bold ${profile.kickerTextClass}`}>
                 {kickerOverride ?? profile.kicker}
               </div>
-              <h1 className="font-display text-lg sm:text-2xl font-extrabold text-[#0F172A] leading-snug">
+              <h1 className="font-display text-lg sm:text-2xl font-extrabold text-[#0F172A] dark:text-[#F1F5F9] leading-snug">
                 {titleOverride ?? profile.title}
               </h1>
-              <p className="text-xs text-[#334155] leading-relaxed max-w-2xl">
+              <p className="text-xs text-[#334155] dark:text-[#CBD5E1] leading-relaxed max-w-2xl">
                 {subtitleOverride ?? profile.subtitle}
               </p>
             </div>
@@ -66,10 +69,7 @@ export function SectionVisualBanner({
         </div>
 
         {children && (
-          <div
-            className="relative border-t bg-white/45 px-4 py-3 sm:px-6"
-            style={{ borderColor: profile.softBorderColor }}
-          >
+          <div className="itsu-banner-subbar relative border-t px-4 py-3 sm:px-6">
             {children}
           </div>
         )}
@@ -80,11 +80,8 @@ export function SectionVisualBanner({
   if (profile.headerVariant === 'editorial_tint') {
     return (
       <header
-        className="relative overflow-hidden rounded-2xl border shadow-[0_6px_22px_rgba(2,132,199,0.08)] text-[#0F172A]"
-        style={{
-          backgroundImage: profile.editorialGradientCss,
-          borderColor: profile.softBorderColor,
-        }}
+        className="itsu-banner-editorial relative overflow-hidden rounded-2xl border shadow-[0_6px_22px_rgba(2,132,199,0.08)]"
+        style={bannerCssVars}
       >
         <div
           className="pointer-events-none absolute top-0 left-0 w-72 h-72 itsu-hex-grid-sky opacity-45"
@@ -109,10 +106,10 @@ export function SectionVisualBanner({
               <div className={`text-xs font-bold ${profile.kickerTextClass}`}>
                 {kickerOverride ?? profile.kicker}
               </div>
-              <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0F172A] leading-tight">
+              <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0F172A] dark:text-[#F1F5F9] leading-tight">
                 {titleOverride ?? profile.title}
               </h1>
-              <p className="text-xs sm:text-sm text-[#334155] leading-relaxed max-w-2xl">
+              <p className="text-xs sm:text-sm text-[#334155] dark:text-[#CBD5E1] leading-relaxed max-w-2xl">
                 {subtitleOverride ?? profile.subtitle}
               </p>
             </div>
@@ -122,10 +119,7 @@ export function SectionVisualBanner({
         </div>
 
         {children && (
-          <div
-            className="relative border-t bg-white/55 backdrop-blur-xs px-5 py-3.5 sm:px-7"
-            style={{ borderColor: profile.softBorderColor }}
-          >
+          <div className="itsu-banner-subbar relative border-t backdrop-blur-xs px-5 py-3.5 sm:px-7">
             {children}
           </div>
         )}
@@ -135,7 +129,7 @@ export function SectionVisualBanner({
 
   return (
     <header
-      className="relative overflow-hidden rounded-2xl border border-white/15 shadow-[0_8px_28px_rgba(15,23,42,0.14)] text-white"
+      className="relative overflow-hidden rounded-2xl border border-white/15 shadow-[0_8px_28px_rgba(15,23,42,0.14)] dark:shadow-[0_10px_32px_rgba(2,6,23,0.5)] text-white"
       style={{ backgroundImage: profile.gradientCss }}
     >
       {/* Subtle geometric hex accent mesh */}

@@ -452,15 +452,15 @@ export function DashboardCommitteesTab({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         <div className="lg:col-span-7 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="font-display text-xl font-bold text-[#0F172A]">
+            <h2 className="font-display text-xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               اللجان المرنة (قابلة للزيادة أو التنقيص)
             </h2>
-            <span className="font-mono-tabular text-xs text-[#475569]">
+            <span className="font-mono-tabular text-xs text-[#475569] dark:text-[#CBD5E1]">
               الفعّالة: {committees.filter((c) => c.isActive !== false).length} / {committees.length}
             </span>
           </div>
 
-          <div className="bg-white border border-[#E2E8F0] rounded-xl divide-y divide-[#E2E8F0]">
+          <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl divide-y divide-[#E2E8F0] dark:divide-[#203959]">
             {sortedCommittees.map((c) => (
               <article
                 key={c.id}
@@ -470,24 +470,24 @@ export function DashboardCommitteesTab({
               >
                 <div className="space-y-1">
                   <div className="flex items-center gap-2 text-xs">
-                    <span className="font-mono-tabular text-[#0369A1] font-semibold">
+                    <span className="font-mono-tabular text-[#0369A1] dark:text-[#38BDF8] font-semibold">
                       {c.englishName}
                     </span>
-                    <span aria-hidden="true">·</span>
+                    <span aria-hidden="true" className="dark:text-[#64748B]">·</span>
                     <span
                       className={
                         c.isActive !== false
-                          ? 'text-[#047857] font-semibold'
-                          : 'text-[#B45309] font-semibold'
+                          ? 'text-[#047857] dark:text-[#34D399] font-semibold'
+                          : 'text-[#B45309] dark:text-[#FBBF24] font-semibold'
                       }
                     >
                       {c.isActive !== false ? 'لجنة مفعّلة' : 'مجمّدة مؤقتاً'}
                     </span>
                   </div>
-                  <h3 className="font-display text-base font-bold text-[#0F172A]">{c.name}</h3>
-                  <p className="text-xs text-[#475569]">{c.description}</p>
-                  <div className="text-xs text-[#475569]">
-                    الرئيس / المنسق: <strong className="text-[#0F172A]">{c.headName}</strong> · الهدف الشهري:{' '}
+                  <h3 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">{c.name}</h3>
+                  <p className="text-xs text-[#475569] dark:text-[#CBD5E1]">{c.description}</p>
+                  <div className="text-xs text-[#475569] dark:text-[#CBD5E1]">
+                    الرئيس / المنسق: <strong className="text-[#0F172A] dark:text-[#F1F5F9]">{c.headName}</strong> · الهدف الشهري:{' '}
                     <span className="font-mono-tabular">{c.plannedGoal}</span>
                   </div>
                 </div>
@@ -497,7 +497,7 @@ export function DashboardCommitteesTab({
                     <button
                       type="button"
                       onClick={() => startEditCommittee(c)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] bg-white text-xs font-medium text-[#0F172A] hover:bg-[#F8FAFC]"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] dark:border-[#203959] bg-white dark:bg-[#102238] text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9] hover:bg-[#F8FAFC] dark:hover:bg-[#13253E]"
                     >
                       <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>تعديل</span>
@@ -505,14 +505,14 @@ export function DashboardCommitteesTab({
                     <button
                       type="button"
                       onClick={() => void handleToggleCommitteeActive(c)}
-                      className="px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] bg-white text-xs font-semibold text-[#0369A1] hover:bg-[#F8FAFC]"
+                      className="px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] dark:border-[#203959] bg-white dark:bg-[#102238] text-xs font-semibold text-[#0369A1] dark:text-[#38BDF8] hover:bg-[#F8FAFC] dark:hover:bg-[#13253E]"
                     >
                       {c.isActive !== false ? 'تجميد' : 'تفعيل'}
                     </button>
                     <button
                       type="button"
                       onClick={() => void handleDeleteCommitteeAction(c)}
-                      className="p-1.5 rounded-lg border border-[#E2E8F0] bg-white text-[#B91C1C] hover:bg-[#FEF2F2]"
+                      className="p-1.5 rounded-lg border border-[#E2E8F0] dark:border-[#203959] bg-white dark:bg-[#102238] text-[#B91C1C] dark:text-[#FCA5A5] hover:bg-[#FEF2F2] dark:hover:bg-[#3A161D]"
                       aria-label={`حذف ${c.name}`}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -528,10 +528,10 @@ export function DashboardCommitteesTab({
           {canManageCommittees ? (
             <form
               onSubmit={handleCommitteeSubmit}
-              className="bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-4"
+              className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-6 space-y-4"
             >
-              <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
-                <h3 className="font-display text-base font-bold text-[#0F172A]">
+              <div className="flex items-center justify-between border-b border-[#E2E8F0] dark:border-[#203959] pb-3">
+                <h3 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                   {editingCommittee ? 'تعديل بيانات اللجنة' : 'إضافة لجنة جديدة للهيكلة'}
                 </h3>
                 {editingCommittee && (
@@ -544,7 +544,7 @@ export function DashboardCommitteesTab({
                       setCommHead('');
                       setCommDesc('');
                     }}
-                    className="text-xs font-medium text-[#475569] hover:underline"
+                    className="text-xs font-medium text-[#475569] dark:text-[#CBD5E1] hover:underline"
                   >
                     إلغاء التعديل
                   </button>
@@ -552,13 +552,13 @@ export function DashboardCommitteesTab({
               </div>
 
               {commError && (
-                <div role="alert" className="p-2.5 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-xs text-[#B91C1C]">
+                <div role="alert" className="p-2.5 rounded-lg bg-[#FEF2F2] dark:bg-[#3A161D] border border-[#FECACA] dark:border-[#7F1D1D] text-xs text-[#B91C1C] dark:text-[#FCA5A5]">
                   {commError}
                 </div>
               )}
 
               <div>
-                <label htmlFor="cm-name" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                <label htmlFor="cm-name" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5">
                   اسم اللجنة (عربي)
                 </label>
                 <input
@@ -567,13 +567,13 @@ export function DashboardCommitteesTab({
                   value={commName}
                   onChange={(e) => setCommName(e.target.value)}
                   placeholder="مثال: لجنة خدمة المجتمع والتطوع"
-                  className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                  className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="cm-en" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                  <label htmlFor="cm-en" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5">
                     الاسم المختصر (EN)
                   </label>
                   <input
@@ -582,11 +582,11 @@ export function DashboardCommitteesTab({
                     value={commEn}
                     onChange={(e) => setCommEn(e.target.value)}
                     placeholder="Community & Volunteering"
-                    className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                    className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
                   />
                 </div>
                 <div>
-                  <label htmlFor="cm-goal" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                  <label htmlFor="cm-goal" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5">
                     الهدف الشهري
                   </label>
                   <input
@@ -595,13 +595,13 @@ export function DashboardCommitteesTab({
                     min={1}
                     value={commGoal}
                     onChange={(e) => setCommGoal(e.target.value)}
-                    className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-sm font-mono-tabular focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                    className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-sm font-mono-tabular focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
                   />
                 </div>
               </div>
 
               <div>
-                <label htmlFor="cm-head" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                <label htmlFor="cm-head" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5">
                   رئيس / منسق اللجنة
                 </label>
                 <input
@@ -609,12 +609,12 @@ export function DashboardCommitteesTab({
                   type="text"
                   value={commHead}
                   onChange={(e) => setCommHead(e.target.value)}
-                  className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                  className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
                 />
               </div>
 
               <div>
-                <label htmlFor="cm-desc" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                <label htmlFor="cm-desc" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5">
                   الاختصاصات والمهام
                 </label>
                 <textarea
@@ -622,7 +622,7 @@ export function DashboardCommitteesTab({
                   rows={3}
                   value={commDesc}
                   onChange={(e) => setCommDesc(e.target.value)}
-                  className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                  className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
                 />
               </div>
 
@@ -636,51 +636,51 @@ export function DashboardCommitteesTab({
               </button>
             </form>
           ) : (
-            <div className="p-5 rounded-xl bg-white border border-[#E2E8F0] text-xs text-[#475569]">
+            <div className="p-5 rounded-xl bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] text-xs text-[#475569] dark:text-[#CBD5E1]">
               تعديل اللجان أو إضافة لجان جديدة متاح للرئيس والأمانة العامة ومن يملك إذن «إدارة الهيكلة واللجان المرنة».
             </div>
           )}
         </div>
       </div>
 
-      <div className="pt-8 border-t border-[#E2E8F0] space-y-5">
+      <div className="pt-8 border-t border-[#E2E8F0] dark:border-[#203959] space-y-5">
         <div>
-          <h2 className="font-display text-xl font-bold text-[#0F172A]">
+          <h2 className="font-display text-xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
             فرق المشاريع المؤقتة (Task Force)
           </h2>
-          <p className="text-xs text-[#475569] mt-1">
+          <p className="text-xs text-[#475569] dark:text-[#CBD5E1] mt-1">
             فرق مرنة تُشكّل لحدث محدد بمشاركة أعضاء من لجان مختلفة وتُغلق فور انتهاء المشروع.
           </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {taskForces.map((tf) => (
-            <article key={tf.id} className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-3">
+            <article key={tf.id} className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-5 space-y-3">
               <div className="flex items-center justify-between text-xs">
-                <span className="text-[#0369A1] font-semibold">{tf.committeeName}</span>
-                <span className={tf.status === 'active' ? 'text-[#047857] font-semibold' : 'text-[#475569]'}>
+                <span className="text-[#0369A1] dark:text-[#38BDF8] font-semibold">{tf.committeeName}</span>
+                <span className={tf.status === 'active' ? 'text-[#047857] dark:text-[#34D399] font-semibold' : 'text-[#475569] dark:text-[#94A3B8]'}>
                   {tf.status === 'active' ? 'فريق نشط' : 'مكتمل ومحلول'}
                 </span>
               </div>
-              <h3 className="font-display text-base font-bold text-[#0F172A]">{tf.title}</h3>
-              <p className="text-xs text-[#475569]">{tf.membersSummary}</p>
-              <div className="pt-3 border-t border-[#E2E8F0] flex items-center justify-between text-xs">
-                <span className="text-[#475569]">
-                  المنسق: <strong className="text-[#0F172A]">{tf.coordinatorName}</strong>
+              <h3 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">{tf.title}</h3>
+              <p className="text-xs text-[#475569] dark:text-[#CBD5E1]">{tf.membersSummary}</p>
+              <div className="pt-3 border-t border-[#E2E8F0] dark:border-[#203959] flex items-center justify-between text-xs">
+                <span className="text-[#475569] dark:text-[#CBD5E1]">
+                  المنسق: <strong className="text-[#0F172A] dark:text-[#F1F5F9]">{tf.coordinatorName}</strong>
                 </span>
                 {canManageCommittees && (
                   <div className="flex items-center gap-3">
                     <button
                       type="button"
                       onClick={() => void handleToggleTaskForce(tf)}
-                      className="text-[#0369A1] font-semibold hover:underline"
+                      className="text-[#0369A1] dark:text-[#38BDF8] font-semibold hover:underline"
                     >
                       {tf.status === 'active' ? 'إغلاق الفريق' : 'إعادة تفعيل'}
                     </button>
                     <button
                       type="button"
                       onClick={() => void handleDeleteTaskForceAction(tf)}
-                      className="text-[#B91C1C] font-semibold hover:underline"
+                      className="text-[#B91C1C] dark:text-[#FCA5A5] font-semibold hover:underline"
                     >
                       حذف
                     </button>
@@ -694,10 +694,10 @@ export function DashboardCommitteesTab({
         {canManageCommittees && (
           <form
             onSubmit={handleCreateTaskForce}
-            className="bg-white border border-[#E2E8F0] rounded-xl p-5 grid grid-cols-1 sm:grid-cols-4 gap-3.5 items-end"
+            className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-5 grid grid-cols-1 sm:grid-cols-4 gap-3.5 items-end"
           >
             <div>
-              <label htmlFor="tf-title" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+              <label htmlFor="tf-title" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5">
                 اسم فريق المشروع المؤقت
               </label>
               <input
@@ -706,11 +706,11 @@ export function DashboardCommitteesTab({
                 value={tfTitle}
                 onChange={(e) => setTfTitle(e.target.value)}
                 placeholder="فريق معرض المشاريع"
-                className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
               />
             </div>
             <div>
-              <label htmlFor="tf-coord" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+              <label htmlFor="tf-coord" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5">
                 منسق الفريق
               </label>
               <input
@@ -719,18 +719,18 @@ export function DashboardCommitteesTab({
                 value={tfCoord}
                 onChange={(e) => setTfCoord(e.target.value)}
                 placeholder="اسم المنسق"
-                className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
               />
             </div>
             <div>
-              <label htmlFor="tf-comm" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+              <label htmlFor="tf-comm" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5">
                 اللجنة الحاضنة
               </label>
               <select
                 id="tf-comm"
                 value={tfCommitteeId}
                 onChange={(e) => setTfCommitteeId(e.target.value)}
-                className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
               >
                 {committees.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -740,7 +740,7 @@ export function DashboardCommitteesTab({
               </select>
             </div>
             <div>
-              <label htmlFor="tf-mem" className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+              <label htmlFor="tf-mem" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5">
                 تشكيلة الأعضاء
               </label>
               <input
@@ -749,14 +749,14 @@ export function DashboardCommitteesTab({
                 value={tfMembers}
                 onChange={(e) => setTfMembers(e.target.value)}
                 placeholder="عضو تقني + عضو إعلامي..."
-                className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
               />
             </div>
             <div className="sm:col-span-4 flex justify-end">
               <button
                 type="submit"
                 disabled={submitting}
-                className="px-5 py-2 rounded-lg bg-[#0F172A] text-white text-xs font-semibold hover:bg-[#1E293B] transition-colors"
+                className="px-5 py-2 rounded-lg bg-[#0F172A] dark:bg-[#0284C7] text-white text-xs font-semibold hover:bg-[#1E293B] dark:hover:bg-[#0369A1] transition-colors"
               >
                 تشكيل فريق مشروع مؤقت
               </button>
@@ -765,17 +765,17 @@ export function DashboardCommitteesTab({
         )}
       </div>
 
-      <div className="pt-8 border-t border-[#E2E8F0] space-y-5">
+      <div className="pt-8 border-t border-[#E2E8F0] dark:border-[#203959] space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
           <div>
-            <h2 className="font-display text-xl font-bold text-[#0F172A]">
+            <h2 className="font-display text-xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               أقسام الكلية والتخصصات (قابلة للإضافة والتعديل والحذف)
             </h2>
-            <p className="text-xs text-[#475569] mt-1">
+            <p className="text-xs text-[#475569] dark:text-[#CBD5E1] mt-1">
               تظهر هذه القائمة مباشرة في استمارة العضوية واستمارات المبادرات وطلبات تعديل البيانات.
             </p>
           </div>
-          <span className="font-mono-tabular text-xs text-[#475569]">
+          <span className="font-mono-tabular text-xs text-[#475569] dark:text-[#CBD5E1]">
             {departments.length} أقسام معتمدة
           </span>
         </div>
@@ -783,14 +783,14 @@ export function DashboardCommitteesTab({
         {deptError && (
           <div
             role="alert"
-            className="p-3 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-xs font-medium text-[#B91C1C]"
+            className="p-3 rounded-lg bg-[#FEF2F2] dark:bg-[#3A161D] border border-[#FECACA] dark:border-[#7F1D1D] text-xs font-medium text-[#B91C1C] dark:text-[#FCA5A5]"
           >
             {deptError}
           </div>
         )}
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div className="lg:col-span-7 bg-white border border-[#E2E8F0] rounded-xl divide-y divide-[#E2E8F0]">
+          <div className="lg:col-span-7 bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl divide-y divide-[#E2E8F0] dark:divide-[#203959]">
             {departments.map((dept, idx) => (
               <div
                 key={`${dept}-${idx}`}
@@ -803,7 +803,7 @@ export function DashboardCommitteesTab({
                       value={editingDeptValue}
                       onChange={(e) => setEditingDeptValue(e.target.value)}
                       aria-label={`تعديل اسم القسم ${dept}`}
-                      className="flex-1 min-w-[180px] rounded-lg border border-[#0284C7] px-3 py-1.5 text-sm bg-white focus:outline-2 focus:outline-[#0284C7]/20"
+                      className="flex-1 min-w-[180px] rounded-lg border border-[#0284C7] px-3 py-1.5 text-sm bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] focus:outline-2 focus:outline-[#0284C7]/20"
                     />
                     <button
                       type="button"
@@ -820,7 +820,7 @@ export function DashboardCommitteesTab({
                         setEditingDeptValue('');
                         setDeptError(null);
                       }}
-                      className="px-3 py-1.5 rounded-lg border border-[#E2E8F0] text-xs font-medium text-[#475569] hover:text-[#0F172A]"
+                      className="px-3 py-1.5 rounded-lg border border-[#E2E8F0] dark:border-[#203959] text-xs font-medium text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]"
                     >
                       إلغاء
                     </button>
@@ -828,10 +828,10 @@ export function DashboardCommitteesTab({
                 ) : (
                   <>
                     <div className="flex items-center gap-3">
-                      <span className="font-mono-tabular text-xs text-[#475569]">
+                      <span className="font-mono-tabular text-xs text-[#475569] dark:text-[#94A3B8]">
                         {String(idx + 1).padStart(2, '0')}
                       </span>
-                      <span className="font-display text-sm font-bold text-[#0F172A]">{dept}</span>
+                      <span className="font-display text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">{dept}</span>
                     </div>
                     {canEditDepartments && (
                       <div className="flex items-center gap-2 shrink-0">
@@ -843,7 +843,7 @@ export function DashboardCommitteesTab({
                             setEditingDeptValue(dept);
                             setDeptError(null);
                           }}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] bg-white text-xs font-medium text-[#0F172A] hover:bg-[#F8FAFC]"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] dark:border-[#203959] bg-white dark:bg-[#102238] text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9] hover:bg-[#F8FAFC] dark:hover:bg-[#13253E]"
                         >
                           <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>تعديل</span>
@@ -858,7 +858,7 @@ export function DashboardCommitteesTab({
                               : `حذف ${dept}`
                           }
                           aria-label={`حذف قسم ${dept}`}
-                          className="p-1.5 rounded-lg border border-[#E2E8F0] bg-white text-[#B91C1C] hover:bg-[#FEF2F2] disabled:opacity-40 disabled:cursor-not-allowed"
+                          className="p-1.5 rounded-lg border border-[#E2E8F0] dark:border-[#203959] bg-white dark:bg-[#102238] text-[#B91C1C] dark:text-[#FCA5A5] hover:bg-[#FEF2F2] dark:hover:bg-[#3A161D] disabled:opacity-40 disabled:cursor-not-allowed"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -874,15 +874,15 @@ export function DashboardCommitteesTab({
             {canEditDepartments ? (
               <form
                 onSubmit={handleAddDepartment}
-                className="bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-4"
+                className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-6 space-y-4"
               >
-                <h3 className="font-display text-base font-bold text-[#0F172A] border-b border-[#E2E8F0] pb-3">
+                <h3 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9] border-b border-[#E2E8F0] dark:border-[#203959] pb-3">
                   إضافة قسم علمي أو تخصص جديد
                 </h3>
                 <div>
                   <label
                     htmlFor="new-dept-name"
-                    className="block text-xs font-semibold text-[#0F172A] mb-1.5"
+                    className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5"
                   >
                     اسم القسم أو التخصص (عربي)
                   </label>
@@ -892,7 +892,7 @@ export function DashboardCommitteesTab({
                     value={newDepartmentName}
                     onChange={(e) => setNewDepartmentName(e.target.value)}
                     placeholder="مثال: الحوسبة السحابية وتطوير الويب"
-                    className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3.5 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                    className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3.5 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
                   />
                 </div>
                 <button
@@ -905,7 +905,7 @@ export function DashboardCommitteesTab({
                 </button>
               </form>
             ) : (
-              <div className="p-5 rounded-xl bg-white border border-[#E2E8F0] text-xs text-[#475569]">
+              <div className="p-5 rounded-xl bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] text-xs text-[#475569] dark:text-[#CBD5E1]">
                 تعديل أقسام الكلية والتخصصات متاح لرئيس الاتحاد ونائب الرئيس ومن يملك إذن «إدارة الهيكلة واللجان المرنة».
               </div>
             )}
@@ -913,11 +913,11 @@ export function DashboardCommitteesTab({
         </div>
       </div>
 
-      <div className="pt-8 border-t border-[#E2E8F0] space-y-5">
+      <div className="pt-8 border-t border-[#E2E8F0] dark:border-[#203959] space-y-5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Users className="w-5 h-5 text-[#0284C7]" aria-hidden="true" />
-            <h2 className="font-display text-lg font-bold text-[#0F172A]">
+            <Users className="w-5 h-5 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
+            <h2 className="font-display text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               دليل أعضاء المجلس المعتمدين ({councilProfiles.length})
             </h2>
           </div>
@@ -926,23 +926,23 @@ export function DashboardCommitteesTab({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-7">
             {councilProfiles.length === 0 ? (
-              <div className="bg-white border border-[#E2E8F0] rounded-xl p-6 text-xs text-[#475569]">
+              <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-6 text-xs text-[#475569] dark:text-[#CBD5E1]">
                 لم تُدرج ملفات مكتب المجلس التنفيذي بعد. أضف أول عضو من النموذج المقابل.
               </div>
             ) : (
-              <div className="bg-white border border-[#E2E8F0] rounded-xl divide-y divide-[#E2E8F0]">
+              <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl divide-y divide-[#E2E8F0] dark:divide-[#203959]">
                 {councilProfiles.map((p) => (
                   <div
                     key={p.id}
                     className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                   >
                     <div className="space-y-1">
-                      <div className="font-display text-sm font-bold text-[#0F172A]">{p.name}</div>
-                      <div className="text-xs font-semibold text-[#0369A1]">{p.roleTitle}</div>
-                      <div className="text-xs text-[#475569]">
+                      <div className="font-display text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">{p.name}</div>
+                      <div className="text-xs font-semibold text-[#0369A1] dark:text-[#38BDF8]">{p.roleTitle}</div>
+                      <div className="text-xs text-[#475569] dark:text-[#CBD5E1]">
                         {p.committeeName} · {p.specialization}
                       </div>
-                      <div className="text-[11px] text-[#475569]">
+                      <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
                         الساعات المكتبية: {p.officeHours}
                       </div>
                     </div>
@@ -962,7 +962,7 @@ export function DashboardCommitteesTab({
                             setCpTasksDone(String(p.tasksCompleted));
                             setCpError(null);
                           }}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] text-xs font-medium text-[#0F172A] hover:bg-[#F8FAFC]"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] dark:border-[#203959] dark:bg-[#102238] text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9] hover:bg-[#F8FAFC] dark:hover:bg-[#13253E]"
                         >
                           <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>تعديل</span>
@@ -970,7 +970,7 @@ export function DashboardCommitteesTab({
                         <button
                           type="button"
                           onClick={() => void handleDeleteCouncilProfileAction(p)}
-                          className="p-1.5 rounded-lg border border-[#E2E8F0] text-[#B91C1C] hover:bg-[#FEF2F2]"
+                          className="p-1.5 rounded-lg border border-[#E2E8F0] dark:border-[#203959] dark:bg-[#102238] text-[#B91C1C] dark:text-[#FCA5A5] hover:bg-[#FEF2F2] dark:hover:bg-[#3A161D]"
                           aria-label={`حذف ${p.name}`}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -987,10 +987,10 @@ export function DashboardCommitteesTab({
             {canManageCouncilProfiles ? (
               <form
                 onSubmit={handleSaveCouncilProfile}
-                className="bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-3.5"
+                className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-6 space-y-3.5"
               >
-                <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
-                  <h3 className="font-display text-base font-bold text-[#0F172A]">
+                <div className="flex items-center justify-between border-b border-[#E2E8F0] dark:border-[#203959] pb-3">
+                  <h3 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                     {editingProfile ? 'تعديل عضو في الدليل' : 'إضافة عضو لدليل المجلس'}
                   </h3>
                   {editingProfile && (
@@ -1004,7 +1004,7 @@ export function DashboardCommitteesTab({
                         setCpBio('');
                         setCpTasksDone('0');
                       }}
-                      className="text-xs text-[#475569] hover:underline"
+                      className="text-xs text-[#475569] dark:text-[#CBD5E1] hover:underline"
                     >
                       إلغاء
                     </button>
@@ -1012,13 +1012,13 @@ export function DashboardCommitteesTab({
                 </div>
 
                 {cpError && (
-                  <div role="alert" className="p-2.5 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-xs text-[#B91C1C]">
+                  <div role="alert" className="p-2.5 rounded-lg bg-[#FEF2F2] dark:bg-[#3A161D] border border-[#FECACA] dark:border-[#7F1D1D] text-xs text-[#B91C1C] dark:text-[#FCA5A5]">
                     {cpError}
                   </div>
                 )}
 
                 <div>
-                  <label htmlFor="cp-name" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                  <label htmlFor="cp-name" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1">
                     الاسم الكامل
                   </label>
                   <input
@@ -1026,13 +1026,13 @@ export function DashboardCommitteesTab({
                     type="text"
                     value={cpName}
                     onChange={(e) => setCpName(e.target.value)}
-                    className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+                    className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs"
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label htmlFor="cp-role" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                    <label htmlFor="cp-role" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1">
                       الصفة / المنصب
                     </label>
                     <input
@@ -1041,18 +1041,18 @@ export function DashboardCommitteesTab({
                       value={cpRoleTitle}
                       onChange={(e) => setCpRoleTitle(e.target.value)}
                       placeholder="رئيس اللجنة التقنية"
-                      className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+                      className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs"
                     />
                   </div>
                   <div>
-                    <label htmlFor="cp-comm" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                    <label htmlFor="cp-comm" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1">
                       اللجنة
                     </label>
                     <select
                       id="cp-comm"
                       value={cpCommitteeId}
                       onChange={(e) => setCpCommitteeId(e.target.value)}
-                      className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs bg-white"
+                      className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] px-3 py-2 text-xs bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9]"
                     >
                       {committees.map((c) => (
                         <option key={c.id} value={c.id}>
@@ -1065,7 +1065,7 @@ export function DashboardCommitteesTab({
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label htmlFor="cp-spec" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                    <label htmlFor="cp-spec" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1">
                       التخصص
                     </label>
                     <input
@@ -1073,11 +1073,11 @@ export function DashboardCommitteesTab({
                       type="text"
                       value={cpSpec}
                       onChange={(e) => setCpSpec(e.target.value)}
-                      className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+                      className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs"
                     />
                   </div>
                   <div>
-                    <label htmlFor="cp-hours" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                    <label htmlFor="cp-hours" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1">
                       الساعات المكتبية
                     </label>
                     <input
@@ -1086,13 +1086,13 @@ export function DashboardCommitteesTab({
                       value={cpHours}
                       onChange={(e) => setCpHours(e.target.value)}
                       placeholder="الأحد والثلاثاء 10–12"
-                      className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+                      className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label htmlFor="cp-bio" className="block text-xs font-semibold text-[#0F172A] mb-1">
+                  <label htmlFor="cp-bio" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1">
                     نبذة مختصرة
                   </label>
                   <textarea
@@ -1100,7 +1100,7 @@ export function DashboardCommitteesTab({
                     rows={2}
                     value={cpBio}
                     onChange={(e) => setCpBio(e.target.value)}
-                    className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs"
+                    className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs"
                   />
                 </div>
 
@@ -1117,7 +1117,7 @@ export function DashboardCommitteesTab({
                 </button>
               </form>
             ) : (
-              <div className="p-5 rounded-xl bg-white border border-[#E2E8F0] text-xs text-[#475569]">
+              <div className="p-5 rounded-xl bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] text-xs text-[#475569] dark:text-[#CBD5E1]">
                 إدارة دليل أعضاء المجلس متاحة لرئيس الاتحاد ونائبه وأمين السر.
               </div>
             )}

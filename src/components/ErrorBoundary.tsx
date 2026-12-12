@@ -51,18 +51,18 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       }
 
       return (
-        <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] flex items-center justify-center p-6">
-          <div className="max-w-lg w-full bg-white border border-[#E2E8F0] rounded-2xl p-8 text-center">
-            <h1 className="text-2xl font-bold text-[#0F172A] mb-3">
+        <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#07111F] text-[#0F172A] dark:text-[#F1F5F9] flex items-center justify-center p-6">
+          <div className="max-w-lg w-full bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-2xl p-8 text-center">
+            <h1 className="text-2xl font-bold text-[#0F172A] dark:text-[#F1F5F9] mb-3">
               تنبيه تقني في منصة الاتحاد
             </h1>
-            <p className="text-sm text-[#475569] leading-relaxed mb-6">
+            <p className="text-sm text-[#475569] dark:text-[#CBD5E1] leading-relaxed mb-6">
               {friendlyMessage}
             </p>
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="px-6 py-2.5 rounded-xl bg-[#0F172A] text-white text-sm font-medium hover:bg-[#1E293B] transition-colors"
+              className="px-6 py-2.5 rounded-xl bg-[#0F172A] dark:bg-[#0284C7] text-white text-sm font-medium hover:bg-[#1E293B] dark:hover:bg-[#0369A1] transition-colors"
             >
               إعادة تحميل المنصة
             </button>

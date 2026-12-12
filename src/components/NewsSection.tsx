@@ -60,15 +60,15 @@ const CATEGORIES: ('الكل' | NewsCategory)[] = [
 function getNewsCategoryBadge(cat: 'الكل' | NewsCategory) {
   switch (cat) {
     case 'بيان رسمي':
-      return { Icon: Megaphone, accent: 'text-[#0369A1]', bg: 'bg-[#F0F9FF] border-[#BAE6FD]' };
+      return { Icon: Megaphone, accent: 'text-[#0369A1] dark:text-[#38BDF8]', bg: 'bg-[#F0F9FF] dark:bg-[#0C2A44] border-[#BAE6FD] dark:border-[#1D4B73]' };
     case 'إعلان أكاديمي':
-      return { Icon: GraduationCap, accent: 'text-[#047857]', bg: 'bg-[#ECFDF5] border-[#A7F3D0]' };
+      return { Icon: GraduationCap, accent: 'text-[#047857] dark:text-[#34D399]', bg: 'bg-[#ECFDF5] dark:bg-[#0A2E26] border-[#A7F3D0] dark:border-[#1A5247]' };
     case 'تقرير إنجاز':
-      return { Icon: Award, accent: 'text-[#B45309]', bg: 'bg-[#FFFBEB] border-[#FDE68A]' };
+      return { Icon: Award, accent: 'text-[#B45309] dark:text-[#FBBF24]', bg: 'bg-[#FFFBEB] dark:bg-[#2F2107] border-[#FDE68A] dark:border-[#78350F]' };
     case 'خبر طلابي':
-      return { Icon: Newspaper, accent: 'text-[#0F172A]', bg: 'bg-[#F8FAFC] border-[#CBD5E1]' };
+      return { Icon: Newspaper, accent: 'text-[#0F172A] dark:text-[#F1F5F9]', bg: 'bg-[#F8FAFC] dark:bg-[#112238] border-[#CBD5E1] dark:border-[#244166]' };
     default:
-      return { Icon: LayoutGrid, accent: 'text-[#475569]', bg: 'bg-[#F8FAFC] border-[#E2E8F0]' };
+      return { Icon: LayoutGrid, accent: 'text-[#475569] dark:text-[#94A3B8]', bg: 'bg-[#F8FAFC] dark:bg-[#112238] border-[#E2E8F0] dark:border-[#203959]' };
   }
 }
 
@@ -342,7 +342,7 @@ export function NewsSection({
 
         <div className="relative w-full lg:w-72">
           <Search
-            className="w-4 h-4 text-[#64748B] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"
+            className="w-4 h-4 text-[#64748B] dark:text-[#94A3B8] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"
             aria-hidden="true"
           />
           <input
@@ -351,7 +351,7 @@ export function NewsSection({
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="ابحث في العناوين أو اللجان..."
             aria-label="ابحث في الأخبار والبيانات"
-            className="w-full pr-9 pl-3 py-2 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] text-xs text-[#0F172A] focus:outline-none focus:border-[#0284C7]"
+            className="w-full pr-9 pl-3 py-2 rounded-lg border border-[#CBD5E1] dark:border-[#244166] bg-[#F8FAFC] dark:bg-[#102238] text-xs text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:border-[#0284C7] dark:focus:border-[#38BDF8]"
           />
         </div>
       </div>
@@ -478,7 +478,7 @@ export function NewsSection({
                     <button
                       type="button"
                       onClick={() => setSelectedPost(post)}
-                      className="block w-full aspect-[16/9] bg-[#F1F5F9] overflow-hidden"
+                      className="block w-full aspect-[16/9] bg-[#F1F5F9] dark:bg-[#0D1A2C] overflow-hidden"
                       aria-label={`عرض ${post.title}`}
                     >
                       <img
@@ -496,7 +496,7 @@ export function NewsSection({
                             <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
                             <span>{post.category}</span>
                           </span>
-                          <span className="text-[11px] text-[#64748B] font-mono-tabular">
+                          <span className="text-[11px] text-[#64748B] dark:text-[#94A3B8] font-mono-tabular">
                             {formatArabicDate(post.createdAt)}
                           </span>
                         </div>
@@ -506,16 +506,16 @@ export function NewsSection({
                   <div className="p-5 pb-0">
                     {post.imageDataUrl && (
                       <div className="flex items-center justify-between gap-2 mb-3">
-                        <span className="px-2.5 py-1 rounded-md bg-[#F0F9FF] border border-[#BAE6FD] text-[#0369A1] text-[11px] font-bold">
+                        <span className="px-2.5 py-1 rounded-md bg-[#F0F9FF] dark:bg-[#0C2A44] border border-[#BAE6FD] dark:border-[#1D4B73] text-[#0369A1] dark:text-[#7DD3FC] text-[11px] font-bold">
                           {post.category}
                         </span>
-                        <span className="text-[11px] text-[#64748B] font-mono-tabular">
+                        <span className="text-[11px] text-[#64748B] dark:text-[#94A3B8] font-mono-tabular">
                           {formatArabicDate(post.createdAt)}
                         </span>
                       </div>
                     )}
 
-                    <div className="flex items-center gap-2 text-xs text-[#475569] mb-2">
+                    <div className="flex items-center gap-2 text-xs text-[#475569] dark:text-[#94A3B8] mb-2">
                       <CommitteeMarker
                         committeeId={post.committeeId || 'presidency'}
                         committeeName={post.committeeName}
@@ -523,20 +523,20 @@ export function NewsSection({
                       />
                     </div>
 
-                    <h3 className="font-display text-base font-bold text-[#0F172A] leading-snug">
+                    <h3 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9] leading-snug">
                       {post.title}
                     </h3>
-                    <p className="mt-2 text-xs text-[#475569] leading-relaxed line-clamp-3">
+                    <p className="mt-2 text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed line-clamp-3">
                       {post.summary}
                     </p>
                   </div>
                 </div>
 
-                <div className="mx-5 mb-5 mt-5 pt-3 border-t border-[#F1F5F9] flex items-center justify-between gap-2">
+                <div className="mx-5 mb-5 mt-5 pt-3 border-t border-[#F1F5F9] dark:border-[#203959] flex items-center justify-between gap-2">
                   <button
                     type="button"
                     onClick={() => setSelectedPost(post)}
-                    className="text-xs font-bold text-[#0369A1] hover:underline"
+                    className="text-xs font-bold text-[#0369A1] dark:text-[#38BDF8] hover:underline"
                   >
                     اقرأ التفاصيل
                   </button>
@@ -546,7 +546,7 @@ export function NewsSection({
                         type="button"
                         onClick={() => openEditModal(post)}
                         aria-label={`تعديل ${post.title}`}
-                        className="p-1.5 rounded-md text-[#475569] hover:text-[#0F172A] hover:bg-[#F8FAFC]"
+                        className="p-1.5 rounded-md text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] hover:bg-[#F8FAFC] dark:hover:bg-[#132944]"
                       >
                         <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
@@ -556,7 +556,7 @@ export function NewsSection({
                         type="button"
                         onClick={() => void handleDelete(post)}
                         aria-label={`حذف ${post.title}`}
-                        className="p-1.5 rounded-md text-[#B91C1C] hover:bg-[#FEF2F2]"
+                        className="p-1.5 rounded-md text-[#B91C1C] dark:text-[#FCA5A5] hover:bg-[#FEF2F2] dark:hover:bg-[#3A1219]"
                       >
                         <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
@@ -572,31 +572,31 @@ export function NewsSection({
       {/* Full Reader Modal */}
       {selectedPost && (
         <div
-          className="fixed inset-0 z-50 bg-[#0F172A]/60 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-50 bg-[#0F172A]/60 dark:bg-[#020617]/75 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="news-reader-title"
           onClick={() => setSelectedPost(null)}
         >
           <div
-            className="itsu-sheet-enter bg-white border border-[#E2E8F0] rounded-t-2xl sm:rounded-xl max-w-2xl w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-8 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-8 shadow-xl space-y-5"
+            className="itsu-sheet-enter bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-t-2xl sm:rounded-xl max-w-2xl w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-8 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-8 shadow-xl space-y-5"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="w-10 h-1 rounded-full bg-[#CBD5E1] mx-auto -mt-1.5 sm:hidden" aria-hidden="true" />
-            <div className="flex items-start justify-between gap-4 border-b border-[#E2E8F0] pb-4">
+            <div className="w-10 h-1 rounded-full bg-[#CBD5E1] dark:bg-[#334155] mx-auto -mt-1.5 sm:hidden" aria-hidden="true" />
+            <div className="flex items-start justify-between gap-4 border-b border-[#E2E8F0] dark:border-[#203959] pb-4">
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className="px-2.5 py-1 rounded-md bg-[#F0F9FF] text-[#0369A1] font-bold">
+                  <span className="px-2.5 py-1 rounded-md bg-[#F0F9FF] dark:bg-[#0C2A44] text-[#0369A1] dark:text-[#7DD3FC] font-bold">
                     {selectedPost.category}
                   </span>
-                  <span className="text-[#475569] font-medium">{selectedPost.committeeName}</span>
-                  <span className="text-[#64748B] font-mono-tabular">
+                  <span className="text-[#475569] dark:text-[#CBD5E1] font-medium">{selectedPost.committeeName}</span>
+                  <span className="text-[#64748B] dark:text-[#94A3B8] font-mono-tabular">
                     {formatArabicDate(selectedPost.createdAt)}
                   </span>
                 </div>
                 <h2
                   id="news-reader-title"
-                  className="font-display text-xl sm:text-2xl font-extrabold text-[#0F172A]"
+                  className="font-display text-xl sm:text-2xl font-extrabold text-[#0F172A] dark:text-[#F1F5F9]"
                 >
                   {selectedPost.title}
                 </h2>
@@ -605,14 +605,14 @@ export function NewsSection({
                 type="button"
                 onClick={() => setSelectedPost(null)}
                 aria-label="إغلاق نافذة القراءة"
-                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-[#475569] hover:text-[#0F172A] hover:bg-[#F1F5F9]"
+                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] hover:bg-[#F1F5F9] dark:hover:bg-[#132944]"
               >
                 <X className="w-5 h-5" aria-hidden="true" />
               </button>
             </div>
 
             {selectedPost.imageDataUrl && (
-              <div className="rounded-xl overflow-hidden border border-[#E2E8F0] bg-[#0F172A] max-h-72">
+              <div className="rounded-xl overflow-hidden border border-[#E2E8F0] dark:border-[#203959] bg-[#0F172A] max-h-72">
                 <img
                   src={selectedPost.imageDataUrl}
                   alt={selectedPost.title}
@@ -621,17 +621,17 @@ export function NewsSection({
               </div>
             )}
 
-            <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-4 text-xs sm:text-sm text-[#334155] font-medium leading-relaxed">
+            <div className="bg-[#F8FAFC] dark:bg-[#102238] border border-[#E2E8F0] dark:border-[#203959] rounded-lg p-4 text-xs sm:text-sm text-[#334155] dark:text-[#CBD5E1] font-medium leading-relaxed">
               {selectedPost.summary}
             </div>
 
-            <div className="text-sm text-[#0F172A] leading-loose whitespace-pre-line">
+            <div className="text-sm text-[#0F172A] dark:text-[#E2E8F0] leading-loose whitespace-pre-line">
               {selectedPost.body}
             </div>
 
-            <div className="pt-4 border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-3 text-xs text-[#475569]">
+            <div className="pt-4 border-t border-[#E2E8F0] dark:border-[#203959] flex flex-wrap items-center justify-between gap-3 text-xs text-[#475569] dark:text-[#94A3B8]">
               <div>
-                المصدر: <strong className="text-[#0F172A]">{selectedPost.authorName}</strong> (
+                المصدر: <strong className="text-[#0F172A] dark:text-[#F1F5F9]">{selectedPost.authorName}</strong> (
                 {selectedPost.authorRoleLabel})
               </div>
               <div className="flex items-center gap-2">
@@ -639,7 +639,7 @@ export function NewsSection({
                   <button
                     type="button"
                     onClick={() => openEditModal(selectedPost)}
-                    className="px-3.5 py-1.5 rounded-lg border border-[#CBD5E1] text-[#0F172A] font-semibold hover:bg-[#F8FAFC]"
+                    className="px-3.5 py-1.5 rounded-lg border border-[#CBD5E1] dark:border-[#244166] text-[#0F172A] dark:text-[#F1F5F9] font-semibold hover:bg-[#F8FAFC] dark:hover:bg-[#132944]"
                   >
                     تعديل الخبر
                   </button>
@@ -647,7 +647,7 @@ export function NewsSection({
                 <button
                   type="button"
                   onClick={() => setSelectedPost(null)}
-                  className="px-4 py-1.5 rounded-lg bg-[#0F172A] text-white font-semibold"
+                  className="px-4 py-1.5 rounded-lg itsu-btn-sovereign-gradient font-semibold"
                 >
                   إغلاق
                 </button>
@@ -660,7 +660,7 @@ export function NewsSection({
       {/* Create / Edit News Modal */}
       {editorOpen && (
         <div
-          className="fixed inset-0 z-50 bg-[#0F172A]/60 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-50 bg-[#0F172A]/60 dark:bg-[#020617]/75 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="news-editor-title"
@@ -669,13 +669,13 @@ export function NewsSection({
           <form
             onSubmit={handleSubmit}
             onClick={(e) => e.stopPropagation()}
-            className="itsu-sheet-enter bg-white border border-[#E2E8F0] rounded-t-2xl sm:rounded-xl max-w-2xl w-full max-h-[92dvh] overflow-y-auto p-5 sm:p-7 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-7 shadow-xl space-y-4"
+            className="itsu-sheet-enter bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-t-2xl sm:rounded-xl max-w-2xl w-full max-h-[92dvh] overflow-y-auto p-5 sm:p-7 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-7 shadow-xl space-y-4"
           >
-            <div className="w-10 h-1 rounded-full bg-[#CBD5E1] mx-auto -mt-1.5 sm:hidden" aria-hidden="true" />
-            <div className="flex items-center justify-between gap-4 border-b border-[#E2E8F0] pb-3.5">
+            <div className="w-10 h-1 rounded-full bg-[#CBD5E1] dark:bg-[#334155] mx-auto -mt-1.5 sm:hidden" aria-hidden="true" />
+            <div className="flex items-center justify-between gap-4 border-b border-[#E2E8F0] dark:border-[#203959] pb-3.5">
               <h2
                 id="news-editor-title"
-                className="font-display text-lg font-extrabold text-[#0F172A]"
+                className="font-display text-lg font-extrabold text-[#0F172A] dark:text-[#F1F5F9]"
               >
                 {editingPost ? 'تعديل الخبر / البيان الرسمي' : 'نشر خبر أو بيان رسمي جديد'}
               </h2>
@@ -683,27 +683,27 @@ export function NewsSection({
                 type="button"
                 onClick={() => setEditorOpen(false)}
                 aria-label="إغلاق محرر الأخبار"
-                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-[#475569] hover:text-[#0F172A] hover:bg-[#F8FAFC]"
+                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] hover:bg-[#F8FAFC] dark:hover:bg-[#132944]"
               >
                 <X className="w-5 h-5" aria-hidden="true" />
               </button>
             </div>
 
             {formError && (
-              <div className="p-3 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-xs text-[#991B1B] font-medium">
+              <div className="p-3 rounded-lg bg-[#FEF2F2] dark:bg-[#3A1219] border border-[#FECACA] dark:border-[#7F1D1D] text-xs text-[#991B1B] dark:text-[#FCA5A5] font-medium">
                 {formError}
               </div>
             )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold text-[#0F172A] mb-1.5">
+                <label className="block text-xs font-bold text-[#0F172A] dark:text-[#E2E8F0] mb-1.5">
                   التصنيف التحريري
                 </label>
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value as NewsCategory)}
-                  className="w-full px-3 py-2 rounded-lg border border-[#CBD5E1] text-xs text-[#0F172A] bg-white focus:outline-none focus:border-[#0284C7]"
+                  className="w-full px-3 py-2 rounded-lg border border-[#CBD5E1] dark:border-[#244166] text-xs text-[#0F172A] dark:text-[#F1F5F9] bg-white dark:bg-[#102238] focus:outline-none focus:border-[#0284C7]"
                 >
                   {CATEGORIES.filter((c): c is NewsCategory => c !== 'الكل').map((c) => (
                     <option key={c} value={c}>
@@ -714,14 +714,14 @@ export function NewsSection({
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#0F172A] mb-1.5">
+                <label className="block text-xs font-bold text-[#0F172A] dark:text-[#E2E8F0] mb-1.5">
                   اللجنة / الجهة المصدرة
                 </label>
                 <select
                   value={scopedCommitteeId || committeeId}
                   disabled={Boolean(scopedCommitteeId)}
                   onChange={(e) => setCommitteeId(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-[#CBD5E1] text-xs text-[#0F172A] bg-white disabled:bg-[#F8FAFC] focus:outline-none focus:border-[#0284C7]"
+                  className="w-full px-3 py-2 rounded-lg border border-[#CBD5E1] dark:border-[#244166] text-xs text-[#0F172A] dark:text-[#F1F5F9] bg-white dark:bg-[#102238] disabled:bg-[#F8FAFC] dark:disabled:bg-[#0B1726] focus:outline-none focus:border-[#0284C7]"
                 >
                   <option value="presidency">المكتب التنفيذي والرئاسة</option>
                   {committees.map((c) => (
@@ -734,7 +734,7 @@ export function NewsSection({
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#0F172A] mb-1.5">
+              <label className="block text-xs font-bold text-[#0F172A] dark:text-[#E2E8F0] mb-1.5">
                 عنوان الخبر أو البيان *
               </label>
               <input
@@ -743,12 +743,12 @@ export function NewsSection({
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="مثال: اعتماد جدول الورش التدريبية للفصل الدراسي الحالي"
-                className="w-full px-3 py-2 rounded-lg border border-[#CBD5E1] text-xs text-[#0F172A] focus:outline-none focus:border-[#0284C7]"
+                className="w-full px-3 py-2 rounded-lg border border-[#CBD5E1] dark:border-[#244166] text-xs text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:border-[#0284C7]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#0F172A] mb-1.5">
+              <label className="block text-xs font-bold text-[#0F172A] dark:text-[#E2E8F0] mb-1.5">
                 الملخص التنفيذي للواجهة الرئيسية *
               </label>
               <textarea
@@ -757,12 +757,12 @@ export function NewsSection({
                 value={summary}
                 onChange={(e) => setSummary(e.target.value)}
                 placeholder="ملخص واضح ومختصر يظهر في الصفحة الرئيسية وبطاقات الأخبار..."
-                className="w-full px-3 py-2 rounded-lg border border-[#CBD5E1] text-xs text-[#0F172A] focus:outline-none focus:border-[#0284C7]"
+                className="w-full px-3 py-2 rounded-lg border border-[#CBD5E1] dark:border-[#244166] text-xs text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:border-[#0284C7]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#0F172A] mb-1.5">
+              <label className="block text-xs font-bold text-[#0F172A] dark:text-[#E2E8F0] mb-1.5">
                 النص الكامل للتفاصيل *
               </label>
               <textarea
@@ -771,17 +771,17 @@ export function NewsSection({
                 value={body}
                 onChange={(e) => setBody(e.target.value)}
                 placeholder="اكتب كامل تفاصيل الإعلان أو التغطية أو التقرير هنا..."
-                className="w-full px-3 py-2 rounded-lg border border-[#CBD5E1] text-xs text-[#0F172A] focus:outline-none focus:border-[#0284C7]"
+                className="w-full px-3 py-2 rounded-lg border border-[#CBD5E1] dark:border-[#244166] text-xs text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:border-[#0284C7]"
               />
             </div>
 
             {/* Optional News Cover Image */}
-            <div className="p-3.5 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] space-y-2.5">
+            <div className="p-3.5 rounded-lg bg-[#F8FAFC] dark:bg-[#102238] border border-[#E2E8F0] dark:border-[#203959] space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-bold text-[#0F172A]">صورة مرفقة للخبر (اختياري)</span>
+                <span className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">صورة مرفقة للخبر (اختياري)</span>
                 <div className="flex items-center gap-2">
-                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#CBD5E1] bg-white hover:border-[#0284C7] text-xs font-semibold text-[#0F172A] cursor-pointer">
-                    <ImagePlus className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
+                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#CBD5E1] dark:border-[#244166] bg-white dark:bg-[#132944] hover:border-[#0284C7] text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] cursor-pointer">
+                    <ImagePlus className="w-3.5 h-3.5 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
                     <span>{imageCompressing ? 'جارٍ التجهيز...' : imageDataUrl ? 'تغيير الصورة' : 'رفع صورة'}</span>
                     <input
                       type="file"
@@ -794,7 +794,7 @@ export function NewsSection({
                     <button
                       type="button"
                       onClick={() => setImageDataUrl('')}
-                      className="px-2.5 py-1.5 rounded-lg border border-[#FECACA] bg-[#FEF2F2] text-xs font-semibold text-[#B91C1C]"
+                      className="px-2.5 py-1.5 rounded-lg border border-[#FECACA] dark:border-[#7F1D1D] bg-[#FEF2F2] dark:bg-[#3A1219] text-xs font-semibold text-[#B91C1C] dark:text-[#FCA5A5]"
                     >
                       إزالة
                     </button>
@@ -802,36 +802,36 @@ export function NewsSection({
                 </div>
               </div>
               {imageDataUrl && (
-                <div className="rounded-lg overflow-hidden border border-[#CBD5E1] max-h-40 bg-white">
+                <div className="rounded-lg overflow-hidden border border-[#CBD5E1] dark:border-[#244166] max-h-40 bg-white dark:bg-[#0D1A2C]">
                   <img src={imageDataUrl} alt="معاينة صورة الخبر" className="w-full h-40 object-cover" />
                 </div>
               )}
             </div>
 
             {canDeleteAny && (
-              <label className="inline-flex items-center gap-2 text-xs text-[#0F172A] font-medium cursor-pointer">
+              <label className="inline-flex items-center gap-2 text-xs text-[#0F172A] dark:text-[#E2E8F0] font-medium cursor-pointer">
                 <input
                   type="checkbox"
                   checked={isPinned}
                   onChange={(e) => setIsPinned(e.target.checked)}
-                  className="rounded border-[#CBD5E1] text-[#0284C7]"
+                  className="rounded border-[#CBD5E1] dark:border-[#244166] text-[#0284C7]"
                 />
                 <span>تثبيت هذا البيان في صدارة مركز الأخبار (للمكتب التنفيذي والرئيس)</span>
               </label>
             )}
 
-            <div className="pt-3 border-t border-[#E2E8F0] flex items-center justify-end gap-2.5">
+            <div className="pt-3 border-t border-[#E2E8F0] dark:border-[#203959] flex items-center justify-end gap-2.5">
               <button
                 type="button"
                 onClick={() => setEditorOpen(false)}
-                className="px-4 py-2 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#475569] hover:text-[#0F172A]"
+                className="px-4 py-2 rounded-lg border border-[#CBD5E1] dark:border-[#244166] text-xs font-semibold text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]"
               >
                 إلغاء
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className="px-5 py-2 rounded-lg bg-[#0F172A] text-white text-xs font-bold hover:bg-[#1E293B] disabled:opacity-60"
+                className="px-5 py-2 rounded-lg itsu-btn-sovereign-gradient text-xs font-bold disabled:opacity-60"
               >
                 {submitting
                   ? 'جاري الحفظ...'
