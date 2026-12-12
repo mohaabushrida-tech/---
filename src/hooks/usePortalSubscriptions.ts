@@ -72,6 +72,10 @@ import {
   isApprovedMemberAccess,
   normalizeStudentId,
 } from '../utils/rbac';
+import {
+  loadCachedUnionSettings,
+  saveCachedUnionSettings,
+} from '../utils/unionSettingsCache';
 
 const ACADEMIC_SESSION_KEY = 'itsu_academic_student_id';
 
@@ -124,7 +128,16 @@ export function usePortalSubscriptions({
   const [persistedRsvps, setPersistedRsvps] = useState<EventRsvp[]>([]);
   const [userEventRsvpIds, setUserEventRsvpIds] = useState<string[]>([]);
 
-  const [unionSettings, setUnionSettings] = useState<UnionSettings>(SEED_UNION_SETTINGS);
+  const initialCachedSettingsRef = useRef<UnionSettings | null | undefined>(undefined);
+  if (initialCachedSettingsRef.current === undefined) {
+    initialCachedSettingsRef.current = loadCachedUnionSettings();
+  }
+  const [unionSettings, setUnionSettings] = useState<UnionSettings>(
+    () => initialCachedSettingsRef.current ?? SEED_UNION_SETTINGS
+  );
+  const [unionSettingsReady, setUnionSettingsReady] = useState<boolean>(
+    () => Boolean(initialCachedSettingsRef.current)
+  );
   const [initiatives, setInitiatives] = useState<Initiative[]>([]);
   const [userInitiativeApplications, setUserInitiativeApplications] = useState<
     InitiativeApplication[]
@@ -258,11 +271,22 @@ export function usePortalSubscriptions({
   }, [authUser, isApprovedAccess, userRole]);
 
   useEffect(() => {
+    const fallbackTimer = window.setTimeout(() => {
+      setUnionSettingsReady(true);
+    }, 2500);
     const unsubs = subscribePublicData({
       onCommittees: setCommittees,
       onMediaGallery: setMediaPhotos,
       onEvents: setEvents,
-      onUnionSettings: setUnionSettings,
+      onUnionSettings: (nextSettings) => {
+        setUnionSettings(nextSettings);
+        saveCachedUnionSettings(nextSettings);
+        setUnionSettingsReady(true);
+      },
+      onUnionSettingsSettled: () => {
+        window.clearTimeout(fallbackTimer);
+        setUnionSettingsReady(true);
+      },
       onInitiatives: setInitiatives,
       onCouncilProfiles: setCouncilProfiles,
       onNewsPosts: setNewsPosts,
@@ -274,6 +298,7 @@ export function usePortalSubscriptions({
       },
     });
     return () => {
+      window.clearTimeout(fallbackTimer);
       hydratedChannelsRef.current.public = false;
       unsubs.forEach((u) => u());
     };
@@ -616,6 +641,7 @@ export function usePortalSubscriptions({
     userEventRsvpIds,
     persistedRsvps,
     unionSettings,
+    unionSettingsReady,
     initiatives,
     userInitiativeApplications,
     allInitiativeApplications,

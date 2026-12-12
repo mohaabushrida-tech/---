@@ -472,7 +472,7 @@ export function hasLegacyOrInvalidUnionSettingsFields(
     if (
       'heroLayout' in hc &&
       (typeof hc.heroLayout !== 'string' ||
-        !['split', 'banner', 'compact'].includes(hc.heroLayout))
+        !['split', 'banner', 'banner_backdrop', 'compact'].includes(hc.heroLayout))
     ) {
       return true;
     }

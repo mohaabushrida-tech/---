@@ -162,11 +162,12 @@ export function HeroBannerTab({
 
         <div className="space-y-2">
           <div className="text-xs font-semibold text-[#334155] dark:text-[#CBD5E1]">شكل التخطيط الهندسي:</div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             {(
               [
                 { id: 'split', title: 'متوازن مع صورة جانبية', desc: 'نصوص يميناً وصورة كاملة يساراً' },
-                { id: 'banner', title: 'غلاف بانورامي عريض', desc: 'صورة كاملة بعرض الواجهة فوق النصوص' },
+                { id: 'banner', title: 'غلاف بانورامي بصورة كاملة', desc: 'صورة واضحة بأبعادها الكاملة أعلى النصوص' },
+                { id: 'banner_backdrop', title: 'غلاف بانورامي خلف النص (كالسابق)', desc: 'صورة عريضة ممزوجة كخلفية خلف النصوص والأزرار' },
                 { id: 'compact', title: 'ترحيب مدمج وسريع', desc: 'بدون صورة لتسريع وصول الخدمات' },
               ] as const
             ).map((l) => (
@@ -187,7 +188,7 @@ export function HeroBannerTab({
           </div>
         </div>
 
-        {heroLayout !== 'banner' && (
+        {heroLayout !== 'banner' && heroLayout !== 'banner_backdrop' && (
           <div className="space-y-2 pt-2 border-t border-[#F1F5F9] dark:border-[#203959]">
             <div className="text-xs font-semibold text-[#334155] dark:text-[#CBD5E1]">نمط سطح الترحيب (ضمن الألوان الموحدة):</div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">

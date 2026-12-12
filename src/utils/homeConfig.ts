@@ -943,7 +943,12 @@ export function sanitizeBrandIdentityConfig(
   };
 }
 
-const VALID_HERO_LAYOUTS = new Set<HomeHeroLayout>(['split', 'banner', 'compact']);
+const VALID_HERO_LAYOUTS = new Set<HomeHeroLayout>([
+  'split',
+  'banner',
+  'banner_backdrop',
+  'compact',
+]);
 const VALID_HERO_SURFACES = new Set<HomeHeroSurfaceStyle>(['surface', 'primary_band', 'tinted']);
 const VALID_CARD_RADIUS = new Set<HomeCardRadiusStyle>(['sharp', 'balanced', 'soft']);
 const VALID_MEDIA_LAYOUTS = new Set<HomeMediaLayout>(['editorial', 'grid', 'compact']);

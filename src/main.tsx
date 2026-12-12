@@ -6,6 +6,17 @@ import {triggerBrowserModuleReload} from './utils/moduleRecovery';
 
 registerSW({immediate: true});
 
+if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  let reloadedForSw = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController && !reloadedForSw) {
+      reloadedForSw = true;
+      window.location.reload();
+    }
+  });
+}
+
 if (typeof window !== 'undefined') {
   window.addEventListener('vite:preloadError', (event) => {
     if (triggerBrowserModuleReload()) {

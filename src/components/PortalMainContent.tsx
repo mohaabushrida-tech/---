@@ -137,6 +137,7 @@ interface PortalMainContentProps {
   allRoles: RoleAssignment[];
   safetyValveGovernance: SafetyValveGovernance | null;
   unionSettings: UnionSettings;
+  unionSettingsReady?: boolean;
   brandIdentity?: BrandIdentityConfig;
   departments: string[];
   report: MonthlyPerformanceReport;
@@ -204,6 +205,7 @@ export function PortalMainContent({
   allRoles,
   safetyValveGovernance,
   unionSettings,
+  unionSettingsReady = true,
   brandIdentity,
   departments,
   report,
@@ -268,6 +270,7 @@ export function PortalMainContent({
                 initiatives={initiatives}
                 brandIdentity={brandIdentity}
                 unionSettings={unionSettings}
+                isSettingsLoading={!unionSettingsReady}
                 report={report}
                 onNavigate={onNavigate}
                 onJoinCommittee={(committeeName) => {

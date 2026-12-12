@@ -89,7 +89,10 @@ export function HomeLivePreview({
     cardRadius === 'sharp' ? 'rounded-md' : cardRadius === 'soft' ? 'rounded-2xl' : 'rounded-xl';
   const previewIsPrimaryHeader = chromeStyle === 'dual_primary';
   const previewUsePrimaryFooter = chromeStyle !== 'light_clean';
-  const previewIsDarkHero = heroSurfaceStyle === 'primary_band' || heroLayout === 'banner';
+  const previewIsDarkHero =
+    heroSurfaceStyle === 'primary_band' ||
+    heroLayout === 'banner' ||
+    heroLayout === 'banner_backdrop';
 
   const slides = useMemo(
     () =>
@@ -291,6 +294,16 @@ export function HomeLivePreview({
                 </div>
               )}
 
+              {heroLayout === 'banner_backdrop' && activeSlide && (
+                <img
+                  src={activeSlide.imageUrl}
+                  alt=""
+                  aria-hidden="true"
+                  referrerPolicy="no-referrer"
+                  className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-25"
+                />
+              )}
+
               <div className="relative p-3 space-y-2">
                 {displaySystem !== 'clean_editorial' && (
                   <div
@@ -358,6 +371,24 @@ export function HomeLivePreview({
                         {heroSecondaryCtaLabel || 'دخول الأعضاء'}
                       </span>
                     </div>
+                    {heroLayout === 'banner_backdrop' && hasMultipleSlides && (
+                      <div className="flex items-center justify-between gap-2 pt-1 text-[8px] text-white/90">
+                        <span className="truncate">{activeSlide?.caption}</span>
+                        <div className="flex items-center gap-1 shrink-0">
+                          {slides.map((s, idx) => (
+                            <button
+                              key={s.id}
+                              type="button"
+                              aria-label={`معاينة شريحة الخلفية ${idx + 1}`}
+                              onClick={() => setActiveSlideIndex(idx)}
+                              className={`h-1 rounded-full transition-all ${
+                                idx === safeSlideIndex ? 'w-3 bg-white' : 'w-1 bg-white/45'
+                              }`}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   {heroLayout === 'split' && activeSlide && (

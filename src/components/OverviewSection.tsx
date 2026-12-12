@@ -30,6 +30,7 @@ interface OverviewSectionProps {
   initiatives?: Initiative[];
   brandIdentity?: BrandIdentityConfig;
   unionSettings?: UnionSettings;
+  isSettingsLoading?: boolean;
   report: MonthlyPerformanceReport;
   onNavigate: (section: NavSection) => void;
   onJoinCommittee?: (committeeName: string) => void;
@@ -47,6 +48,7 @@ export function OverviewSection({
   initiatives = [],
   brandIdentity,
   unionSettings,
+  isSettingsLoading = false,
   report,
   onNavigate,
   onJoinCommittee,
@@ -150,6 +152,7 @@ export function OverviewSection({
         institutionLabel={institutionLabel}
         activeCommitteesCount={activeCommittees.length}
         heroImageSrc={heroImageSrc}
+        isSettingsLoading={isSettingsLoading}
         isSignedIn={isSignedIn}
         radiusClass={radiusClass}
         heroRadiusClass={heroRadiusClass}

@@ -141,7 +141,7 @@ export type HomeGradientBlendMode =
   | 'sky_emerald'
   | 'horizon_mesh';
 
-export type HomeHeroLayout = 'split' | 'banner' | 'compact';
+export type HomeHeroLayout = 'split' | 'banner' | 'banner_backdrop' | 'compact';
 export type HomeHeroMediaMode = 'single' | 'slideshow';
 export type HomeHeroSurfaceStyle = 'surface' | 'primary_band' | 'tinted';
 export type HomeChromeStyle = 'primary_footer' | 'dual_primary' | 'light_clean';

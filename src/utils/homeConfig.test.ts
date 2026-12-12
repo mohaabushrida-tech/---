@@ -276,6 +276,11 @@ test('sanitizeHomeCustomizationConfig validates heroImageUrl, clamps limits, and
   assert.equal(clean.sectionHeadings?.media?.title, 'الأرشيف المصور');
   assert.equal(clean.visibleSections?.media, false);
   assert.equal(clean.visibleSections?.news_events, true);
+
+  const backdropClean = sanitizeHomeCustomizationConfig({
+    heroLayout: 'banner_backdrop',
+  });
+  assert.equal(backdropClean.heroLayout, 'banner_backdrop');
 });
 
 test('sanitizeBrandIdentityConfig guarantees valid ITSU fallbacks, domain, and hex colors', () => {

@@ -41,6 +41,7 @@ export function subscribePublicData(callbacks: {
   onEvents: (items: AcademicEvent[]) => void;
   onPublicNotifications: (items: NotificationItem[]) => void;
   onUnionSettings?: (settings: UnionSettings) => void;
+  onUnionSettingsSettled?: () => void;
   onInitiatives?: (items: Initiative[]) => void;
   onCouncilProfiles?: (items: CouncilProfile[]) => void;
   onNewsPosts?: (items: NewsPost[]) => void;
@@ -132,6 +133,7 @@ export function subscribePublicData(callbacks: {
 
   if (callbacks.onUnionSettings) {
     const onUnionSettings = callbacks.onUnionSettings;
+    const onUnionSettingsSettled = callbacks.onUnionSettingsSettled;
     unsubs.push(
       onSnapshot(
         doc(db, 'union_settings', 'general'),
@@ -143,8 +145,12 @@ export function subscribePublicData(callbacks: {
               updatedAt: toIsoString(raw.updatedAt),
             });
           }
+          onUnionSettingsSettled?.();
         },
-        (err) => handleFirestoreError(err, OperationType.GET, 'union_settings/general')
+        (err) => {
+          onUnionSettingsSettled?.();
+          handleFirestoreError(err, OperationType.GET, 'union_settings/general');
+        }
       )
     );
   }

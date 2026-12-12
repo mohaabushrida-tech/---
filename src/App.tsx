@@ -161,6 +161,7 @@ function ItsuPortalApp() {
     userEventRsvpIds,
     persistedRsvps,
     unionSettings,
+    unionSettingsReady,
     initiatives,
     userInitiativeApplications,
     allInitiativeApplications,
@@ -536,6 +537,7 @@ function ItsuPortalApp() {
         allRoles={allRoles}
         safetyValveGovernance={safetyValveGovernance}
         unionSettings={unionSettings}
+        unionSettingsReady={unionSettingsReady}
         brandIdentity={brandIdentity}
         departments={departments}
         report={report}

@@ -23,6 +23,7 @@ interface OverviewHeroSectionProps {
   heroImageSrc?: string;
   heroImgFailed?: boolean;
   onHeroImgError?: () => void;
+  isSettingsLoading?: boolean;
   isSignedIn: boolean;
   radiusClass: string;
   heroRadiusClass: string;
@@ -36,6 +37,7 @@ export function OverviewHeroSection({
   institutionLabel,
   activeCommitteesCount,
   heroImageSrc,
+  isSettingsLoading = false,
   isSignedIn,
   radiusClass,
   heroRadiusClass,
@@ -111,7 +113,8 @@ export function OverviewHeroSection({
 
   const isPrimaryBandHero =
     resolvedHome.heroSurfaceStyle === 'primary_band' ||
-    resolvedHome.heroLayout === 'banner';
+    resolvedHome.heroLayout === 'banner' ||
+    resolvedHome.heroLayout === 'banner_backdrop';
 
   const heroWrapperSurfaceClass =
     resolvedHome.heroSurfaceStyle === 'primary_band'
@@ -296,6 +299,27 @@ export function OverviewHeroSection({
     );
   };
 
+  if (isSettingsLoading) {
+    return (
+      <section
+        aria-busy="true"
+        aria-label="جارٍ تحميل تخطيط الواجهة الرئيسية"
+        className={`relative overflow-hidden itsu-gradient-bg border border-white/15 ${heroRadiusClass} shadow-[0_8px_28px_rgba(15,23,42,0.14)] min-h-[300px] sm:min-h-[380px] p-6 sm:p-10 lg:p-12 flex flex-col justify-end`}
+      >
+        <div className="pointer-events-none absolute inset-0 itsu-hex-grid opacity-20" aria-hidden="true" />
+        <div className="relative max-w-2xl space-y-4 animate-pulse">
+          <div className="h-4 w-44 rounded-full bg-white/15" />
+          <div className="h-9 sm:h-11 w-4/5 rounded-xl bg-white/20" />
+          <div className="h-4 w-full max-w-lg rounded-lg bg-white/15" />
+          <div className="flex flex-wrap gap-3 pt-2">
+            <div className="h-11 w-40 rounded-lg bg-white/20" />
+            <div className="h-11 w-44 rounded-lg bg-white/15" />
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <>
       {resolvedHome.spotlightBanner.enabled && resolvedHome.spotlightBanner.text && (
@@ -437,6 +461,70 @@ export function OverviewHeroSection({
                 {resolvedHome.heroSubtitle}
               </p>
               {renderHeroButtons()}
+              {renderHeroMetaBar()}
+            </div>
+          </div>
+        </section>
+      ) : resolvedHome.heroLayout === 'banner_backdrop' ? (
+        <section
+          aria-roledescription={hasSlideshow ? 'carousel' : undefined}
+          aria-label={hasSlideshow ? 'معرض صور الواجهة الرئيسية' : undefined}
+          onMouseEnter={() => hasSlideshow && setIsInteracting(true)}
+          onMouseLeave={() => hasSlideshow && setIsInteracting(false)}
+          onFocusCapture={() => hasSlideshow && setIsInteracting(true)}
+          onBlurCapture={() => hasSlideshow && setIsInteracting(false)}
+          onTouchStart={handleTouchStart}
+          onTouchEnd={handleTouchEnd}
+          className={`relative overflow-hidden itsu-gradient-bg border border-white/15 ${heroRadiusClass} shadow-[0_8px_28px_rgba(15,23,42,0.14)]`}
+        >
+          {useHexBackdrop && (
+            <div
+              className="pointer-events-none absolute inset-0 itsu-hex-grid opacity-30"
+              aria-hidden="true"
+            />
+          )}
+          <div className="relative p-6 sm:p-10 lg:p-12">
+            {slides.map((slide, idx) => {
+              if (failedSlideIds[slide.id]) return null;
+              const isCurrent = idx === safeIndex;
+              return (
+                <img
+                  key={slide.id}
+                  src={slide.imageUrl}
+                  alt={slide.caption || 'صورة واجهة اتحاد طلبة كلية تقنية المعلومات'}
+                  fetchPriority={idx === 0 ? 'high' : 'auto'}
+                  referrerPolicy="no-referrer"
+                  onError={() => markSlideFailed(slide.id)}
+                  className={`absolute inset-0 w-full h-full object-cover pointer-events-none transition-opacity duration-700 motion-reduce:transition-none ${
+                    isCurrent ? 'opacity-25' : 'opacity-0'
+                  }`}
+                />
+              );
+            })}
+            <div className="absolute inset-0 itsu-hero-scrim pointer-events-none" aria-hidden="true" />
+
+            <div className="relative max-w-3xl space-y-5">
+              <div className="inline-flex items-center gap-2 text-xs sm:text-[13px] font-bold opacity-95">
+                <ItsuMark theme="light" size={22} />
+                <span>{resolvedHome.heroBadge}</span>
+              </div>
+              <h1 className="font-display text-[1.75rem] sm:text-5xl font-extrabold leading-[1.2] text-balance">
+                {resolvedHome.heroTitle}
+              </h1>
+              <p className="text-sm sm:text-base opacity-90 leading-relaxed max-w-2xl">
+                {resolvedHome.heroSubtitle}
+              </p>
+              {renderHeroButtons()}
+              {hasSlideshow && (
+                <div className="pt-1 flex items-center justify-between gap-3 text-xs text-white/90">
+                  {activeSlide?.caption ? (
+                    <span className="truncate font-semibold">{activeSlide.caption}</span>
+                  ) : (
+                    <span />
+                  )}
+                  {renderSlideDots()}
+                </div>
+              )}
               {renderHeroMetaBar()}
             </div>
           </div>
