@@ -1,6 +1,8 @@
 import {
   Award,
   CalendarClock,
+  ChevronLeft,
+  ChevronRight,
   Edit3,
   GraduationCap,
   ImagePlus,
@@ -10,6 +12,7 @@ import {
   Pin,
   Plus,
   Search,
+  Star,
   Trash2,
   X,
 } from 'lucide-react';
@@ -26,7 +29,7 @@ import type {
   UserRole,
 } from '../types/itsu';
 import { formatFirestoreUiError } from '../utils/errorMessages';
-import { compressImageFileToDataUrl } from '../utils/imageCompression';
+import { uploadImageToStorageOrDataUrl } from '../services/storageService';
 import {
   getEffectiveScopedCommitteeId,
   getRoleLabel,
@@ -46,6 +49,8 @@ interface NewsSectionProps {
   userName: string | null;
   userRole: UserRole;
   userCommitteeId?: string;
+  hasMoreNews?: boolean;
+  onLoadMoreNews?: () => void;
   onRequireAuth: () => void;
 }
 
@@ -82,6 +87,18 @@ function formatArabicDate(iso: string): string {
   });
 }
 
+const MAX_NEWS_IMAGES = 4;
+
+function getPostGallery(post: NewsPost): string[] {
+  const candidates = [
+    ...(Array.isArray(post.imageGalleryUrls) ? post.imageGalleryUrls : []),
+    ...(post.imageDataUrl ? [post.imageDataUrl] : []),
+  ]
+    .map((u) => u.trim())
+    .filter((u) => u.length > 0);
+  return Array.from(new Set(candidates)).slice(0, MAX_NEWS_IMAGES);
+}
+
 export function NewsSection({
   posts,
   committees,
@@ -89,6 +106,8 @@ export function NewsSection({
   userName,
   userRole,
   userCommitteeId,
+  hasMoreNews = false,
+  onLoadMoreNews,
   onRequireAuth,
 }: NewsSectionProps) {
   const confirm = useConfirm();
@@ -97,6 +116,7 @@ export function NewsSection({
   const [categoryFilter, setCategoryFilter] = useState<'الكل' | NewsCategory>('الكل');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedPost, setSelectedPost] = useState<NewsPost | null>(null);
+  const [activeReaderImageIdx, setActiveReaderImageIdx] = useState(0);
 
   const canPublish = hasMinRole(userRole, 'committee_head');
   const canDeleteAny = hasMinRole(userRole, 'executive');
@@ -111,7 +131,7 @@ export function NewsSection({
   const [committeeId, setCommitteeId] = useState(
     scopedCommitteeId || committees[0]?.id || 'presidency'
   );
-  const [imageDataUrl, setImageDataUrl] = useState('');
+  const [imageGalleryUrls, setImageGalleryUrls] = useState<string[]>([]);
   const [imageCompressing, setImageCompressing] = useState(false);
   const [isPinned, setIsPinned] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -169,7 +189,7 @@ export function NewsSection({
     setBody('');
     setCategory('بيان رسمي');
     setCommitteeId(scopedCommitteeId || committees[0]?.id || 'presidency');
-    setImageDataUrl('');
+    setImageGalleryUrls([]);
     setIsPinned(false);
     setFormError(null);
     setEditorOpen(true);
@@ -182,31 +202,63 @@ export function NewsSection({
     setBody(post.body);
     setCategory(post.category);
     setCommitteeId(post.committeeId || scopedCommitteeId || committees[0]?.id || 'presidency');
-    setImageDataUrl(post.imageDataUrl ?? '');
+    setImageGalleryUrls(getPostGallery(post));
     setIsPinned(post.isPinned);
     setFormError(null);
     setSelectedPost(null);
     setEditorOpen(true);
   };
 
+  const openReaderModal = (post: NewsPost) => {
+    setActiveReaderImageIdx(0);
+    setSelectedPost(post);
+  };
+
   const handleNewsImageSelect = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+    const files = Array.from(e.target.files ?? []);
     e.target.value = '';
-    if (!file) return;
+    if (files.length === 0) return;
+
+    const remainingSlots = MAX_NEWS_IMAGES - imageGalleryUrls.length;
+    if (remainingSlots <= 0) {
+      setFormError(`الحد الأقصى لصور الخبر الواحد هو ${MAX_NEWS_IMAGES} صور.`);
+      return;
+    }
+
     setFormError(null);
     setImageCompressing(true);
     try {
-      const compressed = await compressImageFileToDataUrl(file, {
-        maxWidth: 960,
-        maxLength: 280000,
-        initialQuality: 0.85,
-      });
-      setImageDataUrl(compressed);
+      const selectedFiles = files.slice(0, remainingSlots);
+      const uploadedUrls: string[] = [];
+      for (const file of selectedFiles) {
+        const uploaded = await uploadImageToStorageOrDataUrl(file, 'news', {
+          maxWidth: 960,
+          maxLength: 260000,
+          initialQuality: 0.85,
+        });
+        uploadedUrls.push(uploaded.url);
+      }
+      setImageGalleryUrls((prev) => Array.from(new Set([...prev, ...uploadedUrls])).slice(0, MAX_NEWS_IMAGES));
+      if (files.length > remainingSlots) {
+        setFormError(`تم رفع ${remainingSlots} صور فقط وفق الحد الأقصى (${MAX_NEWS_IMAGES} صور للخبر).`);
+      }
     } catch (err) {
-      setFormError(formatFirestoreUiError(err, 'تعذر تجهيز صورة الخبر.'));
+      setFormError(formatFirestoreUiError(err, 'تعذر تجهيز صور الخبر.'));
     } finally {
       setImageCompressing(false);
     }
+  };
+
+  const handleSetCoverImage = (idx: number) => {
+    setImageGalleryUrls((prev) => {
+      if (idx <= 0 || idx >= prev.length) return prev;
+      const chosen = prev[idx];
+      return [chosen, ...prev.filter((_, i) => i !== idx)];
+    });
+  };
+
+  const handleRemoveGalleryImage = (idx: number) => {
+    setImageGalleryUrls((prev) => prev.filter((_, i) => i !== idx));
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -233,6 +285,8 @@ export function NewsSection({
       matchedCommittee?.name ||
       (effectiveCommitteeId === 'presidency' ? 'المكتب التنفيذي والرئاسة' : 'لجنة مختصة');
 
+    const coverImage = imageGalleryUrls[0] ?? '';
+
     setSubmitting(true);
     try {
       if (editingPost) {
@@ -244,7 +298,8 @@ export function NewsSection({
           category,
           committeeId: effectiveCommitteeId,
           committeeName: resolvedCommitteeName,
-          imageDataUrl,
+          imageDataUrl: coverImage,
+          imageGalleryUrls,
           isPinned: canDeleteAny ? isPinned : editingPost.isPinned,
         });
         toast.success('تم تحديث الخبر بنجاح', title.trim());
@@ -256,7 +311,8 @@ export function NewsSection({
           category,
           committeeId: effectiveCommitteeId,
           committeeName: resolvedCommitteeName,
-          ...(imageDataUrl ? { imageDataUrl } : {}),
+          ...(coverImage ? { imageDataUrl: coverImage } : {}),
+          ...(imageGalleryUrls.length > 0 ? { imageGalleryUrls } : {}),
           isPinned: canDeleteAny ? isPinned : false,
           authorUid: userUid,
           authorName: userName || 'منسق الاتحاد',
@@ -387,105 +443,122 @@ export function NewsSection({
       ) : (
         <div className="space-y-6">
           {/* Pinned Featured Post */}
-          {featuredPinned && (
-            <article className="relative itsu-gradient-bg text-white rounded-xl overflow-hidden border border-white/15 grid grid-cols-1 lg:grid-cols-12 shadow-[0_8px_24px_rgba(15,23,42,0.14)]">
-              {featuredPinned.imageDataUrl && (
-                <div className="lg:col-span-5 aspect-[16/10] lg:aspect-auto lg:min-h-[260px] bg-[#1E293B]">
-                  <img
-                    src={featuredPinned.imageDataUrl}
-                    alt={featuredPinned.title}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-              )}
-              <div className={`${featuredPinned.imageDataUrl ? 'lg:col-span-7' : 'lg:col-span-12'} p-6 sm:p-8 flex flex-col justify-between`}>
-                <div>
-                  <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-                    <div className="flex flex-wrap items-center gap-2 text-xs">
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#0284C7] text-white font-bold">
-                        <Pin className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>بيان مثبت</span>
+          {featuredPinned && (() => {
+            const pinnedGallery = getPostGallery(featuredPinned);
+            const pinnedCover = pinnedGallery[0];
+            return (
+              <article className="relative itsu-gradient-bg text-white rounded-xl overflow-hidden border border-white/15 grid grid-cols-1 lg:grid-cols-12 shadow-[0_8px_24px_rgba(15,23,42,0.14)]">
+                {pinnedCover && (
+                  <div className="relative lg:col-span-5 aspect-[16/10] lg:aspect-auto lg:min-h-[260px] bg-[#1E293B]">
+                    <img
+                      src={pinnedCover}
+                      alt={featuredPinned.title}
+                      className="w-full h-full object-cover"
+                    />
+                    {pinnedGallery.length > 1 && (
+                      <span className="absolute bottom-3 left-3 px-2.5 py-1 rounded-md bg-[#0F172A]/80 text-white text-[11px] font-bold font-mono-tabular">
+                        {pinnedGallery.length} صور
                       </span>
-                      <span className="px-2.5 py-1 rounded-md bg-white/10 text-[#E2E8F0] font-semibold">
-                        {featuredPinned.category}
-                      </span>
-                      <span className="text-[#CBD5E1] font-medium">
-                        {featuredPinned.committeeName}
+                    )}
+                  </div>
+                )}
+                <div className={`${pinnedCover ? 'lg:col-span-7' : 'lg:col-span-12'} p-6 sm:p-8 flex flex-col justify-between`}>
+                  <div>
+                    <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#0284C7] text-white font-bold">
+                          <Pin className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>بيان مثبت</span>
+                        </span>
+                        <span className="px-2.5 py-1 rounded-md bg-white/10 text-[#E2E8F0] font-semibold">
+                          {featuredPinned.category}
+                        </span>
+                        <span className="text-[#CBD5E1] font-medium">
+                          {featuredPinned.committeeName}
+                        </span>
+                      </div>
+                      <span className="inline-flex items-center gap-1.5 text-xs text-[#CBD5E1] font-mono-tabular">
+                        <CalendarClock className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>{formatArabicDate(featuredPinned.createdAt)}</span>
                       </span>
                     </div>
-                    <span className="inline-flex items-center gap-1.5 text-xs text-[#CBD5E1] font-mono-tabular">
-                      <CalendarClock className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>{formatArabicDate(featuredPinned.createdAt)}</span>
-                    </span>
+
+                    <h2 className="font-display text-xl sm:text-2xl font-bold text-white leading-snug">
+                      {featuredPinned.title}
+                    </h2>
+                    <p className="mt-2.5 text-sm text-[#E2E8F0] leading-relaxed max-w-3xl">
+                      {featuredPinned.summary}
+                    </p>
                   </div>
 
-                  <h2 className="font-display text-xl sm:text-2xl font-bold text-white leading-snug">
-                    {featuredPinned.title}
-                  </h2>
-                  <p className="mt-2.5 text-sm text-[#E2E8F0] leading-relaxed max-w-3xl">
-                    {featuredPinned.summary}
-                  </p>
-                </div>
-
-                <div className="mt-5 pt-4 border-t border-white/15 flex flex-wrap items-center justify-between gap-3">
-                  <div className="text-xs text-[#CBD5E1]">
-                    صدر عن: <strong className="text-white">{featuredPinned.authorName}</strong> ·{' '}
-                    {featuredPinned.authorRoleLabel}
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedPost(featuredPinned)}
-                      className="px-4 py-2 rounded-lg bg-white text-[#0F172A] text-xs font-bold hover:bg-[#F1F5F9] transition-colors"
-                    >
-                      قراءة البيان كاملاً
-                    </button>
-                    {canEditPost(featuredPinned) && (
+                  <div className="mt-5 pt-4 border-t border-white/15 flex flex-wrap items-center justify-between gap-3">
+                    <div className="text-xs text-[#CBD5E1]">
+                      صدر عن: <strong className="text-white">{featuredPinned.authorName}</strong> ·{' '}
+                      {featuredPinned.authorRoleLabel}
+                    </div>
+                    <div className="flex items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => openEditModal(featuredPinned)}
-                        aria-label={`تعديل ${featuredPinned.title}`}
-                        className="p-2 rounded-lg bg-white/10 text-white hover:bg-white/20 transition-colors"
+                        onClick={() => openReaderModal(featuredPinned)}
+                        className="px-4 py-2 rounded-lg bg-white text-[#0F172A] text-xs font-bold hover:bg-[#F1F5F9] transition-colors"
                       >
-                        <Edit3 className="w-4 h-4" aria-hidden="true" />
+                        قراءة البيان كاملاً
                       </button>
-                    )}
-                    {canDeleteAny && (
-                      <button
-                        type="button"
-                        onClick={() => void handleDelete(featuredPinned)}
-                        aria-label={`حذف ${featuredPinned.title}`}
-                        className="p-2 rounded-lg bg-[#991B1B]/40 text-[#FECACA] hover:bg-[#991B1B]/70 transition-colors"
-                      >
-                        <Trash2 className="w-4 h-4" aria-hidden="true" />
-                      </button>
-                    )}
+                      {canEditPost(featuredPinned) && (
+                        <button
+                          type="button"
+                          onClick={() => openEditModal(featuredPinned)}
+                          aria-label={`تعديل ${featuredPinned.title}`}
+                          className="p-2 rounded-lg bg-white/10 text-white hover:bg-white/20 transition-colors"
+                        >
+                          <Edit3 className="w-4 h-4" aria-hidden="true" />
+                        </button>
+                      )}
+                      {canDeleteAny && (
+                        <button
+                          type="button"
+                          onClick={() => void handleDelete(featuredPinned)}
+                          aria-label={`حذف ${featuredPinned.title}`}
+                          className="p-2 rounded-lg bg-[#991B1B]/40 text-[#FECACA] hover:bg-[#991B1B]/70 transition-colors"
+                        >
+                          <Trash2 className="w-4 h-4" aria-hidden="true" />
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
-              </div>
-            </article>
-          )}
+              </article>
+            );
+          })()}
 
           {/* Editorial Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {regularPosts.map((post) => (
+            {regularPosts.map((post) => {
+              const postGallery = getPostGallery(post);
+              const coverUrl = postGallery[0];
+              return (
               <article
                 key={post.id}
                 className="itsu-card-news border itsu-card-hover rounded-xl overflow-hidden flex flex-col justify-between transition-all"
               >
                 <div>
-                  {post.imageDataUrl ? (
+                  {coverUrl ? (
                     <button
                       type="button"
-                      onClick={() => setSelectedPost(post)}
-                      className="block w-full aspect-[16/9] bg-[#F1F5F9] dark:bg-[#0D1A2C] overflow-hidden"
+                      onClick={() => openReaderModal(post)}
+                      className="relative block w-full aspect-[16/9] bg-[#F1F5F9] dark:bg-[#0D1A2C] overflow-hidden"
                       aria-label={`عرض ${post.title}`}
                     >
                       <img
-                        src={post.imageDataUrl}
+                        src={coverUrl}
                         alt={post.title}
                         className="w-full h-full object-cover"
                       />
+                      {postGallery.length > 1 && (
+                        <span className="absolute bottom-2.5 left-2.5 px-2 py-0.5 rounded-md bg-[#0F172A]/80 text-white text-[11px] font-bold font-mono-tabular">
+                          {postGallery.length} صور
+                        </span>
+                      )}
                     </button>
                   ) : (
                     (() => {
@@ -535,7 +608,7 @@ export function NewsSection({
                 <div className="mx-5 mb-5 mt-5 pt-3 border-t border-[#F1F5F9] dark:border-[#203959] flex items-center justify-between gap-2">
                   <button
                     type="button"
-                    onClick={() => setSelectedPost(post)}
+                    onClick={() => openReaderModal(post)}
                     className="text-xs font-bold text-[#0369A1] dark:text-[#38BDF8] hover:underline"
                   >
                     اقرأ التفاصيل
@@ -564,8 +637,21 @@ export function NewsSection({
                   </div>
                 </div>
               </article>
-            ))}
+              );
+            })}
           </div>
+
+          {hasMoreNews && onLoadMoreNews && (
+            <div className="flex justify-center pt-2">
+              <button
+                type="button"
+                onClick={onLoadMoreNews}
+                className="min-h-[42px] px-5 py-2 rounded-lg itsu-btn-surface-tint text-xs font-bold border"
+              >
+                عرض المزيد من الأخبار والبيانات
+              </button>
+            </div>
+          )}
         </div>
       )}
 
@@ -611,15 +697,69 @@ export function NewsSection({
               </button>
             </div>
 
-            {selectedPost.imageDataUrl && (
-              <div className="rounded-xl overflow-hidden border border-[#E2E8F0] dark:border-[#203959] bg-[#0F172A] max-h-72">
-                <img
-                  src={selectedPost.imageDataUrl}
-                  alt={selectedPost.title}
-                  className="w-full h-full max-h-72 object-cover"
-                />
-              </div>
-            )}
+            {(() => {
+              const readerGallery = getPostGallery(selectedPost);
+              if (readerGallery.length === 0) return null;
+              const safeIdx = Math.min(activeReaderImageIdx, readerGallery.length - 1);
+              return (
+                <div className="space-y-2.5">
+                  <div className="relative rounded-xl overflow-hidden border border-[#E2E8F0] dark:border-[#203959] bg-[#0F172A] h-64 sm:h-72">
+                    <img
+                      src={readerGallery[safeIdx]}
+                      alt={`${selectedPost.title} — صورة ${safeIdx + 1}`}
+                      className="w-full h-full object-contain bg-[#0B1726]"
+                    />
+                    {readerGallery.length > 1 && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setActiveReaderImageIdx(
+                              (safeIdx - 1 + readerGallery.length) % readerGallery.length
+                            )
+                          }
+                          aria-label="الصورة السابقة"
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-[#0F172A]/75 text-white flex items-center justify-center hover:bg-[#0F172A]"
+                        >
+                          <ChevronRight className="w-5 h-5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setActiveReaderImageIdx((safeIdx + 1) % readerGallery.length)
+                          }
+                          aria-label="الصورة التالية"
+                          className="absolute left-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-[#0F172A]/75 text-white flex items-center justify-center hover:bg-[#0F172A]"
+                        >
+                          <ChevronLeft className="w-5 h-5" />
+                        </button>
+                        <span className="absolute bottom-2.5 left-2.5 px-2.5 py-0.5 rounded-md bg-[#0F172A]/80 text-white text-[11px] font-bold font-mono-tabular">
+                          {safeIdx + 1} / {readerGallery.length}
+                        </span>
+                      </>
+                    )}
+                  </div>
+                  {readerGallery.length > 1 && (
+                    <div className="flex items-center gap-2 overflow-x-auto pb-1">
+                      {readerGallery.map((url, idx) => (
+                        <button
+                          key={`${url.slice(0, 28)}-${idx}`}
+                          type="button"
+                          onClick={() => setActiveReaderImageIdx(idx)}
+                          className={`w-16 h-12 rounded-lg overflow-hidden border-2 shrink-0 transition-all ${
+                            safeIdx === idx
+                              ? 'border-[#0284C7] ring-2 ring-[#0284C7]/25'
+                              : 'border-[#E2E8F0] dark:border-[#203959] opacity-75 hover:opacity-100'
+                          }`}
+                        >
+                          <img src={url} alt={`صورة مصغرة ${idx + 1}`} className="w-full h-full object-cover" />
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
 
             <div className="bg-[#F8FAFC] dark:bg-[#102238] border border-[#E2E8F0] dark:border-[#203959] rounded-lg p-4 text-xs sm:text-sm text-[#334155] dark:text-[#CBD5E1] font-medium leading-relaxed">
               {selectedPost.summary}
@@ -775,35 +915,74 @@ export function NewsSection({
               />
             </div>
 
-            {/* Optional News Cover Image */}
-            <div className="p-3.5 rounded-lg bg-[#F8FAFC] dark:bg-[#102238] border border-[#E2E8F0] dark:border-[#203959] space-y-2.5">
+            {/* Multi-Image Gallery Upload (up to 4 photos) */}
+            <div className="p-3.5 rounded-lg bg-[#F8FAFC] dark:bg-[#102238] border border-[#E2E8F0] dark:border-[#203959] space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">صورة مرفقة للخبر (اختياري)</span>
-                <div className="flex items-center gap-2">
-                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#CBD5E1] dark:border-[#244166] bg-white dark:bg-[#132944] hover:border-[#0284C7] text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] cursor-pointer">
-                    <ImagePlus className="w-3.5 h-3.5 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
-                    <span>{imageCompressing ? 'جارٍ التجهيز...' : imageDataUrl ? 'تغيير الصورة' : 'رفع صورة'}</span>
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      onChange={handleNewsImageSelect}
-                      className="sr-only"
-                    />
-                  </label>
-                  {imageDataUrl && (
-                    <button
-                      type="button"
-                      onClick={() => setImageDataUrl('')}
-                      className="px-2.5 py-1.5 rounded-lg border border-[#FECACA] dark:border-[#7F1D1D] bg-[#FEF2F2] dark:bg-[#3A1219] text-xs font-semibold text-[#B91C1C] dark:text-[#FCA5A5]"
-                    >
-                      إزالة
-                    </button>
-                  )}
+                <div>
+                  <span className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                    ألبوم صور الخبر (حتى {MAX_NEWS_IMAGES} صور — اختياري)
+                  </span>
+                  <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
+                    الصورة الأولى هي الغلاف الرئيسي الذي يظهر في بطاقة الخبر ({imageGalleryUrls.length} / {MAX_NEWS_IMAGES}).
+                  </div>
                 </div>
+                <label className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#CBD5E1] dark:border-[#244166] bg-white dark:bg-[#132944] hover:border-[#0284C7] text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] cursor-pointer ${imageGalleryUrls.length >= MAX_NEWS_IMAGES ? 'opacity-50 pointer-events-none' : ''}`}>
+                  <ImagePlus className="w-3.5 h-3.5 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
+                  <span>
+                    {imageCompressing
+                      ? 'جارٍ التجهيز...'
+                      : imageGalleryUrls.length > 0
+                        ? 'إضافة صور أخرى'
+                        : 'رفع صورة أو عدة صور'}
+                  </span>
+                  <input
+                    type="file"
+                    multiple
+                    disabled={imageGalleryUrls.length >= MAX_NEWS_IMAGES || imageCompressing}
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handleNewsImageSelect}
+                    className="sr-only"
+                  />
+                </label>
               </div>
-              {imageDataUrl && (
-                <div className="rounded-lg overflow-hidden border border-[#CBD5E1] dark:border-[#244166] max-h-40 bg-white dark:bg-[#0D1A2C]">
-                  <img src={imageDataUrl} alt="معاينة صورة الخبر" className="w-full h-40 object-cover" />
+              {imageGalleryUrls.length > 0 && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {imageGalleryUrls.map((url, idx) => (
+                    <div
+                      key={`${url.slice(0, 28)}-${idx}`}
+                      className="rounded-lg overflow-hidden border border-[#CBD5E1] dark:border-[#244166] bg-white dark:bg-[#0D1A2C] flex flex-col"
+                    >
+                      <div className="relative h-32 bg-[#0F172A]">
+                        <img src={url} alt={`صورة الخبر ${idx + 1}`} className="w-full h-full object-cover" />
+                        {idx === 0 && (
+                          <span className="absolute top-2 right-2 px-2 py-0.5 rounded bg-[#0284C7] text-white text-[10px] font-bold">
+                            غلاف الخبر
+                          </span>
+                        )}
+                      </div>
+                      <div className="p-2 flex items-center justify-between gap-2 text-[11px]">
+                        {idx > 0 ? (
+                          <button
+                            type="button"
+                            onClick={() => handleSetCoverImage(idx)}
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded border border-[#BAE6FD] dark:border-[#1D4B73] bg-[#F0F9FF] dark:bg-[#0C2A44] text-[#0369A1] dark:text-[#7DD3FC] font-semibold"
+                          >
+                            <Star className="w-3 h-3" aria-hidden="true" />
+                            <span>تعيين كغلاف</span>
+                          </button>
+                        ) : (
+                          <span className="text-[#047857] dark:text-[#34D399] font-semibold">الصورة الرئيسية</span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveGalleryImage(idx)}
+                          className="px-2 py-1 rounded border border-[#FECACA] dark:border-[#7F1D1D] bg-[#FEF2F2] dark:bg-[#3A1219] text-[#B91C1C] dark:text-[#FCA5A5] font-semibold"
+                        >
+                          حذف
+                        </button>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               )}
             </div>

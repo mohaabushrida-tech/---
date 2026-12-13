@@ -1,6 +1,18 @@
-import { CheckSquare, X } from 'lucide-react';
-import type { FormEvent } from 'react';
-import type { Committee, CouncilTask, TaskPriority, TaskStatus } from '../../types/itsu';
+import { CheckSquare, Plus, Trash2, X } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+import type {
+  AcademicEvent,
+  Committee,
+  CouncilTask,
+  Initiative,
+  TaskForce,
+  TaskMilestone,
+  TaskPriority,
+  TaskStatus,
+  UserRole,
+} from '../../types/itsu';
+import { getTaskStatusLabel } from '../../utils/metrics';
+import { getAllowedNextTaskStatuses } from '../../utils/taskWorkflow';
 
 export interface AssignableTaskMember {
   uid: string;
@@ -12,7 +24,11 @@ interface TaskEditorModalProps {
   open: boolean;
   editingTask: CouncilTask | null;
   committees: Committee[];
+  taskForces: TaskForce[];
+  events: AcademicEvent[];
+  initiatives: Initiative[];
   scopedCommitteeId: string | null;
+  userRole: UserRole;
   assignableMembers: AssignableTaskMember[];
   formError: string | null;
   submitting: boolean;
@@ -23,6 +39,10 @@ interface TaskEditorModalProps {
   dueDate: string;
   priority: TaskPriority;
   taskStatus: TaskStatus;
+  milestones: TaskMilestone[];
+  taskForceId: string;
+  linkedEventId: string;
+  linkedInitiativeId: string;
   onChangeTitle: (val: string) => void;
   onChangeDescription: (val: string) => void;
   onChangeCommitteeId: (val: string) => void;
@@ -30,6 +50,10 @@ interface TaskEditorModalProps {
   onChangeDueDate: (val: string) => void;
   onChangePriority: (val: TaskPriority) => void;
   onChangeTaskStatus: (val: TaskStatus) => void;
+  onChangeMilestones: (items: TaskMilestone[]) => void;
+  onChangeTaskForceId: (val: string) => void;
+  onChangeLinkedEventId: (val: string) => void;
+  onChangeLinkedInitiativeId: (val: string) => void;
   onClose: () => void;
   onSubmit: (e: FormEvent) => void;
 }
@@ -38,7 +62,11 @@ export function TaskEditorModal({
   open,
   editingTask,
   committees,
+  taskForces,
+  events,
+  initiatives,
   scopedCommitteeId,
+  userRole,
   assignableMembers,
   formError,
   submitting,
@@ -49,6 +77,10 @@ export function TaskEditorModal({
   dueDate,
   priority,
   taskStatus,
+  milestones,
+  taskForceId,
+  linkedEventId,
+  linkedInitiativeId,
   onChangeTitle,
   onChangeDescription,
   onChangeCommitteeId,
@@ -56,10 +88,34 @@ export function TaskEditorModal({
   onChangeDueDate,
   onChangePriority,
   onChangeTaskStatus,
+  onChangeMilestones,
+  onChangeTaskForceId,
+  onChangeLinkedEventId,
+  onChangeLinkedInitiativeId,
   onClose,
   onSubmit,
 }: TaskEditorModalProps) {
+  const [newMilestoneTitle, setNewMilestoneTitle] = useState('');
+
   if (!open) return null;
+
+  const allowedStatuses = editingTask
+    ? getAllowedNextTaskStatuses(editingTask.status, userRole)
+    : (['pending'] as TaskStatus[]);
+
+  const handleAddMilestone = () => {
+    const clean = newMilestoneTitle.trim();
+    if (clean.length < 2) return;
+    onChangeMilestones([
+      ...milestones,
+      {
+        id: `ms_${Date.now()}_${milestones.length + 1}`,
+        title: clean,
+        completed: false,
+      },
+    ]);
+    setNewMilestoneTitle('');
+  };
 
   return (
     <div
@@ -72,13 +128,19 @@ export function TaskEditorModal({
       <form
         onSubmit={onSubmit}
         onClick={(e) => e.stopPropagation()}
-        className="itsu-sheet-enter bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-t-2xl sm:rounded-xl sm:max-w-lg w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 space-y-4 shadow-xl"
+        className="itsu-sheet-enter bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-t-2xl sm:rounded-xl sm:max-w-xl w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 space-y-4 shadow-xl"
       >
-        <div className="w-10 h-1 rounded-full bg-[#CBD5E1] dark:bg-[#334155] mx-auto -mt-1.5 sm:hidden" aria-hidden="true" />
+        <div
+          className="w-10 h-1 rounded-full bg-[#CBD5E1] dark:bg-[#334155] mx-auto -mt-1.5 sm:hidden"
+          aria-hidden="true"
+        />
         <div className="flex items-center justify-between border-b border-[#E2E8F0] dark:border-[#203959] pb-3.5">
           <div className="flex items-center gap-2">
             <CheckSquare className="w-5 h-5 text-[#047857] dark:text-[#34D399]" aria-hidden="true" />
-            <h3 id="create-task-title" className="font-display text-base sm:text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+            <h3
+              id="create-task-title"
+              className="font-display text-base sm:text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]"
+            >
               {editingTask ? 'تعديل بيانات المهمة' : 'إسناد مهمة جديدة لعضو مجلس'}
             </h3>
           </div>
@@ -93,14 +155,20 @@ export function TaskEditorModal({
         </div>
 
         {formError && (
-          <div role="alert" className="p-3 rounded-lg bg-[#FEF2F2] dark:bg-[#3A161D] border border-[#FECACA] dark:border-[#7F1D1D] text-xs text-[#B91C1C] dark:text-[#FCA5A5]">
+          <div
+            role="alert"
+            className="p-3 rounded-lg bg-[#FEF2F2] dark:bg-[#3A161D] border border-[#FECACA] dark:border-[#7F1D1D] text-xs text-[#B91C1C] dark:text-[#FCA5A5]"
+          >
             {formError}
           </div>
         )}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div className="sm:col-span-2">
-            <label htmlFor="tsk-title" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5">
+            <label
+              htmlFor="tsk-title"
+              className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5"
+            >
               عنوان المهمة
             </label>
             <input
@@ -108,13 +176,16 @@ export function TaskEditorModal({
               type="text"
               value={title}
               onChange={(e) => onChangeTitle(e.target.value)}
-              placeholder="مثال: تحديث بوابة الأرشفة السحابية"
+              placeholder="مثال: تجهيز وتنظيم ورشة الأمن السيبراني"
               className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3.5 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
             />
           </div>
 
           <div>
-            <label htmlFor="tsk-comm" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5">
+            <label
+              htmlFor="tsk-comm"
+              className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5"
+            >
               اللجنة المسؤولة
             </label>
             <select
@@ -133,7 +204,10 @@ export function TaskEditorModal({
           </div>
 
           <div>
-            <label htmlFor="tsk-assignee" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5">
+            <label
+              htmlFor="tsk-assignee"
+              className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5"
+            >
               العضو المكلف بالتنفيذ
             </label>
             <select
@@ -155,7 +229,10 @@ export function TaskEditorModal({
           </div>
 
           <div>
-            <label htmlFor="tsk-due" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5">
+            <label
+              htmlFor="tsk-due"
+              className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5"
+            >
               تاريخ التسليم / الموعد النهائي
             </label>
             <input
@@ -169,7 +246,10 @@ export function TaskEditorModal({
           </div>
 
           <div>
-            <label htmlFor="tsk-prio" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5">
+            <label
+              htmlFor="tsk-prio"
+              className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5"
+            >
               الأولوية
             </label>
             <select
@@ -186,33 +266,173 @@ export function TaskEditorModal({
 
           {editingTask && (
             <div className="sm:col-span-2">
-              <label htmlFor="tsk-status" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5">
+              <label
+                htmlFor="tsk-status"
+                className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5"
+              >
                 الحالة الحالية
               </label>
               <select
                 id="tsk-status"
                 value={taskStatus}
+                disabled={allowedStatuses.length <= 1}
                 onChange={(e) => onChangeTaskStatus(e.target.value as TaskStatus)}
-                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-sm bg-white"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-sm bg-white disabled:opacity-75"
               >
-                <option value="pending">قيد الإعداد</option>
-                <option value="in_progress">قيد التنفيذ</option>
-                <option value="completed">مكتملة</option>
+                {allowedStatuses.map((st) => (
+                  <option key={st} value={st}>
+                    {getTaskStatusLabel(st)}
+                  </option>
+                ))}
               </select>
             </div>
           )}
 
           <div className="sm:col-span-2">
-            <label htmlFor="tsk-desc" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5">
-              وصف المهمة (اختياري)
+            <label
+              htmlFor="tsk-desc"
+              className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5"
+            >
+              تفاصيل ونطاق المهمة (اختياري)
             </label>
             <textarea
               id="tsk-desc"
               rows={2}
               value={description}
               onChange={(e) => onChangeDescription(e.target.value)}
+              placeholder="اكتب وصفاً واضحاً للمهمة والنتائج المطلوبة..."
               className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3.5 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
             />
+          </div>
+
+          <div className="sm:col-span-2 p-3.5 rounded-lg bg-[#F8FAFC] dark:bg-[#102238] border border-[#E2E8F0] dark:border-[#203959] space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                نقاط التحقق والبنود التنفيذية ({milestones.length})
+              </span>
+              <span className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
+                تساعد العضو على تتبع ما تم إنجازه خطوة بخطوة
+              </span>
+            </div>
+
+            {milestones.length > 0 && (
+              <ul className="space-y-1.5">
+                {milestones.map((ms, idx) => (
+                  <li
+                    key={ms.id}
+                    className="flex items-center justify-between gap-2 rounded-lg bg-white dark:bg-[#0B1120] border border-[#E2E8F0] dark:border-[#203959] px-3 py-1.5 text-xs"
+                  >
+                    <span className="text-[#0F172A] dark:text-[#F1F5F9] font-medium">
+                      <span className="font-mono-tabular text-[#64748B] ml-1.5">{idx + 1}.</span>
+                      {ms.title}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onChangeMilestones(milestones.filter((item) => item.id !== ms.id))
+                      }
+                      className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-md text-[#B91C1C] dark:text-[#FCA5A5] hover:bg-[#FEF2F2] dark:hover:bg-[#3A161D]"
+                      aria-label={`حذف البند ${ms.title}`}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                value={newMilestoneTitle}
+                onChange={(e) => setNewMilestoneTitle(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleAddMilestone();
+                  }
+                }}
+                placeholder="مثال: حجز القاعة وإصدار الإعلان..."
+                aria-label="عنوان نقطة تحقق جديدة"
+                className="flex-1 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs"
+              />
+              <button
+                type="button"
+                onClick={handleAddMilestone}
+                className="min-h-[38px] inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#0F172A] dark:bg-[#0284C7] text-white text-xs font-semibold whitespace-nowrap hover:bg-[#1E293B] dark:hover:bg-[#0369A1]"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>إضافة بند</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label
+                htmlFor="tsk-tf"
+                className="block text-[11px] font-semibold text-[#475569] dark:text-[#CBD5E1] mb-1"
+              >
+                ربط بلجنة مؤقتة (اختياري)
+              </label>
+              <select
+                id="tsk-tf"
+                value={taskForceId}
+                onChange={(e) => onChangeTaskForceId(e.target.value)}
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] px-2.5 py-2 text-xs bg-white"
+              >
+                <option value="">بدون ربط</option>
+                {taskForces.map((tf) => (
+                  <option key={tf.id} value={tf.id}>
+                    {tf.title}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label
+                htmlFor="tsk-evt"
+                className="block text-[11px] font-semibold text-[#475569] dark:text-[#CBD5E1] mb-1"
+              >
+                ربط بفعالية (اختياري)
+              </label>
+              <select
+                id="tsk-evt"
+                value={linkedEventId}
+                onChange={(e) => onChangeLinkedEventId(e.target.value)}
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] px-2.5 py-2 text-xs bg-white"
+              >
+                <option value="">بدون ربط</option>
+                {events.map((ev) => (
+                  <option key={ev.id} value={ev.id}>
+                    {ev.title}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label
+                htmlFor="tsk-ini"
+                className="block text-[11px] font-semibold text-[#475569] dark:text-[#CBD5E1] mb-1"
+              >
+                ربط بمبادرة (اختياري)
+              </label>
+              <select
+                id="tsk-ini"
+                value={linkedInitiativeId}
+                onChange={(e) => onChangeLinkedInitiativeId(e.target.value)}
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] px-2.5 py-2 text-xs bg-white"
+              >
+                <option value="">بدون ربط</option>
+                {initiatives.map((ini) => (
+                  <option key={ini.id} value={ini.id}>
+                    {ini.title}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
         </div>
 
@@ -220,14 +440,14 @@ export function TaskEditorModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-lg border border-[#E2E8F0] dark:border-[#203959] text-xs font-semibold text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]"
+            className="min-h-[44px] px-4 py-2 rounded-lg border border-[#E2E8F0] dark:border-[#203959] text-xs font-semibold text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]"
           >
             إلغاء
           </button>
           <button
             type="submit"
             disabled={submitting}
-            className="px-5 py-2 rounded-lg bg-[#047857] text-white text-xs font-semibold hover:bg-[#065F46]"
+            className="min-h-[44px] px-5 py-2 rounded-lg bg-[#047857] text-white text-xs font-semibold hover:bg-[#065F46] disabled:opacity-50"
           >
             {editingTask ? 'حفظ التعديلات' : 'إسناد المهمة'}
           </button>

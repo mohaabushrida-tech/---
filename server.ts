@@ -233,6 +233,30 @@ async function dispatchEmail(payload: {
   };
 }
 
+const EMAIL_RATE_LIMIT_WINDOW_MS = 60_000;
+const EMAIL_RATE_LIMIT_MAX_REQUESTS = 30;
+const emailRateLimitStore = new Map<string, number[]>();
+
+function checkEmailRateLimit(key: string): boolean {
+  const now = Date.now();
+  const windowStart = now - EMAIL_RATE_LIMIT_WINDOW_MS;
+  const recent = (emailRateLimitStore.get(key) ?? []).filter((ts) => ts > windowStart);
+  if (recent.length >= EMAIL_RATE_LIMIT_MAX_REQUESTS) {
+    emailRateLimitStore.set(key, recent);
+    return false;
+  }
+  recent.push(now);
+  emailRateLimitStore.set(key, recent);
+  if (emailRateLimitStore.size > 500) {
+    for (const [k, timestamps] of emailRateLimitStore.entries()) {
+      if (timestamps.every((ts) => ts <= windowStart)) {
+        emailRateLimitStore.delete(k);
+      }
+    }
+  }
+  return true;
+}
+
 async function startServer() {
   const app = express();
   app.disable('x-powered-by');
@@ -255,6 +279,15 @@ async function startServer() {
   app.post(
     '/api/notifications/membership-status-email',
     async (req: Request, res: Response) => {
+      const clientIp = (req.ip || req.socket.remoteAddress || 'unknown').slice(0, 80);
+      if (!checkEmailRateLimit(`ip:${clientIp}`)) {
+        res.status(429).json({
+          ok: false,
+          error: 'Too many requests; please wait a minute before retrying.',
+        });
+        return;
+      }
+
       const authHeader = req.headers.authorization ?? '';
       const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
       const verifiedCaller = await verifyFirebaseIdToken(token);
@@ -262,6 +295,14 @@ async function startServer() {
         res.status(401).json({
           ok: false,
           error: 'Unauthorized: valid Firebase ID token is required.',
+        });
+        return;
+      }
+
+      if (!checkEmailRateLimit(`uid:${verifiedCaller.uid}`)) {
+        res.status(429).json({
+          ok: false,
+          error: 'Too many requests for this account; please wait a minute before retrying.',
         });
         return;
       }

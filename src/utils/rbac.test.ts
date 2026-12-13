@@ -1233,4 +1233,44 @@ test('committee_head gets dashboard visibility strictly for broadcast notificati
   );
 });
 
+test('committee_deputy inherits scoped committee access, broadcast tab, and PERMISSION_PRESETS resolve valid roles', async () => {
+  const {
+    PERMISSION_PRESETS,
+    canBroadcastNotification,
+    getVisibleDashboardGroups,
+  } = await import('./rbac');
 
+  assert.equal(getEffectiveScopedCommitteeId('committee_deputy', 'technical'), 'technical');
+  assert.equal(getEffectiveScopedCommitteeId('committee_deputy', ''), null);
+  assert.equal(canCreateTask('committee_deputy'), true);
+  assert.equal(canManageInitiatives('committee_deputy'), true);
+  assert.equal(canBroadcastNotification('committee_deputy'), true);
+  assert.equal(canAccessCommitteeTemplates('committee_deputy', []), true);
+  assert.equal(canAccessExecutiveTemplates('committee_deputy', []), false);
+
+  const deputyDashboardGroups = getVisibleDashboardGroups({
+    role: 'committee_deputy',
+    grantedPermissions: [],
+    canManageCommittees: false,
+    safetyValveAllowed: false,
+    isElectorListed: false,
+  });
+  assert.deepEqual(
+    deputyDashboardGroups.flatMap((g) => g.items),
+    ['broadcast']
+  );
+
+  assert.equal(
+    canUpdateTaskStatus({
+      role: 'council_member',
+      userUid: 'u1',
+      assigneeUid: 'u1',
+      currentStatus: 'cancelled',
+    }),
+    false
+  );
+
+  assert.ok(PERMISSION_PRESETS.length >= 6);
+  assert.ok(PERMISSION_PRESETS.some((p) => p.recommendedRole === 'committee_deputy'));
+  assert.ok(PERMISSION_PRESETS.some((p) => p.permissions.includes('media_gallery')));
+});

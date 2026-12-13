@@ -1,4 +1,6 @@
 import type {
+  ActivitySession,
+  ActivitySessionAttendanceRecord,
   CardVerification,
   InitiativeApplication,
   InitiativePass,
@@ -6,6 +8,7 @@ import type {
   RoleAssignment,
   UserProfile,
 } from '../types/itsu';
+import { computeParticipantAttendanceStats, isSessionAttended } from './activityGovernance';
 import { extractCardCodeFromQrPayload } from './cardVerification';
 import { parseAttendanceQrPayload } from './qrAttendance';
 import { getRoleLabel, normalizeStudentId } from './rbac';
@@ -402,6 +405,81 @@ export function formatAttendanceSheetCsv(
         .join(',')
     );
   });
+  return `\uFEFF${lines.join('\r\n')}`;
+}
+
+export interface MultiSessionAttendanceParticipant {
+  name: string;
+  academicId?: string;
+  cardCode?: string;
+  contact?: string;
+  attended?: boolean;
+  attendanceBySession?: Record<string, ActivitySessionAttendanceRecord>;
+}
+
+export function formatActivityMultiSessionCsv(params: {
+  title: string;
+  subtitle?: string;
+  committeeName?: string;
+  dateLabel?: string;
+  sessions: ActivitySession[];
+  participants: MultiSessionAttendanceParticipant[];
+}): string {
+  const validSessions = params.sessions.filter((s) => Boolean(s?.id && s?.title?.trim()));
+  const lines: string[] = [
+    [
+      escapeCsvCell(params.title),
+      escapeCsvCell(params.subtitle ?? ''),
+      escapeCsvCell(params.committeeName ?? ''),
+      escapeCsvCell(params.dateLabel ?? ''),
+    ].join(','),
+  ];
+
+  const headers = [
+    '#',
+    'الاسم الكامل',
+    'الرقم الجامعي',
+    'البطاقة / التواصل',
+    ...(validSessions.length > 0
+      ? validSessions.map((s) => (s.dateLabel ? `${s.title} (${s.dateLabel})` : s.title))
+      : ['الحضور']),
+    'إجمالي الحضور',
+    'نسبة الالتزام',
+  ];
+  lines.push(headers.map(escapeCsvCell).join(','));
+
+  params.participants.forEach((p, idx) => {
+    const stats = computeParticipantAttendanceStats(
+      { attended: p.attended, attendanceBySession: p.attendanceBySession },
+      validSessions
+    );
+    const sessionCols =
+      validSessions.length > 0
+        ? validSessions.map((s) =>
+            isSessionAttended(
+              { attended: p.attended, attendanceBySession: p.attendanceBySession },
+              s.id
+            )
+              ? 'حاضر'
+              : 'غائب'
+          )
+        : [stats.overallAttended ? 'حاضر' : 'غائب'];
+
+    lines.push(
+      [
+        String(idx + 1),
+        p.name,
+        p.academicId ?? '—',
+        p.cardCode || p.contact || '—',
+        ...sessionCols,
+        `${stats.attendedSessionsCount} / ${stats.totalSessionsCount}`,
+        `${stats.ratePercent}%`,
+      ]
+        .map(escapeCsvCell)
+        .join(',')
+    );
+  });
+
   return `\uFEFF${lines.join('\r\n')}`;
 }
 

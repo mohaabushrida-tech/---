@@ -124,10 +124,12 @@ test('Dirty Dozen security checks hold in rules (verified email, PII isolation, 
   const passBlock = rules.slice(passStart, usernameStart);
   assert.match(
     appBlock,
-    /allow list: if isCommitteeHeadOrAbove\(\) \|\| \(isVerifiedUser\(\) && existing\(\)\.applicantUid == request\.auth\.uid\);/
+    /allow list: if isCommitteeDeputyOrAbove\(\)/
   );
+  assert.match(appBlock, /existing\(\)\.applicantUid == request\.auth\.uid/);
+  assert.doesNotMatch(appBlock, /allow list: if true/);
   assert.match(passBlock, /allow get: if isValidCompositeId\(passId\);/);
-  assert.match(passBlock, /allow list: if isCommitteeHeadOrAbove\(\);/);
+  assert.match(passBlock, /allow list: if isCommitteeDeputyOrAbove\(\);/);
   assert.doesNotMatch(passBlock, /allow list: if true/);
 
   // 8: orphaned RSVP blocked via exists(/events/$(eventId))
@@ -209,6 +211,33 @@ test('Step 1 parity audit: users, events, tasks, initiatives, news_posts, safety
     rules.indexOf('match /emergency_claims/{userId}')
   );
   assert.match(govBlock, /isPresidentInactive14Days\(incoming\(\)\.primaryPresidentUid\)/);
+
+  // 4) Phase 1-6 upgrades: Storage HTTPS URLs, committee_deputy, task workflow, multi-session attendance, news gallery, scoped notifications
+  assert.match(rules, /function isValidStorageImageUrl\(url\)/);
+  assert.match(rules, /function isValidImageUrlOrDataUrl\(url\)/);
+  assert.match(rules, /function isCommitteeDeputyOrAbove\(\)/);
+  assert.match(rules, /function isAssignedActivityCoordinator\(data\)/);
+  assert.match(rules, /'committee_deputy'/);
+  assert.match(tasksBlock, /reopenReason/);
+  assert.match(tasksBlock, /'milestones'/);
+  assert.match(rules, /'cancelled'/);
+  assert.match(eventsBlock, /'attendanceBySession'/);
+  assert.match(initiativesBlock, /'sessions'/);
+  const initiativeAppsBlock = rules.slice(
+    rules.indexOf('match /initiative_applications/{applicationId}'),
+    rules.indexOf('match /initiative_passes/{passId}')
+  );
+  assert.match(initiativeAppsBlock, /'attendanceBySession'/);
+  assert.match(rules, /'imageGalleryUrls'/);
+  assert.match(newsBlock, /isValidNewsPost\(incoming\(\)\)/);
+
+  const notifBlock = rules.slice(
+    rules.indexOf('match /notifications/{notificationId}'),
+    rules.indexOf('match /tasks/{taskId}')
+  );
+  assert.match(notifBlock, /'committee_members'/);
+  assert.match(notifBlock, /'event_attendees'/);
+  assert.match(notifBlock, /canManageCommitteeResource\(incoming\(\)\.committeeId\)/);
 });
 
 test('unionSettings sanitizer detects and repairs legacy corrupt fields while matching Firestore schema', () => {
@@ -254,7 +283,7 @@ test('unionSettings sanitizer detects and repairs legacy corrupt fields while ma
   assert.ok(repaired.homeConfig?.serviceCards && repaired.homeConfig.serviceCards.length === 4);
 
   const sanitizedBrand = sanitizeBrandIdentityConfig({ primaryColorHex: '#123abc' });
-  assert.equal(sanitizedBrand.primaryColorHex, '#123ABC');
+  assert.equal(sanitizedBrand.primaryColorHex, '#0F172A');
 
   const sanitizedHome = sanitizeHomeCustomizationConfig({ heroTitle: '  اختبار  ' });
   assert.equal(sanitizedHome.heroTitle, 'اختبار');

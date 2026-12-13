@@ -38,6 +38,7 @@ test('overdue calculation distinguishes future pending tasks from genuinely over
   assert.equal(isTaskOverdue('2026-11-30', 'pending', nowMs), true);
   assert.equal(isTaskOverdue('2026-11-30', 'in_progress', nowMs), true);
   assert.equal(isTaskOverdue('2026-11-30', 'completed', nowMs), false);
+  assert.equal(isTaskOverdue('2026-11-30', 'cancelled', nowMs), false);
   assert.equal(normalizeDateInputValue('2026-12-15T10:00:00Z'), '2026-12-15');
   assert.equal(normalizeDateInputValue('2026-12-15'), '2026-12-15');
 });

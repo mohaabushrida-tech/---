@@ -16,6 +16,8 @@ import {
 import { toIsoString } from './firebaseUtils';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import type {
+  ActivitySession,
+  ActivitySessionAttendanceRecord,
   DepartmentName,
   Initiative,
   InitiativeApplication,
@@ -24,7 +26,10 @@ import type {
   InitiativePass,
   InitiativeStatus,
 } from '../types/itsu';
-import { generateInitiativeCardNumber } from '../utils/metrics';
+import {
+  extractAcademicYearFromTerm,
+  generateInitiativeCardNumber,
+} from '../utils/metrics';
 import { normalizeStudentId } from '../utils/rbac';
 
 export async function verifyInitiativePassDirect(
@@ -80,6 +85,19 @@ export async function lookupInitiativePassByCardNumber(
   }
 }
 
+function sanitizeSessionsList(sessions?: ActivitySession[]): ActivitySession[] {
+  if (!Array.isArray(sessions)) return [];
+  return sessions
+    .map((s) => ({
+      id: (s.id || `sess_${Date.now()}`).trim(),
+      title: (s.title || '').trim().slice(0, 120),
+      ...(s.dateLabel?.trim() ? { dateLabel: s.dateLabel.trim().slice(0, 80) } : {}),
+      createdAt: s.createdAt || new Date().toISOString(),
+    }))
+    .filter((s) => s.id.length > 0 && s.title.length > 0)
+    .slice(0, 40);
+}
+
 export async function createInitiative(params: {
   title: string;
   category: Initiative['category'];
@@ -91,10 +109,28 @@ export async function createInitiative(params: {
   capacity: number;
   termLabel?: string;
   formFields: InitiativeFormField[];
+  sessions?: ActivitySession[];
+  directorUid?: string;
+  directorName?: string;
+  organizerUids?: string[];
+  organizerNames?: string[];
+  taskForceId?: string;
+  taskForceName?: string;
   authorUid: string;
 }): Promise<void> {
   const id = `ini_${Date.now()}`;
   const cleanTerm = params.termLabel?.trim();
+  const cleanSessions = sanitizeSessionsList(params.sessions);
+  const cleanDirectorUid = params.directorUid?.trim();
+  const cleanDirectorName = params.directorName?.trim();
+  const cleanOrgUids = Array.isArray(params.organizerUids)
+    ? Array.from(new Set(params.organizerUids.map((u) => u.trim()).filter(Boolean)))
+    : [];
+  const cleanOrgNames = Array.isArray(params.organizerNames)
+    ? Array.from(new Set(params.organizerNames.map((n) => n.trim()).filter(Boolean)))
+    : [];
+  const cleanTfId = params.taskForceId?.trim();
+  const cleanTfName = params.taskForceName?.trim();
   try {
     await setDoc(doc(db, 'initiatives', id), {
       id,
@@ -110,6 +146,13 @@ export async function createInitiative(params: {
       ...(cleanTerm ? { termLabel: cleanTerm } : {}),
       status: 'open',
       formFields: params.formFields,
+      ...(cleanSessions.length > 0 ? { sessions: cleanSessions } : {}),
+      ...(cleanDirectorUid ? { directorUid: cleanDirectorUid } : {}),
+      ...(cleanDirectorName ? { directorName: cleanDirectorName } : {}),
+      ...(cleanOrgUids.length > 0 ? { organizerUids: cleanOrgUids } : {}),
+      ...(cleanOrgNames.length > 0 ? { organizerNames: cleanOrgNames } : {}),
+      ...(cleanTfId ? { taskForceId: cleanTfId } : {}),
+      ...(cleanTfName ? { taskForceName: cleanTfName } : {}),
       authorUid: params.authorUid,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
@@ -132,8 +175,25 @@ export async function updateInitiative(params: {
   termLabel?: string;
   status: InitiativeStatus;
   formFields: InitiativeFormField[];
+  sessions?: ActivitySession[];
+  directorUid?: string;
+  directorName?: string;
+  organizerUids?: string[];
+  organizerNames?: string[];
+  taskForceId?: string;
+  taskForceName?: string;
 }): Promise<void> {
   const cleanTerm = params.termLabel?.trim();
+  const cleanSessions =
+    params.sessions !== undefined ? sanitizeSessionsList(params.sessions) : undefined;
+  const cleanOrgUids =
+    params.organizerUids !== undefined
+      ? Array.from(new Set(params.organizerUids.map((u) => u.trim()).filter(Boolean)))
+      : undefined;
+  const cleanOrgNames =
+    params.organizerNames !== undefined
+      ? Array.from(new Set(params.organizerNames.map((n) => n.trim()).filter(Boolean)))
+      : undefined;
   try {
     await updateDoc(doc(db, 'initiatives', params.id), {
       title: params.title.trim(),
@@ -147,10 +207,39 @@ export async function updateInitiative(params: {
       ...(cleanTerm ? { termLabel: cleanTerm } : {}),
       status: params.status,
       formFields: params.formFields,
+      ...(cleanSessions !== undefined ? { sessions: cleanSessions } : {}),
+      ...(params.directorUid !== undefined
+        ? {
+            directorUid: params.directorUid.trim(),
+            directorName: (params.directorName ?? '').trim(),
+          }
+        : {}),
+      ...(cleanOrgUids !== undefined ? { organizerUids: cleanOrgUids } : {}),
+      ...(cleanOrgNames !== undefined ? { organizerNames: cleanOrgNames } : {}),
+      ...(params.taskForceId !== undefined
+        ? {
+            taskForceId: params.taskForceId.trim(),
+            taskForceName: (params.taskForceName ?? '').trim(),
+          }
+        : {}),
       updatedAt: serverTimestamp(),
     });
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `initiatives/${params.id}`);
+  }
+}
+
+export async function updateInitiativeSessions(
+  initiativeId: string,
+  sessions: ActivitySession[]
+): Promise<void> {
+  try {
+    await updateDoc(doc(db, 'initiatives', initiativeId), {
+      sessions: sanitizeSessionsList(sessions),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `initiatives/${initiativeId}`);
   }
 }
 
@@ -276,6 +365,7 @@ export async function reviewInitiativeApplication(params: {
   application: InitiativeApplication;
   status: InitiativeApplicationStatus;
   fallbackActiveCount?: number;
+  activeTermLabel?: string;
 }): Promise<void> {
   const appRef = doc(db, 'initiative_applications', params.application.id);
   const passRef = doc(db, 'initiative_passes', params.application.id);
@@ -294,6 +384,11 @@ export async function reviewInitiativeApplication(params: {
         : params.application;
       const prevStatus = currentApp.status;
 
+      const initTermLabel = initSnap.exists()
+        ? (initSnap.data() as Initiative).termLabel
+        : undefined;
+      const cardYear = extractAcademicYearFromTerm(params.activeTermLabel || initTermLabel);
+
       const hasIssuedPass =
         Boolean(currentApp.participantCardNumber) &&
         currentApp.participantCardNumber !== 'PENDING-INI';
@@ -303,7 +398,8 @@ export async function reviewInitiativeApplication(params: {
             ? currentApp.participantCardNumber
             : generateInitiativeCardNumber(
                 currentApp.studentId,
-                currentApp.initiativeId
+                currentApp.initiativeId,
+                cardYear
               )
           : currentApp.participantCardNumber || 'PENDING-INI';
 
@@ -379,6 +475,51 @@ export async function toggleInitiativeAttendance(
     await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `initiative_applications/${applicationId}`);
+  }
+}
+
+export async function markInitiativeSessionAttendance(params: {
+  applicationId: string;
+  sessionId: string;
+  attended: boolean;
+  markedByUid: string;
+  currentAttendanceBySession?: Record<string, ActivitySessionAttendanceRecord>;
+}): Promise<Record<string, ActivitySessionAttendanceRecord>> {
+  const appRef = doc(db, 'initiative_applications', params.applicationId);
+  const passRef = doc(db, 'initiative_passes', params.applicationId);
+  const nextMap: Record<string, ActivitySessionAttendanceRecord> = {
+    ...(params.currentAttendanceBySession ?? {}),
+    [params.sessionId]: {
+      attended: params.attended,
+      markedAt: new Date().toISOString(),
+      markedByUid: params.markedByUid,
+    },
+  };
+  const anyAttended = Object.values(nextMap).some((entry) => entry?.attended === true);
+
+  try {
+    const batch = writeBatch(db);
+    batch.update(appRef, {
+      attendanceBySession: nextMap,
+      attended: anyAttended,
+      updatedAt: serverTimestamp(),
+    });
+    const passSnap = await getDoc(passRef);
+    if (passSnap.exists()) {
+      batch.update(passRef, {
+        attendanceBySession: nextMap,
+        attended: anyAttended,
+        updatedAt: serverTimestamp(),
+      });
+    }
+    await batch.commit();
+    return nextMap;
+  } catch (error) {
+    handleFirestoreError(
+      error,
+      OperationType.UPDATE,
+      `initiative_applications/${params.applicationId}`
+    );
   }
 }
 

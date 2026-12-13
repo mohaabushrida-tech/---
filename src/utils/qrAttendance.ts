@@ -3,6 +3,7 @@ import type {
   EventRsvp,
   InitiativeApplication,
 } from '../types/itsu';
+import { isSessionAttended } from './activityGovernance';
 import { extractCardCodeFromQrPayload } from './cardVerification';
 import { normalizeStudentId } from './rbac';
 
@@ -77,6 +78,7 @@ export function findMatchingInitiativeApplication(params: {
   rawPayload: string;
   applications: InitiativeApplication[];
   selectedInitiativeId?: string;
+  sessionId?: string;
 }): InitiativeAttendanceMatchResult {
   const parsed = parseAttendanceQrPayload(params.rawPayload);
   if (!parsed) return { status: 'invalid' };
@@ -117,7 +119,7 @@ export function findMatchingInitiativeApplication(params: {
     return { status: 'not_active', application: exactScoped };
   }
 
-  if (exactScoped.attended) {
+  if (isSessionAttended(exactScoped, params.sessionId)) {
     return { status: 'already_attended', application: exactScoped };
   }
 
@@ -135,6 +137,7 @@ export function findMatchingEventRsvp(params: {
   rawPayload: string;
   rsvps: EventRsvp[];
   cardVerification?: CardVerification | null;
+  sessionId?: string;
 }): EventAttendanceMatchResult {
   const parsed = parseAttendanceQrPayload(params.rawPayload);
   if (!parsed) return { status: 'invalid' };
@@ -165,7 +168,7 @@ export function findMatchingEventRsvp(params: {
       };
     }
 
-    if (matched.attended) {
+    if (isSessionAttended(matched, params.sessionId)) {
       return {
         status: 'already_attended',
         rsvp: matched,
@@ -191,7 +194,7 @@ export function findMatchingEventRsvp(params: {
     return { status: 'not_registered' };
   }
 
-  if (directMatch.attended) {
+  if (isSessionAttended(directMatch, params.sessionId)) {
     return {
       status: 'already_attended',
       rsvp: directMatch,

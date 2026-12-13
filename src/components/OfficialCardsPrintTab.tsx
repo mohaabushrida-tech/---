@@ -32,8 +32,9 @@ import {
   summarizeBatchResults,
   type BulkCardVerificationItem,
 } from '../utils/cardVerification';
-import { compressImageFileToDataUrl } from '../utils/imageCompression';
+import { uploadImageToStorageOrDataUrl } from '../services/storageService';
 import { formatFirestoreUiError } from '../utils/errorMessages';
+import { resolveIssuedYearLabel } from '../utils/metrics';
 import { downloadCr80CardPng, triggerIsolatedPrint } from '../utils/printSystem';
 import { canPrintOfficialCards, getRoleLabel } from '../utils/rbac';
 import { useConfirm } from './ConfirmDialog';
@@ -46,6 +47,7 @@ interface OfficialCardsPrintTabProps {
   allUsers: UserProfile[];
   allRoles: RoleAssignment[];
   lostCardRequests: LostCardRequest[];
+  activeTermLabel?: string;
   onFeedback: (message: string) => void;
 }
 
@@ -55,9 +57,11 @@ type CardPrintSide = 'both' | 'front' | 'back';
 function OfficialFullCardFrontGraphic({
   member,
   roleTitle,
+  termYearLabel,
 }: {
   member: UserProfile;
   roleTitle: string;
+  termYearLabel: string;
 }) {
   return (
     <div
@@ -77,7 +81,7 @@ function OfficialFullCardFrontGraphic({
             {member.cardNumber}
           </div>
           <div className="text-[8.5px] font-semibold text-[#10B981] whitespace-nowrap">
-            عضوية رسمية · 2026 / 2027
+            عضوية رسمية · {termYearLabel}
           </div>
         </div>
       </div>
@@ -180,8 +184,10 @@ export function OfficialCardsPrintTab({
   allUsers,
   allRoles,
   lostCardRequests,
+  activeTermLabel,
   onFeedback,
 }: OfficialCardsPrintTabProps) {
+  const termYearLabel = resolveIssuedYearLabel(activeTermLabel);
   const confirm = useConfirm();
   const canPrint = canPrintOfficialCards(userRole, grantedPermissions);
   const [filter, setFilter] = useState<CardFilter>('all');
@@ -299,6 +305,7 @@ export function OfficialCardsPrintTab({
         userRole: getRoleForUser(member.uid),
         reviewerUid: userUid,
         reviewNote: lostNotes[req.id],
+        activeTermLabel,
       });
       setSelectedPrintUid(member.uid);
       setPrintMode('single');
@@ -378,11 +385,11 @@ export function OfficialCardsPrintTab({
 
     setBusyId(member.uid);
     try {
-      const compressed = await compressImageFileToDataUrl(file, {
+      const uploaded = await uploadImageToStorageOrDataUrl(file, 'member_photos', {
         maxWidth: 480,
         maxLength: 220000,
       });
-      await updateMemberPhotoByOfficial(member.uid, compressed);
+      await updateMemberPhotoByOfficial(member.uid, uploaded.url);
       onFeedback(`تم تحديث الصورة الشخصية لبطاقة العضو ${member.fullName}.`);
     } catch (err) {
       setPhotoUploadError(formatFirestoreUiError(err, 'تعذر رفع الصورة.'));
@@ -456,6 +463,7 @@ export function OfficialCardsPrintTab({
       department: member.department,
       studentId: member.studentId,
       cardNumber: member.cardNumber,
+      academicTerm: `عضوية رسمية · ${termYearLabel}`,
       photoDataUrl: member.photoDataUrl,
       qrSvgElement: resolvedQrSvg,
     });
@@ -850,6 +858,7 @@ export function OfficialCardsPrintTab({
                       <OfficialFullCardFrontGraphic
                         member={activeSingleMember}
                         roleTitle={getRoleLabel(getRoleForUser(activeSingleMember.uid))}
+                        termYearLabel={termYearLabel}
                       />
                     </div>
                   )}
@@ -929,6 +938,7 @@ export function OfficialCardsPrintTab({
                     <OfficialFullCardFrontGraphic
                       member={member}
                       roleTitle={getRoleLabel(getRoleForUser(member.uid))}
+                      termYearLabel={termYearLabel}
                     />
                   )}
                   {(cardSide === 'both' || cardSide === 'back') && (
@@ -948,6 +958,7 @@ export function OfficialCardsPrintTab({
                         <OfficialFullCardFrontGraphic
                           member={member}
                           roleTitle={getRoleLabel(getRoleForUser(member.uid))}
+                          termYearLabel={termYearLabel}
                         />
                       </div>
                     )}

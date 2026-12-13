@@ -113,7 +113,6 @@ export function OverviewHeroSection({
 
   const isPrimaryBandHero =
     resolvedHome.heroSurfaceStyle === 'primary_band' ||
-    resolvedHome.heroLayout === 'banner' ||
     resolvedHome.heroLayout === 'banner_backdrop';
 
   const heroWrapperSurfaceClass =
@@ -353,13 +352,15 @@ export function OverviewHeroSection({
           onMouseLeave={() => hasSlideshow && setIsInteracting(false)}
           onFocusCapture={() => hasSlideshow && setIsInteracting(true)}
           onBlurCapture={() => hasSlideshow && setIsInteracting(false)}
-          className={`relative overflow-hidden itsu-gradient-bg border border-white/15 ${heroRadiusClass} shadow-[0_8px_28px_rgba(15,23,42,0.14)]`}
+          className={`relative overflow-hidden ${heroWrapperSurfaceClass} ${heroRadiusClass} shadow-[0_8px_28px_rgba(15,23,42,0.14)]`}
         >
           {/* Top Full-Width Zero-Crop Showcase Stage */}
           <div
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
-            className={`relative w-full overflow-hidden bg-[#091526] border-b border-white/10 ${
+            className={`relative w-full overflow-hidden bg-[#091526] border-b ${
+              isPrimaryBandHero ? 'border-white/10' : 'itsu-border-theme'
+            } ${
               hasSlideshow ? 'h-[220px] sm:h-[320px] lg:h-[400px]' : ''
             }`}
           >
@@ -445,19 +446,21 @@ export function OverviewHeroSection({
           <div className="relative p-5 sm:p-8 lg:p-10">
             {useHexBackdrop && (
               <div
-                className="pointer-events-none absolute inset-0 itsu-hex-grid opacity-25"
+                className={`pointer-events-none absolute inset-0 ${
+                  isPrimaryBandHero ? 'itsu-hex-grid opacity-25' : 'itsu-hex-grid-sky opacity-35'
+                }`}
                 aria-hidden="true"
               />
             )}
             <div className="relative max-w-3xl space-y-4 sm:space-y-5">
-              <div className="inline-flex items-center gap-2 text-xs sm:text-[13px] font-bold opacity-95">
-                <ItsuMark theme="light" size={22} />
+              <div className={`inline-flex items-center gap-2 text-xs sm:text-[13px] ${heroBadgeColorClass}`}>
+                <ItsuMark theme={isPrimaryBandHero ? 'light' : 'dark'} size={22} />
                 <span>{resolvedHome.heroBadge}</span>
               </div>
-              <h1 className="font-display text-[1.6rem] sm:text-5xl font-extrabold leading-[1.2] text-balance">
+              <h1 className={`font-display text-[1.6rem] sm:text-5xl font-extrabold leading-[1.2] text-balance ${heroTitleColorClass}`}>
                 {resolvedHome.heroTitle}
               </h1>
-              <p className="text-sm sm:text-base opacity-90 leading-relaxed max-w-2xl">
+              <p className={`text-sm sm:text-base leading-relaxed max-w-2xl ${heroSubtitleColorClass}`}>
                 {resolvedHome.heroSubtitle}
               </p>
               {renderHeroButtons()}

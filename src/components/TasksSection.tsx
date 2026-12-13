@@ -1,4 +1,5 @@
 import {
+  Archive,
   CheckSquare,
   Columns3,
   Edit3,
@@ -12,12 +13,15 @@ import {
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   addTaskComment,
+  cancelCouncilTask,
   createCouncilTask,
   deleteCouncilTask,
+  reopenCouncilTaskWithReason,
   subscribeTaskComments,
   updateCouncilTask,
   updateCouncilTaskStatus,
   updateTaskDeliverable,
+  updateTaskMilestones,
 } from '../services/itsuService';
 import type {
   AcademicEvent,
@@ -32,6 +36,8 @@ import type {
   RoleAssignment,
   SupportTicket,
   TaskComment,
+  TaskForce,
+  TaskMilestone,
   TaskPriority,
   TaskStatus,
   UserProfile,
@@ -49,6 +55,12 @@ import {
   validateTaskCommentInput,
   validateTaskInput,
 } from '../utils/rbac';
+import {
+  calcTaskMilestoneProgress,
+  canCancelTask,
+  canHardDeleteTask,
+  getAllowedNextTaskStatuses,
+} from '../utils/taskWorkflow';
 import { CommitteeMarker } from './CommitteeMarker';
 import { useConfirm } from './ConfirmDialog';
 import { CoordinatorDeskPanel } from './CoordinatorDeskPanel';
@@ -61,6 +73,7 @@ import { useToast } from './ToastProvider';
 interface TasksSectionProps {
   tasks: CouncilTask[];
   committees: Committee[];
+  taskForces?: TaskForce[];
   councilProfiles: CouncilProfile[];
   memberDirectory?: MemberDirectoryEntry[];
   allUsers: UserProfile[];
@@ -75,6 +88,8 @@ interface TasksSectionProps {
   userRole: UserRole;
   userCommitteeId?: string;
   activeTermLabel?: string;
+  hasMoreTasks?: boolean;
+  onLoadMoreTasks?: () => void;
   onRequireAuth: () => void;
   onNavigate?: (section: NavSection) => void;
 }
@@ -93,13 +108,14 @@ const STATUS_COLUMNS: { status: TaskStatus; title: string; subtitle: string }[] 
   {
     status: 'completed',
     title: 'مكتملة',
-    subtitle: 'المهام التي تم إنجازها بنجاح',
+    subtitle: 'المهام التي تم إنجازها واعتمادها',
   },
 ];
 
 export function TasksSection({
   tasks,
   committees,
+  taskForces = [],
   memberDirectory = [],
   allUsers,
   allRoles,
@@ -113,6 +129,8 @@ export function TasksSection({
   userRole,
   userCommitteeId,
   activeTermLabel,
+  hasMoreTasks = false,
+  onLoadMoreTasks,
   onRequireAuth,
   onNavigate,
 }: TasksSectionProps) {
@@ -136,11 +154,15 @@ export function TasksSection({
   const [dueDate, setDueDate] = useState('');
   const [priority, setPriority] = useState<TaskPriority>('high');
   const [taskStatus, setTaskStatus] = useState<TaskStatus>('pending');
+  const [milestones, setMilestones] = useState<TaskMilestone[]>([]);
+  const [taskForceId, setTaskForceId] = useState('');
+  const [linkedEventId, setLinkedEventId] = useState('');
+  const [linkedInitiativeId, setLinkedInitiativeId] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const [detailTask, setDetailTask] = useState<CouncilTask | null>(null);
+  const [detailTaskId, setDetailTaskId] = useState<string | null>(null);
   const [taskComments, setTaskComments] = useState<TaskComment[]>([]);
   const [commentBody, setCommentBody] = useState('');
   const [commentError, setCommentError] = useState<string | null>(null);
@@ -151,6 +173,13 @@ export function TasksSection({
   const [deliverableError, setDeliverableError] = useState<string | null>(null);
   const [deliverableSuccess, setDeliverableSuccess] = useState<string | null>(null);
   const [deliverableBusy, setDeliverableBusy] = useState(false);
+  const [milestoneBusy, setMilestoneBusy] = useState(false);
+  const [reopenBusy, setReopenBusy] = useState(false);
+
+  const detailTask = useMemo(
+    () => (detailTaskId ? tasks.find((t) => t.id === detailTaskId) ?? null : null),
+    [detailTaskId, tasks]
+  );
 
   const assignableMembers = useMemo<AssignableTaskMember[]>(() => {
     const selectedCommitteeName =
@@ -252,10 +281,16 @@ export function TasksSection({
   const canManageSpecificTask = (task: CouncilTask) =>
     canManageTasks && (!scopedCommitteeId || task.committeeId === scopedCommitteeId);
 
+  const cancelledCount = useMemo(
+    () => tasks.filter((t) => t.status === 'cancelled').length,
+    [tasks]
+  );
+
   const filteredTasks = tasks.filter((t) => {
     const matchComm = committeeFilter === 'all' || t.committeeId === committeeFilter;
     const matchPrio = priorityFilter === 'all' || t.priority === priorityFilter;
-    const matchStatus = statusFilter === 'all' || t.status === statusFilter;
+    const matchStatus =
+      statusFilter === 'all' ? t.status !== 'cancelled' : t.status === statusFilter;
     return matchComm && matchPrio && matchStatus;
   });
 
@@ -268,6 +303,10 @@ export function TasksSection({
     setDueDate('');
     setPriority('high');
     setTaskStatus('pending');
+    setMilestones([]);
+    setTaskForceId('');
+    setLinkedEventId('');
+    setLinkedInitiativeId('');
     setFormError(null);
     setShowTaskModal(true);
   };
@@ -281,6 +320,10 @@ export function TasksSection({
     setDueDate(normalizeDateInputValue(task.dueDate));
     setPriority(task.priority);
     setTaskStatus(task.status);
+    setMilestones(task.milestones ?? []);
+    setTaskForceId(task.taskForceId ?? '');
+    setLinkedEventId(task.linkedEventId ?? '');
+    setLinkedInitiativeId(task.linkedInitiativeId ?? '');
     setFormError(null);
     setShowTaskModal(true);
   };
@@ -323,6 +366,10 @@ export function TasksSection({
     });
     if (!confirmed) return;
 
+    const matchedTf = taskForces.find((tf) => tf.id === taskForceId);
+    const matchedEv = events.find((ev) => ev.id === linkedEventId);
+    const matchedInit = initiatives.find((ini) => ini.id === linkedInitiativeId);
+
     setSubmitting(true);
     try {
       if (editingTask) {
@@ -337,6 +384,13 @@ export function TasksSection({
           dueDate: dueDate.trim(),
           priority,
           termLabel: activeTermLabel,
+          milestones,
+          taskForceId: matchedTf?.id ?? '',
+          taskForceName: matchedTf?.title ?? '',
+          linkedEventId: matchedEv?.id ?? '',
+          linkedEventTitle: matchedEv?.title ?? '',
+          linkedInitiativeId: matchedInit?.id ?? '',
+          linkedInitiativeTitle: matchedInit?.title ?? '',
           status: taskStatus,
         });
       } else {
@@ -350,6 +404,13 @@ export function TasksSection({
           dueDate: dueDate.trim(),
           priority,
           termLabel: activeTermLabel,
+          milestones,
+          taskForceId: matchedTf?.id,
+          taskForceName: matchedTf?.title,
+          linkedEventId: matchedEv?.id,
+          linkedEventTitle: matchedEv?.title,
+          linkedInitiativeId: matchedInit?.id,
+          linkedInitiativeTitle: matchedInit?.title,
           createdByUid: userUid,
         });
       }
@@ -358,6 +419,8 @@ export function TasksSection({
       setTitle('');
       setDescription('');
       setDueDate('');
+      setMilestones([]);
+      toast.success(editingTask ? 'تم تحديث بيانات المهمة.' : 'تم إسناد المهمة بنجاح.');
     } catch (err) {
       setFormError(formatFirestoreUiError(err, 'تعذر حفظ بيانات المهمة.'));
     } finally {
@@ -385,16 +448,6 @@ export function TasksSection({
         deliverableUrl,
         deliverableNote,
       });
-      setDetailTask((prev) =>
-        prev
-          ? {
-              ...prev,
-              status: deliverableStatus,
-              deliverableUrl: deliverableUrl.trim(),
-              deliverableNote: deliverableNote.trim(),
-            }
-          : null
-      );
       setDeliverableSuccess('تم حفظ مخرجات المهمة وتحديث حالة التنفيذ بنجاح.');
     } catch (submitErr) {
       setDeliverableError(
@@ -402,6 +455,70 @@ export function TasksSection({
       );
     } finally {
       setDeliverableBusy(false);
+    }
+  };
+
+  const handleToggleMilestone = async (milestoneId: string) => {
+    if (!detailTask || !userUid) return;
+    const updated = (detailTask.milestones ?? []).map((ms) =>
+      ms.id === milestoneId
+        ? {
+            ...ms,
+            completed: !ms.completed,
+            ...(ms.completed
+              ? { completedAt: undefined, completedByUid: undefined }
+              : { completedAt: new Date().toISOString(), completedByUid: userUid }),
+          }
+        : ms
+    );
+    setMilestoneBusy(true);
+    try {
+      await updateTaskMilestones(detailTask.id, updated);
+    } catch (err) {
+      toast.error(formatFirestoreUiError(err, 'تعذر تحديث نقطة الإنجاز.'));
+    } finally {
+      setMilestoneBusy(false);
+    }
+  };
+
+  const handleAddMilestone = async (pointTitle: string) => {
+    if (!detailTask) return;
+    const existing = detailTask.milestones ?? [];
+    const updated: TaskMilestone[] = [
+      ...existing,
+      {
+        id: `ms_${Date.now()}_${existing.length + 1}`,
+        title: pointTitle.trim(),
+        completed: false,
+      },
+    ];
+    setMilestoneBusy(true);
+    try {
+      await updateTaskMilestones(detailTask.id, updated);
+    } catch (err) {
+      toast.error(formatFirestoreUiError(err, 'تعذر إضافة نقطة الإنجاز.'));
+    } finally {
+      setMilestoneBusy(false);
+    }
+  };
+
+  const handleReopenTask = async (reason: string) => {
+    if (!detailTask || !userUid) return;
+    setReopenBusy(true);
+    try {
+      await reopenCouncilTaskWithReason({
+        taskId: detailTask.id,
+        reopenReason: reason,
+        reopenedByUid: userUid,
+        nextStatus: 'in_progress',
+      });
+      toast.success('تمت إعادة فتح المهمة وتوثيق السبب في سجل الرقابة.');
+    } catch (err) {
+      const msg = formatFirestoreUiError(err, 'تعذر إعادة فتح المهمة.');
+      toast.error(msg);
+      throw new Error(msg);
+    } finally {
+      setReopenBusy(false);
     }
   };
 
@@ -435,10 +552,35 @@ export function TasksSection({
     }
   };
 
+  const handleCancelTask = async (task: CouncilTask) => {
+    setActionError(null);
+    if (!userUid) {
+      onRequireAuth();
+      return;
+    }
+    const confirmed = await confirm({
+      title: 'تأكيد أرشفة وإلغاء المهمة',
+      message: `هل تريد نقل مهمة «${task.title}» إلى الأرشيف (ملغاة) بدلاً من حذف سجلها نهائياً؟`,
+      confirmLabel: 'أرشفة المهمة',
+      tone: 'danger',
+    });
+    if (!confirmed) return;
+    try {
+      await cancelCouncilTask(task.id);
+      toast.success(`تمت أرشفة مهمة «${task.title}».`);
+    } catch (err) {
+      setActionError(formatFirestoreUiError(err, 'تعذر أرشفة المهمة.'));
+    }
+  };
+
   const handleDeleteTask = async (task: CouncilTask) => {
     setActionError(null);
     if (!userUid) {
       onRequireAuth();
+      return;
+    }
+    if (!canHardDeleteTask(task.status, userRole)) {
+      toast.error('لا يمكن حذف المهام الجارية أو المكتملة نهائياً؛ استخدم خيار الأرشفة.');
       return;
     }
     const confirmed = await confirm({
@@ -450,6 +592,7 @@ export function TasksSection({
     if (!confirmed) return;
     try {
       await deleteCouncilTask(task.id);
+      if (detailTaskId === task.id) setDetailTaskId(null);
     } catch (err) {
       setActionError(formatFirestoreUiError(err, 'تعذر حذف المهمة.'));
     }
@@ -472,6 +615,11 @@ export function TasksSection({
     ) {
       return;
     }
+    const allowed = getAllowedNextTaskStatuses(task.status, userRole);
+    if (!allowed.includes(nextStatus)) {
+      toast.error('لا يمكن التراجع الحر عن المهمة المكتملة؛ افتح التفاصيل لتوثيق سبب إعادة الفتح.');
+      return;
+    }
     try {
       await updateCouncilTaskStatus(task.id, nextStatus);
       toast.success(`تم تحديث حالة «${task.title}» إلى «${getTaskStatusLabel(nextStatus)}».`);
@@ -481,6 +629,17 @@ export function TasksSection({
       toast.error(msg);
     }
   };
+
+  const boardColumns =
+    statusFilter === 'cancelled'
+      ? [
+          {
+            status: 'cancelled' as TaskStatus,
+            title: 'مهام ملغاة / مؤرشفة',
+            subtitle: 'المهام المؤرشفة للرجوع الإداري دون احتسابها ضمن المهام المتأخرة',
+          },
+        ]
+      : STATUS_COLUMNS;
 
   return (
     <div className="space-y-8">
@@ -532,7 +691,7 @@ export function TasksSection({
               <button
                 type="button"
                 onClick={openCreateModal}
-                className="min-h-[40px] inline-flex items-center gap-1.5 px-4 py-2 rounded-lg itsu-btn-growth-gradient text-[13px] font-bold whitespace-nowrap"
+                className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2 rounded-lg itsu-btn-growth-gradient text-[13px] font-bold whitespace-nowrap"
               >
                 <Plus className="w-4 h-4 text-white" aria-hidden="true" />
                 <span>إسناد مهمة جديدة</span>
@@ -612,7 +771,7 @@ export function TasksSection({
             aria-label="تصفية حسب الأولوية"
             value={priorityFilter}
             onChange={(e) => setPriorityFilter(e.target.value as 'all' | TaskPriority)}
-            className="rounded-lg border border-[#C8DFEF] dark:border-[#334155] bg-white/95 dark:bg-[#0B1120] px-3 py-2 text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9]"
+            className="min-h-[38px] rounded-lg border border-[#C8DFEF] dark:border-[#334155] bg-white/95 dark:bg-[#0B1120] px-3 py-2 text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9]"
           >
             <option value="all">جميع الأولويات</option>
             <option value="high">أولوية عالية</option>
@@ -624,26 +783,35 @@ export function TasksSection({
             aria-label="تصفية حسب الحالة"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as 'all' | TaskStatus)}
-            className="rounded-lg border border-[#C8DFEF] dark:border-[#334155] bg-white/95 dark:bg-[#0B1120] px-3 py-2 text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9]"
+            className="min-h-[38px] rounded-lg border border-[#C8DFEF] dark:border-[#334155] bg-white/95 dark:bg-[#0B1120] px-3 py-2 text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9]"
           >
-            <option value="all">جميع الحالات</option>
+            <option value="all">المهام النشطة والمكتملة</option>
             <option value="pending">قيد الإعداد</option>
             <option value="in_progress">قيد التنفيذ</option>
             <option value="completed">مكتملة</option>
+            <option value="cancelled">ملغاة / مؤرشفة ({cancelledCount})</option>
           </select>
         </div>
       </div>
 
       {viewMode === 'board' ? (
-        <div className="itsu-surface-card border rounded-xl overflow-hidden grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x lg:divide-x-reverse divide-[#D4E3EF] dark:divide-[#203959]">
-          {STATUS_COLUMNS.map((col) => {
+        <div
+          className={`itsu-surface-card border rounded-xl overflow-hidden grid grid-cols-1 ${
+            boardColumns.length === 1 ? '' : 'lg:grid-cols-3'
+          } divide-y lg:divide-y-0 lg:divide-x lg:divide-x-reverse divide-[#D4E3EF] dark:divide-[#203959]`}
+        >
+          {boardColumns.map((col) => {
             const colTasks = filteredTasks.filter((t) => t.status === col.status);
             return (
               <section key={col.status} className="p-5 flex flex-col gap-4">
                 <div className="flex items-start justify-between border-b border-[#E2E8F0] dark:border-[#203959] pb-3.5">
                   <div>
-                    <h2 className="font-display text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">{col.title}</h2>
-                    <p className="text-[11px] text-[#475569] dark:text-[#94A3B8] mt-0.5">{col.subtitle}</p>
+                    <h2 className="font-display text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                      {col.title}
+                    </h2>
+                    <p className="text-[11px] text-[#475569] dark:text-[#94A3B8] mt-0.5">
+                      {col.subtitle}
+                    </p>
                   </div>
                   <span className="font-mono-tabular text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                     {colTasks.length}
@@ -669,12 +837,14 @@ export function TasksSection({
                         <TaskCardItem
                           key={task.id}
                           task={task}
+                          userRole={userRole}
                           editable={editable}
                           canManage={canManageSpecificTask(task)}
                           hasCouncilAccess={hasCouncilAccess}
-                          onOpenDetail={setDetailTask}
+                          onOpenDetail={(item) => setDetailTaskId(item.id)}
                           onStatusChange={(item, st) => void handleStatusChange(item, st)}
                           onEdit={openEditModal}
+                          onCancelTask={(item) => void handleCancelTask(item)}
                           onDelete={(item) => void handleDeleteTask(item)}
                         />
                       );
@@ -693,7 +863,7 @@ export function TasksSection({
                 <th className="py-3.5 px-5">عنوان المهمة</th>
                 <th className="py-3.5 px-4">اللجنة المسؤولة</th>
                 <th className="py-3.5 px-4">العضو المكلف</th>
-                <th className="py-3.5 px-4">الأولوية</th>
+                <th className="py-3.5 px-4">بنود الإنجاز</th>
                 <th className="py-3.5 px-4">تاريخ التسليم</th>
                 <th className="py-3.5 px-4">الحالة</th>
                 {canManageTasks && <th className="py-3.5 px-5">الإجراء</th>}
@@ -709,16 +879,26 @@ export function TasksSection({
                     assigneeUid: task.assigneeUid,
                     currentStatus: task.status,
                   });
+                const ms = calcTaskMilestoneProgress(task.milestones);
+                const allowedStatuses = getAllowedNextTaskStatuses(task.status, userRole);
+                const canDeleteHard =
+                  canManageSpecificTask(task) && canHardDeleteTask(task.status, userRole);
+                const canArchive =
+                  canManageSpecificTask(task) && canCancelTask(task.status, userRole);
+
                 return (
                   <tr key={task.id} className="hover:bg-[#F8FAFC] dark:hover:bg-[#13253E]">
                     <td className="py-3.5 px-5 font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                       <button
                         type="button"
-                        onClick={() => setDetailTask(task)}
+                        onClick={() => setDetailTaskId(task.id)}
                         className="text-right hover:text-[#0369A1] dark:hover:text-[#38BDF8] transition-colors"
                       >
                         {task.title}
                       </button>
+                      <div className="text-[11px] font-normal text-[#475569] dark:text-[#94A3B8]">
+                        {TASK_PRIORITY_LABELS[task.priority]}
+                      </div>
                     </td>
                     <td className="py-3.5 px-4">
                       <CommitteeMarker
@@ -727,22 +907,32 @@ export function TasksSection({
                         compact
                       />
                     </td>
-                    <td className="py-3.5 px-4 text-[#0F172A] dark:text-[#F1F5F9]">{task.assigneeName}</td>
-                    <td className="py-3.5 px-4 text-xs font-medium text-[#475569] dark:text-[#CBD5E1]">
-                      {TASK_PRIORITY_LABELS[task.priority]}
+                    <td className="py-3.5 px-4 text-[#0F172A] dark:text-[#F1F5F9]">
+                      {task.assigneeName}
+                    </td>
+                    <td className="py-3.5 px-4 font-mono-tabular text-xs text-[#475569] dark:text-[#CBD5E1]">
+                      {ms.total > 0 ? `${ms.done}/${ms.total} (${ms.percent}%)` : '—'}
                     </td>
                     <td className="py-3.5 px-4 font-mono-tabular text-xs text-[#475569] dark:text-[#CBD5E1]">
                       <div className="flex items-center gap-1.5">
-                        <span className={isTaskOverdue(task.dueDate, task.status) ? 'text-[#B91C1C] dark:text-[#FCA5A5] font-semibold' : ''}>
+                        <span
+                          className={
+                            isTaskOverdue(task.dueDate, task.status)
+                              ? 'text-[#B91C1C] dark:text-[#FCA5A5] font-semibold'
+                              : ''
+                          }
+                        >
                           {task.dueDate}
                         </span>
                         {isTaskOverdue(task.dueDate, task.status) && (
-                          <span className="text-[11px] font-bold text-[#B91C1C] dark:text-[#FCA5A5]">(متأخرة)</span>
+                          <span className="text-[11px] font-bold text-[#B91C1C] dark:text-[#FCA5A5]">
+                            (متأخرة)
+                          </span>
                         )}
                       </div>
                     </td>
                     <td className="py-3.5 px-4 text-xs font-semibold">
-                      {editable ? (
+                      {editable && allowedStatuses.length > 1 ? (
                         <select
                           aria-label={`تغيير حالة مهمة ${task.title}`}
                           value={task.status}
@@ -751,9 +941,11 @@ export function TasksSection({
                           }
                           className="rounded-lg border border-[#CBD5E1] dark:border-[#334155] px-2 py-1 text-xs bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9]"
                         >
-                          <option value="pending">قيد الإعداد</option>
-                          <option value="in_progress">قيد التنفيذ</option>
-                          <option value="completed">مكتملة</option>
+                          {allowedStatuses.map((st) => (
+                            <option key={st} value={st}>
+                              {getTaskStatusLabel(st)}
+                            </option>
+                          ))}
                         </select>
                       ) : (
                         <span
@@ -762,7 +954,9 @@ export function TasksSection({
                               ? 'text-[#047857] dark:text-[#34D399]'
                               : task.status === 'in_progress'
                                 ? 'text-[#0369A1] dark:text-[#38BDF8]'
-                                : 'text-[#B45309] dark:text-[#FBBF24]'
+                                : task.status === 'cancelled'
+                                  ? 'text-[#64748B] dark:text-[#94A3B8]'
+                                  : 'text-[#B45309] dark:text-[#FBBF24]'
                           }
                         >
                           {getTaskStatusLabel(task.status)}
@@ -774,7 +968,7 @@ export function TasksSection({
                         <div className="flex items-center gap-2">
                           <button
                             type="button"
-                            onClick={() => setDetailTask(task)}
+                            onClick={() => setDetailTaskId(task.id)}
                             className="p-1.5 rounded-lg border border-[#E2E8F0] dark:border-[#203959] text-[#0369A1] dark:text-[#38BDF8] hover:bg-[#F0F9FF] dark:hover:bg-[#0C263B]"
                             aria-label={`تفاصيل وتعليقات ${task.title}`}
                           >
@@ -790,14 +984,26 @@ export function TasksSection({
                               >
                                 <Edit3 className="w-3.5 h-3.5" />
                               </button>
-                              <button
-                                type="button"
-                                onClick={() => void handleDeleteTask(task)}
-                                className="p-1.5 rounded-lg border border-[#E2E8F0] dark:border-[#203959] text-[#B91C1C] dark:text-[#FCA5A5] hover:bg-[#FEF2F2] dark:hover:bg-[#3A161D]"
-                                aria-label={`حذف ${task.title}`}
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
+                              {canArchive && (
+                                <button
+                                  type="button"
+                                  onClick={() => void handleCancelTask(task)}
+                                  className="p-1.5 rounded-lg border border-[#E2E8F0] dark:border-[#203959] text-[#B45309] dark:text-[#FBBF24] hover:bg-[#FFFBEB] dark:hover:bg-[#2F2107]"
+                                  aria-label={`أرشفة ${task.title}`}
+                                >
+                                  <Archive className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+                              {canDeleteHard && (
+                                <button
+                                  type="button"
+                                  onClick={() => void handleDeleteTask(task)}
+                                  className="p-1.5 rounded-lg border border-[#E2E8F0] dark:border-[#203959] text-[#B91C1C] dark:text-[#FCA5A5] hover:bg-[#FEF2F2] dark:hover:bg-[#3A161D]"
+                                  aria-label={`حذف ${task.title}`}
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              )}
                             </>
                           )}
                         </div>
@@ -811,11 +1017,27 @@ export function TasksSection({
         </div>
       )}
 
+      {hasMoreTasks && onLoadMoreTasks && (
+        <div className="flex justify-center pt-2">
+          <button
+            type="button"
+            onClick={onLoadMoreTasks}
+            className="min-h-[42px] px-5 py-2 rounded-lg itsu-btn-surface-tint text-xs font-bold border"
+          >
+            عرض المزيد من المهام
+          </button>
+        </div>
+      )}
+
       <TaskEditorModal
         open={showTaskModal}
         editingTask={editingTask}
         committees={committees}
+        taskForces={taskForces}
+        events={events}
+        initiatives={initiatives}
         scopedCommitteeId={scopedCommitteeId}
+        userRole={userRole}
         assignableMembers={assignableMembers}
         formError={formError}
         submitting={submitting}
@@ -826,6 +1048,10 @@ export function TasksSection({
         dueDate={dueDate}
         priority={priority}
         taskStatus={taskStatus}
+        milestones={milestones}
+        taskForceId={taskForceId}
+        linkedEventId={linkedEventId}
+        linkedInitiativeId={linkedInitiativeId}
         onChangeTitle={setTitle}
         onChangeDescription={setDescription}
         onChangeCommitteeId={setCommitteeId}
@@ -833,6 +1059,10 @@ export function TasksSection({
         onChangeDueDate={setDueDate}
         onChangePriority={setPriority}
         onChangeTaskStatus={setTaskStatus}
+        onChangeMilestones={setMilestones}
+        onChangeTaskForceId={setTaskForceId}
+        onChangeLinkedEventId={setLinkedEventId}
+        onChangeLinkedInitiativeId={setLinkedInitiativeId}
         onClose={() => setShowTaskModal(false)}
         onSubmit={handleSaveTask}
       />
@@ -842,6 +1072,7 @@ export function TasksSection({
         userUid={userUid}
         userRole={userRole}
         hasCouncilAccess={hasCouncilAccess}
+        canManageThisTask={detailTask ? canManageSpecificTask(detailTask) : false}
         taskComments={taskComments}
         commentBody={commentBody}
         commentError={commentError}
@@ -852,13 +1083,18 @@ export function TasksSection({
         deliverableError={deliverableError}
         deliverableSuccess={deliverableSuccess}
         deliverableBusy={deliverableBusy}
+        milestoneBusy={milestoneBusy}
+        reopenBusy={reopenBusy}
         onChangeDeliverableUrl={setDeliverableUrl}
         onChangeDeliverableNote={setDeliverableNote}
         onChangeDeliverableStatus={setDeliverableStatus}
         onChangeCommentBody={setCommentBody}
+        onToggleMilestone={handleToggleMilestone}
+        onAddMilestone={handleAddMilestone}
+        onReopenTask={handleReopenTask}
         onSubmitDeliverable={handleDeliverableSubmit}
         onSubmitComment={handleAddComment}
-        onClose={() => setDetailTask(null)}
+        onClose={() => setDetailTaskId(null)}
       />
     </div>
   );

@@ -54,6 +54,17 @@ service cloud.firestore {
         && url.matches('^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$');
     }
 
+    function isValidStorageImageUrl(url) {
+      return url is string
+        && url.size() >= 20
+        && url.size() <= 1024
+        && url.matches('^https://firebasestorage\\.googleapis\\.com/.*$');
+    }
+
+    function isValidImageUrlOrDataUrl(url) {
+      return isValidPhotoDataUrl(url) || isValidStorageImageUrl(url);
+    }
+
     function isValidDepartmentName(dept) {
       return dept is string && dept.size() >= 2 && dept.size() <= 80;
     }
@@ -100,16 +111,43 @@ service cloud.firestore {
       return isSuperAdmin() || (hasRoleDoc() && getUserRole() in ['super_admin', 'executive', 'committee_head']);
     }
 
+    function isCommitteeDeputyOrAbove() {
+      return isSuperAdmin() || (hasRoleDoc() && getUserRole() in ['super_admin', 'executive', 'committee_head', 'committee_deputy']);
+    }
+
     function canManageCommitteeResource(committeeId) {
       return isExecutiveOrAbove()
         || (
-          isCommitteeHeadOrAbove()
+          isCommitteeDeputyOrAbove()
           && (!('committeeId' in getRoleData()) || getRoleData().committeeId == '' || getRoleData().committeeId == committeeId)
         );
     }
 
+    function isAssignedActivityCoordinator(data) {
+      return isVerifiedUser() && (
+        ('directorUid' in data && data.directorUid == request.auth.uid)
+        || ('organizerUids' in data && request.auth.uid in data.organizerUids)
+        || (
+          'taskForceId' in data
+          && data.taskForceId is string
+          && data.taskForceId != ''
+          && exists(/databases/$(database)/documents/task_forces/$(data.taskForceId))
+          && (
+            (
+              'coordinatorUid' in get(/databases/$(database)/documents/task_forces/$(data.taskForceId)).data
+              && get(/databases/$(database)/documents/task_forces/$(data.taskForceId)).data.coordinatorUid == request.auth.uid
+            )
+            || (
+              'memberUids' in get(/databases/$(database)/documents/task_forces/$(data.taskForceId)).data
+              && request.auth.uid in get(/databases/$(database)/documents/task_forces/$(data.taskForceId)).data.memberUids
+            )
+          )
+        )
+      );
+    }
+
     function isCouncilMemberOrAbove() {
-      return isSuperAdmin() || (hasRoleDoc() && getUserRole() in ['super_admin', 'executive', 'committee_head', 'council_member']);
+      return isSuperAdmin() || (hasRoleDoc() && getUserRole() in ['super_admin', 'executive', 'committee_head', 'committee_deputy', 'council_member']);
     }
 
     function hasPermission(perm) {
@@ -160,7 +198,7 @@ service cloud.firestore {
               || !('selectedGuardianUids' in get(/databases/$(database)/documents/union_governance/safety_valve).data)
               || get(/databases/$(database)/documents/union_governance/safety_valve).data.selectedGuardianUids.size() == 0
             )
-            && (getUserRole() in ['executive', 'committee_head', 'council_member'] || hasAnySpecialPermission())
+            && (getUserRole() in ['executive', 'committee_head', 'committee_deputy', 'council_member'] || hasAnySpecialPermission())
           )
         );
     }
@@ -234,7 +272,7 @@ service cloud.firestore {
         && (!('rejectionReason' in data) || (data.rejectionReason is string && data.rejectionReason.size() <= 400))
         && data.cardNumber is string && data.cardNumber.size() >= 6 && data.cardNumber.size() <= 36 && data.cardNumber.matches('^[A-Z0-9\\-]+$')
         && (!('cardRevision' in data) || (data.cardRevision is number && data.cardRevision >= 0 && data.cardRevision <= 100))
-        && (!('photoDataUrl' in data) || data.photoDataUrl == '' || isValidPhotoDataUrl(data.photoDataUrl))
+        && (!('photoDataUrl' in data) || data.photoDataUrl == '' || isValidImageUrlOrDataUrl(data.photoDataUrl))
         && (!('cardDelivered' in data) || data.cardDelivered is bool)
         && (!('cardDeliveredAt' in data) || (data.cardDeliveredAt is string && data.cardDeliveredAt.size() <= 64))
         && (!('readNotificationIds' in data) || (data.readNotificationIds is list && data.readNotificationIds.size() <= 100 && (data.readNotificationIds.size() == 0 || data.readNotificationIds[0] is string)))
@@ -246,7 +284,7 @@ service cloud.firestore {
       return data.keys().hasAll(['uid', 'role', 'updatedAt'])
         && data.keys().hasOnly(['uid', 'role', 'displayName', 'committeeId', 'grantedPermissions', 'assignedBy', 'handoffToUid', 'lastActiveAt', 'updatedAt'])
         && isValidId(data.uid)
-        && data.role in ['super_admin', 'executive', 'committee_head', 'council_member', 'student']
+        && data.role in ['super_admin', 'executive', 'committee_head', 'committee_deputy', 'council_member', 'student']
         && (!('displayName' in data) || (data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 120))
         && (!('committeeId' in data) || (data.committeeId is string && data.committeeId.size() <= 64))
         && (!('grantedPermissions' in data) || (data.grantedPermissions is list && data.grantedPermissions.size() <= 12 && data.grantedPermissions.hasOnly(['official_docs', 'templates', 'media_gallery', 'manage_committees', 'confidential_support', 'confidential_support_male', 'confidential_support_female', 'membership_approvals', 'print_official_cards'])))
@@ -319,8 +357,8 @@ service cloud.firestore {
         && data.oldCardNumber is string && data.oldCardNumber.size() >= 6 && data.oldCardNumber.size() <= 36
         && data.reason is string && data.reason.size() >= 5 && data.reason.size() <= 400
         && data.photoChoice in ['keep_existing', 'new_photo']
-        && (!('newPhotoDataUrl' in data) || isValidPhotoDataUrl(data.newPhotoDataUrl))
-        && (data.photoChoice != 'new_photo' || ('newPhotoDataUrl' in data && isValidPhotoDataUrl(data.newPhotoDataUrl)))
+        && (!('newPhotoDataUrl' in data) || isValidImageUrlOrDataUrl(data.newPhotoDataUrl))
+        && (data.photoChoice != 'new_photo' || ('newPhotoDataUrl' in data && isValidImageUrlOrDataUrl(data.newPhotoDataUrl)))
         && data.status in ['pending', 'issued', 'delivered', 'rejected']
         && (!('newCardNumber' in data) || (data.newCardNumber is string && data.newCardNumber.size() >= 6 && data.newCardNumber.size() <= 36 && data.newCardNumber.matches('^[A-Z0-9\\-]+$')))
         && (!('reviewerUid' in data) || isValidId(data.reviewerUid))
@@ -331,12 +369,15 @@ service cloud.firestore {
 
     function isValidCommittee(data) {
       return data.keys().hasAll(['id', 'name', 'englishName', 'description', 'headName', 'plannedGoal', 'order', 'isActive'])
-        && data.keys().hasOnly(['id', 'name', 'englishName', 'description', 'headName', 'plannedGoal', 'order', 'isActive'])
+        && data.keys().hasOnly(['id', 'name', 'englishName', 'description', 'headUid', 'headName', 'deputyHeadUid', 'deputyHeadName', 'plannedGoal', 'order', 'isActive'])
         && isValidId(data.id)
         && data.name is string && data.name.size() >= 2 && data.name.size() <= 100
         && data.englishName is string && data.englishName.size() >= 2 && data.englishName.size() <= 100
         && data.description is string && data.description.size() >= 5 && data.description.size() <= 500
+        && (!('headUid' in data) || data.headUid == '' || isValidId(data.headUid))
         && data.headName is string && data.headName.size() >= 2 && data.headName.size() <= 100
+        && (!('deputyHeadUid' in data) || data.deputyHeadUid == '' || isValidId(data.deputyHeadUid))
+        && (!('deputyHeadName' in data) || (data.deputyHeadName is string && data.deputyHeadName.size() <= 100))
         && data.plannedGoal is number && data.plannedGoal >= 1 && data.plannedGoal <= 1000
         && data.order is number && data.order >= 1 && data.order <= 100
         && data.isActive is bool;
@@ -344,13 +385,25 @@ service cloud.firestore {
 
     function isValidTaskForce(data) {
       return data.keys().hasAll(['id', 'title', 'coordinatorName', 'committeeId', 'committeeName', 'membersSummary', 'status', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'title', 'coordinatorName', 'committeeId', 'committeeName', 'membersSummary', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'id', 'title', 'coordinatorUid', 'coordinatorName', 'committeeId', 'committeeName',
+          'memberUids', 'memberNames', 'membersSummary',
+          'linkedInitiativeId', 'linkedInitiativeTitle', 'linkedEventId', 'linkedEventTitle',
+          'status', 'createdAt', 'updatedAt'
+        ])
         && isValidId(data.id)
         && data.title is string && data.title.size() >= 3 && data.title.size() <= 140
+        && (!('coordinatorUid' in data) || data.coordinatorUid == '' || isValidId(data.coordinatorUid))
         && data.coordinatorName is string && data.coordinatorName.size() >= 2 && data.coordinatorName.size() <= 100
         && isValidId(data.committeeId)
         && data.committeeName is string && data.committeeName.size() >= 2 && data.committeeName.size() <= 100
+        && (!('memberUids' in data) || (data.memberUids is list && data.memberUids.size() <= 40))
+        && (!('memberNames' in data) || (data.memberNames is list && data.memberNames.size() <= 40))
         && data.membersSummary is string && data.membersSummary.size() >= 3 && data.membersSummary.size() <= 300
+        && (!('linkedInitiativeId' in data) || data.linkedInitiativeId == '' || isValidId(data.linkedInitiativeId))
+        && (!('linkedInitiativeTitle' in data) || (data.linkedInitiativeTitle is string && data.linkedInitiativeTitle.size() <= 160))
+        && (!('linkedEventId' in data) || data.linkedEventId == '' || isValidId(data.linkedEventId))
+        && (!('linkedEventTitle' in data) || (data.linkedEventTitle is string && data.linkedEventTitle.size() <= 160))
         && data.status in ['active', 'completed']
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
@@ -365,7 +418,7 @@ service cloud.firestore {
         && data.caption is string && data.caption.size() >= 5 && data.caption.size() <= 300
         && data.imageDataUrl is string && data.imageDataUrl.size() >= 20 && data.imageDataUrl.size() <= 400000
         && (
-          data.imageDataUrl.matches('^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$')
+          isValidImageUrlOrDataUrl(data.imageDataUrl)
           || (isBootstrappedAdmin() && data.imageDataUrl.matches('^data:image/svg\\+xml;utf8,.*$'))
         )
         && data.isFeaturedPublic is bool
@@ -415,6 +468,7 @@ service cloud.firestore {
           'id', 'title', 'description', 'committeeId', 'committeeName',
           'category', 'dateLabel', 'location', 'capacity', 'attendeesCount',
           'ratingSum', 'ratingCount', 'termLabel',
+          'sessions', 'directorUid', 'directorName', 'organizerUids', 'organizerNames', 'taskForceId', 'taskForceName',
           'status', 'authorUid', 'createdAt', 'updatedAt'
         ])
         && isValidId(data.id)
@@ -430,6 +484,13 @@ service cloud.firestore {
         && (!('ratingSum' in data) || (data.ratingSum is number && data.ratingSum >= 0 && data.ratingSum <= 100000))
         && (!('ratingCount' in data) || (data.ratingCount is number && data.ratingCount >= 0 && data.ratingCount <= 50000))
         && (!('termLabel' in data) || (data.termLabel is string && data.termLabel.size() <= 40))
+        && (!('sessions' in data) || (data.sessions is list && data.sessions.size() <= 40))
+        && (!('directorUid' in data) || data.directorUid == '' || isValidId(data.directorUid))
+        && (!('directorName' in data) || (data.directorName is string && data.directorName.size() <= 120))
+        && (!('organizerUids' in data) || (data.organizerUids is list && data.organizerUids.size() <= 25))
+        && (!('organizerNames' in data) || (data.organizerNames is list && data.organizerNames.size() <= 25))
+        && (!('taskForceId' in data) || data.taskForceId == '' || isValidId(data.taskForceId))
+        && (!('taskForceName' in data) || (data.taskForceName is string && data.taskForceName.size() <= 140))
         && data.status in ['upcoming', 'ongoing', 'completed']
         && isValidId(data.authorUid)
         && data.createdAt is timestamp
@@ -438,27 +499,38 @@ service cloud.firestore {
 
     function isValidEventRsvp(data) {
       return data.keys().hasAll(['uid', 'studentName', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['uid', 'studentName', 'rating', 'feedback', 'attended', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'studentName', 'rating', 'feedback', 'attended', 'attendanceBySession', 'createdAt', 'updatedAt'])
         && isValidId(data.uid)
         && data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 120
         && (!('rating' in data) || (data.rating is number && data.rating >= 1 && data.rating <= 5))
         && (!('feedback' in data) || (data.feedback is string && data.feedback.size() <= 400))
         && (!('attended' in data) || data.attended is bool)
+        && (!('attendanceBySession' in data) || (data.attendanceBySession is map && data.attendanceBySession.size() <= 40))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
 
     function isValidNotification(data) {
       return data.keys().hasAll(['id', 'title', 'body', 'category', 'targetAudience', 'authorUid', 'authorName', 'isUrgent', 'createdAt'])
-        && data.keys().hasOnly(['id', 'title', 'body', 'category', 'targetAudience', 'initiativeId', 'initiativeTitle', 'authorUid', 'authorName', 'isUrgent', 'createdAt'])
+        && data.keys().hasOnly([
+          'id', 'title', 'body', 'category', 'targetAudience',
+          'initiativeId', 'initiativeTitle', 'committeeId', 'committeeName', 'eventId', 'eventTitle',
+          'authorUid', 'authorName', 'isUrgent', 'createdAt'
+        ])
         && isValidId(data.id)
         && data.title is string && data.title.size() >= 3 && data.title.size() <= 140
         && data.body is string && data.body.size() >= 5 && data.body.size() <= 600
         && data.category in ['تنبيه أكاديمي', 'فعالية جديدة', 'تعميم إداري', 'تحديث مهمة']
-        && data.targetAudience in ['all_students', 'members_only', 'council_only', 'initiative_participants']
+        && data.targetAudience in ['all_students', 'members_only', 'council_only', 'initiative_participants', 'committee_members', 'event_attendees']
         && (!('initiativeId' in data) || isValidId(data.initiativeId))
         && (!('initiativeTitle' in data) || (data.initiativeTitle is string && data.initiativeTitle.size() <= 140))
         && (data.targetAudience != 'initiative_participants' || ('initiativeId' in data && isValidId(data.initiativeId)))
+        && (!('committeeId' in data) || isValidId(data.committeeId))
+        && (!('committeeName' in data) || (data.committeeName is string && data.committeeName.size() <= 140))
+        && (data.targetAudience != 'committee_members' || ('committeeId' in data && isValidId(data.committeeId)))
+        && (!('eventId' in data) || isValidId(data.eventId))
+        && (!('eventTitle' in data) || (data.eventTitle is string && data.eventTitle.size() <= 160))
+        && (data.targetAudience != 'event_attendees' || ('eventId' in data && isValidId(data.eventId)))
         && isValidId(data.authorUid)
         && data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 100
         && data.isUrgent is bool
@@ -489,7 +561,9 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'id', 'title', 'category', 'description', 'committeeId', 'committeeName',
-          'dateLabel', 'location', 'capacity', 'acceptedCount', 'termLabel', 'status', 'formFields', 'authorUid', 'createdAt', 'updatedAt'
+          'dateLabel', 'location', 'capacity', 'acceptedCount', 'termLabel', 'status', 'formFields',
+          'sessions', 'directorUid', 'directorName', 'organizerUids', 'organizerNames', 'taskForceId', 'taskForceName',
+          'authorUid', 'createdAt', 'updatedAt'
         ])
         && isValidId(data.id)
         && data.title is string && data.title.size() >= 3 && data.title.size() <= 140
@@ -506,6 +580,13 @@ service cloud.firestore {
         && data.formFields is list && data.formFields.size() >= 1 && data.formFields.size() <= 10
         && data.formFields[0] is map
         && data.formFields[0].keys().hasAll(['id', 'label', 'type', 'required'])
+        && (!('sessions' in data) || (data.sessions is list && data.sessions.size() <= 40))
+        && (!('directorUid' in data) || data.directorUid == '' || isValidId(data.directorUid))
+        && (!('directorName' in data) || (data.directorName is string && data.directorName.size() <= 120))
+        && (!('organizerUids' in data) || (data.organizerUids is list && data.organizerUids.size() <= 25))
+        && (!('organizerNames' in data) || (data.organizerNames is list && data.organizerNames.size() <= 25))
+        && (!('taskForceId' in data) || data.taskForceId == '' || isValidId(data.taskForceId))
+        && (!('taskForceName' in data) || (data.taskForceName is string && data.taskForceName.size() <= 140))
         && isValidId(data.authorUid)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
@@ -520,7 +601,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'id', 'initiativeId', 'initiativeTitle', 'applicantUid', 'applicantName',
           'phone', 'applicantEmail', 'studentId', 'department', 'responses', 'status',
-          'participantCardNumber', 'attended', 'createdAt', 'updatedAt'
+          'participantCardNumber', 'attended', 'attendanceBySession', 'createdAt', 'updatedAt'
         ])
         && isValidCompositeId(data.id)
         && isValidId(data.initiativeId)
@@ -535,6 +616,7 @@ service cloud.firestore {
         && data.status in ['pending', 'active', 'rejected', 'ended']
         && data.participantCardNumber is string && data.participantCardNumber.size() >= 6 && data.participantCardNumber.size() <= 36 && data.participantCardNumber.matches('^[A-Z0-9\\-]+$')
         && (!('attended' in data) || data.attended is bool)
+        && (!('attendanceBySession' in data) || (data.attendanceBySession is map && data.attendanceBySession.size() <= 40))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -546,7 +628,7 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'id', 'initiativeId', 'initiativeTitle', 'studentId', 'applicantName',
-          'department', 'status', 'participantCardNumber', 'attended', 'createdAt', 'updatedAt'
+          'department', 'status', 'participantCardNumber', 'attended', 'attendanceBySession', 'createdAt', 'updatedAt'
         ])
         && isValidCompositeId(data.id)
         && isValidId(data.initiativeId)
@@ -557,6 +639,7 @@ service cloud.firestore {
         && data.status in ['pending', 'active', 'rejected', 'ended']
         && data.participantCardNumber is string && data.participantCardNumber.size() >= 6 && data.participantCardNumber.size() <= 36 && data.participantCardNumber.matches('^[A-Z0-9\\-]+$')
         && (!('attended' in data) || data.attended is bool)
+        && (!('attendanceBySession' in data) || (data.attendanceBySession is map && data.attendanceBySession.size() <= 40))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -589,7 +672,10 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'id', 'title', 'description', 'committeeId', 'committeeName', 'assigneeUid',
-          'assigneeName', 'dueDate', 'status', 'priority', 'deliverableUrl', 'deliverableNote', 'completedAt', 'termLabel', 'createdByUid', 'createdAt', 'updatedAt'
+          'assigneeName', 'dueDate', 'status', 'priority',
+          'milestones', 'taskForceId', 'taskForceName', 'linkedEventId', 'linkedEventTitle',
+          'linkedInitiativeId', 'linkedInitiativeTitle', 'reopenReason', 'reopenedAt', 'reopenedByUid',
+          'deliverableUrl', 'deliverableNote', 'completedAt', 'termLabel', 'createdByUid', 'createdAt', 'updatedAt'
         ])
         && isValidId(data.id)
         && data.title is string && data.title.size() >= 3 && data.title.size() <= 160
@@ -599,8 +685,18 @@ service cloud.firestore {
         && isValidId(data.assigneeUid)
         && data.assigneeName is string && data.assigneeName.size() >= 2 && data.assigneeName.size() <= 100
         && data.dueDate is string && data.dueDate.size() >= 3 && data.dueDate.size() <= 40
-        && data.status in ['pending', 'in_progress', 'completed']
+        && data.status in ['pending', 'in_progress', 'completed', 'cancelled']
         && data.priority in ['high', 'medium', 'low']
+        && (!('milestones' in data) || (data.milestones is list && data.milestones.size() <= 20))
+        && (!('taskForceId' in data) || data.taskForceId == '' || isValidId(data.taskForceId))
+        && (!('taskForceName' in data) || (data.taskForceName is string && data.taskForceName.size() <= 140))
+        && (!('linkedEventId' in data) || data.linkedEventId == '' || isValidId(data.linkedEventId))
+        && (!('linkedEventTitle' in data) || (data.linkedEventTitle is string && data.linkedEventTitle.size() <= 160))
+        && (!('linkedInitiativeId' in data) || data.linkedInitiativeId == '' || isValidId(data.linkedInitiativeId))
+        && (!('linkedInitiativeTitle' in data) || (data.linkedInitiativeTitle is string && data.linkedInitiativeTitle.size() <= 160))
+        && (!('reopenReason' in data) || (data.reopenReason is string && data.reopenReason.size() <= 400))
+        && (!('reopenedAt' in data) || (data.reopenedAt is string && data.reopenedAt.size() <= 64))
+        && (!('reopenedByUid' in data) || data.reopenedByUid == '' || isValidId(data.reopenedByUid))
         && (!('deliverableUrl' in data) || (data.deliverableUrl is string && data.deliverableUrl.size() <= 400))
         && (!('deliverableNote' in data) || (data.deliverableNote is string && data.deliverableNote.size() <= 500))
         && (!('completedAt' in data) || (data.completedAt is string && data.completedAt.size() <= 64))
@@ -638,7 +734,7 @@ service cloud.firestore {
         && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120
         && isValidDepartmentName(data.department)
         && (!('committeeInterest' in data) || (data.committeeInterest is string && data.committeeInterest.size() <= 80))
-        && data.role in ['super_admin', 'executive', 'committee_head', 'council_member', 'student']
+        && data.role in ['super_admin', 'executive', 'committee_head', 'committee_deputy', 'council_member', 'student']
         && data.membershipStatus in ['pending', 'active', 'rejected', 'suspended']
         && data.updatedAt is timestamp;
     }
@@ -675,7 +771,7 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'id', 'title', 'summary', 'body', 'category', 'committeeId', 'committeeName',
-          'imageDataUrl', 'isPinned', 'authorUid', 'authorName', 'authorRoleLabel', 'createdAt', 'updatedAt'
+          'imageDataUrl', 'imageGalleryUrls', 'isPinned', 'authorUid', 'authorName', 'authorRoleLabel', 'createdAt', 'updatedAt'
         ])
         && isValidId(data.id)
         && data.title is string && data.title.size() >= 4 && data.title.size() <= 160
@@ -684,7 +780,15 @@ service cloud.firestore {
         && data.category in ['بيان رسمي', 'خبر طلابي', 'إعلان أكاديمي', 'تقرير إنجاز']
         && (!('committeeId' in data) || (data.committeeId is string && data.committeeId.size() <= 64))
         && data.committeeName is string && data.committeeName.size() >= 2 && data.committeeName.size() <= 100
-        && (!('imageDataUrl' in data) || data.imageDataUrl == '' || isValidPhotoDataUrl(data.imageDataUrl))
+        && (!('imageDataUrl' in data) || data.imageDataUrl == '' || isValidImageUrlOrDataUrl(data.imageDataUrl))
+        && (!('imageGalleryUrls' in data) || (
+          data.imageGalleryUrls is list
+          && data.imageGalleryUrls.size() <= 4
+          && (data.imageGalleryUrls.size() < 1 || isValidImageUrlOrDataUrl(data.imageGalleryUrls[0]))
+          && (data.imageGalleryUrls.size() < 2 || isValidImageUrlOrDataUrl(data.imageGalleryUrls[1]))
+          && (data.imageGalleryUrls.size() < 3 || isValidImageUrlOrDataUrl(data.imageGalleryUrls[2]))
+          && (data.imageGalleryUrls.size() < 4 || isValidImageUrlOrDataUrl(data.imageGalleryUrls[3]))
+        ))
         && data.isPinned is bool
         && isValidId(data.authorUid)
         && data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 100
@@ -842,8 +946,8 @@ service cloud.firestore {
 
     // 2. Authoritative RBAC Roles & Safety Valve Governance
     match /roles/{userId} {
-      allow get: if isValidId(userId) && (isOwner(userId) || isCommitteeHeadOrAbove() || hasPermission('membership_approvals') || hasPermission('print_official_cards') || hasPermission('manage_committees') || isSafetyValveElector());
-      allow list: if isCommitteeHeadOrAbove()
+      allow get: if isValidId(userId) && (isOwner(userId) || isCommitteeDeputyOrAbove() || hasPermission('membership_approvals') || hasPermission('print_official_cards') || hasPermission('manage_committees') || isSafetyValveElector());
+      allow list: if isCommitteeDeputyOrAbove()
         || hasPermission('membership_approvals')
         || hasPermission('print_official_cards')
         || hasPermission('manage_committees')
@@ -1054,6 +1158,7 @@ service cloud.firestore {
         && incoming().updatedAt == request.time
         && (
           (canManageCommitteeResource(existing().committeeId) && canManageCommitteeResource(incoming().committeeId))
+          || (isAssignedActivityCoordinator(existing()) && incoming().diff(existing()).affectedKeys().hasOnly(['sessions', 'status', 'updatedAt']))
           || (
             isVerifiedUser()
             && incoming().diff(existing()).affectedKeys().hasOnly(['attendeesCount', 'ratingSum', 'ratingCount', 'updatedAt'])
@@ -1070,14 +1175,23 @@ service cloud.firestore {
       allow delete: if isValidId(eventId) && isExecutiveOrAbove();
 
       match /rsvps/{userId} {
-        allow get: if isValidId(eventId) && isValidId(userId) && (isOwner(userId) || isCommitteeHeadOrAbove());
-        allow list: if isValidId(eventId) && (isCommitteeHeadOrAbove() || (isVerifiedUser() && existing().uid == request.auth.uid));
+        allow get: if isValidId(eventId) && isValidId(userId) && (
+          isOwner(userId)
+          || isCommitteeDeputyOrAbove()
+          || (exists(/databases/$(database)/documents/events/$(eventId)) && isAssignedActivityCoordinator(get(/databases/$(database)/documents/events/$(eventId)).data))
+        );
+        allow list: if isValidId(eventId) && (
+          isCommitteeDeputyOrAbove()
+          || (isVerifiedUser() && existing().uid == request.auth.uid)
+          || (exists(/databases/$(database)/documents/events/$(eventId)) && isAssignedActivityCoordinator(get(/databases/$(database)/documents/events/$(eventId)).data))
+        );
         allow create: if isValidId(eventId)
           && isValidId(userId)
           && isOwner(userId)
           && isValidEventRsvp(incoming())
           && incoming().uid == request.auth.uid
           && !('attended' in incoming())
+          && !('attendanceBySession' in incoming())
           && incoming().createdAt == request.time
           && incoming().updatedAt == request.time
           && exists(/databases/$(database)/documents/events/$(eventId));
@@ -1089,28 +1203,38 @@ service cloud.firestore {
           && incoming().updatedAt == request.time
           && (
             (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['rating', 'feedback', 'updatedAt']))
-            || (isCommitteeHeadOrAbove() && incoming().diff(existing()).affectedKeys().hasOnly(['attended', 'updatedAt']))
+            || (
+              (
+                isCommitteeDeputyOrAbove()
+                || (exists(/databases/$(database)/documents/events/$(eventId)) && isAssignedActivityCoordinator(get(/databases/$(database)/documents/events/$(eventId)).data))
+              )
+              && incoming().diff(existing()).affectedKeys().hasOnly(['attended', 'attendanceBySession', 'updatedAt'])
+            )
           );
         allow delete: if isValidId(eventId) && isValidId(userId) && (isOwner(userId) || isExecutiveOrAbove());
       }
     }
 
-    // 10. Real-Time Student, Member, Council & Initiative-Scoped Notifications
+    // 10. Real-Time Student, Member, Committee, Event & Initiative-Scoped Notifications
     match /notifications/{notificationId} {
       allow get: if isValidId(notificationId)
         && (
           existing().targetAudience == 'all_students'
-          || (existing().targetAudience == 'members_only' && isApprovedMember())
+          || (existing().targetAudience in ['members_only', 'committee_members', 'event_attendees'] && isApprovedMember())
           || isCouncilMemberOrAbove()
           || existing().targetAudience == 'initiative_participants'
         );
       allow list: if existing().targetAudience == 'all_students'
-        || (existing().targetAudience == 'members_only' && isApprovedMember())
+        || (existing().targetAudience in ['members_only', 'committee_members', 'event_attendees'] && isApprovedMember())
         || isCouncilMemberOrAbove()
         || existing().targetAudience == 'initiative_participants';
       allow create: if isValidId(notificationId)
-        && isCommitteeHeadOrAbove()
+        && isCommitteeDeputyOrAbove()
         && isValidNotification(incoming())
+        && (
+          incoming().targetAudience != 'committee_members'
+          || canManageCommitteeResource(incoming().committeeId)
+        )
         && incoming().id == notificationId
         && incoming().authorUid == request.auth.uid
         && incoming().createdAt == request.time;
@@ -1139,8 +1263,24 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
-          (canManageCommitteeResource(existing().committeeId) && canManageCommitteeResource(incoming().committeeId))
-          || (existing().status != 'completed' && existing().assigneeUid == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'deliverableUrl', 'deliverableNote', 'completedAt', 'updatedAt']))
+          (
+            canManageCommitteeResource(existing().committeeId)
+            && canManageCommitteeResource(incoming().committeeId)
+            && (
+              !(existing().status in ['completed', 'cancelled'])
+              || !(incoming().status in ['pending', 'in_progress'])
+              || ('reopenReason' in incoming() && incoming().reopenReason is string && incoming().reopenReason.size() >= 4)
+            )
+          )
+          || (
+            existing().status != 'completed'
+            && existing().status != 'cancelled'
+            && existing().assigneeUid == request.auth.uid
+            && incoming().status in ['pending', 'in_progress', 'completed']
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'milestones', 'deliverableUrl', 'deliverableNote', 'completedAt', 'updatedAt'
+            ])
+          )
         );
       allow delete: if isValidId(taskId) && (isExecutiveOrAbove() || canManageCommitteeResource(existing().committeeId));
 
@@ -1302,21 +1442,29 @@ service cloud.firestore {
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isValidId(initiativeId)
-        && canManageCommitteeResource(existing().committeeId)
-        && canManageCommitteeResource(incoming().committeeId)
         && isValidInitiative(incoming())
         && incoming().id == existing().id
         && incoming().authorUid == existing().authorUid
         && incoming().createdAt == existing().createdAt
-        && incoming().updatedAt == request.time;
+        && incoming().updatedAt == request.time
+        && (
+          (canManageCommitteeResource(existing().committeeId) && canManageCommitteeResource(incoming().committeeId))
+          || (isAssignedActivityCoordinator(existing()) && incoming().diff(existing()).affectedKeys().hasOnly(['sessions', 'status', 'updatedAt']))
+        );
       allow delete: if isValidId(initiativeId) && isExecutiveOrAbove();
     }
 
     // 16. Simplified Academic-ID Initiative Participant Applications (PII Isolated)
     match /initiative_applications/{applicationId} {
       allow get: if isValidCompositeId(applicationId)
-        && (isCommitteeHeadOrAbove() || (isVerifiedUser() && existing().applicantUid == request.auth.uid));
-      allow list: if isCommitteeHeadOrAbove() || (isVerifiedUser() && existing().applicantUid == request.auth.uid);
+        && (
+          isCommitteeDeputyOrAbove()
+          || (isVerifiedUser() && existing().applicantUid == request.auth.uid)
+          || (exists(/databases/$(database)/documents/initiatives/$(existing().initiativeId)) && isAssignedActivityCoordinator(get(/databases/$(database)/documents/initiatives/$(existing().initiativeId)).data))
+        );
+      allow list: if isCommitteeDeputyOrAbove()
+        || (isVerifiedUser() && existing().applicantUid == request.auth.uid)
+        || (exists(/databases/$(database)/documents/initiatives/$(existing().initiativeId)) && isAssignedActivityCoordinator(get(/databases/$(database)/documents/initiatives/$(existing().initiativeId)).data));
       allow create: if isValidCompositeId(applicationId)
         && isValidInitiativeApplication(incoming())
         && incoming().id == applicationId
@@ -1328,13 +1476,13 @@ service cloud.firestore {
         && incoming().status == 'pending'
         && incoming().participantCardNumber == 'PENDING-INI'
         && !('attended' in incoming())
+        && !('attendanceBySession' in incoming())
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time
         && exists(/databases/$(database)/documents/initiatives/$(incoming().initiativeId))
         && get(/databases/$(database)/documents/initiatives/$(incoming().initiativeId)).data.status == 'open';
       allow update: if isValidCompositeId(applicationId)
         && exists(/databases/$(database)/documents/initiatives/$(existing().initiativeId))
-        && canManageCommitteeResource(get(/databases/$(database)/documents/initiatives/$(existing().initiativeId)).data.committeeId)
         && isValidInitiativeApplication(incoming())
         && incoming().id == existing().id
         && incoming().initiativeId == existing().initiativeId
@@ -1342,7 +1490,16 @@ service cloud.firestore {
         && incoming().studentId == existing().studentId
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
-        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'participantCardNumber', 'attended', 'updatedAt']);
+        && (
+          (
+            canManageCommitteeResource(get(/databases/$(database)/documents/initiatives/$(existing().initiativeId)).data.committeeId)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'participantCardNumber', 'attended', 'attendanceBySession', 'updatedAt'])
+          )
+          || (
+            isAssignedActivityCoordinator(get(/databases/$(database)/documents/initiatives/$(existing().initiativeId)).data)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['attended', 'attendanceBySession', 'updatedAt'])
+          )
+        );
       allow delete: if isValidCompositeId(applicationId)
         && (
           isExecutiveOrAbove()
@@ -1357,7 +1514,7 @@ service cloud.firestore {
     // 16B. Non-PII Single-Doc Lookup for Academic-ID Initiative Passes
     match /initiative_passes/{passId} {
       allow get: if isValidCompositeId(passId);
-      allow list: if isCommitteeHeadOrAbove();
+      allow list: if isCommitteeDeputyOrAbove();
       allow create: if isValidCompositeId(passId)
         && isValidInitiativePass(incoming())
         && incoming().id == passId
@@ -1365,20 +1522,29 @@ service cloud.firestore {
         && incoming().status == 'pending'
         && incoming().participantCardNumber == 'PENDING-INI'
         && !('attended' in incoming())
+        && !('attendanceBySession' in incoming())
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time
         && exists(/databases/$(database)/documents/initiatives/$(incoming().initiativeId))
         && get(/databases/$(database)/documents/initiatives/$(incoming().initiativeId)).data.status == 'open';
       allow update: if isValidCompositeId(passId)
         && exists(/databases/$(database)/documents/initiatives/$(existing().initiativeId))
-        && canManageCommitteeResource(get(/databases/$(database)/documents/initiatives/$(existing().initiativeId)).data.committeeId)
         && isValidInitiativePass(incoming())
         && incoming().id == existing().id
         && incoming().initiativeId == existing().initiativeId
         && incoming().studentId == existing().studentId
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
-        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'participantCardNumber', 'attended', 'updatedAt']);
+        && (
+          (
+            canManageCommitteeResource(get(/databases/$(database)/documents/initiatives/$(existing().initiativeId)).data.committeeId)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'participantCardNumber', 'attended', 'attendanceBySession', 'updatedAt'])
+          )
+          || (
+            isAssignedActivityCoordinator(get(/databases/$(database)/documents/initiatives/$(existing().initiativeId)).data)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['attended', 'attendanceBySession', 'updatedAt'])
+          )
+        );
       allow delete: if isValidCompositeId(passId)
         && (
           isExecutiveOrAbove()

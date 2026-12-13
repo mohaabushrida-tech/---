@@ -188,7 +188,7 @@ export function HeroBannerTab({
           </div>
         </div>
 
-        {heroLayout !== 'banner' && heroLayout !== 'banner_backdrop' && (
+        {heroLayout !== 'banner_backdrop' && (
           <div className="space-y-2 pt-2 border-t border-[#F1F5F9] dark:border-[#203959]">
             <div className="text-xs font-semibold text-[#334155] dark:text-[#CBD5E1]">نمط سطح الترحيب (ضمن الألوان الموحدة):</div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">

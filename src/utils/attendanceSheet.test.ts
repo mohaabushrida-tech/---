@@ -4,6 +4,7 @@ import type { CardVerification, InitiativePass, UserProfile } from '../types/its
 import {
   appendScannedAttendanceRow,
   DEFAULT_SAMPLE_ATTENDANCE_ROWS,
+  formatActivityMultiSessionCsv,
   formatAttendanceSheetCsv,
   resolveAttendanceCandidateFromCardData,
 } from './attendanceSheet';
@@ -181,3 +182,33 @@ test('formatAttendanceSheetCsv outputs UTF-8 BOM, headers, and neutralizes CSV f
   assert.match(csv, /"10:30"/);
 });
 
+test('formatActivityMultiSessionCsv outputs session columns, attendance ratios, and escapes formulas', () => {
+  const csv = formatActivityMultiSessionCsv({
+    title: 'معسكر تطوير الويب',
+    subtitle: 'مبادرة تدريبية',
+    committeeName: 'اللجنة التقنية',
+    dateLabel: '2026-12-10',
+    sessions: [
+      { id: 's1', title: 'الجلسة الأولى', dateLabel: 'الأحد', createdAt: '2026-12-10T09:00:00Z' },
+      { id: 's2', title: 'الجلسة الثانية', dateLabel: 'الثلاثاء', createdAt: '2026-12-12T09:00:00Z' },
+    ],
+    participants: [
+      {
+        name: 'أحمد بشير',
+        academicId: '20220981',
+        cardCode: 'ITSU-INI-2026-01',
+        attended: true,
+        attendanceBySession: {
+          s1: { attended: true },
+        },
+      },
+    ],
+  });
+
+  assert.equal(csv.startsWith('\uFEFF'), true);
+  assert.match(csv, /"الجلسة الأولى \(الأحد\)"/);
+  assert.match(csv, /"حاضر"/);
+  assert.match(csv, /"غائب"/);
+  assert.match(csv, /"1 \/ 2"/);
+  assert.match(csv, /"50%"/);
+});

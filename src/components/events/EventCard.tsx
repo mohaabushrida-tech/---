@@ -1,6 +1,10 @@
 import { Calendar, CheckCircle2, ClipboardCheck, Edit3, MapPin, Star, Trash2, Users, XCircle } from 'lucide-react';
 import type { AcademicEvent } from '../../types/itsu';
 import { getEventStatusTransitionOptions } from '../../utils/actionStates';
+import {
+  buildSessionListWithLegacyFallback,
+  formatActivityTeamSummary,
+} from '../../utils/activityGovernance';
 import { CommitteeMarker } from '../CommitteeMarker';
 
 interface EventCardProps {
@@ -47,6 +51,8 @@ export function EventCard({
         : 'قادمة';
 
   const nextTransitions = canManageThis ? getEventStatusTransitionOptions(evt.status) : [];
+  const validSessions = buildSessionListWithLegacyFallback(evt.sessions);
+  const teamParts = formatActivityTeamSummary(evt);
 
   return (
     <article className="itsu-card-growth border itsu-card-hover rounded-xl p-6 flex flex-col justify-between gap-5 transition-all">
@@ -125,6 +131,17 @@ export function EventCard({
             <MapPin className="w-4 h-4 text-[#0284C7] dark:text-[#38BDF8] shrink-0" aria-hidden="true" />
             <span>{evt.location}</span>
           </div>
+          {(validSessions.length > 0 || teamParts.length > 0) && (
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-[#334155] dark:text-[#CBD5E1]">
+              {validSessions.length > 0 && (
+                <span className="font-semibold text-[#0369A1] dark:text-[#38BDF8]">
+                  {validSessions.length} جلسات مجدولة
+                </span>
+              )}
+              {validSessions.length > 0 && teamParts.length > 0 && <span aria-hidden="true">·</span>}
+              {teamParts.length > 0 && <span>{teamParts.join(' · ')}</span>}
+            </div>
+          )}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2">

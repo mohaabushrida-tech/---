@@ -45,8 +45,14 @@ export function subscribePublicData(callbacks: {
   onInitiatives?: (items: Initiative[]) => void;
   onCouncilProfiles?: (items: CouncilProfile[]) => void;
   onNewsPosts?: (items: NewsPost[]) => void;
+  eventsLimit?: number;
+  initiativesLimit?: number;
+  newsLimit?: number;
 }): Unsubscribe[] {
   const unsubs: Unsubscribe[] = [];
+  const resolvedEventsLimit = Math.max(20, callbacks.eventsLimit ?? 80);
+  const resolvedInitiativesLimit = Math.max(20, callbacks.initiativesLimit ?? 60);
+  const resolvedNewsLimit = Math.max(20, callbacks.newsLimit ?? 60);
 
   unsubs.push(
     onSnapshot(
@@ -87,7 +93,7 @@ export function subscribePublicData(callbacks: {
 
   unsubs.push(
     onSnapshot(
-      query(collection(db, 'events'), orderBy('createdAt', 'desc'), limit(80)),
+      query(collection(db, 'events'), orderBy('createdAt', 'desc'), limit(resolvedEventsLimit)),
       (snap) => {
         callbacks.onEvents(
           snap.docs
@@ -159,7 +165,7 @@ export function subscribePublicData(callbacks: {
     const onInitiatives = callbacks.onInitiatives;
     unsubs.push(
       onSnapshot(
-        query(collection(db, 'initiatives'), orderBy('createdAt', 'desc'), limit(60)),
+        query(collection(db, 'initiatives'), orderBy('createdAt', 'desc'), limit(resolvedInitiativesLimit)),
         (snap) => {
           onInitiatives(
             snap.docs
@@ -200,7 +206,7 @@ export function subscribePublicData(callbacks: {
     const onNewsPosts = callbacks.onNewsPosts;
     unsubs.push(
       onSnapshot(
-        query(collection(db, 'news_posts'), orderBy('createdAt', 'desc'), limit(60)),
+        query(collection(db, 'news_posts'), orderBy('createdAt', 'desc'), limit(resolvedNewsLimit)),
         (snap) => {
           onNewsPosts(
             snap.docs.map((d) => {
@@ -244,10 +250,15 @@ export function subscribeUserInitiativeApplications(
 }
 
 export function subscribeAllInitiativeApplications(
-  onApplications: (items: InitiativeApplication[]) => void
+  onApplications: (items: InitiativeApplication[]) => void,
+  limitCount = 300
 ): Unsubscribe {
   return onSnapshot(
-    query(collection(db, 'initiative_applications'), orderBy('createdAt', 'desc'), limit(300)),
+    query(
+      collection(db, 'initiative_applications'),
+      orderBy('createdAt', 'desc'),
+      limit(Math.max(50, limitCount))
+    ),
     (snap) => {
       onApplications(
         snap.docs.map((d) => {
@@ -324,7 +335,7 @@ export function subscribeMemberScopedNotifications(
   return onSnapshot(
     query(
       collection(db, 'notifications'),
-      where('targetAudience', '==', 'members_only'),
+      where('targetAudience', 'in', ['members_only', 'committee_members', 'event_attendees']),
       limit(60)
     ),
     (snap) => {
@@ -393,10 +404,11 @@ export function subscribeMemberWorkspaceData(params: {
 }
 
 export function subscribeCouncilTasks(
-  onTasks: (items: CouncilTask[]) => void
+  onTasks: (items: CouncilTask[]) => void,
+  limitCount = 150
 ): Unsubscribe {
   return onSnapshot(
-    query(collection(db, 'tasks'), orderBy('createdAt', 'desc'), limit(150)),
+    query(collection(db, 'tasks'), orderBy('createdAt', 'desc'), limit(Math.max(50, limitCount))),
     (snap) => {
       onTasks(
         snap.docs
@@ -440,12 +452,14 @@ export function subscribeOfficialArchive(
 export function subscribeExecutiveAdminData(callbacks: {
   onAllUsers: (items: UserProfile[]) => void;
   onAllRoles: (items: RoleAssignment[]) => void;
+  usersLimit?: number;
 }): Unsubscribe[] {
   const unsubs: Unsubscribe[] = [];
+  const resolvedUsersLimit = Math.max(100, callbacks.usersLimit ?? 300);
 
   unsubs.push(
     onSnapshot(
-      query(collection(db, 'users'), limit(300)),
+      query(collection(db, 'users'), limit(resolvedUsersLimit)),
       (snap) => {
         callbacks.onAllUsers(
           snap.docs.map((d) => {
@@ -464,7 +478,7 @@ export function subscribeExecutiveAdminData(callbacks: {
 
   unsubs.push(
     onSnapshot(
-      query(collection(db, 'roles'), limit(300)),
+      query(collection(db, 'roles'), limit(resolvedUsersLimit)),
       (snap) => {
         callbacks.onAllRoles(
           snap.docs.map((d) => {

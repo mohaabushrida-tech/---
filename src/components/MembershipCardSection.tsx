@@ -20,8 +20,8 @@ import type {
 } from '../types/itsu';
 import { assessPortraitAspect, type PhotoAspectAssessment } from '../utils/committeeIdentity';
 import { formatFirestoreUiError } from '../utils/errorMessages';
-import { compressImageFileToDataUrl } from '../utils/imageCompression';
-import { generateMembershipCardNumber } from '../utils/metrics';
+import { uploadImageToStorageOrDataUrl } from '../services/storageService';
+import { extractAcademicYearFromTerm, generateMembershipCardNumber } from '../utils/metrics';
 import {
   isBootstrappedAdminEmail,
   validateLostCardRequestInput,
@@ -59,6 +59,7 @@ interface MembershipCardSectionProps {
   lostCardRequests: LostCardRequest[];
   emailNotifications?: EmailNotificationRecord[];
   preselectedCommitteeName?: string | null;
+  activeTermLabel?: string;
   onClearPreselectedCommittee?: () => void;
   onRequireAuth: () => void;
 }
@@ -81,6 +82,7 @@ export function MembershipCardSection({
   lostCardRequests,
   emailNotifications = [],
   preselectedCommitteeName = null,
+  activeTermLabel,
   onClearPreselectedCommittee,
   onRequireAuth,
 }: MembershipCardSectionProps) {
@@ -307,6 +309,7 @@ export function MembershipCardSection({
           department,
           semester,
           committeeInterest,
+          activeTermLabel,
         });
         setFormSuccess(
           'تم إنشاء حسابك وإرسال استمارة العضوية للمراجعة. بعد اعتماد طلبك ستتمكن من رفع صورتك الشخصية والحصول على بطاقتك الرقمية.'
@@ -314,7 +317,10 @@ export function MembershipCardSection({
       } else if (userUid && userEmail) {
         const isAdmin = isBootstrappedAdminEmail(userEmail);
         const cardNumber = isAdmin
-          ? generateMembershipCardNumber(studentId.trim())
+          ? generateMembershipCardNumber(
+              studentId.trim(),
+              extractAcademicYearFromTerm(activeTermLabel)
+            )
           : 'PENDING-0000';
         await upsertStudentMembership({
           uid: userUid,
@@ -329,6 +335,7 @@ export function MembershipCardSection({
           cardNumber,
           isNew: true,
           isAdminUser: isAdmin,
+          activeTermLabel,
         });
         setFormSuccess(
           isAdmin
@@ -439,16 +446,20 @@ export function MembershipCardSection({
       setLostPhotoAspectNote(null);
     }
     try {
-      const compressed = await compressImageFileToDataUrl(file, {
-        maxWidth: 480,
-        maxLength: 220000,
-      });
-      const aspect = await measurePhotoAspect(compressed);
+      const uploaded = await uploadImageToStorageOrDataUrl(
+        file,
+        target === 'initial' ? 'member_photos' : 'lost_card_photos',
+        {
+          maxWidth: 480,
+          maxLength: 220000,
+        }
+      );
+      const aspect = await measurePhotoAspect(uploaded.compressedDataUrl);
       if (target === 'initial') {
-        setPhotoPreview(compressed);
+        setPhotoPreview(uploaded.url);
         setPhotoAspectNote(aspect);
       } else {
-        setLostNewPhoto(compressed);
+        setLostNewPhoto(uploaded.url);
         setLostPhotoAspectNote(aspect);
       }
     } catch (err) {

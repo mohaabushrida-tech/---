@@ -61,7 +61,9 @@ export function CoordinatorDeskPanel({
       if (scopedCommitteeId) return t.committeeId === scopedCommitteeId;
       return Boolean(userUid && t.assigneeUid === userUid);
     });
-    const openTasks = myOrCommitteeTasks.filter((t) => t.status !== 'completed');
+    const openTasks = myOrCommitteeTasks.filter(
+      (t) => t.status !== 'completed' && t.status !== 'cancelled'
+    );
     const overdueTasks = openTasks.filter((t) => isTaskOverdue(t.dueDate, t.status));
 
     const allowedInitiativeIds = new Set(

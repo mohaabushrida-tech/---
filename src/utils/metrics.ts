@@ -45,6 +45,8 @@ export function getTaskStatusLabel(status: TaskStatus): string {
       return 'قيد التنفيذ';
     case 'completed':
       return 'مكتملة';
+    case 'cancelled':
+      return 'ملغاة / مؤرشفة';
   }
 }
 
@@ -76,7 +78,7 @@ export function isTaskOverdue(
   status: TaskStatus,
   nowMs: number = Date.now()
 ): boolean {
-  if (status === 'completed') return false;
+  if (status === 'completed' || status === 'cancelled') return false;
   const dueEndMs = parseDueDateEndMs(dueDate);
   if (dueEndMs === null) return false;
   return nowMs > dueEndMs;
@@ -97,9 +99,10 @@ export function calculateMonthlyReport(params: {
       ? termLabel.trim()
       : null;
 
-  const tasks = activeFilter
-    ? params.tasks.filter((t) => t.termLabel === activeFilter)
-    : params.tasks;
+  const activeTasks = activeFilter
+    ? params.tasks.filter((t) => t.termLabel === activeFilter && t.status !== 'cancelled')
+    : params.tasks.filter((t) => t.status !== 'cancelled');
+  const tasks = activeTasks;
   const events = activeFilter
     ? params.events.filter((e) => e.termLabel === activeFilter)
     : params.events;
@@ -313,16 +316,46 @@ export function resolvePublicMetricsDisplay(
   };
 }
 
-export function generateMembershipCardNumber(studentId: string, year = '2026'): string {
+function deterministicTag4(input: string): string {
+  let hash = 2166136261;
+  for (let i = 0; i < input.length; i += 1) {
+    hash ^= input.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(36).toUpperCase().padStart(4, '0').slice(-4);
+}
+
+export function extractAcademicYearFromTerm(termLabel?: string | null): string {
+  const match = termLabel?.match(/\b(20\d{2})\b/);
+  return match?.[1] ?? String(new Date().getFullYear());
+}
+
+export function resolveIssuedYearLabel(termLabel?: string | null): string {
+  const cleaned = termLabel?.trim();
+  const baseYear = Number(extractAcademicYearFromTerm(cleaned));
+  if (Number.isFinite(baseYear) && baseYear >= 2020 && baseYear <= 2099) {
+    return `${baseYear} / ${baseYear + 1}`;
+  }
+  const current = new Date().getFullYear();
+  return `${current} / ${current + 1}`;
+}
+
+export function generateMembershipCardNumber(
+  studentId: string,
+  year: string = extractAcademicYearFromTerm()
+): string {
   const cleaned = studentId.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
-  const suffix = cleaned.slice(-6).padStart(4, '0');
-  return `ITSU-${year}-${suffix}`;
+  const safeToken =
+    cleaned.length <= 16
+      ? cleaned.padStart(4, '0')
+      : `${cleaned.slice(0, 12)}${deterministicTag4(cleaned)}`;
+  return `ITSU-${year}-${safeToken}`;
 }
 
 export function generateReplacementCardNumber(
   studentId: string,
   revision: number,
-  year = '2026'
+  year: string = extractAcademicYearFromTerm()
 ): string {
   const base = generateMembershipCardNumber(studentId, year);
   const safeRevision = Math.max(1, Math.floor(revision));
@@ -332,13 +365,15 @@ export function generateReplacementCardNumber(
 export function generateInitiativeCardNumber(
   studentId: string,
   initiativeId: string,
-  year = '2026'
+  year: string = extractAcademicYearFromTerm()
 ): string {
   const cleanedSid = studentId.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
-  const sidSuffix = cleanedSid.slice(-4).padStart(4, '0');
-  const cleanedIni = initiativeId.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
-  const iniTag = (cleanedIni.slice(-3) || 'INI').padStart(3, 'X');
-  return `ITSU-INI-${year}-${iniTag}${sidSuffix}`;
+  const sidToken =
+    cleanedSid.length <= 12
+      ? cleanedSid.padStart(4, '0')
+      : `${cleanedSid.slice(0, 8)}${deterministicTag4(cleanedSid)}`;
+  const iniHash = deterministicTag4(initiativeId.trim() || 'INI');
+  return `ITSU-INI-${year}-${iniHash}-${sidToken}`;
 }
 
 export function generateQrMatrix(payload: string, _fallbackSize = 21): boolean[][] {

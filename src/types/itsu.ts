@@ -2,6 +2,7 @@ export type UserRole =
   | 'super_admin'
   | 'executive'
   | 'committee_head'
+  | 'committee_deputy'
   | 'council_member'
   | 'student';
 
@@ -44,8 +45,16 @@ export interface EmailNotificationRecord {
 
 export type DepartmentName = string;
 
-export type TaskStatus = 'pending' | 'in_progress' | 'completed';
+export type TaskStatus = 'pending' | 'in_progress' | 'completed' | 'cancelled';
 export type TaskPriority = 'high' | 'medium' | 'low';
+
+export interface TaskMilestone {
+  id: string;
+  title: string;
+  completed: boolean;
+  completedAt?: string;
+  completedByUid?: string;
+}
 
 export type EventCategory =
   | 'ورشة تقنية'
@@ -74,6 +83,7 @@ export interface NewsPost {
   committeeId?: string;
   committeeName: string;
   imageDataUrl?: string;
+  imageGalleryUrls?: string[];
   isPinned: boolean;
   authorUid: string;
   authorName: string;
@@ -288,6 +298,19 @@ export interface InitiativeFormField {
   options?: string[];
 }
 
+export interface ActivitySession {
+  id: string;
+  title: string;
+  dateLabel?: string;
+  createdAt: string;
+}
+
+export interface ActivitySessionAttendanceRecord {
+  attended: boolean;
+  markedAt?: string;
+  markedByUid?: string;
+}
+
 export interface Initiative {
   id: string;
   title: string;
@@ -302,6 +325,13 @@ export interface Initiative {
   termLabel?: string;
   status: InitiativeStatus;
   formFields: InitiativeFormField[];
+  sessions?: ActivitySession[];
+  directorUid?: string;
+  directorName?: string;
+  organizerUids?: string[];
+  organizerNames?: string[];
+  taskForceId?: string;
+  taskForceName?: string;
   authorUid: string;
   createdAt: string;
   updatedAt: string;
@@ -323,6 +353,7 @@ export interface InitiativeApplication {
   status: InitiativeApplicationStatus;
   participantCardNumber: string;
   attended?: boolean;
+  attendanceBySession?: Record<string, ActivitySessionAttendanceRecord>;
   createdAt: string;
   updatedAt: string;
 }
@@ -337,6 +368,7 @@ export interface InitiativePass {
   status: InitiativeApplicationStatus;
   participantCardNumber: string;
   attended?: boolean;
+  attendanceBySession?: Record<string, ActivitySessionAttendanceRecord>;
   createdAt: string;
   updatedAt: string;
 }
@@ -457,7 +489,10 @@ export interface Committee {
   name: string;
   englishName: string;
   description: string;
+  headUid?: string;
   headName: string;
+  deputyHeadUid?: string;
+  deputyHeadName?: string;
   plannedGoal: number;
   order: number;
   isActive: boolean;
@@ -466,10 +501,17 @@ export interface Committee {
 export interface TaskForce {
   id: string;
   title: string;
+  coordinatorUid?: string;
   coordinatorName: string;
   committeeId: string;
   committeeName: string;
+  memberUids?: string[];
+  memberNames?: string[];
   membersSummary: string;
+  linkedInitiativeId?: string;
+  linkedInitiativeTitle?: string;
+  linkedEventId?: string;
+  linkedEventTitle?: string;
   status: 'active' | 'completed';
   createdAt: string;
   updatedAt: string;
@@ -550,6 +592,13 @@ export interface AcademicEvent {
   ratingCount?: number;
   termLabel?: string;
   status: 'upcoming' | 'ongoing' | 'completed';
+  sessions?: ActivitySession[];
+  directorUid?: string;
+  directorName?: string;
+  organizerUids?: string[];
+  organizerNames?: string[];
+  taskForceId?: string;
+  taskForceName?: string;
   authorUid: string;
   createdAt: string;
   updatedAt: string;
@@ -561,22 +610,31 @@ export interface EventRsvp {
   rating?: number;
   feedback?: string;
   attended?: boolean;
+  attendanceBySession?: Record<string, ActivitySessionAttendanceRecord>;
   createdAt: string;
   updatedAt: string;
 }
+
+export type NotificationTargetAudience =
+  | 'all_students'
+  | 'members_only'
+  | 'council_only'
+  | 'initiative_participants'
+  | 'committee_members'
+  | 'event_attendees';
 
 export interface NotificationItem {
   id: string;
   title: string;
   body: string;
   category: NotificationCategory;
-  targetAudience:
-    | 'all_students'
-    | 'members_only'
-    | 'council_only'
-    | 'initiative_participants';
+  targetAudience: NotificationTargetAudience;
   initiativeId?: string;
   initiativeTitle?: string;
+  committeeId?: string;
+  committeeName?: string;
+  eventId?: string;
+  eventTitle?: string;
   authorUid: string;
   authorName: string;
   isUrgent: boolean;
@@ -594,6 +652,16 @@ export interface CouncilTask {
   dueDate: string;
   status: TaskStatus;
   priority: TaskPriority;
+  milestones?: TaskMilestone[];
+  taskForceId?: string;
+  taskForceName?: string;
+  linkedEventId?: string;
+  linkedEventTitle?: string;
+  linkedInitiativeId?: string;
+  linkedInitiativeTitle?: string;
+  reopenReason?: string;
+  reopenedAt?: string;
+  reopenedByUid?: string;
   deliverableUrl?: string;
   deliverableNote?: string;
   completedAt?: string;

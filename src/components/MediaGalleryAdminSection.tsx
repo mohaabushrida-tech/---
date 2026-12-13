@@ -5,6 +5,10 @@ import {
   updateMediaPhotoVisibility,
   uploadMediaPhoto,
 } from '../services/itsuService';
+import {
+  isHttpsImageUrl,
+  uploadImageToStorageOrDataUrl,
+} from '../services/storageService';
 import type {
   Committee,
   MediaPhoto,
@@ -27,43 +31,6 @@ interface MediaGalleryAdminSectionProps {
   onOpenHomeCustomizer?: () => void;
 }
 
-async function compressImageFileToDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error('تعذر قراءة ملف الصورة.'));
-    reader.onload = () => {
-      const img = new Image();
-      img.onerror = () => reject(new Error('الملف المحدد ليس صورة صالحة.'));
-      img.onload = () => {
-        const maxWidth = 1200;
-        const scale = img.width > maxWidth ? maxWidth / img.width : 1;
-        const width = Math.round(img.width * scale);
-        const height = Math.round(img.height * scale);
-
-        const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          reject(new Error('تعذر معالجة الصورة في المتصفح.'));
-          return;
-        }
-        ctx.drawImage(img, 0, 0, width, height);
-
-        let quality = 0.82;
-        let dataUrl = canvas.toDataURL('image/jpeg', quality);
-        while (dataUrl.length > 320000 && quality > 0.35) {
-          quality -= 0.12;
-          dataUrl = canvas.toDataURL('image/jpeg', quality);
-        }
-        resolve(dataUrl);
-      };
-      img.src = String(reader.result);
-    };
-    reader.readAsDataURL(file);
-  });
-}
-
 export function MediaGalleryAdminSection({
   mediaPhotos,
   committees = [],
@@ -82,6 +49,7 @@ export function MediaGalleryAdminSection({
   const [caption, setCaption] = useState('');
   const [isFeaturedPublic, setIsFeaturedPublic] = useState(true);
   const [imageDataUrl, setImageDataUrl] = useState('');
+  const [uploadingImage, setUploadingImage] = useState(false);
   const [fileError, setFileError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -140,11 +108,18 @@ export function MediaGalleryAdminSection({
       setFileError('يرجى اختيار صورة بصيغة JPEG أو PNG أو WebP.');
       return;
     }
+    setUploadingImage(true);
     try {
-      const compressed = await compressImageFileToDataUrl(file);
-      setImageDataUrl(compressed);
+      const result = await uploadImageToStorageOrDataUrl(file, 'media_gallery', {
+        maxWidth: 1200,
+        maxLength: 320000,
+        initialQuality: 0.82,
+      });
+      setImageDataUrl(result.url);
     } catch (err) {
       setFileError(formatFirestoreUiError(err, 'حدث خطأ أثناء معالجة الصورة.'));
+    } finally {
+      setUploadingImage(false);
     }
   };
 
@@ -355,11 +330,17 @@ export function MediaGalleryAdminSection({
             <div>
               <button
                 type="submit"
-                disabled={submitting}
+                disabled={submitting || uploadingImage}
                 className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg itsu-btn-growth-gradient text-sm font-semibold disabled:opacity-60"
               >
                 <ImagePlus className="w-4 h-4" aria-hidden="true" />
-                <span>{submitting ? 'جارٍ الرفع...' : 'رفع الصورة إلى المعرض'}</span>
+                <span>
+                  {uploadingImage
+                    ? 'جارٍ رفع الصورة...'
+                    : submitting
+                      ? 'جارٍ الحفظ...'
+                      : 'رفع الصورة إلى المعرض'}
+                </span>
               </button>
             </div>
           </div>
@@ -371,10 +352,13 @@ export function MediaGalleryAdminSection({
                 <img
                   src={imageDataUrl}
                   alt="معاينة الصورة المختارة"
+                  referrerPolicy="no-referrer"
                   className="w-full aspect-[4/3] object-cover rounded-xl border border-[#E2E8F0] dark:border-[#203959]"
                 />
                 <div className="text-[11px] font-mono-tabular text-[#047857] dark:text-[#34D399]">
-                  الحجم المضغوط: {Math.round(imageDataUrl.length / 1024)} KB
+                  {isHttpsImageUrl(imageDataUrl)
+                    ? 'جاهزة عبر رابط التخزين السحابي (HTTPS)'
+                    : `الحجم المضغوط: ${Math.round(imageDataUrl.length / 1024)} KB`}
                 </div>
               </div>
             ) : (

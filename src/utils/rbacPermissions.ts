@@ -19,15 +19,17 @@ export const BOOTSTRAPPED_ADMIN_EMAIL = (
 const ROLE_LEVELS: Record<UserRole, number> = {
   student: 1,
   council_member: 2,
-  committee_head: 3,
-  executive: 4,
-  super_admin: 5,
+  committee_deputy: 3,
+  committee_head: 4,
+  executive: 5,
+  super_admin: 6,
 };
 
 export const ROLE_LABELS: Record<UserRole, string> = {
   super_admin: 'رئيس الاتحاد / المشرف العام',
   executive: 'نائب الرئيس / أمين السر',
   committee_head: 'رئيس لجنة متخصصة',
+  committee_deputy: 'نائب رئيس لجنة',
   council_member: 'عضو مجلس الاتحاد',
   student: 'طالب مسجل',
 };
@@ -89,6 +91,80 @@ export const PERMISSION_DEFINITIONS: {
   },
 ];
 
+export interface PermissionPreset {
+  id:
+    | 'media_unit'
+    | 'membership_officer'
+    | 'committee_leader'
+    | 'committee_deputy_preset'
+    | 'support_male'
+    | 'support_female'
+    | 'executive_helper';
+  label: string;
+  description: string;
+  recommendedRole: UserRole;
+  permissions: PermissionKey[];
+}
+
+export const PERMISSION_PRESETS: PermissionPreset[] = [
+  {
+    id: 'committee_leader',
+    label: 'حزمة رئيس لجنة متخصصة',
+    description: 'إدارة مهام وأنشطة ومبادرات اللجنة، تنبيهات اللجنة، والقوالب التشغيلية.',
+    recommendedRole: 'committee_head',
+    permissions: [],
+  },
+  {
+    id: 'committee_deputy_preset',
+    label: 'حزمة نائب رئيس لجنة',
+    description: 'مساندة رئيس اللجنة في متابعة المهام، الفعاليات، المبادرات، وبث تنبيهات اللجنة.',
+    recommendedRole: 'committee_deputy',
+    permissions: [],
+  },
+  {
+    id: 'media_unit',
+    label: 'حزمة مسؤول الإعلام والتوثيق',
+    description: 'إدارة معرض فريق الإعلام واستوديو الشهادات والهوية البصرية وتخصيص الواجهة.',
+    recommendedRole: 'council_member',
+    permissions: ['media_gallery', 'templates'],
+  },
+  {
+    id: 'membership_officer',
+    label: 'حزمة مسؤول العضوية والبطاقات',
+    description: 'مراجعة واعتماد طلبات العضوية، تعيين اللجان، وطباعة البطاقات الرسمية.',
+    recommendedRole: 'council_member',
+    permissions: ['membership_approvals', 'print_official_cards'],
+  },
+  {
+    id: 'support_male',
+    label: 'وحدة شؤون الطلاب السرية (طلاب)',
+    description: 'استلام والرد على رسائل وشكاوى قسم شؤون الطلاب فقط بعزل تام.',
+    recommendedRole: 'council_member',
+    permissions: ['confidential_support_male'],
+  },
+  {
+    id: 'support_female',
+    label: 'وحدة شؤون الطالبات السرية (طالبات)',
+    description: 'استلام والرد على رسائل وشكاوى قسم شؤون الطالبات فقط بعزل تام.',
+    recommendedRole: 'council_member',
+    permissions: ['confidential_support_female'],
+  },
+  {
+    id: 'executive_helper',
+    label: 'حزمة النائب التنفيذي الشاملة',
+    description: 'صلاحيات تنفيذية متكاملة للأرشيف والعضويات واللجان والبطاقات دون صلاحية تغيير دور الرئيس.',
+    recommendedRole: 'executive',
+    permissions: [
+      'membership_approvals',
+      'manage_committees',
+      'confidential_support',
+      'print_official_cards',
+      'official_docs',
+      'templates',
+    ],
+  },
+];
+
 export interface RolePermissionSummary {
   role: UserRole;
   label: string;
@@ -109,7 +185,7 @@ export const ROLE_PERMISSIONS_MATRIX: RolePermissionSummary[] = [
   {
     role: 'super_admin',
     label: ROLE_LABELS.super_admin,
-    level: 5,
+    level: 6,
     permissions: {
       digitalCard: true,
       officialReplies: true,
@@ -124,7 +200,7 @@ export const ROLE_PERMISSIONS_MATRIX: RolePermissionSummary[] = [
   {
     role: 'executive',
     label: ROLE_LABELS.executive,
-    level: 4,
+    level: 5,
     permissions: {
       digitalCard: true,
       officialReplies: true,
@@ -139,6 +215,21 @@ export const ROLE_PERMISSIONS_MATRIX: RolePermissionSummary[] = [
   {
     role: 'committee_head',
     label: ROLE_LABELS.committee_head,
+    level: 4,
+    permissions: {
+      digitalCard: true,
+      officialReplies: true,
+      viewTasks: true,
+      createAssignTasks: true,
+      publishEvents: true,
+      broadcastAlerts: true,
+      approveMemberships: false,
+      manageRoles: false,
+    },
+  },
+  {
+    role: 'committee_deputy',
+    label: ROLE_LABELS.committee_deputy,
     level: 3,
     permissions: {
       digitalCard: true,
@@ -298,7 +389,7 @@ export function canAccessCommitteeTemplates(
   grantedPermissions?: PermissionKey[]
 ): boolean {
   return (
-    hasMinRole(role, 'committee_head') ||
+    hasMinRole(role, 'committee_deputy') ||
     hasPermission(role, grantedPermissions, 'official_docs')
   );
 }
@@ -382,7 +473,7 @@ export function getEffectiveScopedCommitteeId(
   role: UserRole,
   committeeId?: string | null
 ): string | null {
-  if (role !== 'committee_head') {
+  if (role !== 'committee_head' && role !== 'committee_deputy') {
     return null;
   }
   const trimmed = (committeeId ?? '').trim();
@@ -394,7 +485,7 @@ export function canAccessTasks(role: UserRole): boolean {
 }
 
 export function canCreateTask(role: UserRole): boolean {
-  return hasMinRole(role, 'committee_head');
+  return hasMinRole(role, 'committee_deputy');
 }
 
 export function canUpdateTaskStatus(params: {
@@ -403,21 +494,25 @@ export function canUpdateTaskStatus(params: {
   assigneeUid: string;
   currentStatus: TaskStatus;
 }): boolean {
-  if (hasMinRole(params.role, 'committee_head')) {
+  if (hasMinRole(params.role, 'committee_deputy')) {
     return true;
   }
   if (params.role === 'council_member') {
-    return params.userUid === params.assigneeUid && params.currentStatus !== 'completed';
+    return (
+      params.userUid === params.assigneeUid &&
+      params.currentStatus !== 'completed' &&
+      params.currentStatus !== 'cancelled'
+    );
   }
   return false;
 }
 
 export function canPublishEvent(role: UserRole): boolean {
-  return hasMinRole(role, 'committee_head');
+  return hasMinRole(role, 'committee_deputy');
 }
 
 export function canManageInitiatives(role: UserRole): boolean {
-  return hasMinRole(role, 'committee_head');
+  return hasMinRole(role, 'committee_deputy');
 }
 
 export function canToggleMembershipRegistration(role: UserRole): boolean {
@@ -425,7 +520,7 @@ export function canToggleMembershipRegistration(role: UserRole): boolean {
 }
 
 export function canBroadcastNotification(role: UserRole): boolean {
-  return hasMinRole(role, 'committee_head');
+  return hasMinRole(role, 'committee_deputy');
 }
 
 export function canApproveMembership(

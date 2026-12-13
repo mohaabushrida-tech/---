@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type {
+  AcademicEvent,
   AuditLogEntry,
   BudgetEntry,
   Committee,
@@ -26,6 +27,7 @@ import type {
   LostCardRequest,
   MediaPhoto,
   MemberDirectoryEntry,
+  NotificationTargetAudience,
   PermissionKey,
   ProfileChangeRequest,
   RoleAssignment,
@@ -63,8 +65,10 @@ interface SmartDashboardSectionProps {
   userUid: string | null;
   userName: string | null;
   userRole: UserRole;
+  userCommitteeId?: string;
   grantedPermissions: PermissionKey[];
   tasks?: CouncilTask[];
+  events?: AcademicEvent[];
   committees: Committee[];
   departments: string[];
   taskForces: TaskForce[];
@@ -85,6 +89,8 @@ interface SmartDashboardSectionProps {
   presidentName?: string;
   activeSubTab?: DashboardSubTab;
   onSelectSubTab?: (tab: DashboardSubTab) => void;
+  hasMoreUsers?: boolean;
+  onLoadMoreUsers?: () => void;
   onRequireAuth: () => void;
 }
 
@@ -93,8 +99,10 @@ export function SmartDashboardSection({
   userUid,
   userName,
   userRole,
+  userCommitteeId,
   grantedPermissions,
   tasks = [],
+  events = [],
   committees,
   departments,
   taskForces,
@@ -115,12 +123,19 @@ export function SmartDashboardSection({
   presidentName,
   activeSubTab,
   onSelectSubTab,
+  hasMoreUsers = false,
+  onLoadMoreUsers,
   onRequireAuth,
 }: SmartDashboardSectionProps) {
   const [internalSubTab, setInternalSubTab] = useState<DashboardSubTab>('analytics');
   const subTab = activeSubTab ?? internalSubTab;
   const setSubTab = onSelectSubTab ?? setInternalSubTab;
   const [statusFeedback, setStatusFeedback] = useState<string | null>(null);
+  const [broadcastPrefill, setBroadcastPrefill] = useState<{
+    audience: NotificationTargetAudience;
+    committeeId?: string;
+    eventId?: string;
+  } | null>(null);
 
   const canManageCommittees =
     userRole === 'super_admin' ||
@@ -486,6 +501,15 @@ export function SmartDashboardSection({
           departments={departments}
           taskForces={taskForces}
           councilProfiles={councilProfiles}
+          allUsers={allUsers}
+          allRoles={allRoles}
+          tasks={tasks}
+          events={events}
+          initiatives={initiatives}
+          onOpenCommitteeBroadcast={(committeeId) => {
+            setBroadcastPrefill({ audience: 'committee_members', committeeId });
+            setSubTab('broadcast');
+          }}
           onFeedback={setStatusFeedback}
           onRequireAuth={onRequireAuth}
         />
@@ -496,7 +520,11 @@ export function SmartDashboardSection({
           userUid={userUid}
           userName={userName}
           userRole={userRole}
+          userCommitteeId={userCommitteeId}
+          committees={committees}
+          events={events}
           initiatives={initiatives}
+          preselectedTarget={broadcastPrefill}
           onFeedback={setStatusFeedback}
           onRequireAuth={onRequireAuth}
         />
@@ -513,6 +541,8 @@ export function SmartDashboardSection({
           allRoles={allRoles}
           profileChangeRequests={profileChangeRequests}
           emailNotifications={emailNotifications}
+          hasMoreUsers={hasMoreUsers}
+          onLoadMoreUsers={onLoadMoreUsers}
           onFeedback={setStatusFeedback}
         />
       )}
@@ -525,6 +555,7 @@ export function SmartDashboardSection({
           allUsers={allUsers}
           allRoles={allRoles}
           lostCardRequests={lostCardRequests}
+          activeTermLabel={unionSettings.activeTermLabel}
           onFeedback={setStatusFeedback}
         />
       )}

@@ -8,11 +8,13 @@ import {
   mergeReadNotificationIds,
   pickIncomingLiveAlert,
 } from './notifications';
+import { filterVisibleNotifications } from './rbacValidation';
 
 function makeNotification(
   id: string,
   createdAt: string,
-  title = `تنبيه ${id}`
+  title = `تنبيه ${id}`,
+  overrides: Partial<NotificationItem> = {}
 ): NotificationItem {
   return {
     id,
@@ -24,6 +26,7 @@ function makeNotification(
     authorName: 'رئيس الاتحاد',
     isUrgent: false,
     createdAt,
+    ...overrides,
   };
 }
 
@@ -109,3 +112,66 @@ test('getReadNotificationsStorageKey scopes keys cleanly by uid, studentId, or g
   );
   assert.equal(getReadNotificationsStorageKey({}), 'itsu_read_notifications_v1:guest');
 });
+
+test('filterVisibleNotifications scopes committee_members and event_attendees cleanly', () => {
+  const items: NotificationItem[] = [
+    makeNotification('pub', '2026-12-10T09:00:00Z', 'عام', { targetAudience: 'all_students' }),
+    makeNotification('comm-tech', '2026-12-10T09:00:00Z', 'تنبيه اللجنة التقنية', {
+      targetAudience: 'committee_members',
+      committeeId: 'technical',
+      committeeName: 'اللجنة التقنية',
+      authorUid: 'head-tech',
+    }),
+    makeNotification('evt-1', '2026-12-10T09:00:00Z', 'تنبيه مسجلي الورشة', {
+      targetAudience: 'event_attendees',
+      eventId: 'ev_100',
+      eventTitle: 'ورشة React',
+      authorUid: 'head-tech',
+    }),
+  ];
+
+  // Approved member in different committee and without RSVP only sees public
+  const otherMember = filterVisibleNotifications({
+    notifications: items,
+    isApprovedMember: true,
+    isCouncilMember: false,
+    activeParticipantInitiativeIds: [],
+    userUid: 'student-1',
+    userCommitteeId: 'media',
+    rsvpEventIds: [],
+  });
+  assert.deepEqual(
+    otherMember.map((i) => i.id),
+    ['pub']
+  );
+
+  // Approved member in technical committee with RSVP sees all three
+  const techAttendee = filterVisibleNotifications({
+    notifications: items,
+    isApprovedMember: true,
+    isCouncilMember: false,
+    activeParticipantInitiativeIds: [],
+    userUid: 'student-2',
+    userCommitteeId: 'technical',
+    rsvpEventIds: ['ev_100'],
+  });
+  assert.deepEqual(
+    techAttendee.map((i) => i.id),
+    ['pub', 'comm-tech', 'evt-1']
+  );
+
+  // Executive admin sees all scoped notifications
+  const execView = filterVisibleNotifications({
+    notifications: items,
+    isApprovedMember: true,
+    isCouncilMember: true,
+    activeParticipantInitiativeIds: [],
+    userUid: 'exec-1',
+    isExecutiveAdmin: true,
+  });
+  assert.deepEqual(
+    execView.map((i) => i.id),
+    ['pub', 'comm-tech', 'evt-1']
+  );
+});
+

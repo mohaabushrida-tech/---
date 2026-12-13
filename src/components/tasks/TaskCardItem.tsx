@@ -1,6 +1,20 @@
-import { Edit3, ExternalLink, MessageSquare, Trash2 } from 'lucide-react';
-import type { CouncilTask, TaskPriority, TaskStatus } from '../../types/itsu';
-import { isTaskOverdue } from '../../utils/metrics';
+import {
+  Archive,
+  CheckCircle2,
+  Edit3,
+  ExternalLink,
+  Link2,
+  MessageSquare,
+  Trash2,
+} from 'lucide-react';
+import type { CouncilTask, TaskPriority, TaskStatus, UserRole } from '../../types/itsu';
+import { getTaskStatusLabel, isTaskOverdue } from '../../utils/metrics';
+import {
+  calcTaskMilestoneProgress,
+  canCancelTask,
+  canHardDeleteTask,
+  getAllowedNextTaskStatuses,
+} from '../../utils/taskWorkflow';
 import { CommitteeMarker } from '../CommitteeMarker';
 
 export const TASK_PRIORITY_LABELS: Record<TaskPriority, string> = {
@@ -11,26 +25,40 @@ export const TASK_PRIORITY_LABELS: Record<TaskPriority, string> = {
 
 interface TaskCardItemProps {
   task: CouncilTask;
+  userRole: UserRole;
   editable: boolean;
   canManage: boolean;
   hasCouncilAccess: boolean;
   onOpenDetail: (task: CouncilTask) => void;
   onStatusChange: (task: CouncilTask, nextStatus: TaskStatus) => void;
   onEdit: (task: CouncilTask) => void;
+  onCancelTask: (task: CouncilTask) => void;
   onDelete: (task: CouncilTask) => void;
 }
 
 export function TaskCardItem({
   task,
+  userRole,
   editable,
   canManage,
   hasCouncilAccess,
   onOpenDetail,
   onStatusChange,
   onEdit,
+  onCancelTask,
   onDelete,
 }: TaskCardItemProps) {
   const overdue = isTaskOverdue(task.dueDate, task.status);
+  const milestoneStats = calcTaskMilestoneProgress(task.milestones);
+  const allowedStatuses = getAllowedNextTaskStatuses(task.status, userRole);
+  const canDeleteHard = canManage && canHardDeleteTask(task.status, userRole);
+  const canArchive = canManage && canCancelTask(task.status, userRole);
+
+  const linksSummary = [
+    task.taskForceName ? `فريق: ${task.taskForceName}` : null,
+    task.linkedEventTitle ? `فعالية: ${task.linkedEventTitle}` : null,
+    task.linkedInitiativeTitle ? `مبادرة: ${task.linkedInitiativeTitle}` : null,
+  ].filter(Boolean) as string[];
 
   return (
     <article className="py-4 first:pt-0 last:pb-0 space-y-2.5">
@@ -42,7 +70,14 @@ export function TaskCardItem({
         />
         <div className="flex items-center gap-1.5 shrink-0">
           {overdue && <span className="font-semibold text-[#B91C1C] dark:text-[#FCA5A5]">متأخرة</span>}
-          <span className={`font-mono-tabular ${overdue ? 'text-[#B91C1C] dark:text-[#FCA5A5] font-semibold' : ''}`}>
+          {task.status === 'cancelled' && (
+            <span className="font-semibold text-[#64748B] dark:text-[#94A3B8]">مؤرشفة</span>
+          )}
+          <span
+            className={`font-mono-tabular ${
+              overdue ? 'text-[#B91C1C] dark:text-[#FCA5A5] font-semibold' : ''
+            }`}
+          >
             {task.dueDate}
           </span>
         </div>
@@ -70,7 +105,37 @@ export function TaskCardItem({
       </div>
 
       {task.description && (
-        <p className="text-[13px] text-[#475569] dark:text-[#CBD5E1] leading-relaxed">{task.description}</p>
+        <p className="text-[13px] text-[#475569] dark:text-[#CBD5E1] leading-relaxed">
+          {task.description}
+        </p>
+      )}
+
+      {milestoneStats.total > 0 && (
+        <div className="space-y-1 pt-0.5">
+          <div className="flex items-center justify-between text-[11px] font-semibold text-[#475569] dark:text-[#CBD5E1]">
+            <span className="inline-flex items-center gap-1">
+              <CheckCircle2 className="w-3 h-3 text-[#047857] dark:text-[#34D399]" aria-hidden="true" />
+              <span>نقاط الإنجاز:</span>
+              <span className="font-mono-tabular text-[#0F172A] dark:text-[#F1F5F9]">
+                {milestoneStats.done}/{milestoneStats.total}
+              </span>
+            </span>
+            <span className="font-mono-tabular">{milestoneStats.percent}%</span>
+          </div>
+          <div className="h-1.5 rounded-full bg-[#E2E8F0] dark:bg-[#1E293B] overflow-hidden">
+            <div
+              className="h-full bg-[#047857] dark:bg-[#34D399] transition-all"
+              style={{ width: `${milestoneStats.percent}%` }}
+            />
+          </div>
+        </div>
+      )}
+
+      {linksSummary.length > 0 && (
+        <div className="text-[11px] text-[#0369A1] dark:text-[#38BDF8] flex items-center gap-1.5">
+          <Link2 className="w-3 h-3 shrink-0" aria-hidden="true" />
+          <span className="truncate">{linksSummary.join(' · ')}</span>
+        </div>
       )}
 
       {task.deliverableUrl && (
@@ -89,23 +154,25 @@ export function TaskCardItem({
             <button
               type="button"
               onClick={() => onOpenDetail(task)}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-[#E2E8F0] dark:border-[#203959] text-[11px] font-semibold text-[#0369A1] dark:text-[#38BDF8] hover:bg-[#F0F9FF] dark:hover:bg-[#0C263B]"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] dark:border-[#203959] text-[11px] font-semibold text-[#0369A1] dark:text-[#38BDF8] hover:bg-[#F0F9FF] dark:hover:bg-[#0C263B] whitespace-nowrap"
               aria-label={`التفاصيل والتعليقات لمهمة ${task.title}`}
             >
               <MessageSquare className="w-3 h-3" aria-hidden="true" />
               <span>التفاصيل</span>
             </button>
           )}
-          {editable && (
+          {editable && allowedStatuses.length > 1 && (
             <select
               aria-label={`تغيير حالة مهمة ${task.title}`}
               value={task.status}
               onChange={(e) => onStatusChange(task, e.target.value as TaskStatus)}
-              className="rounded-lg border border-[#CBD5E1] dark:border-[#334155] px-2 py-1 text-[11px] bg-[#F8FAFC] dark:bg-[#0B1120] dark:text-[#F1F5F9]"
+              className="rounded-lg border border-[#CBD5E1] dark:border-[#334155] px-2 py-1.5 text-[11px] bg-[#F8FAFC] dark:bg-[#0B1120] dark:text-[#F1F5F9]"
             >
-              <option value="pending">قيد الإعداد</option>
-              <option value="in_progress">قيد التنفيذ</option>
-              <option value="completed">مكتملة</option>
+              {allowedStatuses.map((st) => (
+                <option key={st} value={st}>
+                  {getTaskStatusLabel(st)}
+                </option>
+              ))}
             </select>
           )}
           {canManage && (
@@ -118,14 +185,27 @@ export function TaskCardItem({
               >
                 <Edit3 className="w-3.5 h-3.5" />
               </button>
-              <button
-                type="button"
-                onClick={() => onDelete(task)}
-                className="p-1.5 rounded-lg border border-[#E2E8F0] dark:border-[#203959] text-[#B91C1C] dark:text-[#FCA5A5] hover:bg-[#FEF2F2] dark:hover:bg-[#3A161D]"
-                aria-label={`حذف مهمة ${task.title}`}
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-              </button>
+              {canArchive && (
+                <button
+                  type="button"
+                  onClick={() => onCancelTask(task)}
+                  title="إلغاء وأرشفة المهمة"
+                  className="p-1.5 rounded-lg border border-[#E2E8F0] dark:border-[#203959] text-[#B45309] dark:text-[#FBBF24] hover:bg-[#FFFBEB] dark:hover:bg-[#2F2107]"
+                  aria-label={`أرشفة مهمة ${task.title}`}
+                >
+                  <Archive className="w-3.5 h-3.5" />
+                </button>
+              )}
+              {canDeleteHard && (
+                <button
+                  type="button"
+                  onClick={() => onDelete(task)}
+                  className="p-1.5 rounded-lg border border-[#E2E8F0] dark:border-[#203959] text-[#B91C1C] dark:text-[#FCA5A5] hover:bg-[#FEF2F2] dark:hover:bg-[#3A161D]"
+                  aria-label={`حذف مهمة ${task.title}`}
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              )}
             </>
           )}
         </div>

@@ -18,6 +18,10 @@ function getAudienceBadge(item: NotificationItem): { label: string; className: s
       return { label: 'أعضاء الاتحاد', className: 'text-[#047857] dark:text-[#34D399]' };
     case 'council_only':
       return { label: 'أعضاء المجلس', className: 'text-[#7C3AED] dark:text-[#C4B5FD]' };
+    case 'committee_members':
+      return { label: 'أعضاء اللجنة', className: 'text-[#0284C7] dark:text-[#38BDF8]' };
+    case 'event_attendees':
+      return { label: 'مسجلو الفعالية', className: 'text-[#047857] dark:text-[#34D399]' };
     case 'initiative_participants':
       return { label: 'مشاركو المبادرة', className: 'text-[#0369A1] dark:text-[#38BDF8]' };
     case 'all_students':
@@ -179,7 +183,11 @@ export function NotificationsDrawer({
                       <span>
                         {item.targetAudience === 'initiative_participants' && item.initiativeTitle
                           ? item.initiativeTitle
-                          : item.authorName}
+                          : item.targetAudience === 'committee_members' && item.committeeName
+                            ? item.committeeName
+                            : item.targetAudience === 'event_attendees' && item.eventTitle
+                              ? item.eventTitle
+                              : item.authorName}
                       </span>
                     </div>
                     <span className="font-mono-tabular text-[11px]">{dateText}</span>

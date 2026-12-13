@@ -13,8 +13,10 @@ import type {
   UserRole,
 } from '../types/itsu';
 import {
+  extractAcademicYearFromTerm,
   generateMembershipCardNumber,
   generateReplacementCardNumber,
+  resolveIssuedYearLabel,
 } from '../utils/metrics';
 import { buildMembershipStatusEmailPayload } from '../utils/emailNotifications';
 import { mergeReadNotificationIds } from '../utils/notifications';
@@ -43,6 +45,7 @@ export async function upsertStudentMembership(params: {
   semester: string;
   committeeInterest?: string;
   cardNumber: string;
+  activeTermLabel?: string;
   isNew: boolean;
   isAdminUser: boolean;
 }): Promise<void> {
@@ -105,7 +108,7 @@ export async function upsertStudentMembership(params: {
           department: params.department,
           roleTitle: 'رئيس الاتحاد / المشرف العام',
           status: 'active',
-          issuedYear: '2026 / 2027',
+          issuedYear: resolveIssuedYearLabel(params.activeTermLabel),
           updatedAt: serverTimestamp(),
         });
         await syncMemberDirectoryEntry({
@@ -275,8 +278,11 @@ export async function updateMembershipApproval(params: {
   rejectionReason?: string;
   recipientEmail?: string;
   triggeredByUid?: string;
+  activeTermLabel?: string;
 }): Promise<{ emailResult?: MembershipEmailDispatchResult }> {
   let finalCardNumber = params.cardNumber || 'PENDING-0000';
+  const cardYear = extractAcademicYearFromTerm(params.activeTermLabel);
+  const issuedYearLabel = resolveIssuedYearLabel(params.activeTermLabel);
   try {
     const hasIssuedCard =
       Boolean(params.cardNumber) &&
@@ -284,7 +290,7 @@ export async function updateMembershipApproval(params: {
       params.cardNumber !== 'PENDING-APPROVAL';
     finalCardNumber =
       params.status === 'active' && !hasIssuedCard
-        ? generateMembershipCardNumber(params.studentId)
+        ? generateMembershipCardNumber(params.studentId, cardYear)
         : params.cardNumber || 'PENDING-0000';
 
     const finalCommitteeInterest = params.committeeInterest?.trim();
@@ -320,7 +326,7 @@ export async function updateMembershipApproval(params: {
           department: params.department,
           roleTitle: params.roleTitle,
           status: 'active',
-          issuedYear: '2026 / 2027',
+          issuedYear: issuedYearLabel,
           updatedAt: serverTimestamp(),
         });
       }
@@ -625,9 +631,12 @@ export async function issueReplacementCard(params: {
   userRole: UserRole;
   reviewerUid: string;
   reviewNote?: string;
+  activeTermLabel?: string;
 }): Promise<string> {
   const nextRevision = (params.user.cardRevision ?? 0) + 1;
-  const newCardNumber = generateReplacementCardNumber(params.user.studentId, nextRevision);
+  const cardYear = extractAcademicYearFromTerm(params.activeTermLabel);
+  const issuedYearLabel = resolveIssuedYearLabel(params.activeTermLabel);
+  const newCardNumber = generateReplacementCardNumber(params.user.studentId, nextRevision, cardYear);
   const roleTitle = getRoleLabel(params.userRole);
 
   try {
@@ -651,7 +660,7 @@ export async function issueReplacementCard(params: {
           department: params.user.department,
           roleTitle,
           status: 'revoked',
-          issuedYear: '2026 / 2027',
+          issuedYear: issuedYearLabel,
           updatedAt: serverTimestamp(),
         });
       }
@@ -664,7 +673,7 @@ export async function issueReplacementCard(params: {
       department: params.user.department,
       roleTitle,
       status: 'active',
-      issuedYear: '2026 / 2027',
+      issuedYear: issuedYearLabel,
       updatedAt: serverTimestamp(),
     });
 

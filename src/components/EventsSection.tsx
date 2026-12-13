@@ -5,28 +5,41 @@ import {
   createAcademicEvent,
   deleteAcademicEvent,
   fetchEventRsvpsForAttendance,
+  markEventSessionAttendance,
   submitEventRsvpOrRating,
   toggleEventAttendance,
   updateAcademicEvent,
   updateAcademicEventStatus,
+  updateEventSessions,
   verifyMembershipCard,
 } from '../services/itsuService';
 import type {
   AcademicEvent,
+  ActivitySession,
   Committee,
   EventCategory,
   EventRsvp,
+  MemberDirectoryEntry,
+  RoleAssignment,
+  TaskForce,
+  UserProfile,
   UserRole,
 } from '../types/itsu';
+import {
+  buildSessionListWithLegacyFallback,
+  canManageSpecificActivity,
+  isSessionAttended,
+} from '../utils/activityGovernance';
 import { extractCardCodeFromQrPayload } from '../utils/cardVerification';
 import { formatFirestoreUiError } from '../utils/errorMessages';
 import { findMatchingEventRsvp } from '../utils/qrAttendance';
 import { canPublishEvent, getEffectiveScopedCommitteeId, hasMinRole } from '../utils/rbac';
+import { ActivityComparisonGuide } from './ActivityComparisonGuide';
 import { useConfirm } from './ConfirmDialog';
 import { EmptyState } from './EmptyState';
 import { EventAttendanceModal } from './events/EventAttendanceModal';
 import { EventCard } from './events/EventCard';
-import { EventEditorModal } from './events/EventEditorModal';
+import { type ActivityTeamCandidate, EventEditorModal } from './events/EventEditorModal';
 import { EventRatingModal } from './events/EventRatingModal';
 import { type QrScanOutcome } from './QrAttendanceScanner';
 import { SectionVisualBanner } from './SectionVisualBanner';
@@ -35,12 +48,18 @@ import { useToast } from './ToastProvider';
 interface EventsSectionProps {
   events: AcademicEvent[];
   committees: Committee[];
+  taskForces: TaskForce[];
+  memberDirectory: MemberDirectoryEntry[];
+  allUsers: UserProfile[];
+  allRoles: RoleAssignment[];
   userUid: string | null;
   userName: string | null;
   userRole: UserRole;
   userCommitteeId?: string;
   activeTermLabel?: string;
   rsvpEventIds: string[];
+  hasMoreEvents?: boolean;
+  onLoadMoreEvents?: () => void;
   onRequireAuth: () => void;
   onRsvpChanged: () => void;
 }
@@ -71,12 +90,18 @@ function getEventCategoryIcon(cat: 'الكل' | EventCategory) {
 export function EventsSection({
   events,
   committees,
+  taskForces,
+  memberDirectory,
+  allUsers,
+  allRoles,
   userUid,
   userName,
   userRole,
   userCommitteeId,
   activeTermLabel,
   rsvpEventIds,
+  hasMoreEvents = false,
+  onLoadMoreEvents,
   onRequireAuth,
   onRsvpChanged,
 }: EventsSectionProps) {
@@ -93,9 +118,10 @@ export function EventsSection({
   const [ratingValue, setRatingValue] = useState<number>(5);
   const [feedbackText, setFeedbackText] = useState<string>('');
 
-  const [attendanceTarget, setAttendanceTarget] = useState<AcademicEvent | null>(null);
+  const [attendanceTargetId, setAttendanceTargetId] = useState<string | null>(null);
   const [attendanceRsvps, setAttendanceRsvps] = useState<EventRsvp[]>([]);
   const [attendanceLoading, setAttendanceLoading] = useState(false);
+  const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
 
   const [showEventModal, setShowEventModal] = useState(false);
   const [editingEvent, setEditingEvent] = useState<AcademicEvent | null>(null);
@@ -113,6 +139,10 @@ export function EventsSection({
   const [newCapacity, setNewCapacity] = useState('80');
   const [newTermLabel, setNewTermLabel] = useState(activeTermLabel ?? '');
   const [newStatus, setNewStatus] = useState<AcademicEvent['status']>('upcoming');
+  const [newSessions, setNewSessions] = useState<ActivitySession[]>([]);
+  const [newDirectorUid, setNewDirectorUid] = useState('');
+  const [newOrganizerUids, setNewOrganizerUids] = useState<string[]>([]);
+  const [newTaskForceId, setNewTaskForceId] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
@@ -122,7 +152,40 @@ export function EventsSection({
   const canDeleteEvents = hasMinRole(userRole, 'executive');
 
   const canManageSpecificEvent = (evt: AcademicEvent) =>
-    canManageEvents && (!scopedCommitteeId || evt.committeeId === scopedCommitteeId);
+    canManageSpecificActivity({
+      uid: userUid ?? undefined,
+      role: userRole,
+      userCommitteeId: scopedCommitteeId ?? userCommitteeId,
+      activity: evt,
+      taskForces,
+    });
+
+  const teamCandidates = useMemo<ActivityTeamCandidate[]>(() => {
+    const map = new Map<string, string>();
+    for (const u of allUsers) {
+      if (u.membershipStatus === 'active') {
+        map.set(u.uid, `${u.fullName} (${u.department})`);
+      }
+    }
+    for (const d of memberDirectory) {
+      if (d.membershipStatus === 'active' && !map.has(d.uid)) {
+        map.set(d.uid, `${d.fullName} (${d.department})`);
+      }
+    }
+    for (const r of allRoles) {
+      if (r.displayName && !map.has(r.uid)) {
+        map.set(r.uid, r.displayName);
+      }
+    }
+    return Array.from(map.entries())
+      .map(([uid, label]) => ({ uid, label }))
+      .sort((a, b) => a.label.localeCompare(b.label, 'ar'));
+  }, [allUsers, memberDirectory, allRoles]);
+
+  const attendanceTarget = useMemo(
+    () => (attendanceTargetId ? events.find((e) => e.id === attendanceTargetId) ?? null : null),
+    [events, attendanceTargetId]
+  );
 
   useEffect(() => {
     if (scopedCommitteeId) {
@@ -174,6 +237,10 @@ export function EventsSection({
     setNewCapacity('80');
     setNewTermLabel(activeTermLabel ?? '');
     setNewStatus('upcoming');
+    setNewSessions([]);
+    setNewDirectorUid('');
+    setNewOrganizerUids([]);
+    setNewTaskForceId('');
     setFormError(null);
     setShowEventModal(true);
   };
@@ -189,6 +256,10 @@ export function EventsSection({
     setNewCapacity(String(evt.capacity));
     setNewTermLabel(evt.termLabel ?? activeTermLabel ?? '');
     setNewStatus(evt.status);
+    setNewSessions(buildSessionListWithLegacyFallback(evt.sessions));
+    setNewDirectorUid(evt.directorUid ?? '');
+    setNewOrganizerUids(evt.organizerUids ?? []);
+    setNewTaskForceId(evt.taskForceId ?? '');
     setFormError(null);
     setShowEventModal(true);
   };
@@ -259,7 +330,9 @@ export function EventsSection({
   };
 
   const openAttendanceModal = async (evt: AcademicEvent) => {
-    setAttendanceTarget(evt);
+    setAttendanceTargetId(evt.id);
+    const sessions = buildSessionListWithLegacyFallback(evt.sessions);
+    setSelectedSessionId(sessions[0]?.id ?? null);
     setAttendanceLoading(true);
     setErrorMessage(null);
     try {
@@ -272,16 +345,55 @@ export function EventsSection({
     }
   };
 
-  const handleToggleAttendance = async (rsvp: EventRsvp) => {
+  const handleAddInlineSession = async (
+    eventId: string,
+    title: string,
+    dateLabel?: string
+  ) => {
+    const evt = events.find((e) => e.id === eventId);
+    if (!evt) return;
+    const current = buildSessionListWithLegacyFallback(evt.sessions);
+    const newSess: ActivitySession = {
+      id: `sess_${Date.now()}`,
+      title,
+      ...(dateLabel ? { dateLabel } : {}),
+      createdAt: new Date().toISOString(),
+    };
+    const updated = [...current, newSess];
+    await updateEventSessions(eventId, updated);
+    setSelectedSessionId(newSess.id);
+    toast.success(`تمت إضافة الجلسة «${title}» للتحضير.`);
+  };
+
+  const handleToggleAttendance = async (rsvp: EventRsvp, sessionId?: string) => {
     if (!attendanceTarget) return;
-    const nextAttended = !rsvp.attended;
+    const nextAttended = !isSessionAttended(rsvp, sessionId);
     try {
-      await toggleEventAttendance(attendanceTarget.id, rsvp.uid, nextAttended);
-      setAttendanceRsvps((prev) =>
-        prev.map((item) =>
-          item.uid === rsvp.uid ? { ...item, attended: nextAttended } : item
-        )
-      );
+      if (sessionId && userUid) {
+        const nextMap = await markEventSessionAttendance({
+          eventId: attendanceTarget.id,
+          rsvpUid: rsvp.uid,
+          sessionId,
+          attended: nextAttended,
+          markedByUid: userUid,
+          currentAttendanceBySession: rsvp.attendanceBySession,
+        });
+        const anyAttended = Object.values(nextMap).some((v) => v?.attended === true);
+        setAttendanceRsvps((prev) =>
+          prev.map((item) =>
+            item.uid === rsvp.uid
+              ? { ...item, attendanceBySession: nextMap, attended: anyAttended }
+              : item
+          )
+        );
+      } else {
+        await toggleEventAttendance(attendanceTarget.id, rsvp.uid, nextAttended);
+        setAttendanceRsvps((prev) =>
+          prev.map((item) =>
+            item.uid === rsvp.uid ? { ...item, attended: nextAttended } : item
+          )
+        );
+      }
     } catch (err) {
       setErrorMessage(formatFirestoreUiError(err, 'تعذر تحديث حالة الحضور.'));
     }
@@ -291,6 +403,12 @@ export function EventsSection({
     if (!attendanceTarget) {
       return { ok: false, message: 'لم يتم تحديد فعالية مفتوحة للتحضير.' };
     }
+
+    const validSessions = buildSessionListWithLegacyFallback(attendanceTarget.sessions);
+    const activeSessionId =
+      selectedSessionId && validSessions.some((s) => s.id === selectedSessionId)
+        ? selectedSessionId
+        : validSessions[0]?.id;
 
     let cardVerification = null;
     const extractedCode = extractCardCodeFromQrPayload(rawPayload);
@@ -306,6 +424,7 @@ export function EventsSection({
       rawPayload,
       rsvps: attendanceRsvps,
       cardVerification,
+      sessionId: activeSessionId,
     });
 
     if (match.status === 'invalid') {
@@ -328,17 +447,36 @@ export function EventsSection({
     if (match.status === 'already_attended') {
       return {
         ok: true,
-        message: `تم تسجيل حضور «${match.holderLabel}» مسبقاً في هذه الفعالية.`,
+        duplicate: true,
+        message: `تم تسجيل حضور «${match.holderLabel}» مسبقاً في هذه الجلسة.`,
       };
     }
 
     try {
-      await toggleEventAttendance(attendanceTarget.id, match.rsvp.uid, true);
-      setAttendanceRsvps((prev) =>
-        prev.map((item) =>
-          item.uid === match.rsvp.uid ? { ...item, attended: true } : item
-        )
-      );
+      if (activeSessionId && userUid) {
+        const nextMap = await markEventSessionAttendance({
+          eventId: attendanceTarget.id,
+          rsvpUid: match.rsvp.uid,
+          sessionId: activeSessionId,
+          attended: true,
+          markedByUid: userUid,
+          currentAttendanceBySession: match.rsvp.attendanceBySession,
+        });
+        setAttendanceRsvps((prev) =>
+          prev.map((item) =>
+            item.uid === match.rsvp.uid
+              ? { ...item, attendanceBySession: nextMap, attended: true }
+              : item
+          )
+        );
+      } else {
+        await toggleEventAttendance(attendanceTarget.id, match.rsvp.uid, true);
+        setAttendanceRsvps((prev) =>
+          prev.map((item) =>
+            item.uid === match.rsvp.uid ? { ...item, attended: true } : item
+          )
+        );
+      }
       toast.success(`تم تحضير «${match.holderLabel}» بالمسح الضوئي.`);
       return {
         ok: true,
@@ -420,6 +558,13 @@ export function EventsSection({
 
     const effectiveCommitteeId = scopedCommitteeId ?? newCommitteeId;
     const committee = committees.find((c) => c.id === effectiveCommitteeId);
+    const selectedDirector = teamCandidates.find((c) => c.uid === newDirectorUid);
+    const cleanDirectorName = selectedDirector ? selectedDirector.label.split(' (')[0] : '';
+    const selectedOrgNames = newOrganizerUids
+      .map((uid) => teamCandidates.find((c) => c.uid === uid)?.label.split(' (')[0] ?? '')
+      .filter(Boolean);
+    const selectedTf = taskForces.find((tf) => tf.id === newTaskForceId);
+
     setSubmitting(true);
     try {
       if (editingEvent) {
@@ -434,6 +579,13 @@ export function EventsSection({
           location: newLocation.trim(),
           capacity: cap,
           termLabel: newTermLabel.trim() || activeTermLabel,
+          sessions: newSessions,
+          directorUid: newDirectorUid,
+          directorName: cleanDirectorName,
+          organizerUids: newOrganizerUids,
+          organizerNames: selectedOrgNames,
+          taskForceId: newTaskForceId,
+          taskForceName: selectedTf?.title ?? '',
           status: newStatus,
         });
         setStatusMessage(`تم تحديث فعالية «${newTitle.trim()}» بنجاح.`);
@@ -448,6 +600,13 @@ export function EventsSection({
           location: newLocation.trim(),
           capacity: cap,
           termLabel: newTermLabel.trim() || activeTermLabel,
+          sessions: newSessions,
+          directorUid: newDirectorUid || undefined,
+          directorName: cleanDirectorName || undefined,
+          organizerUids: newOrganizerUids,
+          organizerNames: selectedOrgNames,
+          taskForceId: newTaskForceId || undefined,
+          taskForceName: selectedTf?.title || undefined,
           authorUid: userUid,
         });
         setStatusMessage('تم نشر النشاط الأكاديمي الجديد في المنصة.');
@@ -458,6 +617,10 @@ export function EventsSection({
       setNewDesc('');
       setNewDateLabel('');
       setNewLocation('');
+      setNewSessions([]);
+      setNewDirectorUid('');
+      setNewOrganizerUids([]);
+      setNewTaskForceId('');
     } catch (err) {
       setFormError(formatFirestoreUiError(err, 'تعذر حفظ بيانات الفعالية.'));
     } finally {
@@ -522,6 +685,8 @@ export function EventsSection({
           ) : undefined
         }
       />
+
+      <ActivityComparisonGuide currentKind="event" />
 
       <div className="itsu-panel-tinted border rounded-xl p-4 space-y-3">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -690,6 +855,18 @@ export function EventsSection({
         </div>
       )}
 
+      {hasMoreEvents && onLoadMoreEvents && (
+        <div className="flex justify-center pt-2">
+          <button
+            type="button"
+            onClick={onLoadMoreEvents}
+            className="min-h-[42px] px-5 py-2 rounded-lg itsu-btn-surface-tint text-xs font-bold border"
+          >
+            عرض المزيد من الفعاليات
+          </button>
+        </div>
+      )}
+
       <EventRatingModal
         ratingTarget={ratingTarget}
         ratingValue={ratingValue}
@@ -705,6 +882,8 @@ export function EventsSection({
         open={showEventModal}
         editingEvent={editingEvent}
         committees={committees}
+        taskForces={taskForces}
+        teamCandidates={teamCandidates}
         scopedCommitteeId={scopedCommitteeId}
         formError={formError}
         submitting={submitting}
@@ -717,6 +896,10 @@ export function EventsSection({
         newStatus={newStatus}
         newTermLabel={newTermLabel}
         newDesc={newDesc}
+        newSessions={newSessions}
+        newDirectorUid={newDirectorUid}
+        newOrganizerUids={newOrganizerUids}
+        newTaskForceId={newTaskForceId}
         onChangeTitle={setNewTitle}
         onChangeCategory={setNewCategory}
         onChangeCommitteeId={setNewCommitteeId}
@@ -726,6 +909,10 @@ export function EventsSection({
         onChangeStatus={setNewStatus}
         onChangeTermLabel={setNewTermLabel}
         onChangeDesc={setNewDesc}
+        onChangeSessions={setNewSessions}
+        onChangeDirectorUid={setNewDirectorUid}
+        onChangeOrganizerUids={setNewOrganizerUids}
+        onChangeTaskForceId={setNewTaskForceId}
         onClose={() => setShowEventModal(false)}
         onSubmit={handleSaveEvent}
       />
@@ -734,9 +921,12 @@ export function EventsSection({
         attendanceTarget={attendanceTarget}
         attendanceRsvps={attendanceRsvps}
         attendanceLoading={attendanceLoading}
-        onClose={() => setAttendanceTarget(null)}
+        selectedSessionId={selectedSessionId}
+        onSelectSessionId={setSelectedSessionId}
+        onAddInlineSession={handleAddInlineSession}
+        onClose={() => setAttendanceTargetId(null)}
         onQrScanCode={handleQrAttendanceScan}
-        onToggleAttendance={(rsvp) => void handleToggleAttendance(rsvp)}
+        onToggleAttendance={(rsvp, sessId) => void handleToggleAttendance(rsvp, sessId)}
       />
     </div>
   );

@@ -3,21 +3,37 @@ import assert from 'node:assert/strict';
 import {
   buildCommitteeChartData,
   calculateMonthlyReport,
+  extractAcademicYearFromTerm,
   generateInitiativeCardNumber,
   generateMembershipCardNumber,
   generateQrMatrix,
   generateReplacementCardNumber,
   getTaskStatusLabel,
+  resolveIssuedYearLabel,
   resolvePublicMetricsDisplay,
 } from './metrics';
 import type { AcademicEvent, Committee, CouncilTask, EventRsvp } from '../types/itsu';
 
-test('generates deterministic membership, replacement, and initiative participant card numbers', () => {
-  assert.equal(generateMembershipCardNumber('20241088', '2026'), 'ITSU-2026-241088');
+test('generates deterministic, collision-free membership, replacement, and initiative participant card numbers', () => {
+  assert.equal(generateMembershipCardNumber('20241088', '2026'), 'ITSU-2026-20241088');
+  assert.notEqual(
+    generateMembershipCardNumber('20241088', '2026'),
+    generateMembershipCardNumber('21241088', '2026')
+  );
   assert.equal(generateMembershipCardNumber('99', '2026'), 'ITSU-2026-0099');
-  assert.equal(generateReplacementCardNumber('20241088', 1, '2026'), 'ITSU-2026-241088-R1');
-  assert.equal(generateReplacementCardNumber('20241088', 2, '2026'), 'ITSU-2026-241088-R2');
-  assert.equal(generateInitiativeCardNumber('20241088', 'ini_web_01', '2026'), 'ITSU-INI-2026-B011088');
+  assert.equal(generateReplacementCardNumber('20241088', 1, '2026'), 'ITSU-2026-20241088-R1');
+  assert.equal(generateReplacementCardNumber('20241088', 2, '2026'), 'ITSU-2026-20241088-R2');
+
+  const ini1 = generateInitiativeCardNumber('20241088', 'ini_web_01', '2026');
+  const ini2 = generateInitiativeCardNumber('21241088', 'ini_web_01', '2026');
+  const ini3 = generateInitiativeCardNumber('20241088', 'ini_ai_01', '2026');
+  assert.match(ini1, /^ITSU-INI-2026-[A-Z0-9]{4}-20241088$/);
+  assert.notEqual(ini1, ini2);
+  assert.notEqual(ini1, ini3);
+  assert.equal(ini1.length <= 40, true);
+
+  assert.equal(extractAcademicYearFromTerm('خريف 2027'), '2027');
+  assert.equal(resolveIssuedYearLabel('ربيع 2027'), '2027 / 2028');
 });
 
 test('QR matrix generator produces valid square matrix with finder corners', () => {
@@ -34,6 +50,7 @@ test('task status labels distinguish pending from real overdue calculation', () 
   assert.equal(getTaskStatusLabel('pending'), 'قيد الإعداد');
   assert.equal(getTaskStatusLabel('in_progress'), 'قيد التنفيذ');
   assert.equal(getTaskStatusLabel('completed'), 'مكتملة');
+  assert.equal(getTaskStatusLabel('cancelled'), 'ملغاة / مؤرشفة');
 });
 
 test('monthly report calculates activity, attendance, satisfaction, and excludes inactive committees', () => {

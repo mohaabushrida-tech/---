@@ -91,7 +91,6 @@ export function HomeLivePreview({
   const previewUsePrimaryFooter = chromeStyle !== 'light_clean';
   const previewIsDarkHero =
     heroSurfaceStyle === 'primary_band' ||
-    heroLayout === 'banner' ||
     heroLayout === 'banner_backdrop';
 
   const slides = useMemo(
@@ -257,7 +256,7 @@ export function HomeLivePreview({
               }}
             >
               {heroLayout === 'banner' && activeSlide && (
-                <div className="relative w-full h-24 sm:h-28 bg-[#091526] overflow-hidden border-b border-white/10">
+                <div className={`relative w-full h-24 sm:h-28 bg-[#091526] overflow-hidden border-b ${previewIsDarkHero ? 'border-white/10' : 'border-[#E2E8F0]'}`}>
                   <img
                     src={activeSlide.imageUrl}
                     alt=""

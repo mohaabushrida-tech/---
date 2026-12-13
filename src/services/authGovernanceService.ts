@@ -35,7 +35,11 @@ import type {
   UserProfile,
   UserRole,
 } from '../types/itsu';
-import { generateMembershipCardNumber } from '../utils/metrics';
+import {
+  extractAcademicYearFromTerm,
+  generateMembershipCardNumber,
+  resolveIssuedYearLabel,
+} from '../utils/metrics';
 import {
   evaluateSafetyValveVoteQuorum,
   getRoleLabel,
@@ -346,6 +350,7 @@ export async function registerMemberWithCredentials(params: {
   department: UserProfile['department'];
   semester: string;
   committeeInterest?: string;
+  activeTermLabel?: string;
 }): Promise<void> {
   const normalizedUsername = normalizeUsername(params.username);
   const normalizedEmail = params.email.trim().toLowerCase();
@@ -386,9 +391,11 @@ export async function registerMemberWithCredentials(params: {
 
   const isAdminUser = isBootstrappedAdminEmail(tokenEmail);
   const status: MembershipStatus = isAdminUser ? 'active' : 'pending';
+  const cardYear = extractAcademicYearFromTerm(params.activeTermLabel);
   const initialCardNumber = isAdminUser
-    ? generateMembershipCardNumber(normStudentId)
+    ? generateMembershipCardNumber(normStudentId, cardYear)
     : 'PENDING-0000';
+  const issuedYearLabel = resolveIssuedYearLabel(params.activeTermLabel);
   const cleanCommitteeInterest = (params.committeeInterest ?? '').trim().slice(0, 80);
 
   try {
@@ -445,7 +452,7 @@ export async function registerMemberWithCredentials(params: {
         department: params.department,
         roleTitle: 'رئيس الاتحاد / المشرف العام',
         status: 'active',
-        issuedYear: '2026 / 2027',
+        issuedYear: issuedYearLabel,
         updatedAt: serverTimestamp(),
       });
       batch.set(doc(db, 'member_directory', uid), {

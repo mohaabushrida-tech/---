@@ -171,6 +171,18 @@ interface PortalMainContentProps {
   onSelectDashboardSubTab: (tab: DashboardSubTab) => void;
   onCloseNotifications: () => void;
   onMarkAllRead: () => Promise<void>;
+  hasMoreNews?: boolean;
+  hasMoreEvents?: boolean;
+  hasMoreInitiatives?: boolean;
+  hasMoreTasks?: boolean;
+  hasMoreUsers?: boolean;
+  hasMoreApplications?: boolean;
+  onLoadMoreNews?: () => void;
+  onLoadMoreEvents?: () => void;
+  onLoadMoreInitiatives?: () => void;
+  onLoadMoreTasks?: () => void;
+  onLoadMoreUsers?: () => void;
+  onLoadMoreApplications?: () => void;
 }
 
 export function PortalMainContent({
@@ -239,6 +251,18 @@ export function PortalMainContent({
   onSelectDashboardSubTab,
   onCloseNotifications,
   onMarkAllRead,
+  hasMoreNews = false,
+  hasMoreEvents = false,
+  hasMoreInitiatives = false,
+  hasMoreTasks = false,
+  hasMoreUsers = false,
+  hasMoreApplications = false,
+  onLoadMoreNews,
+  onLoadMoreEvents,
+  onLoadMoreInitiatives,
+  onLoadMoreTasks,
+  onLoadMoreUsers,
+  onLoadMoreApplications,
 }: PortalMainContentProps) {
   const activeCommittees = committees.filter((c) => c.isActive !== false);
 
@@ -289,6 +313,8 @@ export function PortalMainContent({
                 userName={userProfile?.fullName ?? authUser?.displayName ?? null}
                 userRole={userRole}
                 userCommitteeId={userCommitteeId}
+                hasMoreNews={hasMoreNews}
+                onLoadMoreNews={onLoadMoreNews}
                 onRequireAuth={() => onOpenAuthModal()}
               />
             )}
@@ -340,6 +366,7 @@ export function PortalMainContent({
                   (item) => item.recipientUid === authUser?.uid
                 )}
                 preselectedCommitteeName={preselectedCommitteeName}
+                activeTermLabel={unionSettings.activeTermLabel}
                 onClearPreselectedCommittee={() => onSelectPreselectedCommittee(null)}
                 onRequireAuth={() => onOpenAuthModal()}
               />
@@ -352,6 +379,10 @@ export function PortalMainContent({
                 allApplications={allInitiativeApplications}
                 notifications={visibleNotifications}
                 committees={activeCommittees}
+                taskForces={taskForces}
+                memberDirectory={memberDirectory}
+                allUsers={allUsers}
+                allRoles={allRoles}
                 departments={departments}
                 userUid={authUser?.uid ?? null}
                 userEmail={authUser?.email ?? null}
@@ -366,6 +397,10 @@ export function PortalMainContent({
                 onAcademicIdSignIn={onAcademicIdSignIn}
                 onAcademicIdSignOut={onAcademicIdSignOut}
                 onRefreshAcademicPasses={onRefreshAcademicPasses}
+                hasMoreInitiatives={hasMoreInitiatives}
+                hasMoreApplications={hasMoreApplications}
+                onLoadMoreInitiatives={onLoadMoreInitiatives}
+                onLoadMoreApplications={onLoadMoreApplications}
                 onRequireAuth={() => onOpenAuthModal()}
               />
             )}
@@ -374,12 +409,18 @@ export function PortalMainContent({
               <EventsSection
                 events={events}
                 committees={activeCommittees}
+                taskForces={taskForces}
+                memberDirectory={memberDirectory}
+                allUsers={allUsers}
+                allRoles={allRoles}
                 userUid={authUser?.uid ?? null}
                 userName={userProfile?.fullName ?? authUser?.displayName ?? null}
                 userRole={userRole}
                 userCommitteeId={userCommitteeId}
                 activeTermLabel={unionSettings.activeTermLabel}
                 rsvpEventIds={userEventRsvpIds}
+                hasMoreEvents={hasMoreEvents}
+                onLoadMoreEvents={onLoadMoreEvents}
                 onRequireAuth={() => onOpenAuthModal()}
                 onRsvpChanged={() => {
                   void onRefreshEventRsvpState();
@@ -401,6 +442,7 @@ export function PortalMainContent({
               <TasksSection
                 tasks={tasks}
                 committees={activeCommittees}
+                taskForces={taskForces}
                 councilProfiles={councilProfiles}
                 memberDirectory={memberDirectory}
                 allUsers={allUsers}
@@ -415,6 +457,8 @@ export function PortalMainContent({
                 userRole={userRole}
                 userCommitteeId={userCommitteeId}
                 activeTermLabel={unionSettings.activeTermLabel}
+                hasMoreTasks={hasMoreTasks}
+                onLoadMoreTasks={onLoadMoreTasks}
                 onRequireAuth={() => onOpenAuthModal()}
                 onNavigate={onNavigate}
               />
@@ -478,8 +522,10 @@ export function PortalMainContent({
                 userUid={authUser?.uid ?? null}
                 userName={userProfile?.fullName ?? authUser?.displayName ?? null}
                 userRole={userRole}
+                userCommitteeId={userCommitteeId}
                 grantedPermissions={grantedPermissions}
                 tasks={tasks}
+                events={events}
                 committees={committees}
                 departments={departments}
                 taskForces={taskForces}
@@ -500,6 +546,8 @@ export function PortalMainContent({
                 presidentName={activePresidentName}
                 activeSubTab={resolvedDashboardSubTab}
                 onSelectSubTab={onSelectDashboardSubTab}
+                hasMoreUsers={hasMoreUsers}
+                onLoadMoreUsers={onLoadMoreUsers}
                 onRequireAuth={() => onOpenAuthModal()}
               />
             )}

@@ -4,13 +4,16 @@ import {
   createInitiative,
   deleteInitiative,
   deleteInitiativeApplication,
+  markInitiativeSessionAttendance,
   reviewInitiativeApplication,
   submitAcademicInitiativeApplication,
   toggleInitiativeAttendance,
   updateInitiative,
+  updateInitiativeSessions,
   updateInitiativeStatus,
 } from '../services/itsuService';
 import type {
+  ActivitySession,
   Committee,
   Initiative,
   InitiativeApplication,
@@ -20,10 +23,18 @@ import type {
   InitiativeFormField,
   InitiativePass,
   InitiativeStatus,
+  MemberDirectoryEntry,
   NotificationItem,
+  RoleAssignment,
+  TaskForce,
   UserProfile,
   UserRole,
 } from '../types/itsu';
+import {
+  buildSessionListWithLegacyFallback,
+  canManageSpecificActivity,
+  isSessionAttended,
+} from '../utils/activityGovernance';
 import { formatFirestoreUiError } from '../utils/errorMessages';
 import { findMatchingInitiativeApplication } from '../utils/qrAttendance';
 import {
@@ -34,7 +45,9 @@ import {
   validateInitiativeApplicationInput,
   validateInitiativeInput,
 } from '../utils/rbac';
+import { ActivityComparisonGuide } from './ActivityComparisonGuide';
 import { useConfirm } from './ConfirmDialog';
+import { type ActivityTeamCandidate } from './events/EventEditorModal';
 import { InitiativesFlowIllustration } from './ExplanatoryVisuals';
 import { InitiativeCatalogTab } from './initiatives/InitiativeCatalogTab';
 import {
@@ -43,8 +56,8 @@ import {
 } from './initiatives/initiativeHelpers';
 import { InitiativeManageTab } from './initiatives/InitiativeManageTab';
 import { InitiativeMyPassesTab } from './initiatives/InitiativeMyPassesTab';
-import { SectionVisualBanner } from './SectionVisualBanner';
 import { type QrScanOutcome } from './QrAttendanceScanner';
+import { SectionVisualBanner } from './SectionVisualBanner';
 
 interface InitiativesSectionProps {
   initiatives: Initiative[];
@@ -52,6 +65,10 @@ interface InitiativesSectionProps {
   allApplications: InitiativeApplication[];
   notifications: NotificationItem[];
   committees: Committee[];
+  taskForces: TaskForce[];
+  memberDirectory: MemberDirectoryEntry[];
+  allUsers: UserProfile[];
+  allRoles: RoleAssignment[];
   departments: string[];
   userUid: string | null;
   userEmail: string | null;
@@ -66,6 +83,10 @@ interface InitiativesSectionProps {
   onAcademicIdSignIn: (studentId: string) => Promise<InitiativePass[]>;
   onAcademicIdSignOut: () => void;
   onRefreshAcademicPasses: (studentIdOverride?: string | null) => Promise<InitiativePass[]>;
+  hasMoreInitiatives?: boolean;
+  hasMoreApplications?: boolean;
+  onLoadMoreInitiatives?: () => void;
+  onLoadMoreApplications?: () => void;
   onRequireAuth: () => void;
 }
 
@@ -77,6 +98,10 @@ export function InitiativesSection({
   allApplications,
   notifications,
   committees,
+  taskForces,
+  memberDirectory,
+  allUsers,
+  allRoles,
   userUid,
   userEmail,
   userName,
@@ -90,12 +115,54 @@ export function InitiativesSection({
   onAcademicIdSignIn,
   onAcademicIdSignOut,
   onRefreshAcademicPasses,
+  hasMoreInitiatives = false,
+  hasMoreApplications = false,
+  onLoadMoreInitiatives,
+  onLoadMoreApplications,
   onRequireAuth,
 }: InitiativesSectionProps) {
   const confirm = useConfirm();
-  const canManage = isApprovedMember && canManageInitiatives(userRole);
+  const canCreateOrDelete = isApprovedMember && canManageInitiatives(userRole);
   const canDeleteInitiative = isApprovedMember && hasMinRole(userRole, 'executive');
   const scopedCommitteeId = getEffectiveScopedCommitteeId(userRole, userCommitteeId);
+
+  const manageableInitiatives = useMemo(
+    () =>
+      initiatives.filter((ini) =>
+        canManageSpecificActivity({
+          uid: userUid ?? undefined,
+          role: userRole,
+          userCommitteeId: scopedCommitteeId ?? userCommitteeId,
+          activity: ini,
+          taskForces,
+        })
+      ),
+    [initiatives, userUid, userRole, scopedCommitteeId, userCommitteeId, taskForces]
+  );
+
+  const canManage = isApprovedMember && (canCreateOrDelete || manageableInitiatives.length > 0);
+
+  const teamCandidates = useMemo<ActivityTeamCandidate[]>(() => {
+    const map = new Map<string, string>();
+    for (const u of allUsers) {
+      if (u.membershipStatus === 'active') {
+        map.set(u.uid, `${u.fullName} (${u.department})`);
+      }
+    }
+    for (const d of memberDirectory) {
+      if (d.membershipStatus === 'active' && !map.has(d.uid)) {
+        map.set(d.uid, `${d.fullName} (${d.department})`);
+      }
+    }
+    for (const r of allRoles) {
+      if (r.displayName && !map.has(r.uid)) {
+        map.set(r.uid, r.displayName);
+      }
+    }
+    return Array.from(map.entries())
+      .map(([uid, label]) => ({ uid, label }))
+      .sort((a, b) => a.label.localeCompare(b.label, 'ar'));
+  }, [allUsers, memberDirectory, allRoles]);
 
   const [activeTab, setActiveTab] = useState<InitiativeTab>('catalog');
   const [categoryFilter, setCategoryFilter] = useState<'all' | InitiativeCategory>('all');
@@ -148,6 +215,11 @@ export function InitiativesSection({
       placeholder: 'اكتب نبذة موجزة...',
     },
   ]);
+  const [newSessions, setNewSessions] = useState<ActivitySession[]>([]);
+  const [newDirectorUid, setNewDirectorUid] = useState('');
+  const [newOrganizerUids, setNewOrganizerUids] = useState<string[]>([]);
+  const [newTaskForceId, setNewTaskForceId] = useState('');
+
   const [draftFieldLabel, setDraftFieldLabel] = useState('');
   const [draftFieldType, setDraftFieldType] = useState<InitiativeFieldType>('text');
   const [draftFieldRequired, setDraftFieldRequired] = useState(true);
@@ -158,6 +230,7 @@ export function InitiativesSection({
   const [appStatusFilter, setAppStatusFilter] = useState<'all' | InitiativeApplicationStatus>('all');
   const [appInitiativeFilter, setAppInitiativeFilter] = useState<string>('all');
   const [appSearchQuery, setAppSearchQuery] = useState('');
+  const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
 
   useEffect(() => {
     if (scopedCommitteeId) {
@@ -246,14 +319,6 @@ export function InitiativesSection({
   const getLiveAcceptedCount = (ini: Initiative) =>
     Math.max(ini.acceptedCount ?? 0, acceptedCountByInitiative.get(ini.id) ?? 0);
 
-  const manageableInitiatives = useMemo(
-    () =>
-      scopedCommitteeId
-        ? initiatives.filter((i) => i.committeeId === scopedCommitteeId)
-        : initiatives,
-    [initiatives, scopedCommitteeId]
-  );
-
   const manageableInitiativeIds = useMemo(
     () => new Set(manageableInitiatives.map((i) => i.id)),
     [manageableInitiatives]
@@ -286,7 +351,7 @@ export function InitiativesSection({
   const filteredApplications = useMemo(() => {
     const q = appSearchQuery.trim().toLowerCase();
     return allApplications.filter((app) => {
-      if (scopedCommitteeId && !manageableInitiativeIds.has(app.initiativeId)) {
+      if (!manageableInitiativeIds.has(app.initiativeId)) {
         return false;
       }
       const matchStatus = appStatusFilter === 'all' || app.status === appStatusFilter;
@@ -300,7 +365,29 @@ export function InitiativesSection({
         app.initiativeTitle.toLowerCase().includes(q);
       return matchStatus && matchIni && matchQ;
     });
-  }, [allApplications, appStatusFilter, appInitiativeFilter, appSearchQuery, scopedCommitteeId, manageableInitiativeIds]);
+  }, [allApplications, appStatusFilter, appInitiativeFilter, appSearchQuery, manageableInitiativeIds]);
+
+  const activeFilterInitiative =
+    appInitiativeFilter !== 'all'
+      ? manageableInitiatives.find((i) => i.id === appInitiativeFilter) ?? null
+      : manageableInitiatives.length === 1
+        ? manageableInitiatives[0]
+        : null;
+
+  const activeFilterSessions = useMemo(
+    () => buildSessionListWithLegacyFallback(activeFilterInitiative?.sessions),
+    [activeFilterInitiative]
+  );
+
+  useEffect(() => {
+    if (activeFilterSessions.length === 0) {
+      setSelectedSessionId(null);
+      return;
+    }
+    if (!selectedSessionId || !activeFilterSessions.some((s) => s.id === selectedSessionId)) {
+      setSelectedSessionId(activeFilterSessions[0].id);
+    }
+  }, [activeFilterSessions, selectedSessionId]);
 
   const handleSelectInitiative = (initiative: Initiative) => {
     setSelectedInitiativeId(initiative.id);
@@ -419,6 +506,10 @@ export function InitiativesSection({
     setNewEditStatus(ini.status);
     setNewDesc(ini.description);
     setNewFields(ini.formFields);
+    setNewSessions(buildSessionListWithLegacyFallback(ini.sessions));
+    setNewDirectorUid(ini.directorUid ?? '');
+    setNewOrganizerUids(ini.organizerUids ?? []);
+    setNewTaskForceId(ini.taskForceId ?? '');
     setAdminError(null);
     setAdminSuccess(null);
   };
@@ -431,6 +522,10 @@ export function InitiativesSection({
     setNewCapacity('40');
     setNewDesc('');
     setNewEditStatus('open');
+    setNewSessions([]);
+    setNewDirectorUid('');
+    setNewOrganizerUids([]);
+    setNewTaskForceId('');
   };
 
   const handleSaveInitiative = async (e: FormEvent) => {
@@ -466,6 +561,12 @@ export function InitiativesSection({
     const effectiveCommitteeId = scopedCommitteeId ?? newCommitteeId;
     const committeeObj =
       committees.find((c) => c.id === effectiveCommitteeId) ?? committees[0];
+    const selectedDirector = teamCandidates.find((c) => c.uid === newDirectorUid);
+    const cleanDirectorName = selectedDirector ? selectedDirector.label.split(' (')[0] : '';
+    const selectedOrgNames = newOrganizerUids
+      .map((uid) => teamCandidates.find((c) => c.uid === uid)?.label.split(' (')[0] ?? '')
+      .filter(Boolean);
+    const selectedTf = taskForces.find((tf) => tf.id === newTaskForceId);
 
     setSubmitting(true);
     try {
@@ -483,9 +584,16 @@ export function InitiativesSection({
           termLabel: activeTermLabel,
           status: newEditStatus,
           formFields: newFields,
+          sessions: newSessions,
+          directorUid: newDirectorUid,
+          directorName: cleanDirectorName,
+          organizerUids: newOrganizerUids,
+          organizerNames: selectedOrgNames,
+          taskForceId: newTaskForceId,
+          taskForceName: selectedTf?.title ?? '',
         });
         resetBuilderForm();
-        setAdminSuccess('تم تحديث بيانات المبادرة واستمارتها بنجاح.');
+        setAdminSuccess('تم تحديث بيانات المبادرة واستمارتها وجلساتها بنجاح.');
       } else {
         await createInitiative({
           title: newTitle,
@@ -498,10 +606,17 @@ export function InitiativesSection({
           capacity: capacityNum,
           termLabel: activeTermLabel,
           formFields: newFields,
+          sessions: newSessions,
+          directorUid: newDirectorUid || undefined,
+          directorName: cleanDirectorName || undefined,
+          organizerUids: newOrganizerUids,
+          organizerNames: selectedOrgNames,
+          taskForceId: newTaskForceId || undefined,
+          taskForceName: selectedTf?.title || undefined,
           authorUid: userUid,
         });
         resetBuilderForm();
-        setAdminSuccess('تم نشر المبادرة وتفعيل استمارة التسجيل المبسطة بنجاح.');
+        setAdminSuccess('تم نشر المبادرة وتفعيل استمارة التسجيل وجدول الجلسات بنجاح.');
       }
     } catch (err) {
       setAdminError(formatFirestoreUiError(err, 'تعذر حفظ بيانات المبادرة.'));
@@ -517,14 +632,14 @@ export function InitiativesSection({
     setAdminError(null);
     const labelMap: Record<InitiativeStatus, string> = {
       open: 'فتح التسجيل',
-      registration_closed: 'إغلاق التسجيل',
-      ended: 'إنهاء المبادرة وإيقاف بطاقات المشاركين',
+      registration_closed: 'إغلاق التسجيل مؤقتاً',
+      ended: 'إنهاء وحفظ المبادرة نهائياً',
     };
     const confirmed = await confirm({
       title: `تأكيد ${labelMap[nextStatus]}`,
       message:
         nextStatus === 'ended'
-          ? `سيؤدي إنهاء مبادرة «${initiative.title}» إلى إغلاق التسجيل وإيقاف بطاقات المشاركين وإشعاراتها فوراً. هل تريد المتابعة؟`
+          ? `سيؤدي إنهاء مبادرة «${initiative.title}» إلى حفظها وإغلاق التسجيل وإيقاف بطاقات المشاركين وإشعاراتها نهائياً. هل تريد المتابعة؟`
           : `هل تريد تغيير حالة مبادرة «${initiative.title}» إلى «${labelMap[nextStatus]}»؟`,
       confirmLabel: labelMap[nextStatus],
       tone: nextStatus === 'ended' ? 'danger' : 'primary',
@@ -590,6 +705,7 @@ export function InitiativesSection({
         application,
         status,
         fallbackActiveCount: acceptedCountByInitiative.get(application.initiativeId) ?? 0,
+        activeTermLabel,
       });
       setAdminSuccess(
         status === 'active'
@@ -601,14 +717,46 @@ export function InitiativesSection({
     }
   };
 
-  const handleToggleAttendance = async (application: InitiativeApplication) => {
+  const handleAddInlineSession = async (
+    initiativeId: string,
+    title: string,
+    dateLabel?: string
+  ) => {
+    const ini = initiatives.find((i) => i.id === initiativeId);
+    if (!ini) return;
+    const current = buildSessionListWithLegacyFallback(ini.sessions);
+    const nextSession: ActivitySession = {
+      id: `sess_${Date.now()}`,
+      title,
+      ...(dateLabel ? { dateLabel } : {}),
+      createdAt: new Date().toISOString(),
+    };
+    await updateInitiativeSessions(initiativeId, [...current, nextSession]);
+    setSelectedSessionId(nextSession.id);
+    setAdminSuccess(`تمت إضافة الجلسة «${title}» لمبادرة «${ini.title}».`);
+  };
+
+  const handleToggleAttendance = async (
+    application: InitiativeApplication,
+    sessionId?: string
+  ) => {
     setAdminError(null);
-    const nextAttended = !application.attended;
+    const nextAttended = !isSessionAttended(application, sessionId);
     try {
-      await toggleInitiativeAttendance(application.id, nextAttended);
+      if (sessionId && userUid) {
+        await markInitiativeSessionAttendance({
+          applicationId: application.id,
+          sessionId,
+          attended: nextAttended,
+          markedByUid: userUid,
+          currentAttendanceBySession: application.attendanceBySession,
+        });
+      } else {
+        await toggleInitiativeAttendance(application.id, nextAttended);
+      }
       setAdminSuccess(
         nextAttended
-          ? `تم تحضير المشارك «${application.applicantName}» في كشف المبادرة.`
+          ? `تم تحضير المشارك «${application.applicantName}» بنجاح.`
           : `تم إلغاء تأكيد حضور «${application.applicantName}».`
       );
     } catch (err) {
@@ -618,14 +766,20 @@ export function InitiativesSection({
 
   const handleQrInitiativeAttendanceScan = async (rawPayload: string): Promise<QrScanOutcome> => {
     setAdminError(null);
-    const scopedApps = scopedCommitteeId
-      ? allApplications.filter((app) => manageableInitiativeIds.has(app.initiativeId))
-      : allApplications;
+    const scopedApps = allApplications.filter((app) =>
+      manageableInitiativeIds.has(app.initiativeId)
+    );
+
+    const activeScanSessionId =
+      activeFilterSessions.length > 0
+        ? selectedSessionId ?? activeFilterSessions[0].id
+        : undefined;
 
     const match = findMatchingInitiativeApplication({
       rawPayload,
       applications: scopedApps,
       selectedInitiativeId: appInitiativeFilter !== 'all' ? appInitiativeFilter : undefined,
+      sessionId: activeScanSessionId,
     });
 
     if (match.status === 'invalid') {
@@ -649,12 +803,27 @@ export function InitiativesSection({
     if (match.status === 'already_attended') {
       return {
         ok: true,
-        message: `«${match.application.applicantName}» محضّر مسبقاً في «${match.application.initiativeTitle}».`,
+        duplicate: true,
+        message: `«${match.application.applicantName}» محضّر مسبقاً في هذه الجلسة لـ «${match.application.initiativeTitle}».`,
       };
     }
 
+    const matchedIni = initiatives.find((i) => i.id === match.application.initiativeId);
+    const matchedSessions = buildSessionListWithLegacyFallback(matchedIni?.sessions);
+    const sessionForWrite = activeScanSessionId ?? matchedSessions[0]?.id;
+
     try {
-      await toggleInitiativeAttendance(match.application.id, true);
+      if (sessionForWrite && userUid) {
+        await markInitiativeSessionAttendance({
+          applicationId: match.application.id,
+          sessionId: sessionForWrite,
+          attended: true,
+          markedByUid: userUid,
+          currentAttendanceBySession: match.application.attendanceBySession,
+        });
+      } else {
+        await toggleInitiativeAttendance(match.application.id, true);
+      }
       setAdminSuccess(
         `تم تحضير المشارك «${match.application.applicantName}» (${match.application.initiativeTitle}) بنجاح.`
       );
@@ -707,6 +876,8 @@ export function InitiativesSection({
         }
       />
 
+      <ActivityComparisonGuide currentKind="initiative" />
+
       <InitiativesFlowIllustration />
 
       <div className="itsu-panel-tinted border rounded-xl px-4 flex items-center gap-6 overflow-x-auto itsu-hide-scrollbar snap-x snap-mandatory">
@@ -747,7 +918,7 @@ export function InitiativesSection({
             }`}
           >
             <Settings2 className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>إدارة المبادرات ({allApplications.length})</span>
+            <span>إدارة المبادرات ({filteredApplications.length})</span>
           </button>
         )}
       </div>
@@ -806,6 +977,7 @@ export function InitiativesSection({
         <InitiativeManageTab
           adminError={adminError}
           adminSuccess={adminSuccess}
+          canCreateOrDelete={canCreateOrDelete}
           editingInitiative={editingInitiative}
           resetBuilderForm={resetBuilderForm}
           newTitle={newTitle}
@@ -816,6 +988,8 @@ export function InitiativesSection({
           setNewCommitteeId={setNewCommitteeId}
           scopedCommitteeId={scopedCommitteeId}
           committees={committees}
+          taskForces={taskForces}
+          teamCandidates={teamCandidates}
           newDateLabel={newDateLabel}
           setNewDateLabel={setNewDateLabel}
           newLocation={newLocation}
@@ -828,6 +1002,14 @@ export function InitiativesSection({
           setNewDesc={setNewDesc}
           newFields={newFields}
           setNewFields={setNewFields}
+          newSessions={newSessions}
+          setNewSessions={setNewSessions}
+          newDirectorUid={newDirectorUid}
+          setNewDirectorUid={setNewDirectorUid}
+          newOrganizerUids={newOrganizerUids}
+          setNewOrganizerUids={setNewOrganizerUids}
+          newTaskForceId={newTaskForceId}
+          setNewTaskForceId={setNewTaskForceId}
           draftFieldLabel={draftFieldLabel}
           setDraftFieldLabel={setDraftFieldLabel}
           draftFieldType={draftFieldType}
@@ -841,6 +1023,7 @@ export function InitiativesSection({
           submitting={submitting}
           manageableInitiatives={manageableInitiatives}
           initiatives={initiatives}
+          allApplications={allApplications}
           getLiveAcceptedCount={getLiveAcceptedCount}
           onStartEditInitiative={startEditInitiative}
           onUpdateInitiativeStatus={(ini, st) => void handleUpdateInitiativeStatus(ini, st)}
@@ -853,11 +1036,38 @@ export function InitiativesSection({
           setAppInitiativeFilter={setAppInitiativeFilter}
           appStatusFilter={appStatusFilter}
           setAppStatusFilter={setAppStatusFilter}
+          selectedSessionId={selectedSessionId}
+          onSelectSessionId={setSelectedSessionId}
+          onAddInlineSession={handleAddInlineSession}
           onQrAttendanceScan={handleQrInitiativeAttendanceScan}
           onReviewApplication={(app, st) => void handleReviewApplication(app, st)}
-          onToggleAttendance={(app) => void handleToggleAttendance(app)}
+          onToggleAttendance={(app, sessId) => void handleToggleAttendance(app, sessId)}
           onDeleteApplication={(app) => void handleDeleteApplication(app)}
         />
+      )}
+
+      {((activeTab === 'catalog' && hasMoreInitiatives && onLoadMoreInitiatives) ||
+        (activeTab === 'manage' && (hasMoreApplications || hasMoreInitiatives))) && (
+        <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+          {hasMoreInitiatives && onLoadMoreInitiatives && (
+            <button
+              type="button"
+              onClick={onLoadMoreInitiatives}
+              className="min-h-[42px] px-5 py-2 rounded-lg itsu-btn-surface-tint text-xs font-bold border"
+            >
+              عرض المزيد من المبادرات
+            </button>
+          )}
+          {activeTab === 'manage' && hasMoreApplications && onLoadMoreApplications && (
+            <button
+              type="button"
+              onClick={onLoadMoreApplications}
+              className="min-h-[42px] px-5 py-2 rounded-lg itsu-btn-soft-theme text-xs font-bold"
+            >
+              تحميل المزيد من طلبات المشاركين
+            </button>
+          )}
+        </div>
       )}
     </div>
   );

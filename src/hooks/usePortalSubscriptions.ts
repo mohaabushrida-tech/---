@@ -54,6 +54,7 @@ import type {
   UserProfile,
   UserRole,
 } from '../types/itsu';
+import { isAssignedActivityTeamMember } from '../utils/activityGovernance';
 import {
   getReadNotificationsStorageKey,
   loadLocalReadNotificationIds,
@@ -122,6 +123,13 @@ export function usePortalSubscriptions({
   const [archiveDocs, setArchiveDocs] = useState<ArchiveDocument[]>([]);
   const [allUsers, setAllUsers] = useState<UserProfile[]>([]);
   const [allRoles, setAllRoles] = useState<RoleAssignment[]>([]);
+
+  const [newsLimit, setNewsLimit] = useState(60);
+  const [eventsLimit, setEventsLimit] = useState(80);
+  const [initiativesLimit, setInitiativesLimit] = useState(60);
+  const [tasksLimit, setTasksLimit] = useState(150);
+  const [usersLimit, setUsersLimit] = useState(300);
+  const [applicationsLimit, setApplicationsLimit] = useState(300);
   const [safetyValveGovernance, setSafetyValveGovernance] =
     useState<SafetyValveGovernance | null>(null);
 
@@ -296,13 +304,16 @@ export function usePortalSubscriptions({
           handleChannelNotifications('public', items, setNotifications, Boolean(ctx.uid));
         }
       },
+      eventsLimit,
+      initiativesLimit,
+      newsLimit,
     });
     return () => {
       window.clearTimeout(fallbackTimer);
       hydratedChannelsRef.current.public = false;
       unsubs.forEach((u) => u());
     };
-  }, [handleChannelNotifications]);
+  }, [handleChannelNotifications, eventsLimit, initiativesLimit, newsLimit]);
 
   useEffect(() => {
     if (!authUser) return;
@@ -429,13 +440,31 @@ export function usePortalSubscriptions({
     handleChannelNotifications,
   ]);
 
+  const hasAssignedInitiativeAccess = useMemo(
+    () =>
+      Boolean(
+        authUser &&
+          initiatives.some((ini) =>
+            isAssignedActivityTeamMember(authUser.uid, ini, taskForces)
+          )
+      ),
+    [authUser, initiatives, taskForces]
+  );
+
   useEffect(() => {
-    if (!authUser || !isApprovedAccess || !canManageInitiatives(userRole)) {
+    if (
+      !authUser ||
+      !isApprovedAccess ||
+      (!canManageInitiatives(userRole) && !hasAssignedInitiativeAccess)
+    ) {
       return;
     }
-    const unsub = subscribeAllInitiativeApplications(setAllInitiativeApplications);
+    const unsub = subscribeAllInitiativeApplications(
+      setAllInitiativeApplications,
+      applicationsLimit
+    );
     return () => unsub();
-  }, [authUser, isApprovedAccess, userRole]);
+  }, [authUser, isApprovedAccess, userRole, hasAssignedInitiativeAccess, applicationsLimit]);
 
   useEffect(() => {
     if (!authUser || !isApprovedAccess) return;
@@ -507,9 +536,9 @@ export function usePortalSubscriptions({
     if (!authUser || !isApprovedAccess || !hasMinRole(userRole, 'council_member')) {
       return;
     }
-    const unsub = subscribeCouncilTasks(setTasks);
+    const unsub = subscribeCouncilTasks(setTasks, tasksLimit);
     return () => unsub();
-  }, [authUser, isApprovedAccess, userRole]);
+  }, [authUser, isApprovedAccess, userRole, tasksLimit]);
 
   useEffect(() => {
     if (
@@ -537,6 +566,7 @@ export function usePortalSubscriptions({
       const unsubs = subscribeExecutiveAdminData({
         onAllUsers: setAllUsers,
         onAllRoles: setAllRoles,
+        usersLimit,
       });
       return () => {
         unsubs.forEach((u) => u());
@@ -547,7 +577,7 @@ export function usePortalSubscriptions({
       return () => unsub();
     }
     return undefined;
-  }, [authUser, isApprovedAccess, userRole, grantedPermissions]);
+  }, [authUser, isApprovedAccess, userRole, grantedPermissions, usersLimit]);
 
   useEffect(() => {
     if (
@@ -618,6 +648,13 @@ export function usePortalSubscriptions({
     void refreshEventRsvpState();
   }, [refreshEventRsvpState]);
 
+  const loadMoreNews = useCallback(() => setNewsLimit((n) => n + 60), []);
+  const loadMoreEvents = useCallback(() => setEventsLimit((n) => n + 60), []);
+  const loadMoreInitiatives = useCallback(() => setInitiativesLimit((n) => n + 60), []);
+  const loadMoreTasks = useCallback(() => setTasksLimit((n) => n + 100), []);
+  const loadMoreUsers = useCallback(() => setUsersLimit((n) => n + 150), []);
+  const loadMoreApplications = useCallback(() => setApplicationsLimit((n) => n + 150), []);
+
   return {
     isApprovedAccess,
     committees,
@@ -658,5 +695,17 @@ export function usePortalSubscriptions({
     handleAcademicIdSignIn,
     handleAcademicIdSignOut,
     refreshEventRsvpState,
+    hasMoreNews: newsPosts.length >= newsLimit,
+    hasMoreEvents: events.length >= eventsLimit,
+    hasMoreInitiatives: initiatives.length >= initiativesLimit,
+    hasMoreTasks: tasks.length >= tasksLimit,
+    hasMoreUsers: allUsers.length >= usersLimit,
+    hasMoreApplications: allInitiativeApplications.length >= applicationsLimit,
+    loadMoreNews,
+    loadMoreEvents,
+    loadMoreInitiatives,
+    loadMoreTasks,
+    loadMoreUsers,
+    loadMoreApplications,
   };
 }

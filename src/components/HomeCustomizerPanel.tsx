@@ -40,7 +40,7 @@ import {
   resolveHomeCustomization,
 } from '../utils/homeConfig';
 import { formatFirestoreUiError } from '../utils/errorMessages';
-import { compressImageFileToDataUrl } from '../utils/imageCompression';
+import { uploadImageToStorageOrDataUrl } from '../services/storageService';
 import { useConfirm } from './ConfirmDialog';
 import {
   SAFE_DEFAULT_BRAND,
@@ -381,12 +381,12 @@ export function HomeCustomizerPanel({
     setErrorMsg(null);
     setSavedMsg(null);
     try {
-      const compressed = await compressImageFileToDataUrl(file, {
-        maxWidth: 860,
+      const uploaded = await uploadImageToStorageOrDataUrl(file, 'hero', {
+        maxWidth: 1080,
         maxLength: 240000,
         initialQuality: 0.82,
       });
-      setHeroImageUrl(compressed);
+      setHeroImageUrl(uploaded.url);
     } catch (err) {
       setErrorMsg(formatFirestoreUiError(err, 'تعذر رفع الصورة؛ يرجى المحاولة بصورة أصغر.'));
     } finally {
@@ -412,14 +412,14 @@ export function HomeCustomizerPanel({
       const nextSlides = [...heroSlides];
       let addedCount = 0;
       for (const file of files.slice(0, remainingSlots)) {
-        const compressed = await compressImageFileToDataUrl(file, {
-          maxWidth: 800,
+        const uploaded = await uploadImageToStorageOrDataUrl(file, 'hero', {
+          maxWidth: 1080,
           maxLength: 105000,
           initialQuality: 0.78,
         });
         const candidate: HomeHeroSlide = {
           id: createSlideId(),
-          imageUrl: compressed,
+          imageUrl: uploaded.url,
         };
         const tentative = [...nextSlides, candidate];
         if (computeHeroSlidesPayloadBytes(tentative) > MAX_HERO_SLIDES_PAYLOAD_BYTES) {

@@ -2,9 +2,10 @@ import {
   KeyRound,
   Lock,
   Search,
-  Shield,
+  Sparkles,
   Trash2,
   UserCog,
+  UserPlus,
   Vote,
   X,
 } from 'lucide-react';
@@ -33,6 +34,8 @@ import {
   canParticipateInSafetyValveVote,
   getRoleLabel,
   PERMISSION_DEFINITIONS,
+  PERMISSION_PRESETS,
+  type PermissionPreset,
   ROLE_PERMISSIONS_MATRIX,
 } from '../../utils/rbac';
 import { useConfirm } from '../ConfirmDialog';
@@ -108,7 +111,9 @@ export function DashboardRbacSafetyTab({
     }
 
     const resolvedCommitteeId =
-      nextRole === 'committee_head' || nextRole === 'council_member'
+      nextRole === 'committee_head' ||
+      nextRole === 'committee_deputy' ||
+      nextRole === 'council_member'
         ? committeeId !== undefined
           ? committeeId
           : existingRoleDoc?.committeeId
@@ -290,7 +295,10 @@ export function DashboardRbacSafetyTab({
     }
   };
 
-  const filteredRbacUsers = allUsers.filter((u) => {
+  const [promoteCandidateUid, setPromoteCandidateUid] = useState('');
+  const [promoteCommitteeId, setPromoteCommitteeId] = useState('');
+
+  const matchesSearch = (u: UserProfile) => {
     const q = rbacSearch.trim().toLowerCase();
     if (!q) return true;
     return (
@@ -299,8 +307,38 @@ export function DashboardRbacSafetyTab({
       u.studentId.toLowerCase().includes(q) ||
       (u.username ?? '').toLowerCase().includes(q)
     );
+  };
+
+  const leaderUsers = allUsers.filter((u) => {
+    const r = allRoles.find((item) => item.uid === u.uid);
+    const isElevated = Boolean(
+      (r && r.role !== 'student') || (r?.grantedPermissions && r.grantedPermissions.length > 0)
+    );
+    return isElevated && matchesSearch(u);
   });
-  const displayedRbacUsers = filteredRbacUsers.slice(0, visibleRbacLimit);
+
+  const regularStudentUsers = allUsers.filter((u) => {
+    const r = allRoles.find((item) => item.uid === u.uid);
+    const isRegular = !r || (r.role === 'student' && (r.grantedPermissions?.length ?? 0) === 0);
+    return isRegular && u.membershipStatus === 'active';
+  });
+
+  const filteredRegularUsers = regularStudentUsers.filter(matchesSearch);
+  const displayedLeaderUsers = leaderUsers.slice(0, visibleRbacLimit);
+
+  const handleApplyPreset = async (
+    targetUser: UserProfile,
+    preset: PermissionPreset,
+    committeeOverride?: string
+  ) => {
+    const existingRoleDoc = allRoles.find((r) => r.uid === targetUser.uid);
+    await handleRoleAndPermsUpdate(
+      targetUser,
+      preset.recommendedRole,
+      preset.permissions,
+      committeeOverride !== undefined ? committeeOverride : existingRoleDoc?.committeeId
+    );
+  };
 
   return (
     <div className="space-y-8">
@@ -617,12 +655,12 @@ export function DashboardRbacSafetyTab({
       </div>
 
       {canAssignRoles(userRole) && (
-        <div className="space-y-4">
+        <div className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <UserCog className="w-5 h-5 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
               <h3 className="font-display text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-                تعيين الأدوار والأذونات المخصصة للأعضاء (صلاحية رئيس الاتحاد)
+                توزيع الصلاحيات والحزم الجاهزة (صلاحية رئيس الاتحاد)
               </h3>
             </div>
             {allUsers.length > 0 && (
@@ -643,210 +681,273 @@ export function DashboardRbacSafetyTab({
             )}
           </div>
 
-          {allUsers.length === 0 ? (
+          {/* Section B: Promote a regular active student using 1-click preset */}
+          <section className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-5 space-y-4">
+            <div className="flex items-center gap-2 text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+              <UserPlus className="w-4 h-4 text-[#047857] dark:text-[#34D399]" aria-hidden="true" />
+              <span>ترقية عضو نشط ومنح حزمة صلاحيات بضغطة واحدة</span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <select
+                aria-label="اختيار عضو نشط لترقيته"
+                value={promoteCandidateUid}
+                onChange={(e) => setPromoteCandidateUid(e.target.value)}
+                className="min-h-[42px] rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-2 text-xs font-semibold"
+              >
+                <option value="">اختر عضواً معتمداً للترقية ({filteredRegularUsers.length})...</option>
+                {filteredRegularUsers.map((u) => (
+                  <option key={u.uid} value={u.uid}>
+                    {u.fullName} — {u.department}
+                  </option>
+                ))}
+              </select>
+              <select
+                aria-label="تحديد اللجنة عند الترقية (لقيادات اللجان)"
+                value={promoteCommitteeId}
+                onChange={(e) => setPromoteCommitteeId(e.target.value)}
+                className="min-h-[42px] rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-2 text-xs"
+              >
+                <option value="">لجنة عامة (أو اختر لجنة مخصصة)</option>
+                {sortedCommittees.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+              {PERMISSION_PRESETS.map((preset) => {
+                const candidate = allUsers.find((u) => u.uid === promoteCandidateUid);
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    disabled={!candidate}
+                    onClick={() => {
+                      if (!candidate) return;
+                      void handleApplyPreset(candidate, preset, promoteCommitteeId);
+                    }}
+                    className="text-right p-3 rounded-xl border border-[#E2E8F0] dark:border-[#203959] bg-[#F8FAFC] dark:bg-[#102238] hover:border-[#0284C7] dark:hover:border-[#38BDF8] disabled:opacity-45 disabled:cursor-not-allowed transition-colors space-y-1"
+                  >
+                    <div className="flex items-center justify-between gap-2 text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                      <span>{preset.label}</span>
+                      <Sparkles className="w-3.5 h-3.5 text-[#0369A1] dark:text-[#38BDF8] shrink-0" aria-hidden="true" />
+                    </div>
+                    <p className="text-[11px] text-[#475569] dark:text-[#CBD5E1] leading-relaxed">
+                      {preset.description}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* Section A: Active Leadership & Special Permission Holders */}
+          {leaderUsers.length === 0 ? (
             <p className="text-xs text-[#475569] dark:text-[#CBD5E1]">
-              سيظهر الأعضاء هنا بمجرد تسجيلهم وتقديمهم لطلبات العضوية.
+              لا توجد حسابات إدارية مطابقة لمعايير البحث الحالية.
             </p>
           ) : (
-            <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl divide-y divide-[#E2E8F0] dark:divide-[#203959]">
-              {displayedRbacUsers.map((u) => {
-                const roleDoc = allRoles.find((r) => r.uid === u.uid);
-                const currentRole: UserRole = roleDoc?.role ?? 'student';
-                const currentPerms: PermissionKey[] = roleDoc?.grantedPermissions ?? [];
-                const otherSuperAdminsCount = allRoles.filter(
-                  (r) => r.role === 'super_admin' && r.uid !== u.uid
-                ).length;
-                const isProtectedSolePresident =
-                  currentRole === 'super_admin' && otherSuperAdminsCount === 0;
-                const presidentSelfLock = canEditPresidentAccount({
-                  actorUid: userUid,
-                  targetUid: u.uid,
-                  targetRole: currentRole,
-                });
+            <div className="space-y-2">
+              <div className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                القيادة وأصحاب الصلاحيات الخاصة ({leaderUsers.length})
+              </div>
+              <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl divide-y divide-[#E2E8F0] dark:divide-[#203959]">
+                {displayedLeaderUsers.map((u) => {
+                  const roleDoc = allRoles.find((r) => r.uid === u.uid);
+                  const currentRole: UserRole = roleDoc?.role ?? 'student';
+                  const currentPerms: PermissionKey[] = roleDoc?.grantedPermissions ?? [];
+                  const otherSuperAdminsCount = allRoles.filter(
+                    (r) => r.role === 'super_admin' && r.uid !== u.uid
+                  ).length;
+                  const isProtectedSolePresident =
+                    currentRole === 'super_admin' && otherSuperAdminsCount === 0;
+                  const presidentSelfLock = canEditPresidentAccount({
+                    actorUid: userUid,
+                    targetUid: u.uid,
+                    targetRole: currentRole,
+                  });
 
-                const deleteCheck = canDeleteUserAccount({
-                  actorRole: userRole,
-                  actorUid: userUid,
-                  targetUid: u.uid,
-                  targetRole: currentRole,
-                  allRoles,
-                });
+                  const deleteCheck = canDeleteUserAccount({
+                    actorRole: userRole,
+                    actorUid: userUid,
+                    targetUid: u.uid,
+                    targetRole: currentRole,
+                    allRoles,
+                  });
 
-                return (
-                  <div key={u.uid} className="p-5 space-y-3">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <div className="space-y-1">
-                        <div className="font-display text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-                          {u.fullName}
-                        </div>
-                        <div className="font-mono-tabular text-xs text-[#475569] dark:text-[#CBD5E1]">{u.email}</div>
-                        {currentRole === 'super_admin' && (
-                          <div
-                            className={`text-[11px] font-medium ${
-                              !presidentSelfLock.allowed || isProtectedSolePresident
-                                ? 'text-[#B45309] dark:text-[#FBBF24]'
-                                : 'text-[#047857] dark:text-[#34D399]'
-                            }`}
-                          >
-                            {!presidentSelfLock.allowed
-                              ? presidentSelfLock.reason
-                              : isProtectedSolePresident
-                                ? 'منصب محمي: لا يمكن تغيير صفة رئيس الاتحاد إلا بعد ترقية حساب آخر إلى «رئيس الاتحاد / المشرف العام» أولاً.'
-                                : 'حسابك الشخصي بصلاحية الرئيس؛ يوجد رئيس آخر ويمكنك التعديل بأمان.'}
+                  return (
+                    <div key={u.uid} className="p-5 space-y-3">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="space-y-1">
+                          <div className="font-display text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                            {u.fullName}
                           </div>
-                        )}
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2 shrink-0">
-                        <select
-                          aria-label={`تعديل دور ${u.fullName}`}
-                          disabled={!presidentSelfLock.allowed}
-                          value={currentRole}
-                          onChange={(e) =>
-                            void handleRoleAndPermsUpdate(
-                              u,
-                              e.target.value as UserRole,
-                              currentPerms,
-                              roleDoc?.committeeId
-                            )
-                          }
-                          className="rounded-lg border border-[#CBD5E1] dark:border-[#334155] px-3 py-1.5 text-xs bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
-                        >
-                          <option value="student" disabled={isProtectedSolePresident}>
-                            طالب مسجل
-                          </option>
-                          <option value="council_member" disabled={isProtectedSolePresident}>
-                            عضو مجلس الاتحاد
-                          </option>
-                          <option value="committee_head" disabled={isProtectedSolePresident}>
-                            رئيس لجنة متخصصة
-                          </option>
-                          <option value="executive" disabled={isProtectedSolePresident}>
-                            نائب الرئيس / أمين السر
-                          </option>
-                          <option value="super_admin">رئيس الاتحاد / المشرف العام</option>
-                        </select>
-
-                        {(currentRole === 'committee_head' ||
-                          currentRole === 'council_member') && (
+                          <div className="font-mono-tabular text-xs text-[#475569] dark:text-[#CBD5E1]">{u.email}</div>
+                          {currentRole === 'super_admin' && (
+                            <div
+                              className={`text-[11px] font-medium ${
+                                !presidentSelfLock.allowed || isProtectedSolePresident
+                                  ? 'text-[#B45309] dark:text-[#FBBF24]'
+                                  : 'text-[#047857] dark:text-[#34D399]'
+                              }`}
+                            >
+                              {!presidentSelfLock.allowed
+                                ? presidentSelfLock.reason
+                                : isProtectedSolePresident
+                                  ? 'منصب محمي: لا يمكن تغيير صفة رئيس الاتحاد إلا بعد ترقية حساب آخر إلى «رئيس الاتحاد / المشرف العام» أولاً.'
+                                  : 'حسابك الشخصي بصلاحية الرئيس؛ يوجد رئيس آخر ويمكنك التعديل بأمان.'}
+                            </div>
+                          )}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
                           <select
-                            aria-label={`لجنة ${u.fullName}`}
-                            value={roleDoc?.committeeId ?? ''}
+                            aria-label={`تعديل دور ${u.fullName}`}
+                            disabled={!presidentSelfLock.allowed}
+                            value={currentRole}
                             onChange={(e) =>
                               void handleRoleAndPermsUpdate(
                                 u,
-                                currentRole,
+                                e.target.value as UserRole,
                                 currentPerms,
-                                e.target.value
-                              )
-                            }
-                            className="rounded-lg border border-[#CBD5E1] dark:border-[#334155] px-3 py-1.5 text-xs bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9]"
-                          >
-                            <option value="">لجنة عامة (دون حصر)</option>
-                            {sortedCommittees.map((c) => (
-                              <option key={c.id} value={c.id}>
-                                {c.name}
-                              </option>
-                            ))}
-                          </select>
-                        )}
-
-                        {currentRole === 'executive' && (
-                          <button
-                            type="button"
-                            disabled={!presidentSelfLock.allowed}
-                            onClick={() =>
-                              void handleRoleAndPermsUpdate(
-                                u,
-                                'executive',
-                                [
-                                  'membership_approvals',
-                                  'manage_committees',
-                                  'confidential_support',
-                                  'print_official_cards',
-                                  'official_docs',
-                                  'templates',
-                                ],
                                 roleDoc?.committeeId
                               )
                             }
-                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#BAE6FD] dark:border-[#1E496D] bg-[#F0F9FF] dark:bg-[#0C263B] text-[#0369A1] dark:text-[#38BDF8] text-xs font-semibold hover:bg-[#E0F2FE] dark:hover:bg-[#133552] disabled:opacity-40 whitespace-nowrap"
+                            className="rounded-lg border border-[#CBD5E1] dark:border-[#334155] px-3 py-1.5 text-xs bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
                           >
-                            <Shield className="w-3.5 h-3.5" aria-hidden="true" />
-                            <span>تفعيل صلاحيات النائب القياسية</span>
-                          </button>
-                        )}
+                            <option value="student" disabled={isProtectedSolePresident}>
+                              طالب مسجل
+                            </option>
+                            <option value="council_member" disabled={isProtectedSolePresident}>
+                              عضو مجلس الاتحاد
+                            </option>
+                            <option value="committee_deputy" disabled={isProtectedSolePresident}>
+                              نائب رئيس لجنة
+                            </option>
+                            <option value="committee_head" disabled={isProtectedSolePresident}>
+                              رئيس لجنة متخصصة
+                            </option>
+                            <option value="executive" disabled={isProtectedSolePresident}>
+                              نائب الرئيس / أمين السر
+                            </option>
+                            <option value="super_admin">رئيس الاتحاد / المشرف العام</option>
+                          </select>
 
-                        {userRole === 'super_admin' && (
-                          <button
-                            type="button"
-                            disabled={!deleteCheck.allowed || deletingUid === u.uid}
-                            title={deleteCheck.reason ?? `حذف حساب ${u.fullName}`}
-                            onClick={() => void handleDeleteUserAccountFromRbac(u)}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#FECACA] dark:border-[#7F1D1D] bg-white dark:bg-[#3A161D]/60 text-xs font-semibold text-[#B91C1C] dark:text-[#FCA5A5] hover:bg-[#FEF2F2] dark:hover:bg-[#3A161D] disabled:opacity-40 disabled:cursor-not-allowed"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                            <span>{deletingUid === u.uid ? 'جارٍ الحذف...' : 'حذف الحساب'}</span>
-                          </button>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="pt-2 border-t border-[#E2E8F0] dark:border-[#203959]">
-                      <div className="text-[11px] font-semibold text-[#475569] dark:text-[#CBD5E1] mb-2">
-                        الأذونات الخاصة الممنوحة من رئيس الاتحاد:
-                      </div>
-                      <div className="flex flex-wrap gap-2.5">
-                        {PERMISSION_DEFINITIONS.map((permDef) => {
-                          const checked =
-                            currentRole === 'super_admin' || currentPerms.includes(permDef.key);
-                          return (
-                            <label
-                              key={permDef.key}
-                              className="inline-flex items-center gap-1.5 text-xs text-[#0F172A] dark:text-[#F1F5F9] cursor-pointer bg-[#F8FAFC] dark:bg-[#102238] border border-[#E2E8F0] dark:border-[#203959] rounded-lg px-2.5 py-1.5"
-                              title={permDef.description}
+                          {(currentRole === 'committee_head' ||
+                            currentRole === 'committee_deputy' ||
+                            currentRole === 'council_member') && (
+                            <select
+                              aria-label={`لجنة ${u.fullName}`}
+                              value={roleDoc?.committeeId ?? ''}
+                              onChange={(e) =>
+                                void handleRoleAndPermsUpdate(
+                                  u,
+                                  currentRole,
+                                  currentPerms,
+                                  e.target.value
+                                )
+                              }
+                              className="rounded-lg border border-[#CBD5E1] dark:border-[#334155] px-3 py-1.5 text-xs bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9]"
                             >
-                              <input
-                                type="checkbox"
-                                disabled={
-                                  currentRole === 'super_admin' || !presidentSelfLock.allowed
-                                }
-                                checked={checked}
-                                onChange={(e) => {
-                                  const nextPerms = e.target.checked
-                                    ? Array.from(new Set([...currentPerms, permDef.key]))
-                                    : currentPerms.filter((p) => p !== permDef.key);
-                                  void handleRoleAndPermsUpdate(
-                                    u,
-                                    currentRole,
-                                    nextPerms,
-                                    roleDoc?.committeeId
-                                  );
-                                }}
-                                className="rounded border-[#CBD5E1] dark:border-[#334155]"
-                              />
-                              <span>{permDef.label}</span>
-                            </label>
-                          );
-                        })}
+                              <option value="">لجنة عامة (دون حصر)</option>
+                              {sortedCommittees.map((c) => (
+                                <option key={c.id} value={c.id}>
+                                  {c.name}
+                                </option>
+                              ))}
+                            </select>
+                          )}
+
+                          {userRole === 'super_admin' && (
+                            <button
+                              type="button"
+                              disabled={!deleteCheck.allowed || deletingUid === u.uid}
+                              title={deleteCheck.reason ?? `حذف حساب ${u.fullName}`}
+                              onClick={() => void handleDeleteUserAccountFromRbac(u)}
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#FECACA] dark:border-[#7F1D1D] bg-white dark:bg-[#3A161D]/60 text-xs font-semibold text-[#B91C1C] dark:text-[#FCA5A5] hover:bg-[#FEF2F2] dark:hover:bg-[#3A161D] disabled:opacity-40 disabled:cursor-not-allowed"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>{deletingUid === u.uid ? 'جارٍ الحذف...' : 'حذف الحساب'}</span>
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      {currentRole !== 'super_admin' && presidentSelfLock.allowed && (
+                        <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                          <span className="text-[#475569] dark:text-[#94A3B8] font-semibold ml-1">
+                            حزم سريعة:
+                          </span>
+                          {PERMISSION_PRESETS.map((preset) => (
+                            <button
+                              key={preset.id}
+                              type="button"
+                              onClick={() => void handleApplyPreset(u, preset)}
+                              className="px-2.5 py-1 rounded-lg border border-[#E2E8F0] dark:border-[#203959] bg-[#F8FAFC] dark:bg-[#102238] text-[#0369A1] dark:text-[#38BDF8] font-semibold hover:border-[#0284C7]"
+                            >
+                              {preset.label}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+
+                      <div className="pt-2 border-t border-[#E2E8F0] dark:border-[#203959]">
+                        <div className="text-[11px] font-semibold text-[#475569] dark:text-[#CBD5E1] mb-2">
+                          الأذونات الخاصة الممنوحة من رئيس الاتحاد:
+                        </div>
+                        <div className="flex flex-wrap gap-2.5">
+                          {PERMISSION_DEFINITIONS.map((permDef) => {
+                            const checked =
+                              currentRole === 'super_admin' || currentPerms.includes(permDef.key);
+                            return (
+                              <label
+                                key={permDef.key}
+                                className="inline-flex items-center gap-1.5 text-xs text-[#0F172A] dark:text-[#F1F5F9] cursor-pointer bg-[#F8FAFC] dark:bg-[#102238] border border-[#E2E8F0] dark:border-[#203959] rounded-lg px-2.5 py-1.5"
+                                title={permDef.description}
+                              >
+                                <input
+                                  type="checkbox"
+                                  disabled={
+                                    currentRole === 'super_admin' || !presidentSelfLock.allowed
+                                  }
+                                  checked={checked}
+                                  onChange={(e) => {
+                                    const nextPerms = e.target.checked
+                                      ? Array.from(new Set([...currentPerms, permDef.key]))
+                                      : currentPerms.filter((p) => p !== permDef.key);
+                                    void handleRoleAndPermsUpdate(
+                                      u,
+                                      currentRole,
+                                      nextPerms,
+                                      roleDoc?.committeeId
+                                    );
+                                  }}
+                                  className="rounded border-[#CBD5E1] dark:border-[#334155]"
+                                />
+                                <span>{permDef.label}</span>
+                              </label>
+                            );
+                          })}
+                        </div>
                       </div>
                     </div>
+                  );
+                })}
+                {leaderUsers.length > visibleRbacLimit && (
+                  <div className="p-4 bg-[#F8FAFC] dark:bg-[#102238] flex items-center justify-between gap-3 text-xs">
+                    <span className="text-[#475569] dark:text-[#CBD5E1]">
+                      عرض {displayedLeaderUsers.length} من أصل {leaderUsers.length} حساب
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setVisibleRbacLimit((prev) => prev + 20)}
+                      className="px-3.5 py-1.5 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0E1C2F] font-semibold text-[#0F172A] dark:text-[#F1F5F9] hover:bg-[#F8FAFC] dark:hover:bg-[#13253E]"
+                    >
+                      عرض المزيد (+20)
+                    </button>
                   </div>
-                );
-              })}
-              {filteredRbacUsers.length > visibleRbacLimit && (
-                <div className="p-4 bg-[#F8FAFC] dark:bg-[#102238] flex items-center justify-between gap-3 text-xs">
-                  <span className="text-[#475569] dark:text-[#CBD5E1]">
-                    عرض {displayedRbacUsers.length} من أصل {filteredRbacUsers.length} حساب
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setVisibleRbacLimit((prev) => prev + 20)}
-                    className="px-3.5 py-1.5 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0E1C2F] font-semibold text-[#0F172A] dark:text-[#F1F5F9] hover:bg-[#F8FAFC] dark:hover:bg-[#13253E]"
-                  >
-                    عرض المزيد (+20)
-                  </button>
-                </div>
-              )}
+                )}
+              </div>
             </div>
           )}
         </div>

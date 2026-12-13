@@ -178,6 +178,18 @@ function ItsuPortalApp() {
     handleAcademicIdSignIn,
     handleAcademicIdSignOut,
     refreshEventRsvpState,
+    hasMoreNews,
+    hasMoreEvents,
+    hasMoreInitiatives,
+    hasMoreTasks,
+    hasMoreUsers,
+    hasMoreApplications,
+    loadMoreNews,
+    loadMoreEvents,
+    loadMoreInitiatives,
+    loadMoreTasks,
+    loadMoreUsers,
+    loadMoreApplications,
   } = usePortalSubscriptions({
     authUser,
     activeSection,
@@ -257,6 +269,10 @@ function ItsuPortalApp() {
     ]) {
       mergedMap.set(item.id, item);
     }
+    const matchedCommitteeName =
+      committees.find((c) => c.id === userCommitteeId)?.name ??
+      userProfile?.committeeInterest ??
+      null;
     return filterVisibleNotifications({
       notifications: Array.from(mergedMap.values()).sort((a, b) =>
         b.createdAt.localeCompare(a.createdAt)
@@ -264,14 +280,24 @@ function ItsuPortalApp() {
       isApprovedMember: isApprovedAccess,
       isCouncilMember: hasMinRole(userRole, 'council_member'),
       activeParticipantInitiativeIds,
+      userUid: authUser?.uid ?? null,
+      isExecutiveAdmin: hasMinRole(userRole, 'executive'),
+      userCommitteeId: userCommitteeId ?? null,
+      userCommitteeName: matchedCommitteeName,
+      rsvpEventIds: userEventRsvpIds,
     });
   }, [
     notifications,
     memberScopedNotifications,
     scopedInitiativeNotifications,
+    committees,
+    userCommitteeId,
+    userProfile?.committeeInterest,
     isApprovedAccess,
     userRole,
     activeParticipantInitiativeIds,
+    authUser?.uid,
+    userEventRsvpIds,
   ]);
 
   const hasInitiativeNotifications = activeParticipantInitiativeIds.length > 0;
@@ -574,6 +600,18 @@ function ItsuPortalApp() {
         onSelectDashboardSubTab={setDashboardSubTab}
         onCloseNotifications={() => setNotificationsOpen(false)}
         onMarkAllRead={handleMarkAllRead}
+        hasMoreNews={hasMoreNews}
+        hasMoreEvents={hasMoreEvents}
+        hasMoreInitiatives={hasMoreInitiatives}
+        hasMoreTasks={hasMoreTasks}
+        hasMoreUsers={hasMoreUsers}
+        hasMoreApplications={hasMoreApplications}
+        onLoadMoreNews={loadMoreNews}
+        onLoadMoreEvents={loadMoreEvents}
+        onLoadMoreInitiatives={loadMoreInitiatives}
+        onLoadMoreTasks={loadMoreTasks}
+        onLoadMoreUsers={loadMoreUsers}
+        onLoadMoreApplications={loadMoreApplications}
       />
 
       <PortalFooter

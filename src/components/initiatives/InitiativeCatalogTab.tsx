@@ -19,6 +19,10 @@ import type {
   InitiativeCategory,
   NotificationItem,
 } from '../../types/itsu';
+import {
+  buildSessionListWithLegacyFallback,
+  formatActivityTeamSummary,
+} from '../../utils/activityGovernance';
 import { CommitteeMarker } from '../CommitteeMarker';
 import { EmptyState } from '../EmptyState';
 import { ItsuLogo, ItsuMark, QrCodeSvg } from '../ItsuBrand';
@@ -261,6 +265,37 @@ export function InitiativeCatalogTab({
                       )
                     </div>
                   </div>
+
+                  {(() => {
+                    const sessions = buildSessionListWithLegacyFallback(selectedInitiative.sessions);
+                    const teamParts = formatActivityTeamSummary(selectedInitiative);
+                    if (sessions.length === 0 && teamParts.length === 0) return null;
+                    return (
+                      <div className="pt-3 border-t border-[#E2E8F0] dark:border-[#1A5247] space-y-2 text-xs">
+                        {teamParts.length > 0 && (
+                          <div className="text-[#334155] dark:text-[#CBD5E1]">
+                            فريق الإشراف: <span className="font-semibold">{teamParts.join(' · ')}</span>
+                          </div>
+                        )}
+                        {sessions.length > 0 && (
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                              الجلسات المجدولة ({sessions.length}):
+                            </span>
+                            {sessions.map((s) => (
+                              <span
+                                key={s.id}
+                                className="px-2 py-0.5 rounded bg-[#F0F9FF] dark:bg-[#0C263B] text-[#0369A1] dark:text-[#7DD3FC] border border-[#BAE6FD] dark:border-[#1E496D] text-[11px]"
+                              >
+                                {s.title}
+                                {s.dateLabel ? ` (${s.dateLabel})` : ''}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
                 </div>
 
                 {selectedPassActive && selectedRecord ? (

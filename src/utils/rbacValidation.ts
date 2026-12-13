@@ -103,8 +103,14 @@ export function filterVisibleNotifications(params: {
   isApprovedMember: boolean;
   isCouncilMember: boolean;
   activeParticipantInitiativeIds: string[];
+  userUid?: string | null;
+  isExecutiveAdmin?: boolean;
+  userCommitteeId?: string | null;
+  userCommitteeName?: string | null;
+  rsvpEventIds?: string[];
 }): NotificationItem[] {
   const activeInitSet = new Set(params.activeParticipantInitiativeIds);
+  const rsvpEventSet = new Set(params.rsvpEventIds ?? []);
   return params.notifications.filter((n) => {
     if (n.targetAudience === 'all_students') {
       return true;
@@ -120,6 +126,37 @@ export function filterVisibleNotifications(params: {
         return true;
       }
       return Boolean(n.initiativeId && activeInitSet.has(n.initiativeId));
+    }
+    if (n.targetAudience === 'committee_members') {
+      if (params.isExecutiveAdmin || (params.userUid && n.authorUid === params.userUid)) {
+        return true;
+      }
+      if (!params.isApprovedMember) {
+        return false;
+      }
+      const idMatch = Boolean(
+        n.committeeId && params.userCommitteeId && n.committeeId === params.userCommitteeId
+      );
+      const nameMatch = Boolean(
+        n.committeeName &&
+          params.userCommitteeName &&
+          n.committeeName.trim() === params.userCommitteeName.trim()
+      );
+      return idMatch || nameMatch;
+    }
+    if (n.targetAudience === 'event_attendees') {
+      if (params.isExecutiveAdmin || (params.userUid && n.authorUid === params.userUid)) {
+        return true;
+      }
+      if (n.eventId && rsvpEventSet.has(n.eventId)) {
+        return true;
+      }
+      return Boolean(
+        params.isApprovedMember &&
+          params.isCouncilMember &&
+          n.committeeId &&
+          params.userCommitteeId === n.committeeId
+      );
     }
     return false;
   });
@@ -212,7 +249,20 @@ export function validateMembershipRegistrationWithCredentials(input: {
   return null;
 }
 
+export function isValidStoredImageValue(value: string): boolean {
+  if (/^https:\/\/\S+$/i.test(value) && value.length <= 1024) {
+    return true;
+  }
+  return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(value) && value.length <= 400000;
+}
+
 export function validatePersonalPhotoDataUrl(dataUrl: string): string | null {
+  if (/^https:\/\/\S+$/i.test(dataUrl)) {
+    if (dataUrl.length > 1024) {
+      return 'رابط الصورة الشخصية يتجاوز الطول المسموح.';
+    }
+    return null;
+  }
   if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(dataUrl)) {
     return 'يرجى اختيار صورة شخصية صالحة بصيغة JPEG أو PNG أو WebP.';
   }
@@ -361,6 +411,12 @@ export function validateMediaPhotoInput(input: {
   }
   if (input.caption.trim().length < 5 || input.caption.trim().length > 300) {
     return 'وصف الصورة يجب أن يكون بين 5 و300 حرف.';
+  }
+  if (/^https:\/\/\S+$/i.test(input.imageDataUrl)) {
+    if (input.imageDataUrl.length > 1024) {
+      return 'رابط الصورة يتجاوز الطول المسموح.';
+    }
+    return null;
   }
   if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(input.imageDataUrl)) {
     return 'يرجى رفع صورة صالحة بصيغة JPEG أو PNG أو WebP.';
