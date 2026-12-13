@@ -1,10 +1,18 @@
 import {
+  BarChart3,
   Bell,
+  BellPlus,
   BookOpen,
+  Building2,
   Calendar,
   Camera,
+  CheckCircle2,
   CheckSquare,
+  ChevronDown,
+  ClipboardList,
   Compass,
+  CreditCard,
+  FileSpreadsheet,
   FileText,
   Home,
   IdCard,
@@ -14,16 +22,25 @@ import {
   Menu,
   Moon,
   Newspaper,
+  Paintbrush,
   Palette,
+  Shield,
   ShieldAlert,
   Sun,
+  Users,
+  Wallet,
   X,
 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useAccessibleDialog } from '../hooks/useAccessibleDialog';
 import type { HomeChromeStyle, NavSection } from '../types/itsu';
 import type { ColorMode } from '../utils/colorMode';
-import { getMobileBottomNavSections } from '../utils/rbac';
+import {
+  DASHBOARD_TAB_META,
+  type DashboardNavGroupId,
+  type DashboardSubTab,
+  getMobileBottomNavSections,
+} from '../utils/rbac';
 import { ItsuMark } from './ItsuBrand';
 import { PWAInstallButton } from './PWAInstallButton';
 
@@ -51,6 +68,14 @@ interface TopBarProps {
   chromeStyle?: HomeChromeStyle;
   colorMode?: ColorMode;
   onToggleColorMode?: () => void;
+  visibleDashboardGroups?: {
+    id: DashboardNavGroupId;
+    label: string;
+    hint: string;
+    items: DashboardSubTab[];
+  }[];
+  activeDashboardSubTab?: DashboardSubTab;
+  onSelectDashboardTool?: (tab: DashboardSubTab) => void;
 }
 
 const PUBLIC_NAV_ITEMS: { id: NavSection; label: string; Icon: typeof Home }[] = [
@@ -83,10 +108,29 @@ const MOBILE_SECTION_ICONS: Record<NavSection, typeof Home> = {
   membership: IdCard,
   support: ShieldAlert,
   tasks: CheckSquare,
+  committees_admin: Building2,
   media_admin: Camera,
   media_studio: Palette,
   official_templates: FileText,
   dashboard: LayoutDashboard,
+};
+
+const ADMIN_GROUP_ICONS: Record<DashboardNavGroupId, typeof BarChart3> = {
+  reports: BarChart3,
+  operations: Users,
+  leadership: Shield,
+};
+
+const ADMIN_SUBTAB_ICONS: Record<DashboardSubTab, typeof BarChart3> = {
+  analytics: BarChart3,
+  budget: Wallet,
+  audit: ClipboardList,
+  memberships: CheckCircle2,
+  broadcast: BellPlus,
+  cards_print: CreditCard,
+  appearance: Paintbrush,
+  rbac: Shield,
+  union_plan: FileSpreadsheet,
 };
 
 const SUPPORT_MOBILE_ITEM: { id: NavSection; label: string; Icon: typeof Home } = {
@@ -102,10 +146,10 @@ const WORKSPACE_NAV_ITEMS: {
 }[] = [
   { id: 'initiatives', label: 'المبادرات والدورات', Icon: BookOpen },
   { id: 'tasks', label: 'مهام المجلس', Icon: CheckSquare },
+  { id: 'committees_admin', label: 'إدارة اللجان', Icon: Building2 },
   { id: 'media_admin', label: 'معرض الإعلام', Icon: Camera },
   { id: 'media_studio', label: 'استوديو الإعلام والشهادات', Icon: Palette },
   { id: 'official_templates', label: 'القوالب الإدارية', Icon: FileText },
-  { id: 'dashboard', label: 'لوحة الإدارة', Icon: LayoutDashboard },
 ];
 
 export function TopBar({
@@ -132,8 +176,12 @@ export function TopBar({
   chromeStyle = 'primary_footer',
   colorMode = 'light',
   onToggleColorMode,
+  visibleDashboardGroups = [],
+  activeDashboardSubTab,
+  onSelectDashboardTool,
 }: TopBarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [openDrawerAdminGroup, setOpenDrawerAdminGroup] = useState<DashboardNavGroupId | null>(null);
   const drawerPanelRef = useRef<HTMLElement>(null);
   const isPrimaryHeader = chromeStyle === 'dual_primary';
   const resolvedDesktopBrand =
@@ -487,20 +535,19 @@ export function TopBar({
               </nav>
             )}
 
-            {mobileWorkspaceItems.length > 0 && (
-              <nav className="space-y-1 pt-4 border-t itsu-border-theme" aria-label="مساحة المجلس">
-                <div className="px-2 pb-1.5 text-xs font-semibold itsu-accent-text">
+            {(mobileWorkspaceItems.length > 0 || visibleDashboardGroups.length > 0) && (
+              <nav className="space-y-1.5 pt-4 border-t itsu-border-theme" aria-label="مساحة المجلس والإدارة">
+                <div className="px-2 pb-1 text-xs font-semibold itsu-accent-text">
                   مساحة المجلس والإدارة
                 </div>
                 {mobileWorkspaceItems.map(({ id, label, Icon }) => {
                   const isActive = activeSection === id;
-                  const showPendingBadge = id === 'dashboard' && pendingMembershipsCount > 0;
                   return (
                     <button
                       key={id}
                       type="button"
                       onClick={() => handleNav(id)}
-                      className={`w-full min-h-[46px] flex items-center justify-between px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                      className={`w-full min-h-[44px] flex items-center justify-between px-3.5 py-2 rounded-lg text-sm font-medium transition-colors ${
                         isActive
                           ? 'itsu-btn-theme font-semibold'
                           : 'itsu-primary-text hover:bg-[#F8FAFC] dark:hover:bg-[#13263E]'
@@ -510,20 +557,107 @@ export function TopBar({
                         <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
                         <span>{label}</span>
                       </span>
-                      {showPendingBadge && (
-                        <span
-                          className={`font-mono-tabular px-1.5 py-0.5 rounded text-[11px] font-bold ${
-                            isActive
-                              ? 'bg-white/20 text-white'
-                              : 'itsu-btn-theme'
-                          }`}
-                        >
-                          {pendingMembershipsCount}
-                        </span>
-                      )}
                     </button>
                   );
                 })}
+
+                {visibleDashboardGroups.length > 0 && (
+                  <div className="pt-2 space-y-1.5">
+                    {visibleDashboardGroups.map((group) => {
+                      const GroupIcon = ADMIN_GROUP_ICONS[group.id];
+                      const containsActive =
+                        activeSection === 'dashboard' &&
+                        Boolean(activeDashboardSubTab && group.items.includes(activeDashboardSubTab));
+                      const isExpanded =
+                        openDrawerAdminGroup === group.id ||
+                        (openDrawerAdminGroup === null && containsActive);
+                      const showGroupBadge =
+                        group.id === 'operations' && pendingMembershipsCount > 0;
+
+                      return (
+                        <div
+                          key={group.id}
+                          className="rounded-xl border itsu-border-theme bg-[#F8FAFC]/80 dark:bg-[#102238]/75 overflow-hidden"
+                        >
+                          <button
+                            type="button"
+                            aria-expanded={isExpanded}
+                            onClick={() =>
+                              setOpenDrawerAdminGroup((prev) =>
+                                prev === group.id ? null : group.id
+                              )
+                            }
+                            className={`w-full min-h-[44px] flex items-center justify-between px-3 py-2 text-xs font-bold transition-colors ${
+                              containsActive
+                                ? 'text-[#0369A1] dark:text-[#38BDF8]'
+                                : 'itsu-primary-text hover:bg-white/60 dark:hover:bg-[#13263E]'
+                            }`}
+                          >
+                            <span className="inline-flex items-center gap-2 min-w-0">
+                              <GroupIcon className="w-4 h-4 shrink-0 itsu-accent-text" aria-hidden="true" />
+                              <span className="truncate">{group.label}</span>
+                            </span>
+                            <span className="inline-flex items-center gap-1.5 shrink-0">
+                              {showGroupBadge && (
+                                <span className="font-mono-tabular px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#0284C7] text-white">
+                                  {pendingMembershipsCount}
+                                </span>
+                              )}
+                              <ChevronDown
+                                className={`w-3.5 h-3.5 transition-transform duration-150 ${
+                                  isExpanded ? 'rotate-180' : ''
+                                }`}
+                                aria-hidden="true"
+                              />
+                            </span>
+                          </button>
+
+                          {isExpanded && (
+                            <div className="px-2 pb-2 pt-0.5 space-y-1 border-t itsu-border-theme bg-white/75 dark:bg-[#0B1726]/70">
+                              {group.items.map((tabId) => {
+                                const SubIcon = ADMIN_SUBTAB_ICONS[tabId];
+                                const meta = DASHBOARD_TAB_META[tabId];
+                                const isSubActive =
+                                  activeSection === 'dashboard' && activeDashboardSubTab === tabId;
+                                const showSubBadge =
+                                  tabId === 'memberships' && pendingMembershipsCount > 0;
+                                return (
+                                  <button
+                                    key={tabId}
+                                    type="button"
+                                    onClick={() => {
+                                      onSelectDashboardTool?.(tabId);
+                                      setMobileOpen(false);
+                                    }}
+                                    className={`w-full min-h-[40px] flex items-center justify-between px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                                      isSubActive
+                                        ? 'itsu-btn-theme'
+                                        : 'itsu-neutral-text hover:bg-[#F8FAFC] dark:hover:bg-[#13263E] hover:text-[var(--itsu-ink,#0F172A)]'
+                                    }`}
+                                  >
+                                    <span className="inline-flex items-center gap-2 truncate">
+                                      <SubIcon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                      <span className="truncate">{meta.label}</span>
+                                    </span>
+                                    {showSubBadge && (
+                                      <span
+                                        className={`font-mono-tabular px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                                          isSubActive ? 'bg-white/20 text-white' : 'bg-[#0284C7] text-white'
+                                        }`}
+                                      >
+                                        {pendingMembershipsCount}
+                                      </span>
+                                    )}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </nav>
             )}
 

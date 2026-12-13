@@ -1,9 +1,9 @@
 import {
   BookOpen,
+  Building2,
   Camera,
   CheckSquare,
   FileText,
-  LayoutDashboard,
   Palette,
 } from 'lucide-react';
 import {
@@ -13,7 +13,6 @@ import {
   useRef,
   useState,
 } from 'react';
-import { AdminDashboardRibbon } from './components/AdminDashboardRibbon';
 import { ConfirmDialogProvider } from './components/ConfirmDialog';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import type { MediaStudioTab } from './components/MediaStudioSection';
@@ -76,6 +75,7 @@ function ItsuPortalApp() {
   const [mediaStudioTab, setMediaStudioTab] = useState<MediaStudioTab>('certificates');
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [preselectedCommitteeName, setPreselectedCommitteeName] = useState<string | null>(null);
+  const [broadcastPrefillCommitteeId, setBroadcastPrefillCommitteeId] = useState<string | null>(null);
   const [colorMode, setColorMode] = useState<ColorMode>(() => resolveInitialColorMode());
 
   const navigateToSection = useCallback((section: NavSection, guideTab?: GuideSectionTab) => {
@@ -455,15 +455,8 @@ function ItsuPortalApp() {
     ...(visibleSections.includes('official_templates')
       ? [{ id: 'official_templates' as const, label: 'القوالب الإدارية والأرشيف', Icon: FileText }]
       : []),
-    ...(visibleSections.includes('dashboard')
-      ? [
-          {
-            id: 'dashboard' as const,
-            label: 'لوحة الإدارة واللجان',
-            Icon: LayoutDashboard,
-            badge: pendingMembershipsCount > 0 ? pendingMembershipsCount : undefined,
-          },
-        ]
+    ...(visibleSections.includes('committees_admin')
+      ? [{ id: 'committees_admin' as const, label: 'إدارة اللجان', Icon: Building2 }]
       : []),
   ];
 
@@ -497,16 +490,13 @@ function ItsuPortalApp() {
         chromeStyle={resolvedHomeChrome.chromeStyle}
         colorMode={colorMode}
         onToggleColorMode={handleToggleColorMode}
+        visibleDashboardGroups={visibleDashboardGroups}
+        activeDashboardSubTab={resolvedDashboardSubTab}
+        onSelectDashboardTool={(tab) => {
+          setDashboardSubTab(tab);
+          navigateToSection('dashboard');
+        }}
       />
-
-      {activeSection === 'dashboard' && visibleSections.includes('dashboard') && (
-        <AdminDashboardRibbon
-          visibleGroups={visibleDashboardGroups}
-          activeSubTab={resolvedDashboardSubTab}
-          onSelectSubTab={setDashboardSubTab}
-          pendingMembershipsCount={pendingMembershipsCount}
-        />
-      )}
 
       <PortalStatusBanners
         isSignedIn={Boolean(authUser)}
@@ -519,6 +509,13 @@ function ItsuPortalApp() {
         userRole={userRole}
         activeSection={activeSection}
         workspaceTabs={workspaceTabs}
+        visibleDashboardGroups={visibleDashboardGroups}
+        activeDashboardSubTab={resolvedDashboardSubTab}
+        pendingMembershipsCount={pendingMembershipsCount}
+        onSelectDashboardTool={(tab) => {
+          setDashboardSubTab(tab);
+          navigateToSection('dashboard');
+        }}
         liveToast={liveToast}
         authNotice={authNotice}
         roleSyncError={roleSyncError}
@@ -581,6 +578,7 @@ function ItsuPortalApp() {
         preselectedCommitteeName={preselectedCommitteeName}
         mediaStudioTab={mediaStudioTab}
         resolvedDashboardSubTab={resolvedDashboardSubTab}
+        broadcastPrefillCommitteeId={broadcastPrefillCommitteeId}
         authModalOpen={authModalOpen}
         authInitialTab={authInitialTab}
         notificationsOpen={notificationsOpen}
@@ -598,6 +596,12 @@ function ItsuPortalApp() {
         onRefreshEventRsvpState={refreshEventRsvpState}
         onSelectMediaStudioTab={setMediaStudioTab}
         onSelectDashboardSubTab={setDashboardSubTab}
+        onOpenCommitteeBroadcast={(committeeId) => {
+          setBroadcastPrefillCommitteeId(committeeId);
+          setDashboardSubTab('broadcast');
+          navigateToSection('dashboard');
+        }}
+        onClearBroadcastPrefill={() => setBroadcastPrefillCommitteeId(null)}
         onCloseNotifications={() => setNotificationsOpen(false)}
         onMarkAllRead={handleMarkAllRead}
         hasMoreNews={hasMoreNews}

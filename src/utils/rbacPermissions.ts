@@ -440,6 +440,9 @@ export function getVisibleSections(params: {
   if (canAccessTasks(params.role)) {
     sections.push('tasks');
   }
+  if (canAccessCommitteesAdmin(params.role, params.grantedPermissions)) {
+    sections.push('committees_admin');
+  }
   if (hasPermission(params.role, params.grantedPermissions, 'media_gallery')) {
     sections.push('media_admin');
   }
@@ -456,7 +459,6 @@ export function getVisibleSections(params: {
     params.role === 'super_admin' ||
     hasMinRole(params.role, 'executive') ||
     canBroadcastNotification(params.role) ||
-    hasPermission(params.role, params.grantedPermissions, 'manage_committees') ||
     hasPermission(params.role, params.grantedPermissions, 'membership_approvals') ||
     hasPermission(params.role, params.grantedPermissions, 'print_official_cards') ||
     hasPermission(params.role, params.grantedPermissions, 'templates') ||
@@ -467,6 +469,16 @@ export function getVisibleSections(params: {
   }
 
   return sections;
+}
+
+export function canAccessCommitteesAdmin(
+  role: UserRole,
+  grantedPermissions?: PermissionKey[]
+): boolean {
+  return (
+    hasMinRole(role, 'committee_deputy') ||
+    hasPermission(role, grantedPermissions, 'manage_committees')
+  );
 }
 
 export function getEffectiveScopedCommitteeId(
@@ -580,7 +592,6 @@ export type DashboardSubTab =
   | 'analytics'
   | 'budget'
   | 'audit'
-  | 'committees'
   | 'broadcast'
   | 'cards_print'
   | 'appearance'
@@ -602,8 +613,8 @@ export const DASHBOARD_NAV_GROUPS: {
   },
   {
     id: 'operations',
-    label: 'الأعضاء واللجان والمظهر',
-    hint: 'العضويات واللجان والبطاقات وبث التنبيهات والمظهر',
+    label: 'الأعضاء والمظهر والتنبيهات',
+    hint: 'العضويات والبطاقات وبث التنبيهات والمظهر',
   },
   {
     id: 'leadership',
@@ -636,11 +647,6 @@ export const DASHBOARD_TAB_META: Record<
     label: 'العضويات وتكليف اللجان',
     description: 'قبول طلبات الانتساب وتوزيع الأعضاء على اللجان.',
   },
-  committees: {
-    group: 'operations',
-    label: 'اللجان والتخصصات',
-    description: 'إضافة وتعديل لجان الاتحاد والأقسام العلمية بالكلية.',
-  },
   broadcast: {
     group: 'operations',
     label: 'بث التنبيهات',
@@ -672,7 +678,7 @@ export function isDashboardSubTabVisible(params: {
   tab: DashboardSubTab;
   role: UserRole;
   grantedPermissions?: PermissionKey[];
-  canManageCommittees: boolean;
+  canManageCommittees?: boolean;
   safetyValveAllowed: boolean;
   isElectorListed: boolean;
 }): boolean {
@@ -681,8 +687,6 @@ export function isDashboardSubTabVisible(params: {
     case 'budget':
     case 'audit':
       return hasMinRole(params.role, 'executive');
-    case 'committees':
-      return params.canManageCommittees;
     case 'broadcast':
       return canBroadcastNotification(params.role);
     case 'memberships':
@@ -713,7 +717,7 @@ export function isDashboardSubTabVisible(params: {
 export function getVisibleDashboardGroups(params: {
   role: UserRole;
   grantedPermissions?: PermissionKey[];
-  canManageCommittees: boolean;
+  canManageCommittees?: boolean;
   safetyValveAllowed: boolean;
   isElectorListed: boolean;
 }): {
@@ -727,7 +731,6 @@ export function getVisibleDashboardGroups(params: {
     'budget',
     'audit',
     'memberships',
-    'committees',
     'broadcast',
     'cards_print',
     'appearance',

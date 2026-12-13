@@ -180,6 +180,19 @@ function buildSectionGradient(
         darkSoftBorder: '#244166',
         surfaceCardClass: 'itsu-card-sovereign',
       };
+    case 'committees_admin':
+      return {
+        headerVariant: 'compact_workspace',
+        bannerGradient: `linear-gradient(${modeAngle}, #0F172A 0%, #0369A1 54%, #047857 100%)`,
+        editorialGradient: `linear-gradient(${modeAngle}, #E3F2FD 0%, #F4F9FE 52%, #E2FAEE 100%)`,
+        darkEditorialGradient: `linear-gradient(${modeAngle}, #0C2138 0%, #0E1E34 52%, #0A2B26 100%)`,
+        badgeGradient: 'linear-gradient(135deg, #0369A1 0%, #047857 100%)',
+        accentBar: 'linear-gradient(90deg, #0F172A 0%, #0284C7 52%, #059669 100%)',
+        softSurface: '#EDF6FE',
+        softBorder: '#BAE6FD',
+        darkSoftBorder: '#1E466C',
+        surfaceCardClass: 'itsu-card-sovereign',
+      };
     case 'dashboard':
       return {
         headerVariant: 'compact_workspace',
@@ -321,10 +334,19 @@ const SECTION_COPY: Record<
     buttonGradientClass: 'itsu-btn-sovereign-gradient',
     kickerTextClass: 'text-[#0369A1] dark:text-[#38BDF8]',
   },
+  committees_admin: {
+    kicker: 'الهيكلة وفرق العمل · ITSU',
+    title: 'إدارة اللجان والتشكيلات',
+    subtitle: 'تشكيل اللجان الدائمة والمؤقتة، تعيين الرؤساء والنواب، ومتابعة أعضاء ومهام كل لجنة.',
+    moodLabel: 'طابع التنظيم الإداري',
+    buttonMood: 'sovereign',
+    buttonGradientClass: 'itsu-btn-sovereign-gradient',
+    kickerTextClass: 'text-[#0369A1] dark:text-[#38BDF8]',
+  },
   dashboard: {
-    kicker: 'الإدارة المركزية المبسطة · ITSU',
-    title: 'لوحة الإدارة واللجان والمحتوى',
-    subtitle: 'مؤشرات الأداء، العضويات، اللجان، تخصيص الواجهة والمحتوى، والصلاحيات والأمان.',
+    kicker: 'أدوات الإدارة المباشرة · ITSU',
+    title: 'أدوات المتابعة والإدارة',
+    subtitle: 'التقارير، العضويات، البث، الطباعة، تخصيص الواجهة، والصلاحيات والأمان.',
     moodLabel: 'طابع القيادة الشاملة',
     buttonMood: 'sovereign',
     buttonGradientClass: 'itsu-btn-sovereign-gradient',

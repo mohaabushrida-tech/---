@@ -10,6 +10,7 @@ interface PortalFooterProps {
 
 const WORKSPACE_SECTIONS = new Set<NavSection>([
   'tasks',
+  'committees_admin',
   'media_admin',
   'media_studio',
   'official_templates',

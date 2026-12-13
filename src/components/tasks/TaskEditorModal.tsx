@@ -18,6 +18,7 @@ export interface AssignableTaskMember {
   uid: string;
   name: string;
   label: string;
+  committeeId?: string;
 }
 
 interface TaskEditorModalProps {
@@ -96,8 +97,12 @@ export function TaskEditorModal({
   onSubmit,
 }: TaskEditorModalProps) {
   const [newMilestoneTitle, setNewMilestoneTitle] = useState('');
+  const [showOptionalLinks, setShowOptionalLinks] = useState(false);
 
   if (!open) return null;
+
+  const isLinksVisible =
+    showOptionalLinks || Boolean(taskForceId || linkedEventId || linkedInitiativeId);
 
   const allowedStatuses = editingTask
     ? getAllowedNextTaskStatuses(editingTask.status, userRole)
@@ -183,6 +188,31 @@ export function TaskEditorModal({
 
           <div>
             <label
+              htmlFor="tsk-assignee"
+              className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5"
+            >
+              توكيل لشخص واحد (العضو المكلف)
+            </label>
+            <select
+              id="tsk-assignee"
+              value={assigneeId}
+              onChange={(e) => onChangeAssigneeId(e.target.value)}
+              className="w-full rounded-lg border border-[#0284C7]/60 dark:border-[#38BDF8]/50 bg-[#F0F9FF]/50 dark:bg-[#0C263B] dark:text-[#F1F5F9] px-3 py-2 text-sm font-medium focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+            >
+              {assignableMembers.length === 0 ? (
+                <option value="">لا يوجد أعضاء مجلس نشطين حالياً</option>
+              ) : (
+                assignableMembers.map((m) => (
+                  <option key={m.uid} value={m.uid}>
+                    {m.label}
+                  </option>
+                ))
+              )}
+            </select>
+          </div>
+
+          <div>
+            <label
               htmlFor="tsk-comm"
               className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5"
             >
@@ -200,31 +230,6 @@ export function TaskEditorModal({
                   {c.name}
                 </option>
               ))}
-            </select>
-          </div>
-
-          <div>
-            <label
-              htmlFor="tsk-assignee"
-              className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5"
-            >
-              العضو المكلف بالتنفيذ
-            </label>
-            <select
-              id="tsk-assignee"
-              value={assigneeId}
-              onChange={(e) => onChangeAssigneeId(e.target.value)}
-              className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-sm bg-white focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
-            >
-              {assignableMembers.length === 0 ? (
-                <option value="">لا يوجد أعضاء مجلس نشطين حالياً</option>
-              ) : (
-                assignableMembers.map((m) => (
-                  <option key={m.uid} value={m.uid}>
-                    {m.label}
-                  </option>
-                ))
-              )}
             </select>
           </div>
 
@@ -367,72 +372,85 @@ export function TaskEditorModal({
             </div>
           </div>
 
-          <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            <div>
-              <label
-                htmlFor="tsk-tf"
-                className="block text-[11px] font-semibold text-[#475569] dark:text-[#CBD5E1] mb-1"
-              >
-                ربط بلجنة مؤقتة (اختياري)
-              </label>
-              <select
-                id="tsk-tf"
-                value={taskForceId}
-                onChange={(e) => onChangeTaskForceId(e.target.value)}
-                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] px-2.5 py-2 text-xs bg-white"
-              >
-                <option value="">بدون ربط</option>
-                {taskForces.map((tf) => (
-                  <option key={tf.id} value={tf.id}>
-                    {tf.title}
-                  </option>
-                ))}
-              </select>
-            </div>
+          <div className="sm:col-span-2 pt-1">
+            <button
+              type="button"
+              onClick={() => setShowOptionalLinks((prev) => !prev)}
+              className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#F8FAFC] dark:bg-[#102238] border border-[#E2E8F0] dark:border-[#203959] text-xs font-semibold text-[#0369A1] dark:text-[#38BDF8] hover:border-[#0284C7]"
+            >
+              <span>ربط بنشاط آخر أو لجنة مؤقتة (اختياري)</span>
+              <span>{isLinksVisible ? 'إخفاء ▲' : 'عرض ▼'}</span>
+            </button>
 
-            <div>
-              <label
-                htmlFor="tsk-evt"
-                className="block text-[11px] font-semibold text-[#475569] dark:text-[#CBD5E1] mb-1"
-              >
-                ربط بفعالية (اختياري)
-              </label>
-              <select
-                id="tsk-evt"
-                value={linkedEventId}
-                onChange={(e) => onChangeLinkedEventId(e.target.value)}
-                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] px-2.5 py-2 text-xs bg-white"
-              >
-                <option value="">بدون ربط</option>
-                {events.map((ev) => (
-                  <option key={ev.id} value={ev.id}>
-                    {ev.title}
-                  </option>
-                ))}
-              </select>
-            </div>
+            {isLinksVisible && (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mt-3">
+                <div>
+                  <label
+                    htmlFor="tsk-tf"
+                    className="block text-[11px] font-semibold text-[#475569] dark:text-[#CBD5E1] mb-1"
+                  >
+                    لجنة مؤقتة
+                  </label>
+                  <select
+                    id="tsk-tf"
+                    value={taskForceId}
+                    onChange={(e) => onChangeTaskForceId(e.target.value)}
+                    className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] px-2.5 py-2 text-xs bg-white"
+                  >
+                    <option value="">بدون ربط</option>
+                    {taskForces.map((tf) => (
+                      <option key={tf.id} value={tf.id}>
+                        {tf.title}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-            <div>
-              <label
-                htmlFor="tsk-ini"
-                className="block text-[11px] font-semibold text-[#475569] dark:text-[#CBD5E1] mb-1"
-              >
-                ربط بمبادرة (اختياري)
-              </label>
-              <select
-                id="tsk-ini"
-                value={linkedInitiativeId}
-                onChange={(e) => onChangeLinkedInitiativeId(e.target.value)}
-                className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] px-2.5 py-2 text-xs bg-white"
-              >
-                <option value="">بدون ربط</option>
-                {initiatives.map((ini) => (
-                  <option key={ini.id} value={ini.id}>
-                    {ini.title}
-                  </option>
-                ))}
-              </select>
-            </div>
+                <div>
+                  <label
+                    htmlFor="tsk-evt"
+                    className="block text-[11px] font-semibold text-[#475569] dark:text-[#CBD5E1] mb-1"
+                  >
+                    فعالية
+                  </label>
+                  <select
+                    id="tsk-evt"
+                    value={linkedEventId}
+                    onChange={(e) => onChangeLinkedEventId(e.target.value)}
+                    className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] px-2.5 py-2 text-xs bg-white"
+                  >
+                    <option value="">بدون ربط</option>
+                    {events.map((ev) => (
+                      <option key={ev.id} value={ev.id}>
+                        {ev.title}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="tsk-ini"
+                    className="block text-[11px] font-semibold text-[#475569] dark:text-[#CBD5E1] mb-1"
+                  >
+                    مبادرة
+                  </label>
+                  <select
+                    id="tsk-ini"
+                    value={linkedInitiativeId}
+                    onChange={(e) => onChangeLinkedInitiativeId(e.target.value)}
+                    className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] px-2.5 py-2 text-xs bg-white"
+                  >
+                    <option value="">بدون ربط</option>
+                    {initiatives.map((ini) => (
+                      <option key={ini.id} value={ini.id}>
+                        {ini.title}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 

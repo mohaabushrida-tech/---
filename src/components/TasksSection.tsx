@@ -1,6 +1,7 @@
 import {
   Archive,
   CheckSquare,
+  ChevronDown,
   Columns3,
   Edit3,
   Lock,
@@ -137,6 +138,8 @@ export function TasksSection({
   const confirm = useConfirm();
   const toast = useToast();
   const [viewMode, setViewMode] = useState<'board' | 'table'>('board');
+  const [scopeFilter, setScopeFilter] = useState<'all' | 'mine' | 'my_committee'>('all');
+  const [showCoordinatorDesk, setShowCoordinatorDesk] = useState(false);
   const [committeeFilter, setCommitteeFilter] = useState<string>('all');
   const [priorityFilter, setPriorityFilter] = useState<'all' | TaskPriority>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | TaskStatus>('all');
@@ -197,14 +200,19 @@ export function TasksSection({
     ) => {
       if (!uid || seenUids.has(uid)) return;
       seenUids.add(uid);
+      const resolvedCommitteeId =
+        roleCommitteeId ||
+        committees.find((c) => c.name === committeeInterest)?.id ||
+        undefined;
       const matchesCommittee = Boolean(
         (selectedCommitteeName && committeeInterest === selectedCommitteeName) ||
-          (roleCommitteeId && roleCommitteeId === (scopedCommitteeId ?? committeeId))
+          (resolvedCommitteeId && resolvedCommitteeId === (scopedCommitteeId ?? committeeId))
       );
       list.push({
         uid,
         name,
         label: `${name}${committeeInterest ? ` (${committeeInterest})` : ''} — ${getRoleLabel(role)}`,
+        committeeId: resolvedCommitteeId,
         committeeMatch: matchesCommittee,
       });
     };
@@ -237,7 +245,12 @@ export function TasksSection({
     }
 
     list.sort((a, b) => Number(b.committeeMatch) - Number(a.committeeMatch));
-    return list.map(({ uid, name, label }) => ({ uid, name, label }));
+    return list.map(({ uid, name, label, committeeId: cId }) => ({
+      uid,
+      name,
+      label,
+      committeeId: cId,
+    }));
   }, [memberDirectory, allUsers, allRoles, committees, committeeId, scopedCommitteeId]);
 
   useEffect(() => {
@@ -286,12 +299,35 @@ export function TasksSection({
     [tasks]
   );
 
+  const openTasksCount = useMemo(
+    () => tasks.filter((t) => t.status !== 'completed' && t.status !== 'cancelled').length,
+    [tasks]
+  );
+  const myOpenTasksCount = useMemo(
+    () =>
+      userUid
+        ? tasks.filter(
+            (t) =>
+              t.assigneeUid === userUid &&
+              t.status !== 'completed' &&
+              t.status !== 'cancelled'
+          ).length
+        : 0,
+    [tasks, userUid]
+  );
+
   const filteredTasks = tasks.filter((t) => {
+    const matchScope =
+      scopeFilter === 'all'
+        ? true
+        : scopeFilter === 'mine'
+          ? Boolean(userUid && t.assigneeUid === userUid)
+          : Boolean(userCommitteeId && t.committeeId === userCommitteeId);
     const matchComm = committeeFilter === 'all' || t.committeeId === committeeFilter;
     const matchPrio = priorityFilter === 'all' || t.priority === priorityFilter;
     const matchStatus =
       statusFilter === 'all' ? t.status !== 'cancelled' : t.status === statusFilter;
-    return matchComm && matchPrio && matchStatus;
+    return matchScope && matchComm && matchPrio && matchStatus;
   });
 
   const openCreateModal = () => {
@@ -702,19 +738,49 @@ export function TasksSection({
       />
 
       {hasCouncilAccess && (
-        <CoordinatorDeskPanel
-          userUid={userUid}
-          userRole={userRole}
-          userCommitteeId={userCommitteeId}
-          grantedPermissions={grantedPermissions}
-          tasks={tasks}
-          events={events}
-          initiatives={initiatives}
-          initiativeApplications={allInitiativeApplications}
-          supportTickets={supportTickets}
-          onFilterPendingTasks={() => setStatusFilter('pending')}
-          onNavigate={onNavigate}
-        />
+        <div className="space-y-3">
+          <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex flex-wrap items-center gap-2 text-[#475569] dark:text-[#CBD5E1]">
+              <span className="font-bold text-[#0F172A] dark:text-[#F1F5F9]">ملخص الأولويات:</span>
+              <span className="font-mono-tabular">{openTasksCount} مهمة نشطة</span>
+              {userUid && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className="font-semibold text-[#0369A1] dark:text-[#38BDF8]">
+                    {myOpenTasksCount} موكلة لك
+                  </span>
+                </>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowCoordinatorDesk((prev) => !prev)}
+              className="inline-flex items-center gap-1 font-bold text-[#0369A1] dark:text-[#38BDF8] hover:underline"
+            >
+              <span>{showCoordinatorDesk ? 'إخفاء مكتب المنسق' : 'عرض مكتب المنسق التفصيلي'}</span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 transition-transform ${showCoordinatorDesk ? 'rotate-180' : ''}`}
+                aria-hidden="true"
+              />
+            </button>
+          </div>
+
+          {showCoordinatorDesk && (
+            <CoordinatorDeskPanel
+              userUid={userUid}
+              userRole={userRole}
+              userCommitteeId={userCommitteeId}
+              grantedPermissions={grantedPermissions}
+              tasks={tasks}
+              events={events}
+              initiatives={initiatives}
+              initiativeApplications={allInitiativeApplications}
+              supportTickets={supportTickets}
+              onFilterPendingTasks={() => setStatusFilter('pending')}
+              onNavigate={onNavigate}
+            />
+          )}
+        </div>
       )}
 
       {!hasCouncilAccess && (
@@ -739,6 +805,46 @@ export function TasksSection({
 
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-2">
+          {userUid && (
+            <div className="inline-flex items-center p-0.5 rounded-lg bg-[#F1F5F9] dark:bg-[#102238] border border-[#E2E8F0] dark:border-[#203959]">
+              <button
+                type="button"
+                onClick={() => setScopeFilter('all')}
+                className={`px-2.5 py-1.5 rounded-md text-xs font-bold transition-colors ${
+                  scopeFilter === 'all'
+                    ? 'bg-white dark:bg-[#0E1C2F] text-[#0F172A] dark:text-[#F1F5F9] shadow-xs'
+                    : 'text-[#475569] dark:text-[#94A3B8]'
+                }`}
+              >
+                الكل
+              </button>
+              <button
+                type="button"
+                onClick={() => setScopeFilter('mine')}
+                className={`px-2.5 py-1.5 rounded-md text-xs font-bold transition-colors ${
+                  scopeFilter === 'mine'
+                    ? 'bg-[#0284C7] text-white shadow-xs'
+                    : 'text-[#475569] dark:text-[#94A3B8]'
+                }`}
+              >
+                مهامي ({myOpenTasksCount})
+              </button>
+              {userCommitteeId && (
+                <button
+                  type="button"
+                  onClick={() => setScopeFilter('my_committee')}
+                  className={`px-2.5 py-1.5 rounded-md text-xs font-bold transition-colors ${
+                    scopeFilter === 'my_committee'
+                      ? 'bg-[#047857] text-white shadow-xs'
+                      : 'text-[#475569] dark:text-[#94A3B8]'
+                  }`}
+                >
+                  لجنتي
+                </button>
+              )}
+            </div>
+          )}
+
           <button
             type="button"
             onClick={() => setCommitteeFilter('all')}
@@ -1055,7 +1161,15 @@ export function TasksSection({
         onChangeTitle={setTitle}
         onChangeDescription={setDescription}
         onChangeCommitteeId={setCommitteeId}
-        onChangeAssigneeId={setAssigneeId}
+        onChangeAssigneeId={(nextUid) => {
+          setAssigneeId(nextUid);
+          if (!scopedCommitteeId && !editingTask) {
+            const matched = assignableMembers.find((m) => m.uid === nextUid);
+            if (matched?.committeeId && committees.some((c) => c.id === matched.committeeId)) {
+              setCommitteeId(matched.committeeId);
+            }
+          }
+        }}
         onChangeDueDate={setDueDate}
         onChangePriority={setPriority}
         onChangeTaskStatus={setTaskStatus}

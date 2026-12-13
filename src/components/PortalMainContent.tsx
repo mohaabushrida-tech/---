@@ -99,6 +99,11 @@ const SmartDashboardSection = lazyWithRetry(() =>
 const TasksSection = lazyWithRetry(() =>
   import('./TasksSection').then((m) => ({ default: m.TasksSection }))
 );
+const CommitteesManagementSection = lazyWithRetry(() =>
+  import('./CommitteesManagementSection').then((m) => ({
+    default: m.CommitteesManagementSection,
+  }))
+);
 const UnionGuideSection = lazyWithRetry(() =>
   import('./UnionGuideSection').then((m) => ({
     default: m.UnionGuideSection,
@@ -155,6 +160,7 @@ interface PortalMainContentProps {
   preselectedCommitteeName: string | null;
   mediaStudioTab: MediaStudioTab;
   resolvedDashboardSubTab: DashboardSubTab;
+  broadcastPrefillCommitteeId?: string | null;
   authModalOpen: boolean;
   authInitialTab?: 'member' | 'academic' | 'new_initiative' | 'support_tracker' | 'emergency';
   notificationsOpen: boolean;
@@ -169,6 +175,8 @@ interface PortalMainContentProps {
   onRefreshEventRsvpState: () => Promise<void>;
   onSelectMediaStudioTab: (tab: MediaStudioTab) => void;
   onSelectDashboardSubTab: (tab: DashboardSubTab) => void;
+  onOpenCommitteeBroadcast?: (committeeId: string) => void;
+  onClearBroadcastPrefill?: () => void;
   onCloseNotifications: () => void;
   onMarkAllRead: () => Promise<void>;
   hasMoreNews?: boolean;
@@ -235,6 +243,7 @@ export function PortalMainContent({
   preselectedCommitteeName,
   mediaStudioTab,
   resolvedDashboardSubTab,
+  broadcastPrefillCommitteeId = null,
   authModalOpen,
   authInitialTab,
   notificationsOpen,
@@ -249,6 +258,8 @@ export function PortalMainContent({
   onRefreshEventRsvpState,
   onSelectMediaStudioTab,
   onSelectDashboardSubTab,
+  onOpenCommitteeBroadcast,
+  onClearBroadcastPrefill,
   onCloseNotifications,
   onMarkAllRead,
   hasMoreNews = false,
@@ -516,6 +527,27 @@ export function PortalMainContent({
                 />
               )}
 
+            {activeSection === 'committees_admin' &&
+              visibleSections.includes('committees_admin') && (
+                <CommitteesManagementSection
+                  userUid={authUser?.uid ?? null}
+                  userRole={userRole}
+                  userCommitteeId={userCommitteeId}
+                  grantedPermissions={grantedPermissions}
+                  committees={committees}
+                  departments={departments}
+                  taskForces={taskForces}
+                  councilProfiles={councilProfiles}
+                  allUsers={allUsers}
+                  allRoles={allRoles}
+                  tasks={tasks}
+                  events={events}
+                  initiatives={initiatives}
+                  onOpenCommitteeBroadcast={onOpenCommitteeBroadcast}
+                  onRequireAuth={() => onOpenAuthModal()}
+                />
+              )}
+
             {activeSection === 'dashboard' && visibleSections.includes('dashboard') && (
               <SmartDashboardSection
                 report={report}
@@ -529,7 +561,6 @@ export function PortalMainContent({
                 committees={committees}
                 departments={departments}
                 taskForces={taskForces}
-                councilProfiles={councilProfiles}
                 memberDirectory={memberDirectory}
                 auditLogs={auditLogs}
                 budgetEntries={budgetEntries}
@@ -545,7 +576,8 @@ export function PortalMainContent({
                 mediaPhotos={mediaPhotos}
                 presidentName={activePresidentName}
                 activeSubTab={resolvedDashboardSubTab}
-                onSelectSubTab={onSelectDashboardSubTab}
+                broadcastPrefillCommitteeId={broadcastPrefillCommitteeId}
+                onClearBroadcastPrefill={onClearBroadcastPrefill}
                 hasMoreUsers={hasMoreUsers}
                 onLoadMoreUsers={onLoadMoreUsers}
                 onRequireAuth={() => onOpenAuthModal()}

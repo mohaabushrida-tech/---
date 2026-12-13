@@ -1,12 +1,47 @@
 import {
+  BarChart3,
   Bell,
+  BellPlus,
+  CheckCircle2,
+  ChevronDown,
+  ClipboardList,
   Clock3,
+  CreditCard,
+  FileSpreadsheet,
   IdCard,
+  Paintbrush,
+  Shield,
+  Users,
+  Wallet,
   X,
   type LucideIcon,
 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import type { NavSection, NotificationItem, UserProfile, UserRole } from '../types/itsu';
-import { getRoleLabel } from '../utils/rbac';
+import {
+  DASHBOARD_TAB_META,
+  type DashboardNavGroupId,
+  type DashboardSubTab,
+  getRoleLabel,
+} from '../utils/rbac';
+
+const DESKTOP_GROUP_ICONS: Record<DashboardNavGroupId, LucideIcon> = {
+  reports: BarChart3,
+  operations: Users,
+  leadership: Shield,
+};
+
+const DESKTOP_SUBTAB_ICONS: Record<DashboardSubTab, LucideIcon> = {
+  analytics: BarChart3,
+  budget: Wallet,
+  audit: ClipboardList,
+  memberships: CheckCircle2,
+  broadcast: BellPlus,
+  cards_print: CreditCard,
+  appearance: Paintbrush,
+  rbac: Shield,
+  union_plan: FileSpreadsheet,
+};
 
 export interface WorkspaceTabItem {
   id: NavSection;
@@ -26,6 +61,15 @@ interface PortalStatusBannersProps {
   userRole: UserRole;
   activeSection: NavSection;
   workspaceTabs: WorkspaceTabItem[];
+  visibleDashboardGroups?: {
+    id: DashboardNavGroupId;
+    label: string;
+    hint: string;
+    items: DashboardSubTab[];
+  }[];
+  activeDashboardSubTab?: DashboardSubTab;
+  pendingMembershipsCount?: number;
+  onSelectDashboardTool?: (tab: DashboardSubTab) => void;
   liveToast: NotificationItem | null;
   authNotice: string | null;
   roleSyncError: string | null;
@@ -49,6 +93,10 @@ export function PortalStatusBanners({
   userRole,
   activeSection,
   workspaceTabs,
+  visibleDashboardGroups = [],
+  activeDashboardSubTab,
+  pendingMembershipsCount = 0,
+  onSelectDashboardTool,
   liveToast,
   authNotice,
   roleSyncError,
@@ -60,6 +108,29 @@ export function PortalStatusBanners({
   onDismissAuthNotice,
   onRetryRoleSync,
 }: PortalStatusBannersProps) {
+  const [openDesktopGroup, setOpenDesktopGroup] = useState<DashboardNavGroupId | null>(null);
+  const dropdownBarRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!openDesktopGroup) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (dropdownBarRef.current && !dropdownBarRef.current.contains(e.target as Node)) {
+        setOpenDesktopGroup(null);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setOpenDesktopGroup(null);
+      }
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [openDesktopGroup]);
+
   return (
     <>
       {!isSignedIn && academicSessionStudentId && (
@@ -157,9 +228,12 @@ export function PortalStatusBanners({
       )}
 
       {isSignedIn && isApprovedAccess && (
-        <div className="hidden lg:block bg-gradient-to-l from-[#EEF7FF]/88 via-white/94 to-[#ECFDF5]/88 dark:from-[#0C2138]/95 dark:via-[#0E1C2F]/95 dark:to-[#0A2925]/95 backdrop-blur-sm border-b border-[#D4E3EF] dark:border-[#203959]">
-          <div className="max-w-[1280px] mx-auto px-4 sm:px-8 h-12 flex items-center justify-between gap-6">
-            <div className="flex items-center gap-6 overflow-x-auto">
+        <div
+          ref={dropdownBarRef}
+          className="hidden lg:block relative z-30 bg-gradient-to-l from-[#EEF7FF]/88 via-white/94 to-[#ECFDF5]/88 dark:from-[#0C2138]/95 dark:via-[#0E1C2F]/95 dark:to-[#0A2925]/95 backdrop-blur-sm border-b border-[#D4E3EF] dark:border-[#203959]"
+        >
+          <div className="max-w-[1280px] mx-auto px-4 sm:px-8 min-h-[48px] flex items-center justify-between gap-4">
+            <div className="flex items-center flex-wrap gap-x-5 gap-y-1">
               {workspaceTabs.length > 0 ? (
                 workspaceTabs.map(({ id, label, Icon, badge }) => {
                   const isActive = activeSection === id;
@@ -167,8 +241,11 @@ export function PortalStatusBanners({
                     <button
                       key={id}
                       type="button"
-                      onClick={() => onNavigate(id)}
-                      className={`relative h-12 inline-flex items-center gap-2 text-xs whitespace-nowrap transition-colors ${
+                      onClick={() => {
+                        setOpenDesktopGroup(null);
+                        onNavigate(id);
+                      }}
+                      className={`relative h-11 inline-flex items-center gap-1.5 text-xs whitespace-nowrap transition-colors ${
                         isActive
                           ? 'text-[#0F172A] dark:text-[#F8FAFC] font-bold'
                           : 'text-[#475569] dark:text-[#94A3B8] font-medium hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
@@ -198,28 +275,109 @@ export function PortalStatusBanners({
                   عضو معتمد · كلية تقنية المعلومات
                 </span>
               )}
+
+              {visibleDashboardGroups.length > 0 && (
+                <div className="flex items-center gap-1.5 border-r border-[#CBD5E1] dark:border-[#203959] pr-3">
+                  {visibleDashboardGroups.map((group) => {
+                    const GroupIcon = DESKTOP_GROUP_ICONS[group.id];
+                    const isOpen = openDesktopGroup === group.id;
+                    const containsActive =
+                      activeSection === 'dashboard' &&
+                      Boolean(activeDashboardSubTab && group.items.includes(activeDashboardSubTab));
+                    const showBadge =
+                      group.id === 'operations' && pendingMembershipsCount > 0;
+
+                    return (
+                      <div key={group.id} className="relative">
+                        <button
+                          type="button"
+                          aria-expanded={isOpen}
+                          onClick={() =>
+                            setOpenDesktopGroup((prev) => (prev === group.id ? null : group.id))
+                          }
+                          className={`min-h-[34px] inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold whitespace-nowrap transition-colors ${
+                            isOpen || containsActive
+                              ? 'bg-[#0284C7] text-white border-[#0284C7]'
+                              : 'bg-white/85 dark:bg-[#102238] text-[#334155] dark:text-[#CBD5E1] border-[#E2E8F0] dark:border-[#203959] hover:border-[#0284C7] dark:hover:border-[#38BDF8]'
+                          }`}
+                        >
+                          <GroupIcon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                          <span>{group.label}</span>
+                          {showBadge && (
+                            <span
+                              className={`font-mono-tabular px-1.5 py-0.5 rounded text-[10px] leading-none ${
+                                isOpen || containsActive
+                                  ? 'bg-white text-[#0284C7]'
+                                  : 'bg-[#0284C7] text-white'
+                              }`}
+                            >
+                              {pendingMembershipsCount}
+                            </span>
+                          )}
+                          <ChevronDown
+                            className={`w-3.5 h-3.5 transition-transform duration-150 ${
+                              isOpen ? 'rotate-180' : ''
+                            }`}
+                            aria-hidden="true"
+                          />
+                        </button>
+
+                        {isOpen && (
+                          <div
+                            role="menu"
+                            className="absolute right-0 top-full mt-1.5 w-64 rounded-xl border border-[#CBD5E1] dark:border-[#203959] bg-white dark:bg-[#0E1C2F] shadow-xl p-1.5 space-y-0.5 z-50"
+                          >
+                            <div className="px-2.5 py-1 text-[11px] font-semibold text-[#64748B] dark:text-[#94A3B8]">
+                              {group.hint}
+                            </div>
+                            {group.items.map((tabId) => {
+                              const SubIcon = DESKTOP_SUBTAB_ICONS[tabId];
+                              const meta = DASHBOARD_TAB_META[tabId];
+                              const isSelected =
+                                activeSection === 'dashboard' && activeDashboardSubTab === tabId;
+                              const showSubBadge =
+                                tabId === 'memberships' && pendingMembershipsCount > 0;
+                              return (
+                                <button
+                                  key={tabId}
+                                  type="button"
+                                  role="menuitem"
+                                  onClick={() => {
+                                    onSelectDashboardTool?.(tabId);
+                                    setOpenDesktopGroup(null);
+                                  }}
+                                  className={`w-full min-h-[38px] flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-right transition-colors ${
+                                    isSelected
+                                      ? 'bg-[#F0F9FF] dark:bg-[#0C263B] text-[#0369A1] dark:text-[#38BDF8]'
+                                      : 'text-[#0F172A] dark:text-[#E2E8F0] hover:bg-[#F8FAFC] dark:hover:bg-[#13263E]'
+                                  }`}
+                                >
+                                  <span className="inline-flex items-center gap-2 truncate">
+                                    <SubIcon
+                                      className="w-3.5 h-3.5 shrink-0 text-[#0284C7] dark:text-[#38BDF8]"
+                                      aria-hidden="true"
+                                    />
+                                    <span className="truncate">{meta.label}</span>
+                                  </span>
+                                  {showSubBadge && (
+                                    <span className="font-mono-tabular px-1.5 py-0.5 rounded bg-[#0284C7] text-white text-[10px]">
+                                      {pendingMembershipsCount}
+                                    </span>
+                                  )}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
-            <div className="flex items-center gap-2 text-xs text-[#475569] dark:text-[#94A3B8] shrink-0">
-              <button
-                type="button"
-                onClick={() => onNavigate('membership')}
-                className="min-h-[34px] inline-flex items-center gap-1 px-2.5 py-1 rounded-md itsu-btn-surface-tint font-semibold whitespace-nowrap"
-              >
-                <IdCard className="w-3.5 h-3.5 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
-                <span>بطاقتي</span>
-              </button>
-              <button
-                type="button"
-                onClick={onOpenNotifications}
-                className="min-h-[34px] inline-flex items-center gap-1 px-2.5 py-1 rounded-md itsu-btn-surface-tint font-semibold whitespace-nowrap"
-              >
-                <Bell className="w-3.5 h-3.5 text-[#047857] dark:text-[#34D399]" aria-hidden="true" />
-                <span>التنبيهات</span>
-              </button>
-              <span className="whitespace-nowrap border-r border-[#E2E8F0] dark:border-[#203959] pr-2.5">
-                الصلاحية: <strong className="text-[#0F172A] dark:text-[#F1F5F9]">{getRoleLabel(userRole)}</strong>
-              </span>
+            <div className="text-xs text-[#475569] dark:text-[#94A3B8] shrink-0 whitespace-nowrap">
+              الصلاحية: <strong className="text-[#0F172A] dark:text-[#F1F5F9]">{getRoleLabel(userRole)}</strong>
             </div>
           </div>
         </div>

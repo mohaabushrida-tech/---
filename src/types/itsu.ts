@@ -101,6 +101,7 @@ export type NavSection =
   | 'guide'
   | 'support'
   | 'tasks'
+  | 'committees_admin'
   | 'media_admin'
   | 'media_studio'
   | 'official_templates'

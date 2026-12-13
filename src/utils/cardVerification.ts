@@ -56,6 +56,7 @@ const VALID_NAV_SECTIONS: ReadonlySet<string> = new Set([
   'guide',
   'support',
   'tasks',
+  'committees_admin',
   'media_admin',
   'media_studio',
   'official_templates',
