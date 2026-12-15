@@ -383,10 +383,13 @@ export function HomeCustomizerPanel({
     try {
       const uploaded = await uploadImageToStorageOrDataUrl(file, 'hero', {
         maxWidth: 1080,
-        maxLength: 240000,
-        initialQuality: 0.82,
+        maxLength: 140000,
+        initialQuality: 0.8,
       });
       setHeroImageUrl(uploaded.url);
+      if (!uploaded.usedStorage) {
+        setSavedMsg('تم ضغط الصورة بنجاح بحجم مصغّر (يُفضّل تفعيل التخزين السحابي أو رابط https لسرعة أعلى).');
+      }
     } catch (err) {
       setErrorMsg(formatFirestoreUiError(err, 'تعذر رفع الصورة؛ يرجى المحاولة بصورة أصغر.'));
     } finally {
@@ -411,12 +414,14 @@ export function HomeCustomizerPanel({
     try {
       const nextSlides = [...heroSlides];
       let addedCount = 0;
+      let usedFallback = false;
       for (const file of files.slice(0, remainingSlots)) {
         const uploaded = await uploadImageToStorageOrDataUrl(file, 'hero', {
           maxWidth: 1080,
-          maxLength: 105000,
+          maxLength: 100000,
           initialQuality: 0.78,
         });
+        if (!uploaded.usedStorage) usedFallback = true;
         const candidate: HomeHeroSlide = {
           id: createSlideId(),
           imageUrl: uploaded.url,
@@ -435,6 +440,9 @@ export function HomeCustomizerPanel({
       }
       if (addedCount > 0) {
         setHeroSlides(nextSlides);
+        if (usedFallback) {
+          setSavedMsg('تمت إضافة الشرائح مضغوطة محلياً؛ ويُوصى بروابط https مباشرة لسرعة العرض.');
+        }
       }
     } catch (err) {
       setErrorMsg(formatFirestoreUiError(err, 'تعذر ضغط وإضافة بعض الصور؛ يرجى تجربة صور أصغر.'));

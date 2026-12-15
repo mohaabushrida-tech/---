@@ -10,7 +10,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { useEffect, useState, type FormEvent } from 'react';
+import { Suspense, useEffect, useState, type FormEvent } from 'react';
 import type {
   ActivitySession,
   Committee,
@@ -30,10 +30,17 @@ import {
   formatActivityTeamSummary,
   isSessionAttended,
 } from '../../utils/activityGovernance';
+import { lazyWithRetry } from '../../utils/lazyWithRetry';
 import type { ActivityTeamCandidate } from '../events/EventEditorModal';
-import { PrintableAttendanceModal } from '../PrintableAttendanceModal';
-import { QrAttendanceScanner, type QrScanOutcome } from '../QrAttendanceScanner';
+import type { QrScanOutcome } from '../QrAttendanceScanner';
 import { getInitiativeStatusLabel, getInitiativeStatusStyle } from './initiativeHelpers';
+
+const PrintableAttendanceModal = lazyWithRetry(() =>
+  import('../PrintableAttendanceModal').then((m) => ({ default: m.PrintableAttendanceModal }))
+);
+const QrAttendanceScanner = lazyWithRetry(() =>
+  import('../QrAttendanceScanner').then((m) => ({ default: m.QrAttendanceScanner }))
+);
 
 interface InitiativeManageTabProps {
   adminError: string | null;
@@ -104,6 +111,8 @@ interface InitiativeManageTabProps {
   onReviewApplication: (app: InitiativeApplication, status: 'active' | 'rejected') => void;
   onToggleAttendance: (app: InitiativeApplication, sessionId?: string) => void;
   onDeleteApplication: (app: InitiativeApplication) => void;
+  qrOnlyInitiativeIds?: string[];
+  onDistributeTasks?: (ini: Initiative) => void;
 }
 
 export function InitiativeManageTab({
@@ -175,10 +184,17 @@ export function InitiativeManageTab({
   onReviewApplication,
   onToggleAttendance,
   onDeleteApplication,
+  qrOnlyInitiativeIds = [],
+  onDistributeTasks,
 }: InitiativeManageTabProps) {
   const [showBuilderForm, setShowBuilderForm] = useState(false);
   const [showAdvancedBuilder, setShowAdvancedBuilder] = useState(false);
-  const [opsTab, setOpsTab] = useState<'applications' | 'attendance'>('applications');
+  const [opsTab, setOpsTab] = useState<'applications' | 'attendance'>(() =>
+    manageableInitiatives.length > 0 &&
+    manageableInitiatives.every((ini) => qrOnlyInitiativeIds.includes(ini.id))
+      ? 'attendance'
+      : 'applications'
+  );
   const [draftSessionTitle, setDraftSessionTitle] = useState('');
   const [draftSessionDate, setDraftSessionDate] = useState('');
   const [showInlineSessionBox, setShowInlineSessionBox] = useState(false);
@@ -779,59 +795,91 @@ export function InitiativeManageTab({
                 </div>
 
                 <div className="flex flex-wrap gap-2 pt-2 border-t border-[#E2E8F0] dark:border-[#203959]">
-                  <button
-                    type="button"
-                    onClick={() => onStartEditInitiative(ini)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] dark:border-[#244062] text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] hover:bg-[#F8FAFC] dark:hover:bg-[#13253E]"
-                  >
-                    <Edit3 className="w-3 h-3" aria-hidden="true" />
-                    <span>تعديل</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPrintTargetInitiative(ini)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#BAE6FD] dark:border-[#1E496D] text-xs font-semibold text-[#0369A1] dark:text-[#7DD3FC] hover:bg-[#F0F9FF] dark:hover:bg-[#0C263B]"
-                  >
-                    <Printer className="w-3 h-3" aria-hidden="true" />
-                    <span>كشف الحضور</span>
-                  </button>
-                  {ini.status !== 'open' && (
-                    <button
-                      type="button"
-                      onClick={() => onUpdateInitiativeStatus(ini, 'open')}
-                      className="px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] dark:border-[#155E4B] text-xs font-semibold text-[#047857] dark:text-[#34D399] hover:bg-[#ECFDF5] dark:hover:bg-[#0B2922]"
-                    >
-                      فتح التسجيل
-                    </button>
-                  )}
-                  {ini.status === 'open' && (
-                    <button
-                      type="button"
-                      onClick={() => onUpdateInitiativeStatus(ini, 'registration_closed')}
-                      className="px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] dark:border-[#78350F] text-xs font-semibold text-[#B45309] dark:text-[#FBBF24] hover:bg-[#FFFBEB] dark:hover:bg-[#2E210A]"
-                    >
-                      إغلاق مؤقت
-                    </button>
-                  )}
-                  {ini.status !== 'ended' && (
-                    <button
-                      type="button"
-                      onClick={() => onUpdateInitiativeStatus(ini, 'ended')}
-                      className="px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] dark:border-[#7F1D1D] text-xs font-semibold text-[#B91C1C] dark:text-[#FCA5A5] hover:bg-[#FEF2F2] dark:hover:bg-[#3A161D]"
-                    >
-                      إنهاء وحفظ نهائياً
-                    </button>
-                  )}
-                  {canDeleteInitiative && (
-                    <button
-                      type="button"
-                      onClick={() => onDeleteInitiative(ini)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#FECACA] dark:border-[#7F1D1D] text-xs font-semibold text-[#B91C1C] dark:text-[#FCA5A5] hover:bg-[#FEF2F2] dark:hover:bg-[#3A161D]"
-                      aria-label={`حذف ${ini.title}`}
-                    >
-                      <Trash2 className="w-3 h-3" aria-hidden="true" />
-                    </button>
-                  )}
+                  {(() => {
+                    const isQrOnly = qrOnlyInitiativeIds.includes(ini.id);
+                    return (
+                      <>
+                        {!isQrOnly && (
+                          <button
+                            type="button"
+                            onClick={() => onStartEditInitiative(ini)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] dark:border-[#244062] text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] hover:bg-[#F8FAFC] dark:hover:bg-[#13253E] whitespace-nowrap"
+                          >
+                            <Edit3 className="w-3 h-3" aria-hidden="true" />
+                            <span>تعديل</span>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setPrintTargetInitiative(ini)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#BAE6FD] dark:border-[#1E496D] text-xs font-semibold text-[#0369A1] dark:text-[#7DD3FC] hover:bg-[#F0F9FF] dark:hover:bg-[#0C263B] whitespace-nowrap"
+                        >
+                          <Printer className="w-3 h-3" aria-hidden="true" />
+                          <span>كشف الحضور</span>
+                        </button>
+                        {isQrOnly && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setAppInitiativeFilter(ini.id);
+                              setOpsTab('attendance');
+                            }}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#A7F3D0] dark:border-[#155E4B] text-xs font-semibold text-[#047857] dark:text-[#34D399] hover:bg-[#ECFDF5] dark:hover:bg-[#0B2922] whitespace-nowrap"
+                          >
+                            <ClipboardCheck className="w-3 h-3" aria-hidden="true" />
+                            <span>فتح التحضير والـ QR</span>
+                          </button>
+                        )}
+                        {!isQrOnly && onDistributeTasks && (
+                          <button
+                            type="button"
+                            onClick={() => onDistributeTasks(ini)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#A7F3D0] dark:border-[#155E4B] text-xs font-semibold text-[#047857] dark:text-[#34D399] hover:bg-[#ECFDF5] dark:hover:bg-[#0B2922] whitespace-nowrap"
+                          >
+                            <Users className="w-3 h-3" aria-hidden="true" />
+                            <span>توزيع فريق</span>
+                          </button>
+                        )}
+                        {!isQrOnly && ini.status !== 'open' && (
+                          <button
+                            type="button"
+                            onClick={() => onUpdateInitiativeStatus(ini, 'open')}
+                            className="px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] dark:border-[#155E4B] text-xs font-semibold text-[#047857] dark:text-[#34D399] hover:bg-[#ECFDF5] dark:hover:bg-[#0B2922] whitespace-nowrap"
+                          >
+                            فتح التسجيل
+                          </button>
+                        )}
+                        {!isQrOnly && ini.status === 'open' && (
+                          <button
+                            type="button"
+                            onClick={() => onUpdateInitiativeStatus(ini, 'registration_closed')}
+                            className="px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] dark:border-[#78350F] text-xs font-semibold text-[#B45309] dark:text-[#FBBF24] hover:bg-[#FFFBEB] dark:hover:bg-[#2E210A] whitespace-nowrap"
+                          >
+                            إغلاق مؤقت
+                          </button>
+                        )}
+                        {!isQrOnly && ini.status !== 'ended' && (
+                          <button
+                            type="button"
+                            onClick={() => onUpdateInitiativeStatus(ini, 'ended')}
+                            className="px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] dark:border-[#7F1D1D] text-xs font-semibold text-[#B91C1C] dark:text-[#FCA5A5] hover:bg-[#FEF2F2] dark:hover:bg-[#3A161D] whitespace-nowrap"
+                          >
+                            إنهاء وحفظ نهائياً
+                          </button>
+                        )}
+                        {!isQrOnly && canDeleteInitiative && (
+                          <button
+                            type="button"
+                            onClick={() => onDeleteInitiative(ini)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#FECACA] dark:border-[#7F1D1D] text-xs font-semibold text-[#B91C1C] dark:text-[#FCA5A5] hover:bg-[#FEF2F2] dark:hover:bg-[#3A161D]"
+                            aria-label={`حذف ${ini.title}`}
+                          >
+                            <Trash2 className="w-3 h-3" aria-hidden="true" />
+                          </button>
+                        )}
+                      </>
+                    );
+                  })()}
                 </div>
               </article>
             );
@@ -943,12 +991,14 @@ export function InitiativeManageTab({
                   {filteredApplications.map((app) => {
                     const ini = initiatives.find((i) => i.id === app.initiativeId);
                     const ended = ini?.status === 'ended';
+                    const isQrOnlyApp = qrOnlyInitiativeIds.includes(app.initiativeId);
                     const appActions = getInitiativeApplicationActions(app.status, {
                       initiativeEnded: ended,
                       canDeleteInitiative,
                     });
                     const hasAnyAppButton =
-                      appActions.showApprove || appActions.showReject || appActions.showDelete;
+                      !isQrOnlyApp &&
+                      (appActions.showApprove || appActions.showReject || appActions.showDelete);
                     return (
                       <tr key={app.id} className="hover:bg-[#F8FAFC] dark:hover:bg-[#13253E]">
                         <td className="py-3.5 px-4">
@@ -1016,7 +1066,7 @@ export function InitiativeManageTab({
                             </div>
                           ) : (
                             <span className="text-[11px] font-medium text-[#64748B] dark:text-[#94A3B8]">
-                              {ended ? 'منتهية' : 'تمت المراجعة'}
+                              {ended ? 'منتهية' : isQrOnlyApp ? 'صلاحية تحضير فقط' : 'تمت المراجعة'}
                             </span>
                           )}
                         </td>
@@ -1112,16 +1162,24 @@ export function InitiativeManageTab({
               </div>
             )}
 
-            <QrAttendanceScanner
-              title={
-                effectiveSessionId && activeFilterSessions.length > 0
-                  ? `مسح QR للتحضير — ${activeFilterSessions.find((s) => s.id === effectiveSessionId)?.title ?? 'الجلسة'}`
-                  : 'مسح QR لكشف حضور المبادرات والدورات'
+            <Suspense
+              fallback={
+                <div className="p-4 rounded-xl border border-[#E2E8F0] dark:border-[#203959] text-xs text-center text-[#64748B]">
+                  جارٍ تجهيز ماسح QR...
+                </div>
               }
-              subtitle="وجّه الكاميرا نحو رمز QR في بطاقة المشارك (ITSU-INI) أو أدخل رقم القيد لتحضيره فوراً."
-              placeholder="ITSU-INI:... أو رقم القيد الجامعي"
-              onScanCode={onQrAttendanceScan}
-            />
+            >
+              <QrAttendanceScanner
+                title={
+                  effectiveSessionId && activeFilterSessions.length > 0
+                    ? `مسح QR للتحضير — ${activeFilterSessions.find((s) => s.id === effectiveSessionId)?.title ?? 'الجلسة'}`
+                    : 'مسح QR لكشف حضور المبادرات والدورات'
+                }
+                subtitle="وجّه الكاميرا نحو رمز QR في بطاقة المشارك (ITSU-INI) أو أدخل رقم القيد لتحضيره فوراً."
+                placeholder="ITSU-INI:... أو رقم القيد الجامعي"
+                onScanCode={onQrAttendanceScan}
+              />
+            </Suspense>
 
             {attendanceParticipants.length === 0 ? (
               <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-8 text-center text-sm text-[#475569] dark:text-[#94A3B8]">
@@ -1208,18 +1266,20 @@ export function InitiativeManageTab({
       </div>
 
       {printTargetInitiative && (
-        <PrintableAttendanceModal
-          open={Boolean(printTargetInitiative)}
-          title={printTargetInitiative.title}
-          subtitle={`كشف حضور ${printTargetInitiative.category}`}
-          committeeName={printTargetInitiative.committeeName}
-          dateLabel={printTargetInitiative.dateLabel}
-          location={printTargetInitiative.location}
-          directorName={printTargetInitiative.directorName}
-          sessions={buildSessionListWithLegacyFallback(printTargetInitiative.sessions)}
-          participants={printInitiativeParticipants}
-          onClose={() => setPrintTargetInitiative(null)}
-        />
+        <Suspense fallback={null}>
+          <PrintableAttendanceModal
+            open={Boolean(printTargetInitiative)}
+            title={printTargetInitiative.title}
+            subtitle={`كشف حضور ${printTargetInitiative.category}`}
+            committeeName={printTargetInitiative.committeeName}
+            dateLabel={printTargetInitiative.dateLabel}
+            location={printTargetInitiative.location}
+            directorName={printTargetInitiative.directorName}
+            sessions={buildSessionListWithLegacyFallback(printTargetInitiative.sessions)}
+            participants={printInitiativeParticipants}
+            onClose={() => setPrintTargetInitiative(null)}
+          />
+        </Suspense>
       )}
     </div>
   );

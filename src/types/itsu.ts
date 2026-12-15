@@ -45,7 +45,19 @@ export interface EmailNotificationRecord {
 
 export type DepartmentName = string;
 
-export type TaskStatus = 'pending' | 'in_progress' | 'completed' | 'cancelled';
+export type TaskCapability =
+  | 'none'
+  | 'event_attendance_qr'
+  | 'media_upload'
+  | 'initiative_review'
+  | 'certificates_issue';
+
+export type TaskStatus =
+  | 'pending'
+  | 'in_progress'
+  | 'submitted_review'
+  | 'completed'
+  | 'cancelled';
 export type TaskPriority = 'high' | 'medium' | 'low';
 
 export interface TaskMilestone {
@@ -100,6 +112,7 @@ export type NavSection =
   | 'events'
   | 'guide'
   | 'support'
+  | 'committee_hub'
   | 'tasks'
   | 'committees_admin'
   | 'media_admin'
@@ -485,6 +498,22 @@ export interface CardVerification {
   updatedAt: string;
 }
 
+export interface CertificateVerification {
+  certCode: string;
+  recipientName: string;
+  eventTitle: string;
+  roleSummary: string;
+  committeeName: string;
+  issuedDateLabel: string;
+  issuedYear: string;
+  status: 'active' | 'revoked';
+  issuedByUid: string;
+  issuedByName: string;
+  grantingTaskId?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface Committee {
   id: string;
   name: string;
@@ -527,6 +556,7 @@ export interface MediaPhoto {
   isFeaturedPublic: boolean;
   uploadedByUid: string;
   uploaderName: string;
+  grantingTaskId?: string;
   createdAt: string;
 }
 
@@ -616,13 +646,29 @@ export interface EventRsvp {
   updatedAt: string;
 }
 
+export interface EventGuestPass {
+  id: string;
+  eventId: string;
+  eventTitle: string;
+  studentId: string;
+  studentName: string;
+  department: DepartmentName;
+  passCode: string;
+  status: 'active' | 'cancelled';
+  attended?: boolean;
+  attendanceBySession?: Record<string, ActivitySessionAttendanceRecord>;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export type NotificationTargetAudience =
   | 'all_students'
   | 'members_only'
   | 'council_only'
   | 'initiative_participants'
   | 'committee_members'
-  | 'event_attendees';
+  | 'event_attendees'
+  | 'user_direct';
 
 export interface NotificationItem {
   id: string;
@@ -630,6 +676,9 @@ export interface NotificationItem {
   body: string;
   category: NotificationCategory;
   targetAudience: NotificationTargetAudience;
+  targetUid?: string;
+  targetUserName?: string;
+  linkedTaskId?: string;
   initiativeId?: string;
   initiativeTitle?: string;
   committeeId?: string;
@@ -650,6 +699,9 @@ export interface CouncilTask {
   committeeName: string;
   assigneeUid: string;
   assigneeName: string;
+  coAssigneeUids?: string[];
+  coAssigneeNames?: string[];
+  grantedCapability?: TaskCapability;
   dueDate: string;
   status: TaskStatus;
   priority: TaskPriority;
@@ -665,6 +717,11 @@ export interface CouncilTask {
   reopenedByUid?: string;
   deliverableUrl?: string;
   deliverableNote?: string;
+  acceptedAt?: string;
+  submittedForReviewAt?: string;
+  deliverableSubmittedByUid?: string;
+  approvedByUid?: string;
+  approvedAt?: string;
   completedAt?: string;
   termLabel?: string;
   createdByUid: string;
@@ -713,6 +770,16 @@ export interface BudgetEntry {
   amount: number;
   dateLabel: string;
   refNumber?: string;
+  linkedEventId?: string;
+  linkedEventTitle?: string;
+  receiptUrl?: string;
+  approvedByName?: string;
   authorUid: string;
   createdAt: string;
 }
+
+export interface ActivityTeamCandidate {
+  uid: string;
+  label: string;
+}
+

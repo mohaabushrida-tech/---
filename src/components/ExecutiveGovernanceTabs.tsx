@@ -1,13 +1,15 @@
 import {
   ClipboardList,
+  ExternalLink,
   Plus,
   Printer,
   Search,
   Trash2,
+  Upload,
   Wallet,
   X,
 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   Bar,
   BarChart,
@@ -19,7 +21,9 @@ import {
   YAxis,
 } from 'recharts';
 import { createBudgetEntry, deleteBudgetEntry } from '../services/itsuService';
+import { uploadStrictImageToStorage } from '../services/storageService';
 import type {
+  AcademicEvent,
   AuditLogEntry,
   BudgetEntry,
   Committee,
@@ -36,12 +40,14 @@ import type { MonthlyPerformanceReport } from '../utils/metrics';
 import { formatFirestoreUiError } from '../utils/errorMessages';
 import { triggerIsolatedPrint } from '../utils/printSystem';
 import { hasMinRole } from '../utils/rbac';
+import { budgetEntrySchema, getFirstZodErrorMessage } from '../utils/schemas';
 import { useConfirm } from './ConfirmDialog';
 import { ItsuLogo } from './ItsuBrand';
 
 interface BudgetLedgerPanelProps {
   budgetEntries: BudgetEntry[];
   committees: Committee[];
+  events?: AcademicEvent[];
   userUid: string | null;
   userName: string | null;
   userRole: UserRole;
@@ -51,6 +57,7 @@ interface BudgetLedgerPanelProps {
 export function BudgetLedgerPanel({
   budgetEntries,
   committees,
+  events = [],
   userUid,
   userName,
   userRole,
@@ -68,6 +75,9 @@ export function BudgetLedgerPanel({
   const [amount, setAmount] = useState('');
   const [dateLabel, setDateLabel] = useState(() => new Date().toISOString().slice(0, 10));
   const [refNumber, setRefNumber] = useState('');
+  const [linkedEventId, setLinkedEventId] = useState('');
+  const [receiptUrl, setReceiptUrl] = useState('');
+  const [uploadingReceipt, setUploadingReceipt] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -104,6 +114,26 @@ export function BudgetLedgerPanel({
     [budgetEntries, filterCommittee, filterType]
   );
 
+  const handleReceiptFileUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !canManageBudget) return;
+    setFormError(null);
+    setUploadingReceipt(true);
+    try {
+      const { url } = await uploadStrictImageToStorage(file, 'budget_receipts', {
+        maxWidth: 1200,
+        maxLength: 350000,
+      });
+      setReceiptUrl(url);
+      onFeedback('تم رفع صورة الإيصال سحابياً وربطها بنموذج القيد.');
+    } catch (uploadErr) {
+      setFormError(formatFirestoreUiError(uploadErr, 'تعذر رفع صورة الإيصال إلى التخزين السحابي.'));
+    } finally {
+      setUploadingReceipt(false);
+    }
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setFormError(null);
@@ -117,18 +147,37 @@ export function BudgetLedgerPanel({
       amount: numericAmount,
       dateLabel,
       refNumber,
+      receiptUrl,
     });
     if (err) {
       setFormError(err);
       return;
     }
 
+    const zodResult = budgetEntrySchema.safeParse({
+      type: entryType,
+      committeeId,
+      title,
+      amount: numericAmount,
+      dateLabel,
+      refNumber: refNumber.trim() || undefined,
+      linkedEventId: linkedEventId.trim() || undefined,
+      receiptUrl: receiptUrl.trim() || undefined,
+    });
+    if (!zodResult.success) {
+      setFormError(getFirstZodErrorMessage(zodResult.error));
+      return;
+    }
+
     const comm = activeCommittees.find((c) => c.id === committeeId) ?? committees[0];
+    const linkedEvt = linkedEventId ? events.find((ev) => ev.id === linkedEventId) : undefined;
     const confirmed = await confirm({
       title: entryType === 'allocation' ? 'تأكيد اعتماد مخصص مالي' : 'تأكيد تسجيل مصروف',
       message: `هل تريد تسجيل ${
         entryType === 'allocation' ? 'مخصص مالي' : 'مصروف'
-      } بقيمة ${numericAmount.toFixed(2)} د.ل لصالح «${comm?.name ?? committeeId}»؟`,
+      } بقيمة ${numericAmount.toFixed(2)} د.ل لصالح «${comm?.name ?? committeeId}»${
+        linkedEvt ? ` (مرتبط بفعالية: ${linkedEvt.title})` : ''
+      }؟`,
       confirmLabel: 'اعتماد القيد المالي',
     });
     if (!confirmed) return;
@@ -143,12 +192,18 @@ export function BudgetLedgerPanel({
         amount: numericAmount,
         dateLabel: dateLabel.trim(),
         refNumber: refNumber.trim() || undefined,
+        linkedEventId: linkedEvt?.id,
+        linkedEventTitle: linkedEvt?.title,
+        receiptUrl: receiptUrl.trim() || undefined,
+        approvedByName: userName ?? undefined,
         authorUid: userUid,
         authorName: userName ?? undefined,
       });
       setTitle('');
       setAmount('');
       setRefNumber('');
+      setLinkedEventId('');
+      setReceiptUrl('');
       onFeedback('تم تسجيل القيد المالي وتحديث ميزانية اللجان بنجاح.');
     } catch (saveErr) {
       setFormError(formatFirestoreUiError(saveErr, 'تعذر تسجيل القيد المالي.'));
@@ -327,9 +382,58 @@ export function BudgetLedgerPanel({
               </div>
             </div>
 
+            <div className="space-y-3">
+              <div>
+                <label htmlFor="bdg-event" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1">
+                  ربط بفعالية أو نشاط (اختياري)
+                </label>
+                <select
+                  id="bdg-event"
+                  value={linkedEventId}
+                  onChange={(e) => setLinkedEventId(e.target.value)}
+                  className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs"
+                >
+                  <option value="">بدون ربط بفعالية محددة</option>
+                  {events.map((ev) => (
+                    <option key={ev.id} value={ev.id}>
+                      {ev.title} ({ev.dateLabel})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <label htmlFor="bdg-receipt" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                    مرفق الفاتورة / الإيصال السحابي (اختياري)
+                  </label>
+                  <label className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[#CBD5E1] dark:border-[#334155] bg-[#F8FAFC] dark:bg-[#102238] text-[11px] font-semibold text-[#0369A1] dark:text-[#38BDF8] cursor-pointer hover:border-[#0284C7]">
+                    <Upload className="w-3 h-3" aria-hidden="true" />
+                    <span>{uploadingReceipt ? 'جارٍ الرفع...' : 'رفع صورة إيصال'}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      disabled={uploadingReceipt}
+                      onChange={(e) => void handleReceiptFileUpload(e)}
+                      className="sr-only"
+                    />
+                  </label>
+                </div>
+                <input
+                  id="bdg-receipt"
+                  type="url"
+                  dir="ltr"
+                  value={receiptUrl}
+                  onChange={(e) => setReceiptUrl(e.target.value)}
+                  placeholder="https://firebasestorage.googleapis.com/..."
+                  className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs font-mono-tabular text-left"
+                />
+              </div>
+            </div>
+
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || uploadingReceipt}
               className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 rounded-lg bg-[#047857] text-white text-xs font-semibold hover:bg-[#065F46] disabled:opacity-50"
             >
               <Plus className="w-4 h-4" aria-hidden="true" />
@@ -423,8 +527,20 @@ export function BudgetLedgerPanel({
               <tbody className="divide-y divide-[#E2E8F0] dark:divide-[#203959]">
                 {filteredEntries.map((entry) => (
                   <tr key={entry.id} className="hover:bg-[#F8FAFC] dark:hover:bg-[#13253E]">
-                    <td className="py-3.5 px-4">
+                    <td className="py-3.5 px-4 space-y-1">
                       <div className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">{entry.title}</div>
+                      {(entry.linkedEventTitle || entry.approvedByName) && (
+                        <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#475569] dark:text-[#94A3B8]">
+                          {entry.linkedEventTitle && (
+                            <span className="px-2 py-0.5 rounded bg-[#F0F9FF] dark:bg-[#0C263B] text-[#0369A1] dark:text-[#7DD3FC] font-medium">
+                              فعالية: {entry.linkedEventTitle}
+                            </span>
+                          )}
+                          {entry.approvedByName && (
+                            <span>اعتماد: {entry.approvedByName}</span>
+                          )}
+                        </div>
+                      )}
                     </td>
                     <td className="py-3.5 px-4 text-[#475569] dark:text-[#CBD5E1]">{entry.committeeName}</td>
                     <td className="py-3.5 px-4 font-semibold">
@@ -441,9 +557,22 @@ export function BudgetLedgerPanel({
                     <td className="py-3.5 px-4 font-mono-tabular font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                       {entry.amount.toFixed(2)} د.ل
                     </td>
-                    <td className="py-3.5 px-4 font-mono-tabular text-[#475569] dark:text-[#CBD5E1]">
-                      {entry.dateLabel}
-                      {entry.refNumber ? ` · #${entry.refNumber}` : ''}
+                    <td className="py-3.5 px-4 font-mono-tabular text-[#475569] dark:text-[#CBD5E1] space-y-1">
+                      <div>
+                        {entry.dateLabel}
+                        {entry.refNumber ? ` · #${entry.refNumber}` : ''}
+                      </div>
+                      {entry.receiptUrl && (
+                        <a
+                          href={entry.receiptUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-[11px] font-sans font-semibold text-[#0284C7] dark:text-[#38BDF8] hover:underline"
+                        >
+                          <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                          <span>عرض الإيصال</span>
+                        </a>
+                      )}
                     </td>
                     {canDeleteBudget && (
                       <td className="py-3.5 px-4">

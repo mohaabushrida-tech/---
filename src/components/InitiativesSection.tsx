@@ -46,6 +46,7 @@ import {
   validateInitiativeInput,
 } from '../utils/rbac';
 import { ActivityComparisonGuide } from './ActivityComparisonGuide';
+import { TeamTaskDistributionModal } from './activities/TeamTaskDistributionModal';
 import { useConfirm } from './ConfirmDialog';
 import { type ActivityTeamCandidate } from './events/EventEditorModal';
 import { InitiativesFlowIllustration } from './ExplanatoryVisuals';
@@ -58,6 +59,7 @@ import { InitiativeManageTab } from './initiatives/InitiativeManageTab';
 import { InitiativeMyPassesTab } from './initiatives/InitiativeMyPassesTab';
 import { type QrScanOutcome } from './QrAttendanceScanner';
 import { SectionVisualBanner } from './SectionVisualBanner';
+import type { AssignableTaskMember } from './tasks/TaskEditorModal';
 
 interface InitiativesSectionProps {
   initiatives: Initiative[];
@@ -78,6 +80,8 @@ interface InitiativesSectionProps {
   activeTermLabel?: string;
   userProfile: UserProfile | null;
   isApprovedMember: boolean;
+  reviewGrantedInitiativeIds?: string[];
+  qrGrantedInitiativeIds?: string[];
   academicSessionStudentId: string | null;
   academicSessionPasses: InitiativePass[];
   onAcademicIdSignIn: (studentId: string) => Promise<InitiativePass[]>;
@@ -87,6 +91,7 @@ interface InitiativesSectionProps {
   hasMoreApplications?: boolean;
   onLoadMoreInitiatives?: () => void;
   onLoadMoreApplications?: () => void;
+  focusedInitiativeId?: string;
   onRequireAuth: () => void;
 }
 
@@ -110,6 +115,8 @@ export function InitiativesSection({
   activeTermLabel,
   userProfile,
   isApprovedMember,
+  reviewGrantedInitiativeIds = [],
+  qrGrantedInitiativeIds = [],
   academicSessionStudentId,
   academicSessionPasses,
   onAcademicIdSignIn,
@@ -119,6 +126,7 @@ export function InitiativesSection({
   hasMoreApplications = false,
   onLoadMoreInitiatives,
   onLoadMoreApplications,
+  focusedInitiativeId,
   onRequireAuth,
 }: InitiativesSectionProps) {
   const confirm = useConfirm();
@@ -128,16 +136,56 @@ export function InitiativesSection({
 
   const manageableInitiatives = useMemo(
     () =>
-      initiatives.filter((ini) =>
-        canManageSpecificActivity({
-          uid: userUid ?? undefined,
-          role: userRole,
-          userCommitteeId: scopedCommitteeId ?? userCommitteeId,
-          activity: ini,
-          taskForces,
-        })
+      initiatives.filter(
+        (ini) =>
+          canManageSpecificActivity({
+            uid: userUid ?? undefined,
+            role: userRole,
+            userCommitteeId: scopedCommitteeId ?? userCommitteeId,
+            activity: ini,
+            taskForces,
+          }) ||
+          reviewGrantedInitiativeIds.includes(ini.id) ||
+          qrGrantedInitiativeIds.includes(ini.id)
       ),
-    [initiatives, userUid, userRole, scopedCommitteeId, userCommitteeId, taskForces]
+    [
+      initiatives,
+      userUid,
+      userRole,
+      scopedCommitteeId,
+      userCommitteeId,
+      taskForces,
+      reviewGrantedInitiativeIds,
+      qrGrantedInitiativeIds,
+    ]
+  );
+
+  const qrOnlyInitiativeIds = useMemo(
+    () =>
+      manageableInitiatives
+        .filter(
+          (ini) =>
+            !canManageSpecificActivity({
+              uid: userUid ?? undefined,
+              role: userRole,
+              userCommitteeId: scopedCommitteeId ?? userCommitteeId,
+              activity: ini,
+              taskForces,
+            }) &&
+            !reviewGrantedInitiativeIds.includes(ini.id) &&
+            qrGrantedInitiativeIds.includes(ini.id)
+        )
+        .map((ini) => ini.id),
+    [
+      manageableInitiatives,
+      userUid,
+      userRole,
+      scopedCommitteeId,
+      userCommitteeId,
+      taskForces,
+      reviewGrantedInitiativeIds,
+      qrGrantedInitiativeIds,
+    ]
   );
 
   const canManage = isApprovedMember && (canCreateOrDelete || manageableInitiatives.length > 0);
@@ -163,6 +211,41 @@ export function InitiativesSection({
       .map(([uid, label]) => ({ uid, label }))
       .sort((a, b) => a.label.localeCompare(b.label, 'ar'));
   }, [allUsers, memberDirectory, allRoles]);
+
+  const assignableTeamMembers = useMemo<AssignableTaskMember[]>(() => {
+    const map = new Map<string, AssignableTaskMember>();
+    for (const u of allUsers) {
+      if (u.membershipStatus === 'active') {
+        map.set(u.uid, {
+          uid: u.uid,
+          name: u.fullName,
+          label: `${u.fullName} (${u.department})`,
+        });
+      }
+    }
+    for (const d of memberDirectory) {
+      if (d.membershipStatus === 'active' && !map.has(d.uid)) {
+        map.set(d.uid, {
+          uid: d.uid,
+          name: d.fullName,
+          label: `${d.fullName} (${d.department})`,
+        });
+      }
+    }
+    for (const r of allRoles) {
+      if (r.displayName && !map.has(r.uid)) {
+        map.set(r.uid, {
+          uid: r.uid,
+          name: r.displayName,
+          label: r.displayName,
+          committeeId: r.committeeId,
+        });
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => a.label.localeCompare(b.label, 'ar'));
+  }, [allUsers, memberDirectory, allRoles]);
+
+  const [distributeTargetInitiative, setDistributeTargetInitiative] = useState<Initiative | null>(null);
 
   const [activeTab, setActiveTab] = useState<InitiativeTab>('catalog');
   const [categoryFilter, setCategoryFilter] = useState<'all' | InitiativeCategory>('all');
@@ -271,13 +354,22 @@ export function InitiativesSection({
 
   useEffect(() => {
     if (
+      focusedInitiativeId &&
+      initiatives.some((i) => i.id === focusedInitiativeId)
+    ) {
+      setActiveTab('catalog');
+      setSelectedInitiativeId(focusedInitiativeId);
+      setResponses({});
+      return;
+    }
+    if (
       filteredInitiatives.length > 0 &&
       !filteredInitiatives.some((i) => i.id === selectedInitiativeId)
     ) {
       setSelectedInitiativeId(filteredInitiatives[0].id);
       setResponses({});
     }
-  }, [filteredInitiatives, selectedInitiativeId]);
+  }, [focusedInitiativeId, initiatives, filteredInitiatives, selectedInitiativeId]);
 
   const myPassRecords = useMemo<UnifiedPassRecord[]>(() => {
     const byInitiative = new Map<string, UnifiedPassRecord>();
@@ -1043,6 +1135,8 @@ export function InitiativesSection({
           onReviewApplication={(app, st) => void handleReviewApplication(app, st)}
           onToggleAttendance={(app, sessId) => void handleToggleAttendance(app, sessId)}
           onDeleteApplication={(app) => void handleDeleteApplication(app)}
+          qrOnlyInitiativeIds={qrOnlyInitiativeIds}
+          onDistributeTasks={(ini) => setDistributeTargetInitiative(ini)}
         />
       )}
 
@@ -1068,6 +1162,22 @@ export function InitiativesSection({
             </button>
           )}
         </div>
+      )}
+
+      {distributeTargetInitiative && userUid && (
+        <TeamTaskDistributionModal
+          open={Boolean(distributeTargetInitiative)}
+          activityType="initiative"
+          activityId={distributeTargetInitiative.id}
+          activityTitle={distributeTargetInitiative.title}
+          committeeId={distributeTargetInitiative.committeeId}
+          committeeName={distributeTargetInitiative.committeeName}
+          termLabel={distributeTargetInitiative.termLabel ?? activeTermLabel}
+          creatorUid={userUid}
+          creatorName={userName || 'قيادة اللجنة'}
+          assignableMembers={assignableTeamMembers}
+          onClose={() => setDistributeTargetInitiative(null)}
+        />
       )}
     </div>
   );

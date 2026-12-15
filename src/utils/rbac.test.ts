@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import type { Initiative, InitiativeApplication, NotificationItem } from '../types/itsu';
 import {
   canAccessCommitteeTemplates,
+  canAccessCommitteesAdmin,
   canAccessExecutiveTemplates,
   canAccessTasks,
   canApproveMembership,
@@ -92,6 +93,7 @@ test('visitor and unapproved applicant visibility opens public news, events, gui
   assert.equal(superAdminSections.includes('news'), true);
   assert.equal(superAdminSections.includes('events'), true);
   assert.equal(superAdminSections.includes('guide'), true);
+  assert.equal(superAdminSections.includes('committees_admin'), true);
   assert.equal(superAdminSections.includes('dashboard'), true);
   assert.equal(superAdminSections.includes('official_templates'), true);
   assert.equal(superAdminSections.includes('media_studio'), true);
@@ -1274,3 +1276,93 @@ test('committee_deputy inherits scoped committee access, broadcast tab, and PERM
   assert.ok(PERMISSION_PRESETS.some((p) => p.recommendedRole === 'committee_deputy'));
   assert.ok(PERMISSION_PRESETS.some((p) => p.permissions.includes('media_gallery')));
 });
+
+test('committees_admin is a standalone section separated from dashboard groups', async () => {
+  const { getVisibleDashboardGroups } = await import('./rbac');
+
+  assert.equal(canAccessCommitteesAdmin('student', []), false);
+  assert.equal(canAccessCommitteesAdmin('council_member', []), false);
+  assert.equal(canAccessCommitteesAdmin('council_member', ['manage_committees']), true);
+  assert.equal(canAccessCommitteesAdmin('committee_deputy', []), true);
+  assert.equal(canAccessCommitteesAdmin('committee_head', []), true);
+  assert.equal(canAccessCommitteesAdmin('executive', []), true);
+  assert.equal(canAccessCommitteesAdmin('super_admin', []), true);
+
+  // Member granted only manage_committees gets committees_admin without unlocking dashboard
+  const committeeDelegateSections = getVisibleSections({
+    isSignedIn: true,
+    role: 'council_member',
+    membershipStatus: 'active',
+    grantedPermissions: ['manage_committees'],
+  });
+  assert.equal(committeeDelegateSections.includes('committees_admin'), true);
+  assert.equal(committeeDelegateSections.includes('dashboard'), false);
+
+  // Dashboard operations group no longer embeds committees
+  const presidentGroups = getVisibleDashboardGroups({
+    role: 'super_admin',
+    grantedPermissions: [],
+    canManageCommittees: true,
+    safetyValveAllowed: false,
+    isElectorListed: false,
+  });
+  assert.equal(
+    presidentGroups.flatMap((g) => g.items).includes('committees' as never),
+    false
+  );
+  assert.deepEqual(
+    presidentGroups.find((g) => g.id === 'operations')?.items,
+    ['memberships', 'broadcast', 'cards_print', 'appearance']
+  );
+});
+
+test('approved committee members get committee_hub, temporary task sections, and co-assignee update rights', () => {
+  const memberWithCommittee = getVisibleSections({
+    isSignedIn: true,
+    role: 'student',
+    membershipStatus: 'active',
+    hasCommittee: true,
+    hasAssignedTasks: true,
+    activeTaskCapabilities: ['media_upload', 'certificates_issue'],
+  });
+  assert.equal(memberWithCommittee.includes('committee_hub'), true);
+  assert.equal(memberWithCommittee.includes('tasks'), true);
+  assert.equal(memberWithCommittee.includes('media_admin'), true);
+  assert.equal(memberWithCommittee.includes('media_studio'), true);
+  assert.equal(memberWithCommittee.includes('dashboard'), false);
+
+  const memberWithoutTaskOrCommittee = getVisibleSections({
+    isSignedIn: true,
+    role: 'student',
+    membershipStatus: 'active',
+    hasCommittee: false,
+    hasAssignedTasks: false,
+    activeTaskCapabilities: [],
+  });
+  assert.equal(memberWithoutTaskOrCommittee.includes('committee_hub'), false);
+  assert.equal(memberWithoutTaskOrCommittee.includes('tasks'), false);
+  assert.equal(memberWithoutTaskOrCommittee.includes('media_admin'), false);
+
+  assert.equal(
+    canUpdateTaskStatus({
+      role: 'student',
+      userUid: 'co_1',
+      assigneeUid: 'main_1',
+      coAssigneeUids: ['co_1'],
+      currentStatus: 'in_progress',
+    }),
+    true
+  );
+  assert.equal(
+    canUpdateTaskStatus({
+      role: 'student',
+      userUid: 'co_1',
+      assigneeUid: 'main_1',
+      coAssigneeUids: ['co_1'],
+      currentStatus: 'completed',
+    }),
+    false
+  );
+});
+
+

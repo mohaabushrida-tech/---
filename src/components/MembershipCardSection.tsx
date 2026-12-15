@@ -9,9 +9,12 @@ import {
   upsertStudentMembership,
 } from '../services/itsuService';
 import type {
+  AcademicEvent,
   Committee,
+  CouncilTask,
   DepartmentName,
   EmailNotificationRecord,
+  Initiative,
   LostCardRequest,
   ProfileChangeRequest,
   ReplacementPhotoChoice,
@@ -60,6 +63,9 @@ interface MembershipCardSectionProps {
   emailNotifications?: EmailNotificationRecord[];
   preselectedCommitteeName?: string | null;
   activeTermLabel?: string;
+  tasks?: CouncilTask[];
+  events?: AcademicEvent[];
+  initiatives?: Initiative[];
   onClearPreselectedCommittee?: () => void;
   onRequireAuth: () => void;
 }
@@ -83,6 +89,9 @@ export function MembershipCardSection({
   emailNotifications = [],
   preselectedCommitteeName = null,
   activeTermLabel,
+  tasks = [],
+  events = [],
+  initiatives = [],
   onClearPreselectedCommittee,
   onRequireAuth,
 }: MembershipCardSectionProps) {
@@ -790,6 +799,9 @@ export function MembershipCardSection({
               lostSuccess={lostSuccess}
               lostCardRequests={lostCardRequests}
               onSubmitLostCard={handleLostCardSubmit}
+              tasks={tasks}
+              events={events}
+              initiatives={initiatives}
               submitting={submitting}
             />
           )}

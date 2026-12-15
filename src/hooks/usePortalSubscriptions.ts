@@ -4,16 +4,22 @@ import { SEED_COMMITTEES, SEED_UNION_SETTINGS } from '../data/seedData';
 import {
   fetchAllEventRsvpsForMetrics,
   fetchUserEventRsvpIds,
-  lookupPassesByAcademicId,
+} from '../services/domain/eventsService';
+import { lookupPassesByAcademicId } from '../services/initiativesService';
+import {
+  fetchAccurateDashboardCounts,
   subscribeAllInitiativeApplications,
   subscribeAllRoles,
+  subscribeAllUsersOnly,
   subscribeAuditLogs,
   subscribeBudgetEntries,
   subscribeCouncilNotifications,
+  subscribeCouncilProfiles,
   subscribeCouncilTasks,
+  subscribeDirectUserNotifications,
   subscribeEmailNotifications,
-  subscribeExecutiveAdminData,
   subscribeLostCardRequests,
+  subscribeMediaGallery,
   subscribeMemberDirectory,
   subscribeMemberScopedNotifications,
   subscribeMemberWorkspaceData,
@@ -23,8 +29,9 @@ import {
   subscribeSafetyValveGovernance,
   subscribeScopedInitiativeNotifications,
   subscribeUserInitiativeApplications,
-  subscribeUserSupportTickets,
-} from '../services/itsuService';
+  type AccurateDashboardCounts,
+} from '../services/subscriptionsService';
+import { subscribeUserSupportTickets } from '../services/supportService';
 import type {
   AcademicEvent,
   ArchiveDocument,
@@ -63,7 +70,6 @@ import {
 } from '../utils/notifications';
 import {
   canApproveMembership,
-  canAssignMemberCommittee,
   canManageInitiatives,
   canPrintOfficialCards,
   getActiveParticipantInitiativeIds,
@@ -79,6 +85,55 @@ import {
 } from '../utils/unionSettingsCache';
 
 const ACADEMIC_SESSION_KEY = 'itsu_academic_student_id';
+
+const MEDIA_SECTIONS: ReadonlySet<NavSection> = new Set([
+  'overview',
+  'media_admin',
+  'media_studio',
+  'dashboard',
+]);
+
+const COUNCIL_PROFILE_SECTIONS: ReadonlySet<NavSection> = new Set([
+  'guide',
+  'tasks',
+  'committees_admin',
+  'committee_hub',
+  'dashboard',
+]);
+
+const USER_LIST_SECTIONS: ReadonlySet<NavSection> = new Set([
+  'dashboard',
+  'committees_admin',
+  'membership',
+  'official_templates',
+  'events',
+  'initiatives',
+  'tasks',
+  'committee_hub',
+]);
+
+const INITIATIVE_APPS_SECTIONS: ReadonlySet<NavSection> = new Set([
+  'initiatives',
+  'tasks',
+  'official_templates',
+  'dashboard',
+  'committees_admin',
+  'committee_hub',
+]);
+
+const EVENT_METRICS_SECTIONS: ReadonlySet<NavSection> = new Set([
+  'events',
+  'dashboard',
+  'committees_admin',
+  'committee_hub',
+]);
+
+const MEMBERSHIP_ADMIN_SECTIONS: ReadonlySet<NavSection> = new Set([
+  'membership',
+  'dashboard',
+  'official_templates',
+  'committees_admin',
+]);
 
 interface UsePortalSubscriptionsParams {
   authUser: User | null;
@@ -119,10 +174,20 @@ export function usePortalSubscriptions({
   const [newsPosts, setNewsPosts] = useState<NewsPost[]>([]);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [memberScopedNotifications, setMemberScopedNotifications] = useState<NotificationItem[]>([]);
+  const [directUserNotifications, setDirectUserNotifications] = useState<NotificationItem[]>([]);
   const [tasks, setTasks] = useState<CouncilTask[]>([]);
   const [archiveDocs, setArchiveDocs] = useState<ArchiveDocument[]>([]);
   const [allUsers, setAllUsers] = useState<UserProfile[]>([]);
   const [allRoles, setAllRoles] = useState<RoleAssignment[]>([]);
+  const [serverCounts, setServerCounts] = useState<AccurateDashboardCounts>({
+    activeMembersCount: null,
+    pendingMembershipsCount: null,
+    totalTasksCount: null,
+    completedTasksCount: null,
+    totalEventsCount: null,
+    totalInitiativesCount: null,
+    openSupportCount: null,
+  });
 
   const [newsLimit, setNewsLimit] = useState(60);
   const [eventsLimit, setEventsLimit] = useState(80);
@@ -167,11 +232,13 @@ export function usePortalSubscriptions({
     council: boolean;
     member: boolean;
     initiative: boolean;
+    direct: boolean;
   }>({
     public: false,
     council: false,
     member: false,
     initiative: false,
+    direct: false,
   });
 
   const liveReadIdsRef = useRef<Set<string>>(new Set());
@@ -190,7 +257,7 @@ export function usePortalSubscriptions({
 
   const handleChannelNotifications = useCallback(
     (
-      channel: 'public' | 'council' | 'member' | 'initiative',
+      channel: 'public' | 'council' | 'member' | 'initiative' | 'direct',
       items: NotificationItem[],
       setter: (items: NotificationItem[]) => void,
       shouldAlertUser: boolean
@@ -246,12 +313,23 @@ export function usePortalSubscriptions({
     setLostCardRequests([]);
     setEmailNotifications([]);
     setMemberScopedNotifications([]);
+    setDirectUserNotifications([]);
+    setTasks([]);
     setUserEventRsvpIds([]);
     setPersistedRsvps([]);
     setLiveToast(null);
+    setServerCounts((prev) => ({
+      ...prev,
+      activeMembersCount: null,
+      pendingMembershipsCount: null,
+      totalTasksCount: null,
+      completedTasksCount: null,
+      openSupportCount: null,
+    }));
     hydratedChannelsRef.current.council = false;
     hydratedChannelsRef.current.member = false;
     hydratedChannelsRef.current.initiative = false;
+    hydratedChannelsRef.current.direct = false;
   }, []);
 
   const isApprovedAccess = useMemo(
@@ -278,13 +356,13 @@ export function usePortalSubscriptions({
     };
   }, [authUser, isApprovedAccess, userRole]);
 
+  // Core always-needed public feeds (without heavy media_gallery or council_profiles)
   useEffect(() => {
     const fallbackTimer = window.setTimeout(() => {
       setUnionSettingsReady(true);
     }, 2500);
     const unsubs = subscribePublicData({
       onCommittees: setCommittees,
-      onMediaGallery: setMediaPhotos,
       onEvents: setEvents,
       onUnionSettings: (nextSettings) => {
         setUnionSettings(nextSettings);
@@ -296,7 +374,6 @@ export function usePortalSubscriptions({
         setUnionSettingsReady(true);
       },
       onInitiatives: setInitiatives,
-      onCouncilProfiles: setCouncilProfiles,
       onNewsPosts: setNewsPosts,
       onPublicNotifications: (items) => {
         const ctx = publicNotifContextRef.current;
@@ -314,6 +391,26 @@ export function usePortalSubscriptions({
       unsubs.forEach((u) => u());
     };
   }, [handleChannelNotifications, eventsLimit, initiativesLimit, newsLimit]);
+
+  // Route-aware media_gallery subscription
+  useEffect(() => {
+    if (!MEDIA_SECTIONS.has(activeSection)) return;
+    if (
+      activeSection === 'overview' &&
+      unionSettings.homeConfig?.visibleSections?.media === false
+    ) {
+      return;
+    }
+    const unsub = subscribeMediaGallery(setMediaPhotos);
+    return () => unsub();
+  }, [activeSection, unionSettings.homeConfig?.visibleSections?.media]);
+
+  // Route-aware council_profiles subscription
+  useEffect(() => {
+    if (!COUNCIL_PROFILE_SECTIONS.has(activeSection)) return;
+    const unsub = subscribeCouncilProfiles(setCouncilProfiles);
+    return () => unsub();
+  }, [activeSection]);
 
   useEffect(() => {
     if (!authUser) return;
@@ -440,6 +537,22 @@ export function usePortalSubscriptions({
     handleChannelNotifications,
   ]);
 
+  useEffect(() => {
+    if (!authUser) {
+      setDirectUserNotifications([]);
+      hydratedChannelsRef.current.direct = false;
+      return;
+    }
+    hydratedChannelsRef.current.direct = false;
+    const unsub = subscribeDirectUserNotifications(authUser.uid, (items) => {
+      handleChannelNotifications('direct', items, setDirectUserNotifications, true);
+    });
+    return () => {
+      hydratedChannelsRef.current.direct = false;
+      unsub();
+    };
+  }, [authUser, handleChannelNotifications]);
+
   const hasAssignedInitiativeAccess = useMemo(
     () =>
       Boolean(
@@ -451,8 +564,10 @@ export function usePortalSubscriptions({
     [authUser, initiatives, taskForces]
   );
 
+  // Route-aware all initiative applications (only in sections that review/export initiatives)
   useEffect(() => {
     if (
+      !INITIATIVE_APPS_SECTIONS.has(activeSection) ||
       !authUser ||
       !isApprovedAccess ||
       (!canManageInitiatives(userRole) && !hasAssignedInitiativeAccess)
@@ -464,7 +579,7 @@ export function usePortalSubscriptions({
       applicationsLimit
     );
     return () => unsub();
-  }, [authUser, isApprovedAccess, userRole, hasAssignedInitiativeAccess, applicationsLimit]);
+  }, [activeSection, authUser, isApprovedAccess, userRole, hasAssignedInitiativeAccess, applicationsLimit]);
 
   useEffect(() => {
     if (!authUser || !isApprovedAccess) return;
@@ -477,13 +592,13 @@ export function usePortalSubscriptions({
   }, [authUser, isApprovedAccess]);
 
   useEffect(() => {
-    if (!authUser || !isApprovedAccess || !hasMinRole(userRole, 'council_member')) {
+    if (!authUser || !isApprovedAccess) {
       setMemberDirectory([]);
       return;
     }
     const unsub = subscribeMemberDirectory(setMemberDirectory);
     return () => unsub();
-  }, [authUser, isApprovedAccess, userRole]);
+  }, [authUser, isApprovedAccess]);
 
   useEffect(() => {
     if (
@@ -504,24 +619,19 @@ export function usePortalSubscriptions({
     };
   }, [activeSection, authUser, isApprovedAccess, userRole]);
 
+  const supportScope = useMemo<'all' | 'male_affairs' | 'female_affairs' | 'none'>(() => {
+    if (!authUser || !isApprovedAccess) return 'none';
+    const hasFull = hasPermission(userRole, grantedPermissions, 'confidential_support');
+    const hasMale = hasPermission(userRole, grantedPermissions, 'confidential_support_male');
+    const hasFemale = hasPermission(userRole, grantedPermissions, 'confidential_support_female');
+    if (hasFull || (hasMale && hasFemale)) return 'all';
+    if (hasMale) return 'male_affairs';
+    if (hasFemale) return 'female_affairs';
+    return 'none';
+  }, [authUser, isApprovedAccess, userRole, grantedPermissions]);
+
   useEffect(() => {
     if (!authUser) return;
-    const hasFull =
-      isApprovedAccess && hasPermission(userRole, grantedPermissions, 'confidential_support');
-    const hasMale =
-      isApprovedAccess && hasPermission(userRole, grantedPermissions, 'confidential_support_male');
-    const hasFemale =
-      isApprovedAccess &&
-      hasPermission(userRole, grantedPermissions, 'confidential_support_female');
-    const supportScope: 'all' | 'male_affairs' | 'female_affairs' | 'none' =
-      hasFull || (hasMale && hasFemale)
-        ? 'all'
-        : hasMale
-          ? 'male_affairs'
-          : hasFemale
-            ? 'female_affairs'
-            : 'none';
-
     const unsub = subscribeUserSupportTickets({
       uid: authUser.uid,
       canManageSupport:
@@ -530,15 +640,16 @@ export function usePortalSubscriptions({
       onSupportTickets: setSupportTickets,
     });
     return () => unsub();
-  }, [authUser, isApprovedAccess, userRole, grantedPermissions]);
+  }, [authUser, supportScope, userRole, grantedPermissions]);
 
   useEffect(() => {
-    if (!authUser || !isApprovedAccess || !hasMinRole(userRole, 'council_member')) {
+    if (!authUser || !isApprovedAccess) {
+      setTasks([]);
       return;
     }
     const unsub = subscribeCouncilTasks(setTasks, tasksLimit);
     return () => unsub();
-  }, [authUser, isApprovedAccess, userRole, tasksLimit]);
+  }, [authUser, isApprovedAccess, tasksLimit]);
 
   useEffect(() => {
     if (
@@ -553,31 +664,54 @@ export function usePortalSubscriptions({
     return () => unsub();
   }, [activeSection, authUser, isApprovedAccess, userRole, grantedPermissions]);
 
-  useEffect(() => {
-    const canManageMembersOrCards =
+  const canManageMembersOrCards = useMemo(
+    () =>
       hasMinRole(userRole, 'executive') ||
       canApproveMembership(userRole, grantedPermissions) ||
-      canAssignMemberCommittee(userRole, grantedPermissions) ||
-      canPrintOfficialCards(userRole, grantedPermissions);
-    if (!authUser || !isApprovedAccess) {
-      return;
-    }
-    if (canManageMembersOrCards) {
-      const unsubs = subscribeExecutiveAdminData({
-        onAllUsers: setAllUsers,
-        onAllRoles: setAllRoles,
-        usersLimit,
-      });
-      return () => {
-        unsubs.forEach((u) => u());
-      };
-    }
-    if (hasMinRole(userRole, 'committee_head') || grantedPermissions.length > 0) {
+      canPrintOfficialCards(userRole, grantedPermissions),
+    [userRole, grantedPermissions]
+  );
+
+  // Roles list stays lightweight; full users PII list is strictly route-aware
+  useEffect(() => {
+    if (!authUser || !isApprovedAccess) return;
+    if (
+      canManageMembersOrCards ||
+      hasMinRole(userRole, 'committee_head') ||
+      hasPermission(userRole, grantedPermissions, 'manage_committees') ||
+      grantedPermissions.length > 0
+    ) {
       const unsub = subscribeAllRoles(setAllRoles);
       return () => unsub();
     }
     return undefined;
-  }, [authUser, isApprovedAccess, userRole, grantedPermissions, usersLimit]);
+  }, [authUser, isApprovedAccess, canManageMembersOrCards, userRole, grantedPermissions]);
+
+  useEffect(() => {
+    if (!authUser || !isApprovedAccess || !canManageMembersOrCards) {
+      return;
+    }
+    if (!USER_LIST_SECTIONS.has(activeSection)) {
+      return;
+    }
+    const unsub = subscribeAllUsersOnly(setAllUsers, usersLimit);
+    return () => unsub();
+  }, [activeSection, authUser, isApprovedAccess, canManageMembersOrCards, usersLimit]);
+
+  // Lightweight server-side count queries (getCountFromServer) so KPI totals never distort
+  const refreshServerCounts = useCallback(async () => {
+    const counts = await fetchAccurateDashboardCounts({
+      canListUsers: Boolean(authUser && isApprovedAccess && canManageMembersOrCards),
+      isApprovedMember: Boolean(authUser && isApprovedAccess),
+      canListAllSupport: Boolean(authUser && isApprovedAccess && supportScope === 'all'),
+      supportScope,
+    });
+    setServerCounts(counts);
+  }, [authUser, isApprovedAccess, canManageMembersOrCards, supportScope]);
+
+  useEffect(() => {
+    void refreshServerCounts();
+  }, [refreshServerCounts, activeSection]);
 
   useEffect(() => {
     if (
@@ -592,7 +726,7 @@ export function usePortalSubscriptions({
   }, [authUser, isApprovedAccess, userRole, grantedPermissions]);
 
   useEffect(() => {
-    if (!authUser || !isApprovedAccess) {
+    if (!authUser || !isApprovedAccess || !MEMBERSHIP_ADMIN_SECTIONS.has(activeSection)) {
       return;
     }
     const canReviewChanges = canApproveMembership(userRole, grantedPermissions);
@@ -611,11 +745,14 @@ export function usePortalSubscriptions({
       unsubChanges();
       unsubLostCards();
     };
-  }, [authUser, isApprovedAccess, userRole, grantedPermissions]);
+  }, [activeSection, authUser, isApprovedAccess, userRole, grantedPermissions]);
 
   useEffect(() => {
     if (!authUser) {
       setEmailNotifications([]);
+      return;
+    }
+    if (!MEMBERSHIP_ADMIN_SECTIONS.has(activeSection)) {
       return;
     }
     const canManageEmails =
@@ -626,7 +763,7 @@ export function usePortalSubscriptions({
       onEmailNotifications: setEmailNotifications,
     });
     return () => unsubEmails();
-  }, [authUser, isApprovedAccess, userRole, grantedPermissions]);
+  }, [activeSection, authUser, isApprovedAccess, userRole, grantedPermissions]);
 
   const refreshEventRsvpState = useCallback(async () => {
     if (!authUser || events.length === 0) {
@@ -638,11 +775,15 @@ export function usePortalSubscriptions({
     const ids = await fetchUserEventRsvpIds(authUser.uid, eventIds);
     setUserEventRsvpIds(ids);
 
-    if (isApprovedAccess && hasMinRole(userRole, 'committee_head')) {
+    if (
+      isApprovedAccess &&
+      hasMinRole(userRole, 'committee_head') &&
+      EVENT_METRICS_SECTIONS.has(activeSection)
+    ) {
       const allRsvps = await fetchAllEventRsvpsForMetrics(eventIds);
       setPersistedRsvps(allRsvps);
     }
-  }, [authUser, isApprovedAccess, events, userRole]);
+  }, [authUser, isApprovedAccess, events, userRole, activeSection]);
 
   useEffect(() => {
     void refreshEventRsvpState();
@@ -669,11 +810,13 @@ export function usePortalSubscriptions({
     newsPosts,
     notifications,
     memberScopedNotifications,
+    directUserNotifications,
     scopedInitiativeNotifications,
     tasks,
     archiveDocs,
     allUsers,
     allRoles,
+    serverCounts,
     safetyValveGovernance,
     userEventRsvpIds,
     persistedRsvps,
@@ -695,6 +838,7 @@ export function usePortalSubscriptions({
     handleAcademicIdSignIn,
     handleAcademicIdSignOut,
     refreshEventRsvpState,
+    refreshServerCounts,
     hasMoreNews: newsPosts.length >= newsLimit,
     hasMoreEvents: events.length >= eventsLimit,
     hasMoreInitiatives: initiatives.length >= initiativesLimit,

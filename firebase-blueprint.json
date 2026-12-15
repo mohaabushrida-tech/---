@@ -175,6 +175,7 @@
         "isFeaturedPublic": { "type": "boolean" },
         "uploadedByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
         "uploaderName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "grantingTaskId": { "type": "string", "maxLength": 128 },
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "title", "projectTag", "caption", "imageDataUrl", "isFeaturedPublic", "uploadedByUid", "uploaderName", "createdAt"]
@@ -273,7 +274,10 @@
         "title": { "type": "string", "minLength": 3, "maxLength": 140 },
         "body": { "type": "string", "minLength": 5, "maxLength": 600 },
         "category": { "type": "string", "enum": ["تنبيه أكاديمي", "فعالية جديدة", "تعميم إداري", "تحديث مهمة"] },
-        "targetAudience": { "type": "string", "enum": ["all_students", "members_only", "council_only", "initiative_participants", "committee_members", "event_attendees"] },
+        "targetAudience": { "type": "string", "enum": ["all_students", "members_only", "council_only", "initiative_participants", "committee_members", "event_attendees", "user_direct"] },
+        "targetUid": { "type": "string", "maxLength": 128 },
+        "targetUserName": { "type": "string", "maxLength": 120 },
+        "linkedTaskId": { "type": "string", "maxLength": 128 },
         "initiativeId": { "type": "string", "maxLength": 128 },
         "initiativeTitle": { "type": "string", "maxLength": 140 },
         "committeeId": { "type": "string", "maxLength": 64 },
@@ -426,7 +430,7 @@
     },
     "CouncilTask": {
       "title": "CouncilTask",
-      "description": "Task assigned to a council member and tracked under the 3 ITSU statuses.",
+      "description": "Task assigned to primary and co-assignee members, supporting 4-stage review accountability and temporary scoped capabilities.",
       "type": "object",
       "properties": {
         "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
@@ -436,8 +440,11 @@
         "committeeName": { "type": "string", "minLength": 2, "maxLength": 100 },
         "assigneeUid": { "type": "string", "minLength": 1, "maxLength": 128 },
         "assigneeName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "coAssigneeUids": { "type": "array" },
+        "coAssigneeNames": { "type": "array" },
+        "grantedCapability": { "type": "string", "enum": ["none", "event_attendance_qr", "media_upload", "initiative_review", "certificates_issue"] },
         "dueDate": { "type": "string", "minLength": 3, "maxLength": 40 },
-        "status": { "type": "string", "enum": ["pending", "in_progress", "completed", "cancelled"] },
+        "status": { "type": "string", "enum": ["pending", "in_progress", "submitted_review", "completed", "cancelled"] },
         "priority": { "type": "string", "enum": ["high", "medium", "low"] },
         "milestones": { "type": "array" },
         "taskForceId": { "type": "string", "maxLength": 128 },
@@ -451,6 +458,11 @@
         "reopenedByUid": { "type": "string", "maxLength": 128 },
         "deliverableUrl": { "type": "string", "maxLength": 400 },
         "deliverableNote": { "type": "string", "maxLength": 500 },
+        "acceptedAt": { "type": "string", "maxLength": 64 },
+        "submittedForReviewAt": { "type": "string", "maxLength": 64 },
+        "deliverableSubmittedByUid": { "type": "string", "maxLength": 128 },
+        "approvedByUid": { "type": "string", "maxLength": 128 },
+        "approvedAt": { "type": "string", "maxLength": 64 },
         "completedAt": { "type": "string", "maxLength": 64 },
         "termLabel": { "type": "string", "maxLength": 40 },
         "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
@@ -611,7 +623,7 @@
     },
     "BudgetEntry": {
       "title": "BudgetEntry",
-      "description": "Committee budget allocation or expense ledger item.",
+      "description": "Committee budget allocation or expense ledger item with optional event linking and cloud receipt.",
       "type": "object",
       "properties": {
         "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
@@ -622,10 +634,55 @@
         "amount": { "type": "number" },
         "dateLabel": { "type": "string", "minLength": 3, "maxLength": 40 },
         "refNumber": { "type": "string", "maxLength": 40 },
+        "linkedEventId": { "type": "string", "maxLength": 128 },
+        "linkedEventTitle": { "type": "string", "maxLength": 160 },
+        "receiptUrl": { "type": "string", "maxLength": 1024 },
+        "approvedByName": { "type": "string", "maxLength": 100 },
         "authorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "type", "committeeId", "committeeName", "title", "amount", "dateLabel", "authorUid", "createdAt"]
+    },
+    "EventGuestPass": {
+      "title": "EventGuestPass",
+      "description": "Non-PII Academic-ID attendance pass for public academic events keyed by eventId__normalizedStudentId.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 3, "maxLength": 260, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "eventId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "eventTitle": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "studentId": { "type": "string", "minLength": 4, "maxLength": 32, "pattern": "^[a-zA-Z0-9\\-]+$" },
+        "studentName": { "type": "string", "minLength": 4, "maxLength": 120 },
+        "department": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "passCode": { "type": "string", "minLength": 6, "maxLength": 36, "pattern": "^[A-Z0-9\\-]+$" },
+        "status": { "type": "string", "enum": ["active", "cancelled"] },
+        "attended": { "type": "boolean" },
+        "attendanceBySession": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "eventId", "eventTitle", "studentId", "studentName", "department", "passCode", "status", "createdAt", "updatedAt"]
+    },
+    "CertificateVerification": {
+      "title": "CertificateVerification",
+      "description": "Public cloud verification record for official ITSU student certificates.",
+      "type": "object",
+      "properties": {
+        "certCode": { "type": "string", "minLength": 14, "maxLength": 46, "pattern": "^ITSU-CERT-[A-Z0-9\\-]+$" },
+        "recipientName": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "eventTitle": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "roleSummary": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "committeeName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "issuedDateLabel": { "type": "string", "minLength": 3, "maxLength": 60 },
+        "issuedYear": { "type": "string", "minLength": 4, "maxLength": 16 },
+        "status": { "type": "string", "enum": ["active", "revoked"] },
+        "issuedByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "issuedByName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "grantingTaskId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["certCode", "recipientName", "eventTitle", "roleSummary", "committeeName", "issuedDateLabel", "issuedYear", "status", "issuedByUid", "issuedByName", "createdAt", "updatedAt"]
     },
     "RevokedAccount": {
       "title": "RevokedAccount",
@@ -767,6 +824,14 @@
     "/email_notifications/{emailNotifId}": {
       "schema": { "$ref": "#/entities/EmailNotification" },
       "description": "Automated email outbox and delivery status records for membership decisions (PII protected)."
+    },
+    "/event_passes/{passId}": {
+      "schema": { "$ref": "#/entities/EventGuestPass" },
+      "description": "Non-PII Academic-ID attendance passes for public academic events."
+    },
+    "/certificate_verifications/{certCode}": {
+      "schema": { "$ref": "#/entities/CertificateVerification" },
+      "description": "Public cloud verification records for official issued student certificates."
     },
     "/revoked_accounts/{userId}": {
       "schema": { "$ref": "#/entities/RevokedAccount" },

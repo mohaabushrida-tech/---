@@ -1,13 +1,20 @@
-import { Camera, CheckCircle2, Edit3, FileWarning, Lock, UserCheck } from 'lucide-react';
-import type { ChangeEvent, FormEvent } from 'react';
+import { Award, Camera, CheckCircle2, Edit3, FileWarning, Lock, UserCheck } from 'lucide-react';
+import { useMemo, type ChangeEvent, type FormEvent } from 'react';
 import type {
+  AcademicEvent,
+  CouncilTask,
   DepartmentName,
+  Initiative,
   LostCardRequest,
   ProfileChangeRequest,
   ReplacementPhotoChoice,
   UserProfile,
 } from '../../types/itsu';
 import type { PhotoAspectAssessment } from '../../utils/committeeIdentity';
+import {
+  buildMemberAchievementSummary,
+  getTaskCapabilityLabel,
+} from '../../utils/taskWorkflow';
 
 export type ApprovedMemberTab = 'profile' | 'change_request' | 'lost_card';
 
@@ -51,6 +58,9 @@ interface ApprovedMemberWorkspaceProps {
   lostSuccess: string | null;
   lostCardRequests: LostCardRequest[];
   onSubmitLostCard: (e: FormEvent) => void;
+  tasks?: CouncilTask[];
+  events?: AcademicEvent[];
+  initiatives?: Initiative[];
   submitting: boolean;
 }
 
@@ -94,8 +104,22 @@ export function ApprovedMemberWorkspace({
   lostSuccess,
   lostCardRequests,
   onSubmitLostCard,
+  tasks = [],
+  events = [],
+  initiatives = [],
   submitting,
 }: ApprovedMemberWorkspaceProps) {
+  const achievement = useMemo(
+    () =>
+      buildMemberAchievementSummary({
+        uid: userProfile.uid,
+        tasks,
+        events,
+        initiatives,
+      }),
+    [userProfile.uid, tasks, events, initiatives]
+  );
+
   return (
     <div className="space-y-6">
       <div className="border-b border-[#E2E8F0] dark:border-[#203959] flex items-center gap-5 overflow-x-auto itsu-hide-scrollbar snap-x snap-mandatory">
@@ -284,6 +308,99 @@ export function ApprovedMemberWorkspace({
                   </div>
                 </div>
               </form>
+            )}
+          </div>
+
+          <div className="pt-5 border-t border-[#E2E8F0] dark:border-[#203959] space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Award className="w-4 h-4 text-[#0369A1] dark:text-[#38BDF8]" aria-hidden="true" />
+                <h3 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                  سجل الإنجاز الموثق
+                </h3>
+              </div>
+              <span className="text-[11px] font-medium text-[#475569] dark:text-[#94A3B8]">
+                إحصاءات معتمدة من سجل المهام والفعاليات
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+              <div className="p-3 rounded-lg bg-[#F8FAFC] dark:bg-[#102238]/80 space-y-1">
+                <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">مهام منجزة ومعتمدة</div>
+                <div className="font-mono-tabular text-lg font-extrabold text-[#047857] dark:text-[#34D399]">
+                  {achievement.completedTasksCount}
+                </div>
+              </div>
+              <div className="p-3 rounded-lg bg-[#F8FAFC] dark:bg-[#102238]/80 space-y-1">
+                <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">نسبة الالتزام بالموعد</div>
+                <div className="font-mono-tabular text-lg font-extrabold text-[#0369A1] dark:text-[#38BDF8]">
+                  {achievement.onTimeRate}%
+                </div>
+              </div>
+              <div className="p-3 rounded-lg bg-[#F8FAFC] dark:bg-[#102238]/80 space-y-1">
+                <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">مهام قيد التنفيذ</div>
+                <div className="font-mono-tabular text-lg font-extrabold text-[#0F172A] dark:text-[#F1F5F9]">
+                  {achievement.activeTasksCount}
+                </div>
+              </div>
+              <div className="p-3 rounded-lg bg-[#F8FAFC] dark:bg-[#102238]/80 space-y-1">
+                <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">تنظيم فعاليات ومبادرات</div>
+                <div className="font-mono-tabular text-lg font-extrabold text-[#0F172A] dark:text-[#F1F5F9]">
+                  {achievement.coordinatedEventsCount + achievement.coordinatedInitiativesCount}
+                </div>
+              </div>
+              <div className="p-3 rounded-lg bg-[#F8FAFC] dark:bg-[#102238]/80 space-y-1 col-span-2 sm:col-span-1">
+                <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">تخويلات مؤقتة منجزة</div>
+                <div className="font-mono-tabular text-lg font-extrabold text-[#0369A1] dark:text-[#38BDF8]">
+                  {achievement.capabilitiesFulfilledCount}
+                </div>
+              </div>
+            </div>
+
+            {achievement.recentCompletedTasks.length === 0 ? (
+              <p className="text-xs text-[#475569] dark:text-[#94A3B8] py-2">
+                ستظهر هنا المهام المعتمدة والتكليفات التشغيلية الموثقة بمجرد اعتماد إنجازها.
+              </p>
+            ) : (
+              <div className="divide-y divide-[#E2E8F0] dark:divide-[#203959] rounded-lg bg-[#F8FAFC]/70 dark:bg-[#0B1525]">
+                {achievement.recentCompletedTasks.map((task) => {
+                  const finishDate = (task.approvedAt ?? task.completedAt ?? task.updatedAt).slice(
+                    0,
+                    10
+                  );
+                  const hasCapability =
+                    task.grantedCapability && task.grantedCapability !== 'none';
+                  return (
+                    <div
+                      key={task.id}
+                      className="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
+                    >
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="font-bold text-[#0F172A] dark:text-[#F1F5F9] truncate">
+                          {task.title}
+                        </div>
+                        <div className="text-[11px] text-[#475569] dark:text-[#94A3B8] flex flex-wrap items-center gap-x-2">
+                          <span>{task.committeeName}</span>
+                          {hasCapability && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span className="font-semibold text-[#0369A1] dark:text-[#38BDF8]">
+                                {getTaskCapabilityLabel(task.grantedCapability)}
+                              </span>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                      <span
+                        dir="ltr"
+                        className="font-mono-tabular text-[11px] font-semibold text-[#047857] dark:text-[#34D399] shrink-0"
+                      >
+                        {finishDate}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
             )}
           </div>
         </div>

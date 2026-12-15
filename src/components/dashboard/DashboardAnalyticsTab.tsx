@@ -22,6 +22,7 @@ import {
   purgeLegacyDemoSeedData,
   updateUnionPublicMetricsConfig,
   updateUnionTermSettings,
+  type AccurateDashboardCounts,
 } from '../../services/itsuService';
 import type {
   BudgetEntry,
@@ -105,6 +106,8 @@ interface DashboardAnalyticsTabProps {
   budgetEntries: BudgetEntry[];
   allUsers: UserProfile[];
   openSupportCount: number;
+  newsPostsCount?: number;
+  serverCounts?: AccurateDashboardCounts | null;
   presidentName?: string;
   onFeedback: (msg: string) => void;
 }
@@ -119,6 +122,8 @@ export function DashboardAnalyticsTab({
   budgetEntries,
   allUsers,
   openSupportCount,
+  newsPostsCount = 0,
+  serverCounts = null,
   presidentName,
   onFeedback,
 }: DashboardAnalyticsTabProps) {
@@ -540,6 +545,52 @@ export function DashboardAnalyticsTab({
           </p>
         </article>
       </section>
+
+      {serverCounts && (
+        <section
+          aria-label="إجمالي سجلات البوابة الموثقة من الخادم"
+          className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-4 sm:p-5 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs"
+        >
+          <div className="p-2.5 rounded-lg bg-[#F8FAFC] dark:bg-[#102238] border border-[#E2E8F0] dark:border-[#203959]">
+            <div className="text-[#475569] dark:text-[#94A3B8]">الأعضاء المعتمدون</div>
+            <div className="font-mono-tabular text-lg font-extrabold text-[#047857] dark:text-[#34D399] mt-0.5">
+              {serverCounts.activeMembersCount ??
+                allUsers.filter((u) => u.membershipStatus === 'active').length}
+            </div>
+          </div>
+          <div className="p-2.5 rounded-lg bg-[#F8FAFC] dark:bg-[#102238] border border-[#E2E8F0] dark:border-[#203959]">
+            <div className="text-[#475569] dark:text-[#94A3B8]">طلبات قيد المراجعة</div>
+            <div className="font-mono-tabular text-lg font-extrabold text-[#B45309] dark:text-[#FBBF24] mt-0.5">
+              {serverCounts.pendingMembershipsCount ??
+                allUsers.filter((u) => u.membershipStatus === 'pending').length}
+            </div>
+          </div>
+          <div className="p-2.5 rounded-lg bg-[#F8FAFC] dark:bg-[#102238] border border-[#E2E8F0] dark:border-[#203959]">
+            <div className="text-[#475569] dark:text-[#94A3B8]">إجمالي الأنشطة والمبادرات</div>
+            <div className="font-mono-tabular text-lg font-extrabold text-[#0369A1] dark:text-[#38BDF8] mt-0.5">
+              {(serverCounts.totalEventsCount ?? 0) + (serverCounts.totalInitiativesCount ?? 0)}
+            </div>
+          </div>
+          <div className="p-2.5 rounded-lg bg-[#F8FAFC] dark:bg-[#102238] border border-[#E2E8F0] dark:border-[#203959]">
+            <div className="text-[#475569] dark:text-[#94A3B8]">المهام المسجلة</div>
+            <div className="font-mono-tabular text-lg font-extrabold text-[#0F172A] dark:text-[#F1F5F9] mt-0.5">
+              {serverCounts.totalTasksCount ?? report.totalTasksCount}
+            </div>
+          </div>
+          <div className="p-2.5 rounded-lg bg-[#F8FAFC] dark:bg-[#102238] border border-[#E2E8F0] dark:border-[#203959]">
+            <div className="text-[#475569] dark:text-[#94A3B8]">الأخبار والبيانات</div>
+            <div className="font-mono-tabular text-lg font-extrabold text-[#0F172A] dark:text-[#F1F5F9] mt-0.5">
+              {newsPostsCount}
+            </div>
+          </div>
+          <div className="p-2.5 rounded-lg bg-[#F8FAFC] dark:bg-[#102238] border border-[#E2E8F0] dark:border-[#203959]">
+            <div className="text-[#475569] dark:text-[#94A3B8]">تذاكر الدعم المفتوحة</div>
+            <div className="font-mono-tabular text-lg font-extrabold text-[#0369A1] dark:text-[#38BDF8] mt-0.5">
+              {serverCounts.openSupportCount ?? openSupportCount}
+            </div>
+          </div>
+        </section>
+      )}
 
       <section aria-label="ملخص تقدم اللجان" className="space-y-4">
         {!hasAnyTaskOrEventData && (

@@ -12,16 +12,19 @@ import {
   Pin,
   Plus,
   Search,
+  Share2,
   Star,
   Trash2,
   X,
 } from 'lucide-react';
-import { useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   createNewsPost,
   deleteNewsPost,
   updateNewsPost,
 } from '../services/itsuService';
+import { matchesArabicSearch } from '../utils/arabicSearch';
+import { buildActivityShareUrl } from '../utils/cardVerification';
 import type {
   Committee,
   NewsCategory,
@@ -49,6 +52,7 @@ interface NewsSectionProps {
   userName: string | null;
   userRole: UserRole;
   userCommitteeId?: string;
+  focusedPostId?: string;
   hasMoreNews?: boolean;
   onLoadMoreNews?: () => void;
   onRequireAuth: () => void;
@@ -106,6 +110,7 @@ export function NewsSection({
   userName,
   userRole,
   userCommitteeId,
+  focusedPostId,
   hasMoreNews = false,
   onLoadMoreNews,
   onRequireAuth,
@@ -117,6 +122,7 @@ export function NewsSection({
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedPost, setSelectedPost] = useState<NewsPost | null>(null);
   const [activeReaderImageIdx, setActiveReaderImageIdx] = useState(0);
+  const handledFocusRef = useRef<string | null>(null);
 
   const canPublish = hasMinRole(userRole, 'committee_head');
   const canDeleteAny = hasMinRole(userRole, 'executive');
@@ -137,19 +143,29 @@ export function NewsSection({
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  useEffect(() => {
+    if (!focusedPostId || handledFocusRef.current === focusedPostId || posts.length === 0) {
+      return;
+    }
+    const target = posts.find((p) => p.id === focusedPostId);
+    if (!target) return;
+    handledFocusRef.current = focusedPostId;
+    setCategoryFilter('الكل');
+    setSearchQuery('');
+    setActiveReaderImageIdx(0);
+    setSelectedPost(target);
+  }, [focusedPostId, posts]);
+
   const sortedPosts = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
     return posts
       .filter((post) => {
         if (categoryFilter !== 'الكل' && post.category !== categoryFilter) {
           return false;
         }
-        if (q) {
-          const hay =
-            `${post.title} ${post.summary} ${post.body} ${post.committeeName} ${post.authorName}`.toLowerCase();
-          return hay.includes(q);
-        }
-        return true;
+        return matchesArabicSearch(
+          [post.title, post.summary, post.body, post.committeeName, post.authorName],
+          searchQuery
+        );
       })
       .slice()
       .sort((a, b) => {
@@ -212,6 +228,21 @@ export function NewsSection({
   const openReaderModal = (post: NewsPost) => {
     setActiveReaderImageIdx(0);
     setSelectedPost(post);
+  };
+
+  const handleSharePost = async (post: NewsPost) => {
+    const shareUrl = buildActivityShareUrl({
+      currentHref: typeof window !== 'undefined' ? window.location.href : undefined,
+      section: 'news',
+      itemParam: 'postId',
+      itemId: post.id,
+    });
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      toast.success('تم نسخ رابط الخبر المباشر', post.title);
+    } catch {
+      toast.info('رابط المشاركة جاهز', shareUrl);
+    }
   };
 
   const handleNewsImageSelect = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -504,6 +535,14 @@ export function NewsSection({
                       >
                         قراءة البيان كاملاً
                       </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleSharePost(featuredPinned)}
+                        aria-label={`مشاركة رابط ${featuredPinned.title}`}
+                        className="p-2 rounded-lg bg-white/10 text-white hover:bg-white/20 transition-colors"
+                      >
+                        <Share2 className="w-4 h-4" aria-hidden="true" />
+                      </button>
                       {canEditPost(featuredPinned) && (
                         <button
                           type="button"
@@ -614,6 +653,14 @@ export function NewsSection({
                     اقرأ التفاصيل
                   </button>
                   <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => void handleSharePost(post)}
+                      aria-label={`مشاركة رابط ${post.title}`}
+                      className="p-1.5 rounded-md text-[#0369A1] dark:text-[#38BDF8] hover:bg-[#F0F9FF] dark:hover:bg-[#0C2A44]"
+                    >
+                      <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
                     {canEditPost(post) && (
                       <button
                         type="button"
@@ -775,6 +822,14 @@ export function NewsSection({
                 {selectedPost.authorRoleLabel})
               </div>
               <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void handleSharePost(selectedPost)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-[#BAE6FD] dark:border-[#1D4B73] bg-[#F0F9FF] dark:bg-[#0C2A44] text-[#0369A1] dark:text-[#7DD3FC] font-semibold hover:opacity-90"
+                >
+                  <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>مشاركة الرابط</span>
+                </button>
                 {canEditPost(selectedPost) && (
                   <button
                     type="button"

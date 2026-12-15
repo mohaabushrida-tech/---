@@ -382,12 +382,16 @@ export function OverviewHeroSection({
                           src={slide.imageUrl}
                           alt=""
                           aria-hidden="true"
+                          loading={idx === 0 ? 'eager' : 'lazy'}
+                          decoding="async"
                           referrerPolicy="no-referrer"
                           className="absolute inset-0 w-full h-full object-cover blur-2xl opacity-40 scale-110 pointer-events-none select-none"
                         />
                         <img
                           src={slide.imageUrl}
                           alt={slide.caption || 'صورة واجهة اتحاد طلبة كلية تقنية المعلومات'}
+                          loading={idx === 0 ? 'eager' : 'lazy'}
+                          decoding="async"
                           fetchPriority={idx === 0 ? 'high' : 'auto'}
                           referrerPolicy="no-referrer"
                           onError={() => markSlideFailed(slide.id)}
@@ -408,12 +412,14 @@ export function OverviewHeroSection({
                   src={activeSlide.imageUrl}
                   alt=""
                   aria-hidden="true"
+                  decoding="async"
                   referrerPolicy="no-referrer"
                   className="absolute inset-0 w-full h-full object-cover blur-2xl opacity-40 scale-110 pointer-events-none select-none"
                 />
                 <img
                   src={activeSlide.imageUrl}
                   alt={activeSlide.caption || 'صورة واجهة اتحاد طلبة كلية تقنية المعلومات'}
+                  decoding="async"
                   fetchPriority="high"
                   referrerPolicy="no-referrer"
                   onError={() => markSlideFailed(activeSlide.id)}
@@ -495,6 +501,8 @@ export function OverviewHeroSection({
                   key={slide.id}
                   src={slide.imageUrl}
                   alt={slide.caption || 'صورة واجهة اتحاد طلبة كلية تقنية المعلومات'}
+                  loading={idx === 0 ? 'eager' : 'lazy'}
+                  decoding="async"
                   fetchPriority={idx === 0 ? 'high' : 'auto'}
                   referrerPolicy="no-referrer"
                   onError={() => markSlideFailed(slide.id)}

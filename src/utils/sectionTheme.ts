@@ -180,6 +180,19 @@ function buildSectionGradient(
         darkSoftBorder: '#244166',
         surfaceCardClass: 'itsu-card-sovereign',
       };
+    case 'committee_hub':
+      return {
+        headerVariant: 'compact_workspace',
+        bannerGradient: `linear-gradient(${modeAngle}, #064E3B 0%, #0369A1 54%, #0F172A 100%)`,
+        editorialGradient: `linear-gradient(${modeAngle}, #DCFCE7 0%, #F0F9FF 54%, #E6F4FE 100%)`,
+        darkEditorialGradient: `linear-gradient(${modeAngle}, #092B24 0%, #0D2036 54%, #0C1E33 100%)`,
+        badgeGradient: 'linear-gradient(135deg, #059669 0%, #0284C7 100%)',
+        accentBar: 'linear-gradient(90deg, #059669 0%, #0284C7 55%, #0F172A 100%)',
+        softSurface: '#ECFDF5',
+        softBorder: '#A7F3D0',
+        darkSoftBorder: '#1B5B4A',
+        surfaceCardClass: 'itsu-card-growth',
+      };
     case 'committees_admin':
       return {
         headerVariant: 'compact_workspace',
@@ -333,6 +346,15 @@ const SECTION_COPY: Record<
     buttonMood: 'sovereign',
     buttonGradientClass: 'itsu-btn-sovereign-gradient',
     kickerTextClass: 'text-[#0369A1] dark:text-[#38BDF8]',
+  },
+  committee_hub: {
+    kicker: 'مساحة العمل الجماعي · ITSU',
+    title: 'غرفة لجنتي وفريق التنفيذ',
+    subtitle: 'توجيهات اللجنة، المهام النشطة، الأنشطة القادمة، وترتيب مساهمات أعضاء لجنتك في مكان واحد.',
+    moodLabel: 'طابع التعاون والانتماء',
+    buttonMood: 'growth',
+    buttonGradientClass: 'itsu-btn-growth-gradient',
+    kickerTextClass: 'text-[#047857] dark:text-[#34D399]',
   },
   committees_admin: {
     kicker: 'الهيكلة وفرق العمل · ITSU',

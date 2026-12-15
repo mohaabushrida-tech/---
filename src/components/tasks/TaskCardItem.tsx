@@ -5,6 +5,7 @@ import {
   ExternalLink,
   Link2,
   MessageSquare,
+  Play,
   Trash2,
 } from 'lucide-react';
 import type { CouncilTask, TaskPriority, TaskStatus, UserRole } from '../../types/itsu';
@@ -14,6 +15,7 @@ import {
   canCancelTask,
   canHardDeleteTask,
   getAllowedNextTaskStatuses,
+  getTaskCapabilityLabel,
 } from '../../utils/taskWorkflow';
 import { CommitteeMarker } from '../CommitteeMarker';
 
@@ -29,6 +31,9 @@ interface TaskCardItemProps {
   editable: boolean;
   canManage: boolean;
   hasCouncilAccess: boolean;
+  canQuickAccept?: boolean;
+  acceptBusy?: boolean;
+  onQuickAccept?: (task: CouncilTask) => void;
   onOpenDetail: (task: CouncilTask) => void;
   onStatusChange: (task: CouncilTask, nextStatus: TaskStatus) => void;
   onEdit: (task: CouncilTask) => void;
@@ -42,6 +47,9 @@ export function TaskCardItem({
   editable,
   canManage,
   hasCouncilAccess,
+  canQuickAccept = false,
+  acceptBusy = false,
+  onQuickAccept,
   onOpenDetail,
   onStatusChange,
   onEdit,
@@ -131,10 +139,19 @@ export function TaskCardItem({
         </div>
       )}
 
-      {linksSummary.length > 0 && (
-        <div className="text-[11px] text-[#0369A1] dark:text-[#38BDF8] flex items-center gap-1.5">
-          <Link2 className="w-3 h-3 shrink-0" aria-hidden="true" />
-          <span className="truncate">{linksSummary.join(' · ')}</span>
+      {(linksSummary.length > 0 || (task.grantedCapability && task.grantedCapability !== 'none')) && (
+        <div className="text-[11px] flex flex-wrap items-center gap-x-2 gap-y-0.5">
+          {task.grantedCapability && task.grantedCapability !== 'none' && (
+            <span className="font-semibold text-[#047857] dark:text-[#34D399]">
+              تخويل: {getTaskCapabilityLabel(task.grantedCapability)}
+            </span>
+          )}
+          {linksSummary.length > 0 && (
+            <span className="text-[#0369A1] dark:text-[#38BDF8] inline-flex items-center gap-1">
+              <Link2 className="w-3 h-3 shrink-0" aria-hidden="true" />
+              <span className="truncate">{linksSummary.join(' · ')}</span>
+            </span>
+          )}
         </div>
       )}
 
@@ -148,9 +165,28 @@ export function TaskCardItem({
       <div className="pt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
         <span className="text-[#475569] dark:text-[#94A3B8]">
           المكلف: <strong className="text-[#0F172A] dark:text-[#F1F5F9]">{task.assigneeName}</strong>
+          {(task.coAssigneeNames?.length ?? 0) > 0 && (
+            <span
+              className="mr-1 font-mono-tabular text-[11px] text-[#0369A1] dark:text-[#38BDF8]"
+              title={task.coAssigneeNames!.join('، ')}
+            >
+              (+{task.coAssigneeNames!.length} مساند)
+            </span>
+          )}
         </span>
-        <div className="flex items-center gap-1.5">
-          {hasCouncilAccess && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          {canQuickAccept && onQuickAccept && task.status === 'pending' && (
+            <button
+              type="button"
+              disabled={acceptBusy}
+              onClick={() => onQuickAccept(task)}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#047857] text-white text-[11px] font-semibold hover:bg-[#065F46] disabled:opacity-50 whitespace-nowrap"
+            >
+              <Play className="w-3 h-3" aria-hidden="true" />
+              <span>{acceptBusy ? 'جارٍ الاستلام...' : 'استلام'}</span>
+            </button>
+          )}
+          {(hasCouncilAccess || editable) && (
             <button
               type="button"
               onClick={() => onOpenDetail(task)}

@@ -175,7 +175,7 @@ export function resolveAttendanceCandidateFromCardData(params: {
     return {
       ok: false,
       reason: 'not_found',
-      message: `لم يُعثر على بطاقة مشارك مطابقة للرمز (${parsed.cardNumber}).`,
+      message: `لم يُعثر على بطاقة مشارك مطابقة للرمز (${(parsed as any).cardNumber || (parsed as any).raw || 'QR'}).`,
     };
   }
 
@@ -226,7 +226,9 @@ export function resolveAttendanceCandidateFromCardData(params: {
   const normalizedTarget =
     parsed.kind === 'member_card'
       ? parsed.cardNumber.trim().toUpperCase()
-      : normalizeStudentId(parsed.value);
+      : parsed.kind === 'event_pass'
+        ? normalizeStudentId(parsed.studentId || parsed.passId)
+        : normalizeStudentId(parsed.value);
 
   if (!normalizedTarget || normalizedTarget.length < 3) {
     return {

@@ -108,6 +108,7 @@ const MOBILE_SECTION_ICONS: Record<NavSection, typeof Home> = {
   membership: IdCard,
   support: ShieldAlert,
   tasks: CheckSquare,
+  committee_hub: Users,
   committees_admin: Building2,
   media_admin: Camera,
   media_studio: Palette,
@@ -144,6 +145,7 @@ const WORKSPACE_NAV_ITEMS: {
   label: string;
   Icon: typeof CheckSquare;
 }[] = [
+  { id: 'committee_hub', label: 'غرفة لجنتي', Icon: Users },
   { id: 'initiatives', label: 'المبادرات والدورات', Icon: BookOpen },
   { id: 'tasks', label: 'مهام المجلس', Icon: CheckSquare },
   { id: 'committees_admin', label: 'إدارة اللجان', Icon: Building2 },
@@ -239,13 +241,13 @@ export function TopBar({
           <button
             type="button"
             onClick={() => handleNav('overview')}
-            className={`min-h-[44px] py-1 flex items-center gap-2 sm:gap-2.5 hover:opacity-85 transition-opacity whitespace-nowrap shrink-0 rounded-md min-w-0 ${
+            className={`min-h-[44px] py-1 flex items-center gap-1.5 sm:gap-2.5 hover:opacity-85 transition-opacity whitespace-nowrap min-w-0 sm:shrink-0 rounded-md ${
               isPrimaryHeader ? 'text-inherit' : 'itsu-primary-text'
             }`}
             aria-label="العودة إلى الصفحة الرئيسية لاتحاد طلبة كلية تقنية المعلومات"
           >
-            <ItsuMark theme={isPrimaryHeader || colorMode === 'dark' ? 'light' : 'dark'} size={30} />
-            <span className="sm:hidden font-display text-[12.5px] font-extrabold tracking-tight whitespace-nowrap">
+            <ItsuMark theme={isPrimaryHeader || colorMode === 'dark' ? 'light' : 'dark'} size={28} />
+            <span className="sm:hidden font-display text-[12px] font-extrabold tracking-tight truncate">
               {resolvedMobileBrand}
             </span>
             <span className="hidden sm:inline font-display text-base lg:text-[17px] font-extrabold tracking-tight whitespace-nowrap">
@@ -294,7 +296,7 @@ export function TopBar({
           </nav>
 
           {/* Zone 3: Dark Mode + Primary Actions + Notification Bell + Mobile Hamburger */}
-          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-2.5 shrink-0">
             <div className="hidden sm:inline-flex">
               <PWAInstallButton />
             </div>
@@ -323,7 +325,7 @@ export function TopBar({
             <button
               type="button"
               onClick={onOpenNotifications}
-              className={`relative min-h-[40px] min-w-[40px] lg:min-h-[44px] lg:min-w-0 inline-flex items-center justify-center gap-1.5 px-2.5 lg:px-3 py-2 rounded-lg border text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+              className={`relative min-h-[40px] min-w-[40px] lg:min-h-[44px] lg:min-w-0 inline-flex items-center justify-center gap-1.5 px-2 lg:px-3 py-2 rounded-lg border text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                 isPrimaryHeader
                   ? 'border-white/25 bg-white/10 text-white hover:bg-white/20'
                   : 'itsu-btn-soft-theme itsu-accent-text'
@@ -365,7 +367,7 @@ export function TopBar({
                 type="button"
                 onClick={onSignIn}
                 disabled={authLoading}
-                className="min-h-[44px] inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg itsu-btn-theme text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
+                className="min-h-[40px] sm:min-h-[44px] inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-4 py-2 rounded-lg itsu-btn-theme text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
               >
                 <LogIn className="w-3.5 h-3.5" aria-hidden="true" />
                 <span className="sm:hidden">{authLoading ? '...' : 'دخول'}</span>
@@ -378,7 +380,7 @@ export function TopBar({
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className={`relative lg:hidden min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border transition-colors ${
+              className={`relative lg:hidden min-h-[40px] min-w-[40px] sm:min-h-[44px] sm:min-w-[44px] inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-lg border transition-colors shrink-0 ${
                 isPrimaryHeader
                   ? 'border-white/25 bg-white/10 text-white hover:bg-white/20'
                   : 'itsu-primary-text itsu-btn-surface-tint'

@@ -1,12 +1,34 @@
-import { CheckSquare, Link2, Plus, RotateCcw, Send, Square, X } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
-import type { CouncilTask, TaskComment, TaskStatus, UserRole } from '../../types/itsu';
+import {
+  CheckCircle2,
+  CheckSquare,
+  ExternalLink,
+  Link2,
+  Play,
+  Plus,
+  RotateCcw,
+  Send,
+  ShieldCheck,
+  Square,
+  X,
+} from 'lucide-react';
+import { useRef, useState, type FormEvent } from 'react';
+import { useAccessibleDialog } from '../../hooks/useAccessibleDialog';
+import type {
+  CouncilTask,
+  NavSection,
+  TaskComment,
+  TaskStatus,
+  UserRole,
+} from '../../types/itsu';
 import { getTaskStatusLabel } from '../../utils/metrics';
 import { canUpdateTaskStatus } from '../../utils/rbac';
 import {
   calcTaskMilestoneProgress,
   canReopenCompletedTask,
   getAllowedNextTaskStatuses,
+  getTaskCapabilityMeta,
+  isTaskActiveStatus,
+  isTaskParticipant,
 } from '../../utils/taskWorkflow';
 
 interface TaskDetailModalProps {
@@ -27,15 +49,20 @@ interface TaskDetailModalProps {
   deliverableBusy: boolean;
   milestoneBusy: boolean;
   reopenBusy: boolean;
+  lifecycleBusy?: boolean;
   onChangeDeliverableUrl: (val: string) => void;
   onChangeDeliverableNote: (val: string) => void;
   onChangeDeliverableStatus: (val: TaskStatus) => void;
   onChangeCommentBody: (val: string) => void;
   onToggleMilestone: (milestoneId: string) => Promise<void>;
   onAddMilestone: (title: string) => Promise<void>;
+  onAcceptTask: (task: CouncilTask) => Promise<void>;
+  onSubmitForReview: (task: CouncilTask, url: string, note: string) => Promise<void>;
+  onApproveTask: (task: CouncilTask) => Promise<void>;
   onReopenTask: (reason: string) => Promise<void>;
   onSubmitDeliverable: (e: FormEvent) => void;
   onSubmitComment: (e: FormEvent) => void;
+  onNavigateToSection?: (section: NavSection) => void;
   onClose: () => void;
 }
 
@@ -57,23 +84,37 @@ export function TaskDetailModal({
   deliverableBusy,
   milestoneBusy,
   reopenBusy,
+  lifecycleBusy = false,
   onChangeDeliverableUrl,
   onChangeDeliverableNote,
   onChangeDeliverableStatus,
   onChangeCommentBody,
   onToggleMilestone,
   onAddMilestone,
+  onAcceptTask,
+  onSubmitForReview,
+  onApproveTask,
   onReopenTask,
   onSubmitDeliverable,
   onSubmitComment,
+  onNavigateToSection,
   onClose,
 }: TaskDetailModalProps) {
   const [newPointTitle, setNewPointTitle] = useState('');
   const [showReopenForm, setShowReopenForm] = useState(false);
   const [reopenReason, setReopenReason] = useState('');
   const [reopenError, setReopenError] = useState<string | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useAccessibleDialog(Boolean(detailTask), dialogRef, onClose);
 
   if (!detailTask) return null;
+
+  const isParticipant = isTaskParticipant(detailTask, userUid);
+  const isActive = isTaskActiveStatus(detailTask.status);
+  const capabilityMeta = getTaskCapabilityMeta(detailTask.grantedCapability);
+  const hasCapabilityGrant = Boolean(
+    detailTask.grantedCapability && detailTask.grantedCapability !== 'none'
+  );
 
   const canEditDeliverable = Boolean(
     userUid &&
@@ -81,6 +122,7 @@ export function TaskDetailModal({
         role: userRole,
         userUid,
         assigneeUid: detailTask.assigneeUid,
+        coAssigneeUids: detailTask.coAssigneeUids,
         currentStatus: detailTask.status,
       }) &&
       detailTask.status !== 'completed' &&
@@ -90,7 +132,7 @@ export function TaskDetailModal({
   const canToggleMilestones = Boolean(
     userUid &&
       (canManageThisTask ||
-        (detailTask.assigneeUid === userUid &&
+        (isParticipant &&
           detailTask.status !== 'completed' &&
           detailTask.status !== 'cancelled'))
   );
@@ -142,7 +184,9 @@ export function TaskDetailModal({
       onClick={onClose}
     >
       <div
-        className="itsu-sheet-enter bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-t-2xl sm:rounded-xl sm:max-w-2xl w-full p-5 sm:p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 space-y-6 shadow-xl max-h-[90dvh] overflow-y-auto"
+        ref={dialogRef}
+        tabIndex={-1}
+        className="itsu-sheet-enter bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-t-2xl sm:rounded-xl sm:max-w-2xl w-full p-5 sm:p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 space-y-6 shadow-xl max-h-[90dvh] overflow-y-auto focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         <div
@@ -162,9 +206,19 @@ export function TaskDetailModal({
             >
               {detailTask.title}
             </h3>
-            <div className="text-xs text-[#475569] dark:text-[#CBD5E1]">
-              المكلّف بالتنفيذ:{' '}
-              <strong className="text-[#0F172A] dark:text-[#F1F5F9]">{detailTask.assigneeName}</strong>
+            <div className="text-xs text-[#475569] dark:text-[#CBD5E1] space-y-0.5">
+              <div>
+                المكلّف الرئيسي:{' '}
+                <strong className="text-[#0F172A] dark:text-[#F1F5F9]">{detailTask.assigneeName}</strong>
+              </div>
+              {detailTask.coAssigneeNames && detailTask.coAssigneeNames.length > 0 && (
+                <div>
+                  الفريق المساند:{' '}
+                  <span className="font-medium text-[#0F172A] dark:text-[#F1F5F9]">
+                    {detailTask.coAssigneeNames.join('، ')}
+                  </span>
+                </div>
+              )}
             </div>
             {linksSummary.length > 0 && (
               <div className="flex items-center gap-1.5 text-xs text-[#047857] dark:text-[#34D399] pt-0.5">
@@ -182,6 +236,135 @@ export function TaskDetailModal({
             <X className="w-4 h-4" />
           </button>
         </div>
+
+        {/* 4-Stage Accountability Stepper & Direct Stage CTA */}
+        {detailTask.status !== 'cancelled' && (
+          <div className="p-3.5 rounded-xl bg-[#F8FAFC] dark:bg-[#102238] border border-[#E2E8F0] dark:border-[#203959] space-y-3">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+              {[
+                { key: 'pending', label: '1. إسناد المهمة', date: detailTask.createdAt?.slice(0, 10) },
+                { key: 'in_progress', label: '2. بدء التنفيذ', date: detailTask.acceptedAt?.slice(0, 10) },
+                { key: 'submitted_review', label: '3. بانتظار الاعتماد', date: detailTask.submittedForReviewAt?.slice(0, 10) },
+                {
+                  key: 'completed',
+                  label: '4. معتمدة ومنجزة',
+                  date: (detailTask.approvedAt ?? detailTask.completedAt)?.slice(0, 10),
+                },
+              ].map((step, index) => {
+                const orderMap: Record<TaskStatus, number> = {
+                  pending: 0,
+                  in_progress: 1,
+                  submitted_review: 2,
+                  completed: 3,
+                  cancelled: -1,
+                };
+                const currentIdx = orderMap[detailTask.status];
+                const reached = currentIdx >= index;
+                const isCurrent = currentIdx === index;
+
+                return (
+                  <div
+                    key={step.key}
+                    className={`p-2 rounded-lg border transition-colors ${
+                      isCurrent
+                        ? 'border-[#0284C7] bg-[#F0F9FF] dark:bg-[#0C263B] text-[#0369A1] dark:text-[#38BDF8] font-bold'
+                        : reached
+                          ? 'border-[#A7F3D0] dark:border-[#155E4B] bg-[#ECFDF5] dark:bg-[#0B2922] text-[#047857] dark:text-[#34D399] font-semibold'
+                          : 'border-[#E2E8F0] dark:border-[#203959] bg-white dark:bg-[#0E1C2F] text-[#64748B] dark:text-[#94A3B8]'
+                    }`}
+                  >
+                    <div>{step.label}</div>
+                    {step.date && (
+                      <div className="font-mono-tabular text-[10px] opacity-80 mt-0.5">
+                        {step.date}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {((detailTask.status === 'pending' && isParticipant) ||
+              (detailTask.status === 'in_progress' && isParticipant) ||
+              (detailTask.status === 'submitted_review' && canManageThisTask)) && (
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#E2E8F0] dark:border-[#203959]">
+                <span className="text-xs text-[#334155] dark:text-[#CBD5E1]">
+                  {detailTask.status === 'pending'
+                    ? 'أكّد استلامك للمهمة ليظهر للقيادة أنك بدأت العمل عليها.'
+                    : detailTask.status === 'in_progress'
+                      ? 'بعد إرفاق المخرج أو الملخص، أرسل المهمة للاعتماد النهائي.'
+                      : 'راجع المخرجات أدناه ثم اعتمد الإنجاز ليُوثق في سجل الفريق.'}
+                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  {detailTask.status === 'pending' && isParticipant && (
+                    <button
+                      type="button"
+                      disabled={lifecycleBusy}
+                      onClick={() => void onAcceptTask(detailTask)}
+                      className="min-h-[38px] inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[#047857] text-white text-xs font-bold hover:bg-[#065F46] disabled:opacity-50 whitespace-nowrap"
+                    >
+                      <Play className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>{lifecycleBusy ? 'جارٍ التأكيد...' : 'استلمت المهمة — بدء التنفيذ'}</span>
+                    </button>
+                  )}
+                  {detailTask.status === 'in_progress' && isParticipant && (
+                    <button
+                      type="button"
+                      disabled={lifecycleBusy}
+                      onClick={() => void onSubmitForReview(detailTask, deliverableUrl, deliverableNote)}
+                      className="min-h-[38px] inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[#0284C7] text-white text-xs font-bold hover:bg-[#0369A1] disabled:opacity-50 whitespace-nowrap"
+                    >
+                      <Send className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>{lifecycleBusy ? 'جارٍ التسليم...' : 'تسليم للمراجعة والاعتماد'}</span>
+                    </button>
+                  )}
+                  {detailTask.status === 'submitted_review' && canManageThisTask && (
+                    <button
+                      type="button"
+                      disabled={lifecycleBusy}
+                      onClick={() => void onApproveTask(detailTask)}
+                      className="min-h-[38px] inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[#047857] text-white text-xs font-bold hover:bg-[#065F46] disabled:opacity-50 whitespace-nowrap"
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>{lifecycleBusy ? 'جارٍ الاعتماد...' : 'اعتماد الإنجاز النهائي'}</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Temporary Capability Card */}
+        {hasCapabilityGrant && (
+          <div className="p-3.5 rounded-xl bg-[#F0F9FF] dark:bg-[#0C263B] border border-[#BAE6FD] dark:border-[#1E496D] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-0.5 text-xs">
+              <div className="flex items-center gap-1.5 font-bold text-[#0369A1] dark:text-[#7DD3FC]">
+                <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>
+                  تخويل تشغيلي: {capabilityMeta.label}{' '}
+                  ({isActive ? 'مفعّل أثناء سريان المهمة' : 'مغلق تلقائياً بانتهاء المهمة'})
+                </span>
+              </div>
+              <p className="text-[11px] text-[#334155] dark:text-[#CBD5E1]">
+                {capabilityMeta.description}
+              </p>
+            </div>
+            {isActive && isParticipant && capabilityMeta.targetSection && onNavigateToSection && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onNavigateToSection(capabilityMeta.targetSection!);
+                }}
+                className="min-h-[36px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#0369A1] text-white text-xs font-semibold hover:bg-[#075985] whitespace-nowrap shrink-0"
+              >
+                <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>فتح الأداة المخوّلة</span>
+              </button>
+            )}
+          </div>
+        )}
 
         {detailTask.description && (
           <p className="text-sm text-[#475569] dark:text-[#CBD5E1] leading-relaxed bg-[#F8FAFC] dark:bg-[#102238] p-3.5 rounded-lg border border-[#E2E8F0] dark:border-[#203959]">
@@ -414,11 +597,23 @@ export function TaskDetailModal({
                   className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs"
                 />
               </div>
-              <div className="flex justify-end">
+              <div className="flex flex-wrap justify-end gap-2">
+                {detailTask.status === 'in_progress' && isParticipant && (
+                  <button
+                    type="button"
+                    disabled={deliverableBusy || lifecycleBusy}
+                    onClick={() =>
+                      void onSubmitForReview(detailTask, deliverableUrl, deliverableNote)
+                    }
+                    className="min-h-[42px] px-4 py-2 rounded-lg bg-[#0284C7] text-white text-xs font-semibold hover:bg-[#0369A1] disabled:opacity-50 whitespace-nowrap"
+                  >
+                    {lifecycleBusy ? 'جارٍ الإرسال...' : 'إرسال للمراجعة والاعتماد'}
+                  </button>
+                )}
                 <button
                   type="submit"
                   disabled={deliverableBusy}
-                  className="min-h-[42px] px-4 py-2 rounded-lg bg-[#047857] text-white text-xs font-semibold hover:bg-[#065F46] disabled:opacity-50"
+                  className="min-h-[42px] px-4 py-2 rounded-lg bg-[#047857] text-white text-xs font-semibold hover:bg-[#065F46] disabled:opacity-50 whitespace-nowrap"
                 >
                   {deliverableBusy ? 'جارٍ الحفظ...' : 'حفظ المخرج وتحديث المهمة'}
                 </button>
@@ -490,7 +685,7 @@ export function TaskDetailModal({
             </div>
           )}
 
-          {hasCouncilAccess && userUid && (
+          {userUid && (hasCouncilAccess || isParticipant) && (
             <form onSubmit={onSubmitComment} className="space-y-2 pt-2">
               {commentError && (
                 <div role="alert" className="text-xs text-[#B91C1C] dark:text-[#FCA5A5]">

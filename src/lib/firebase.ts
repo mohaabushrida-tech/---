@@ -1,7 +1,15 @@
 import { initializeApp } from 'firebase/app';
+import type { AppCheck } from 'firebase/app-check';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
-import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
-import { getStorage } from 'firebase/storage';
+import {
+  doc,
+  getDocFromServer,
+  getFirestore,
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
+  type Firestore,
+} from 'firebase/firestore';
 import defaultFirebaseConfig from '../../firebase-applet-config.json';
 
 const viteEnv = (import.meta as { env?: Record<string, string | undefined> }).env ?? {};
@@ -26,10 +34,42 @@ const firebaseConfig = {
     : {}),
 };
 
-const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+export const app = initializeApp(firebaseConfig);
+
+function createPersistentFirestore(): Firestore {
+  try {
+    return initializeFirestore(
+      app,
+      {
+        localCache: persistentLocalCache({
+          tabManager: persistentMultipleTabManager(),
+        }),
+      },
+      firebaseConfig.firestoreDatabaseId
+    );
+  } catch {
+    return getFirestore(app, firebaseConfig.firestoreDatabaseId);
+  }
+}
+
+export const appCheckReady: Promise<AppCheck | null> = (async () => {
+  if (typeof window === 'undefined') return null;
+  const siteKey = viteEnv.VITE_FIREBASE_APP_CHECK_SITE_KEY?.trim();
+  if (!siteKey) return null;
+  try {
+    const { initializeAppCheck, ReCaptchaV3Provider } = await import('firebase/app-check');
+    return initializeAppCheck(app, {
+      provider: new ReCaptchaV3Provider(siteKey),
+      isTokenAutoRefreshEnabled: true,
+    });
+  } catch (err) {
+    console.warn('Firebase App Check initialization skipped:', err);
+    return null;
+  }
+})();
+
+export const db = createPersistentFirestore();
 export const auth = getAuth(app);
-export const storage = getStorage(app);
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
@@ -59,6 +99,46 @@ export interface FirestoreErrorInfo {
   };
 }
 
+let lastTelemetrySentAt = 0;
+
+function sendErrorTelemetryBestEffort(info: FirestoreErrorInfo): void {
+  if (typeof window === 'undefined' || typeof fetch !== 'function') return;
+  const now = Date.now();
+  if (now - lastTelemetrySentAt < 5000) return;
+  lastTelemetrySentAt = now;
+  const dispatchTelemetry = async () => {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (auth.currentUser) {
+      try {
+        const idToken = await auth.currentUser.getIdToken();
+        if (idToken) {
+          headers.Authorization = `Bearer ${idToken}`;
+        }
+      } catch {
+        // Proceed without token if token fetch fails during auth transitions
+      }
+    }
+    await fetch('/api/logs/client-error', {
+      method: 'POST',
+      headers,
+      keepalive: true,
+      body: JSON.stringify({
+        source: 'firestore',
+        operationType: info.operationType,
+        path: info.path ?? 'unknown',
+        message: info.error.slice(0, 240),
+      }),
+    });
+  };
+  try {
+    void dispatchTelemetry().catch(() => {
+      // Ignore offline/network telemetry failures
+    });
+  } catch {
+    // Never block caller on telemetry errors
+  }
+}
+
 export function handleFirestoreError(
   error: unknown,
   operationType: OperationType,
@@ -82,6 +162,7 @@ export function handleFirestoreError(
     path,
   };
   console.error('Firestore Error: ', JSON.stringify(errInfo));
+  sendErrorTelemetryBestEffort(errInfo);
   throw new Error(JSON.stringify(errInfo));
 }
 

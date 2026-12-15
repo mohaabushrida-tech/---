@@ -48,6 +48,8 @@ test('firestore rules include all critical collections and default-deny safety n
     '/profile_change_requests/{requestId}',
     '/lost_card_requests/{requestId}',
     '/email_notifications/{emailNotifId}',
+    '/event_passes/{passId}',
+    '/certificate_verifications/{certCode}',
     '/revoked_accounts/{userId}',
   ];
 
@@ -237,7 +239,44 @@ test('Step 1 parity audit: users, events, tasks, initiatives, news_posts, safety
   );
   assert.match(notifBlock, /'committee_members'/);
   assert.match(notifBlock, /'event_attendees'/);
+  assert.match(notifBlock, /'user_direct'/);
+  assert.match(notifBlock, /canCreateTaskProgressNotification\(incoming\(\)\)/);
   assert.match(notifBlock, /canManageCommitteeResource\(incoming\(\)\.committeeId\)/);
+
+  // 5) 4-stage task review lock, co-assignees, and temporary media task capability
+  assert.match(rules, /function hasActiveTaskCapability\(taskId,\s*capability\)/);
+  assert.match(tasksBlock, /'submitted_review'/);
+  assert.match(tasksBlock, /isTaskParticipant\(existing\(\)\)/);
+  assert.match(tasksBlock, /incoming\(\)\.status in \['pending', 'in_progress', 'submitted_review'\]/);
+  const mediaBlock = rules.slice(
+    rules.indexOf('match /media_gallery/{photoId}'),
+    rules.indexOf('match /support_tickets/{ticketId}')
+  );
+  assert.match(mediaBlock, /hasActiveTaskCapability\(incoming\(\)\.grantingTaskId,\s*'media_upload'\)/);
+
+  // 6) event_passes, certificate_verifications, and extended budget_entries rules parity
+  const budgetBlock = rules.slice(
+    rules.indexOf('match /budget_entries/{entryId}'),
+    rules.indexOf('match /news_posts/{postId}')
+  );
+  assert.match(budgetBlock, /isValidBudgetEntry\(incoming\(\)\)/);
+  assert.match(rules, /'linkedEventId',\s*'linkedEventTitle',\s*'receiptUrl',\s*'approvedByName'/);
+
+  const eventPassesBlock = rules.slice(
+    rules.indexOf('match /event_passes/{passId}'),
+    rules.indexOf('match /certificate_verifications/{certCode}')
+  );
+  assert.match(eventPassesBlock, /isValidEventGuestPass\(incoming\(\)\)/);
+  assert.match(eventPassesBlock, /incoming\(\)\.status == 'active'/);
+  assert.match(eventPassesBlock, /affectedKeys\(\)\.hasOnly\(\['attended',\s*'attendanceBySession',\s*'updatedAt'\]\)/);
+
+  const certsBlock = rules.slice(
+    rules.indexOf('match /certificate_verifications/{certCode}'),
+    rules.indexOf('match /revoked_accounts/{userId}')
+  );
+  assert.match(certsBlock, /isValidCertificateCode\(certCode\)/);
+  assert.match(certsBlock, /hasActiveTaskCapability\(incoming\(\)\.grantingTaskId,\s*'certificates_issue'\)/);
+  assert.match(certsBlock, /affectedKeys\(\)\.hasOnly\(\['status',\s*'updatedAt'\]\)/);
 });
 
 test('unionSettings sanitizer detects and repairs legacy corrupt fields while matching Firestore schema', () => {
@@ -364,3 +403,52 @@ test('hasLegacyOrInvalidUnionSettingsFields detects nested invalid homeConfig/pu
     true
   );
 });
+
+test('Phase 1 P0 hardening: users PII isolation, support_trackers append lock, nested validators, and storage.rules', () => {
+  const rules = readRulesSource();
+
+  // 1) manage_committees cannot read or list PII users collection
+  const usersBlock = rules.slice(
+    rules.indexOf('match /users/{userId}'),
+    rules.indexOf('match /roles/{userId}')
+  );
+  const usersReadPart = usersBlock.slice(0, usersBlock.indexOf('allow create:'));
+  assert.doesNotMatch(usersReadPart, /hasPermission\('manage_committees'\)/);
+
+  // 2) support_trackers blocks pre-seeded messages on create and enforces reporter append-only lock on update
+  const trackerBlock = rules.slice(
+    rules.indexOf('match /support_trackers/{trackerKey}'),
+    rules.indexOf('match /audit_logs/{logId}')
+  );
+  assert.match(rules, /function isValidSupportTrackerMessage\(msg\)/);
+  assert.match(trackerBlock, /!\('messages' in incoming\(\)\)/);
+  assert.match(trackerBlock, /senderType == 'reporter'/);
+  assert.match(trackerBlock, /incoming\(\)\.messages\[0\] == existing\(\)\.messages\[0\]/);
+
+  // 3) union_settings enforces strict map allowlists + top-level hasOnly
+  assert.match(rules, /function isValidBrandIdentityMap\(m\)/);
+  assert.match(rules, /function isValidHomeConfigMap\(m\)/);
+  assert.match(rules, /function isValidPublicMetricsMap\(m\)/);
+
+  // 4) Nested list validators exist for sessions, milestones, formFields
+  assert.match(rules, /function isValidActivitySession\(s\)/);
+  assert.match(rules, /function isValidTaskMilestone\(m\)/);
+  assert.match(rules, /function isValidInitiativeFormField\(f\)/);
+
+  // 5) audit_logs enforces structured logId + approved member
+  const auditBlock = rules.slice(
+    rules.indexOf('match /audit_logs/{logId}'),
+    rules.indexOf('match /budget_entries/{entryId}')
+  );
+  assert.match(auditBlock, /logId\.matches\('\^log_\[0-9\]\+_\[a-z0-9\]\+\$'\)/);
+  assert.match(auditBlock, /isApprovedMember\(\)/);
+
+  // 6) storage.rules enforces default deny and strict owner MIME/size limits
+  const storageRulesPath = path.resolve(process.cwd(), 'storage.rules');
+  assert.ok(fs.existsSync(storageRulesPath), 'storage.rules must exist');
+  const storageRules = fs.readFileSync(storageRulesPath, 'utf8');
+  assert.match(storageRules, /match \/\{allPaths=\*\*\} \{\s*allow read, write: if false;/);
+  assert.match(storageRules, /request\.resource\.size <= 3 \* 1024 \* 1024/);
+  assert.match(storageRules, /image\/\(jpeg\|png\|webp\)/);
+});
+

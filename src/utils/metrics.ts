@@ -43,6 +43,8 @@ export function getTaskStatusLabel(status: TaskStatus): string {
       return 'قيد الإعداد';
     case 'in_progress':
       return 'قيد التنفيذ';
+    case 'submitted_review':
+      return 'بانتظار الاعتماد';
     case 'completed':
       return 'مكتملة';
     case 'cancelled':
@@ -157,7 +159,9 @@ export function calculateMonthlyReport(params: {
       const cEvents = events.filter((e) => e.committeeId === committee.id);
       const cExecutedEvents = cEvents.filter((e) => e.status === 'completed');
       const completed = cTasks.filter((t) => t.status === 'completed').length;
-      const inProgress = cTasks.filter((t) => t.status === 'in_progress').length;
+      const inProgress = cTasks.filter(
+        (t) => t.status === 'in_progress' || t.status === 'submitted_review'
+      ).length;
       const pending = cTasks.filter((t) => t.status === 'pending').length;
       const overdue = cTasks.filter((t) => isTaskOverdue(t.dueDate, t.status, nowMs)).length;
       const total = cTasks.length;

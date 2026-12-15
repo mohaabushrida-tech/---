@@ -43,8 +43,6 @@ export default defineConfig(({command}) => {
           'favicon.ico',
           'favicon-32x32.png',
           'apple-touch-icon.png',
-          'og-cover.png',
-          'og-cover.svg',
         ],
         manifest: {
           id: './',
@@ -84,9 +82,41 @@ export default defineConfig(({command}) => {
           cleanupOutdatedCaches: true,
           clientsClaim: true,
           skipWaiting: true,
-          maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
-          globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,woff,woff2}'],
+          maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
+          globPatterns: [
+            'index.html',
+            'favicon.{svg,ico}',
+            'favicon-32x32.png',
+            'apple-touch-icon.png',
+            'pwa-*.png',
+            'assets/index-*.{js,css}',
+            'assets/vendor-react-*.js',
+            'assets/vendor-icons-*.js',
+            'assets/vendor-firestore*.js',
+            'assets/vendor-auth-*.js',
+            'assets/rolldown-runtime-*.js',
+            'assets/preload-helper-*.js',
+            'assets/metrics-*.js',
+            'assets/cardVerification-*.js',
+            'assets/workbox-window*.js',
+            'assets/hero_itsu_tech_lab-*.webp',
+          ],
+          globIgnores: ['**/assets/aistudio/**', 'src/assets/**'],
           runtimeCaching: [
+            {
+              urlPattern: /\/assets\/.*\.(?:js|css|webp|png|svg)$/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'itsu-hashed-assets-cache',
+                expiration: {
+                  maxEntries: 120,
+                  maxAgeSeconds: 60 * 60 * 24 * 30,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
               handler: 'CacheFirst',
@@ -151,9 +181,6 @@ export default defineConfig(({command}) => {
         'react',
         'react-dom',
         'lucide-react',
-        'recharts',
-        'qrcode',
-        'jsqr',
         'motion/react',
         'firebase/app',
         'firebase/auth',
@@ -168,16 +195,72 @@ export default defineConfig(({command}) => {
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
     },
     build: {
-      rollupOptions: {
+      chunkSizeWarningLimit: 550,
+      rolldownOptions: {
         output: {
-          manualChunks(id) {
-            if (!id.includes('node_modules')) return undefined;
-            if (id.includes('firebase')) return 'vendor-firebase';
-            if (id.includes('recharts') || id.includes('d3-')) return 'vendor-charts';
-            if (id.includes('lucide-react')) return 'vendor-icons';
-            if (id.includes('qrcode')) return 'vendor-qr';
-            if (id.includes('react') || id.includes('motion')) return 'vendor-react';
-            return undefined;
+          codeSplitting: {
+            groups: [
+              {
+                name: 'vendor-react',
+                test: /node_modules\/(react|react-dom|scheduler|motion|framer-motion)\//,
+                priority: 40,
+              },
+              {
+                name: 'vendor-charts',
+                test: /node_modules\/(recharts|d3-[^/]+|victory-vendor|react-smooth|react-is|react-transition-group|decimal\.js-light|eventemitter3|tiny-invariant|lodash)\//,
+                priority: 35,
+              },
+              {
+                name: 'vendor-firestore-net',
+                test: /node_modules\/(@firebase\/webchannel-wrapper|@grpc\/)/,
+                priority: 32,
+              },
+              {
+                name: 'vendor-firestore',
+                test: /node_modules\/(@firebase\/firestore|firebase\/firestore)\//,
+                priority: 30,
+              },
+              {
+                name: 'vendor-auth',
+                test: /node_modules\/(@firebase\/auth|firebase\/auth)\//,
+                priority: 30,
+              },
+              {
+                name: 'vendor-storage',
+                test: /node_modules\/(@firebase\/storage|firebase\/storage)\//,
+                priority: 30,
+              },
+              {
+                name: 'vendor-appcheck',
+                test: /node_modules\/(@firebase\/app-check|firebase\/app-check)\//,
+                priority: 30,
+              },
+              {
+                name: 'vendor-firebase-core',
+                test: /node_modules\/(@firebase\/|firebase\/)/,
+                priority: 20,
+              },
+              {
+                name: 'vendor-icons',
+                test: /node_modules\/lucide-react\//,
+                priority: 25,
+              },
+              {
+                name: 'vendor-jsqr',
+                test: /node_modules\/jsqr\//,
+                priority: 25,
+              },
+              {
+                name: 'vendor-qr',
+                test: /node_modules\/qrcode\//,
+                priority: 25,
+              },
+              {
+                name: 'vendor-zod',
+                test: /node_modules\/zod\//,
+                priority: 25,
+              },
+            ],
           },
         },
       },

@@ -24,6 +24,7 @@ export function validateBudgetEntryInput(input: {
   amount: number;
   dateLabel: string;
   refNumber?: string;
+  receiptUrl?: string;
 }): string | null {
   if (input.type !== 'allocation' && input.type !== 'expense') {
     return 'نوع القيد المالي غير صحيح.';
@@ -35,7 +36,7 @@ export function validateBudgetEntryInput(input: {
   if (title.length < 3 || title.length > 160) {
     return 'وصف البند أو المصروف يجب أن يكون بين 3 و160 حرفاً.';
   }
-  if (!Number.isFinite(input.amount) || input.amount <= 0 || input.amount > 1000000) {
+  if (!Number.isFinite(input.amount) || input.amount <= 0 || input.amount > 10_000_000) {
     return 'المبلغ يجب أن يكون رقماً موجباً أكبر من صفر.';
   }
   const dateLabel = input.dateLabel.trim();
@@ -44,6 +45,12 @@ export function validateBudgetEntryInput(input: {
   }
   if (input.refNumber && input.refNumber.trim().length > 40) {
     return 'رقم المستند أو المرجع يجب ألا يتجاوز 40 خانة.';
+  }
+  if (input.receiptUrl && input.receiptUrl.trim()) {
+    const cleanUrl = input.receiptUrl.trim();
+    if (cleanUrl.length > 1024 || !/^https:\/\/\S+$/i.test(cleanUrl)) {
+      return 'رابط الفاتورة يجب أن يكون رابط https مباشر وآمناً.';
+    }
   }
   return null;
 }

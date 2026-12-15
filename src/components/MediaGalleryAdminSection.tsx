@@ -27,6 +27,7 @@ interface MediaGalleryAdminSectionProps {
   userName: string | null;
   userRole: UserRole;
   grantedPermissions: PermissionKey[];
+  activeMediaTaskId?: string | null;
   onRequireAuth: () => void;
   onOpenHomeCustomizer?: () => void;
 }
@@ -38,11 +39,14 @@ export function MediaGalleryAdminSection({
   userName,
   userRole,
   grantedPermissions,
+  activeMediaTaskId = null,
   onRequireAuth,
   onOpenHomeCustomizer,
 }: MediaGalleryAdminSectionProps) {
   const confirm = useConfirm();
   const canManageMedia = hasPermission(userRole, grantedPermissions, 'media_gallery');
+  const hasTempMediaGrant = !canManageMedia && Boolean(activeMediaTaskId);
+  const canUploadMedia = canManageMedia || Boolean(activeMediaTaskId);
 
   const [title, setTitle] = useState('');
   const [projectTag, setProjectTag] = useState('لجنة الإعلام والهوية البصرية');
@@ -86,7 +90,7 @@ export function MediaGalleryAdminSection({
     });
   }, [mediaPhotos, searchQuery, visibilityFilter]);
 
-  if (!canManageMedia) {
+  if (!canUploadMedia) {
     return (
       <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-8 text-center space-y-2">
         <Camera className="w-8 h-8 text-[#475569] dark:text-[#94A3B8] mx-auto" aria-hidden="true" />
@@ -161,6 +165,9 @@ export function MediaGalleryAdminSection({
         isFeaturedPublic,
         uploadedByUid: userUid,
         uploaderName: userName || 'فريق الإعلام · ITSU',
+        ...(hasTempMediaGrant && activeMediaTaskId
+          ? { grantingTaskId: activeMediaTaskId }
+          : {}),
       });
       setTitle('');
       setCaption('');
@@ -219,7 +226,7 @@ export function MediaGalleryAdminSection({
             <div className="px-3.5 py-2 rounded-lg itsu-panel-tinted border text-xs font-mono-tabular font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
               إجمالي المعرض: {mediaPhotos.length}
             </div>
-            {onOpenHomeCustomizer && (
+            {canManageMedia && onOpenHomeCustomizer && (
               <button
                 type="button"
                 onClick={onOpenHomeCustomizer}
@@ -232,6 +239,16 @@ export function MediaGalleryAdminSection({
           </div>
         }
       />
+
+      {hasTempMediaGrant && (
+        <div
+          role="status"
+          className="p-4 rounded-xl bg-[#F0F9FF] dark:bg-[#0C263B] border border-[#BAE6FD] dark:border-[#1E496D] text-xs text-[#0369A1] dark:text-[#7DD3FC] leading-relaxed font-medium"
+        >
+          صلاحية رفع صور التغطية مفعّلة لك مؤقتاً بناءً على تكليف مهمة نشطة، وتُلغى تلقائياً فور اعتماد إتمام المهمة.
+        </div>
+      )}
+
       {/* Upload Form Sheet */}
       <section className="itsu-card-news border rounded-xl p-6 sm:p-8 space-y-6">
         {fileError && (
@@ -441,33 +458,35 @@ export function MediaGalleryAdminSection({
                 </div>
               </div>
 
-              <div className="px-5 py-3.5 border-t border-[#E2E8F0] dark:border-[#203959] flex items-center justify-between gap-2">
-                <button
-                  type="button"
-                  onClick={() => void handleToggleVisibility(photo)}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0369A1] dark:text-[#38BDF8] hover:underline"
-                >
-                  {photo.isFeaturedPublic ? (
-                    <>
-                      <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>إخفاء من الواجهة</span>
-                    </>
-                  ) : (
-                    <>
-                      <Eye className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>عرض للزوار</span>
-                    </>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void handleDeletePhoto(photo)}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#B91C1C] dark:text-[#FCA5A5] hover:underline"
-                >
-                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>حذف</span>
-                </button>
-              </div>
+              {canManageMedia && (
+                <div className="px-5 py-3.5 border-t border-[#E2E8F0] dark:border-[#203959] flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void handleToggleVisibility(photo)}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0369A1] dark:text-[#38BDF8] hover:underline"
+                  >
+                    {photo.isFeaturedPublic ? (
+                      <>
+                        <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>إخفاء من الواجهة</span>
+                      </>
+                    ) : (
+                      <>
+                        <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>عرض للزوار</span>
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleDeletePhoto(photo)}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#B91C1C] dark:text-[#FCA5A5] hover:underline"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>حذف</span>
+                  </button>
+                </div>
+              )}
             </article>
           ))}
         </div>

@@ -1,17 +1,38 @@
 import {
   Award,
+  CheckCircle2,
+  Copy,
   Lock,
   MonitorPlay,
   Palette,
   QrCode,
+  ShieldCheck,
   Shirt,
   Signpost,
   X,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { SEED_UNION_SETTINGS } from '../data/seedData';
-import type { MediaPhoto, PermissionKey, UnionSettings, UserRole } from '../types/itsu';
-import { OFFICIAL_PORTAL_URL } from '../utils/cardVerification';
+import {
+  fetchRecentCertificates,
+  issueCertificateVerification,
+  updateCertificateVerificationStatus,
+} from '../services/itsuService';
+import type {
+  CertificateVerification,
+  Committee,
+  MediaPhoto,
+  PermissionKey,
+  UnionSettings,
+  UserRole,
+} from '../types/itsu';
+import {
+  buildCardVerificationQrUrl,
+  OFFICIAL_PORTAL_URL,
+} from '../utils/cardVerification';
+import { formatFirestoreUiError } from '../utils/errorMessages';
+import { lazyWithRetry } from '../utils/lazyWithRetry';
+import { certificateIssueSchema, getFirstZodErrorMessage } from '../utils/schemas';
 import {
   PRINT_FORMAT_SPECS,
   resolvePrintSettings,
@@ -20,18 +41,39 @@ import {
   type PrintFormatId,
 } from '../utils/printSystem';
 import { hasPermission } from '../utils/rbac';
-import { ApparelShowcase } from './ApparelShowcase';
 import { useConfirm } from './ConfirmDialog';
-import { DigitalAndSignageStudio } from './DigitalAndSignageStudio';
 import { ItsuLogo, QrCodeSvg } from './ItsuBrand';
 import { SectionVisualBanner } from './SectionVisualBanner';
-import { SignageStudioSection } from './SignageStudioSection';
-import { SocialAndSlidesStudio } from './SocialAndSlidesStudio';
 import {
   DocumentDimensionFrame,
   TemplatePrintToolbar,
   type PaperPresetState,
 } from './TemplatePrintToolbar';
+
+const ApparelShowcase = lazyWithRetry(() =>
+  import('./ApparelShowcase').then((m) => ({ default: m.ApparelShowcase }))
+);
+const DigitalAndSignageStudio = lazyWithRetry(() =>
+  import('./DigitalAndSignageStudio').then((m) => ({ default: m.DigitalAndSignageStudio }))
+);
+const SignageStudioSection = lazyWithRetry(() =>
+  import('./SignageStudioSection').then((m) => ({ default: m.SignageStudioSection }))
+);
+const SocialAndSlidesStudio = lazyWithRetry(() =>
+  import('./SocialAndSlidesStudio').then((m) => ({ default: m.SocialAndSlidesStudio }))
+);
+
+function StudioTabFallback() {
+  return (
+    <div
+      role="status"
+      className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-10 text-center space-y-2 text-xs text-[#475569] dark:text-[#94A3B8]"
+    >
+      <div className="inline-block w-6 h-6 rounded-full border-2 border-[#0284C7] dark:border-[#38BDF8] border-t-transparent animate-spin" />
+      <div className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">جارٍ تحميل أدوات الاستوديو...</div>
+    </div>
+  );
+}
 
 export type MediaStudioTab =
   | 'certificates'
@@ -43,10 +85,14 @@ export type MediaStudioTab =
 interface MediaStudioSectionProps {
   userRole: UserRole;
   grantedPermissions: PermissionKey[];
+  hasTemporaryCertificateGrant?: boolean;
+  certificateGrantTaskId?: string | null;
   unionSettings?: UnionSettings;
   presidentName?: string;
+  userName?: string | null;
   mediaPhotos?: MediaPhoto[];
   userUid?: string | null;
+  committees?: Committee[];
   initialTab?: MediaStudioTab;
 }
 
@@ -104,16 +150,22 @@ function makeDefaultCertificatePaper(): PaperPresetState {
 export function MediaStudioSection({
   userRole,
   grantedPermissions,
+  hasTemporaryCertificateGrant = false,
+  certificateGrantTaskId = null,
   unionSettings = SEED_UNION_SETTINGS,
   presidentName = 'رئيس اتحاد الطلبة',
+  userName = null,
   mediaPhotos = [],
   userUid = null,
+  committees = [],
   initialTab = 'certificates',
 }: MediaStudioSectionProps) {
   const confirm = useConfirm();
-  const canAccessMediaStudio =
+  const hasPermanentStudioAccess =
     hasPermission(userRole, grantedPermissions, 'templates') ||
     hasPermission(userRole, grantedPermissions, 'media_gallery');
+  const isTempCertificateOnly = !hasPermanentStudioAccess && hasTemporaryCertificateGrant;
+  const canAccessMediaStudio = hasPermanentStudioAccess || hasTemporaryCertificateGrant;
   const isPresident = userRole === 'super_admin';
 
   const resolvedCategories = MEDIA_STUDIO_CATEGORIES.map((category) => {
@@ -154,9 +206,35 @@ export function MediaStudioSection({
   const [certEvent, setCertEvent] = useState('منظومة التحول الرقمي ITSU 2026');
   const [certPresidentName, setCertPresidentName] = useState('');
   const [certCommitteeHead, setCertCommitteeHead] = useState('رئيس اللجنة المختصة');
+  const [certCommitteeName, setCertCommitteeName] = useState(
+    () => committees.find((c) => c.isActive !== false)?.name ?? 'الأمانة التنفيذية للاتحاد'
+  );
   const [certDate, setCertDate] = useState(() =>
     new Date().toLocaleDateString('ar-LY', { year: 'numeric', month: 'long' })
   );
+  const [issuedCertCode, setIssuedCertCode] = useState<string | null>(null);
+  const [issuingCert, setIssuingCert] = useState(false);
+  const [recentCertificates, setRecentCertificates] = useState<CertificateVerification[]>([]);
+  const [loadingCerts, setLoadingCerts] = useState(false);
+
+  useEffect(() => {
+    if (!hasPermanentStudioAccess || activeTab !== 'certificates') return;
+    let cancelled = false;
+    setLoadingCerts(true);
+    fetchRecentCertificates(25)
+      .then((rows) => {
+        if (!cancelled) setRecentCertificates(rows);
+      })
+      .catch(() => {
+        // Ignore if user lacks permanent templates list permission
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingCerts(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [hasPermanentStudioAccess, activeTab]);
 
   if (!canAccessMediaStudio) {
     return (
@@ -172,7 +250,73 @@ export function MediaStudioSection({
     );
   }
 
-  const autoCertQrPayload = `ITSU-CERT:${certDate}:${certRecipient}`;
+  const autoCertQrPayload = issuedCertCode
+    ? buildCardVerificationQrUrl(issuedCertCode)
+    : `ITSU-CERT:${certDate}:${certRecipient}`;
+
+  const handleIssueCertificateCloud = async () => {
+    setErrorMsg(null);
+    setFeedback(null);
+    if (!userUid) {
+      setErrorMsg('يرجى تسجيل الدخول لإصدار شهادة موثقة.');
+      return;
+    }
+
+    const parsed = certificateIssueSchema.safeParse({
+      recipientName: certRecipient,
+      eventTitle: certEvent,
+      roleSummary: certRole,
+      committeeName: certCommitteeName,
+      issuedDateLabel: certDate,
+    });
+    if (!parsed.success) {
+      setErrorMsg(getFirstZodErrorMessage(parsed.error));
+      return;
+    }
+
+    setIssuingCert(true);
+    try {
+      const issued = await issueCertificateVerification({
+        recipientName: parsed.data.recipientName,
+        eventTitle: parsed.data.eventTitle,
+        roleSummary: parsed.data.roleSummary,
+        committeeName: parsed.data.committeeName,
+        issuedDateLabel: parsed.data.issuedDateLabel,
+        activeTermLabel: unionSettings.activeTermLabel,
+        issuedByUid: userUid,
+        issuedByName: userName?.trim() || presidentName || 'عضو مخوّل',
+        grantingTaskId: isTempCertificateOnly ? certificateGrantTaskId ?? undefined : undefined,
+      });
+      setIssuedCertCode(issued.certCode);
+      setCertQrPayload(buildCardVerificationQrUrl(issued.certCode));
+      setRecentCertificates((prev) => [issued, ...prev.filter((c) => c.certCode !== issued.certCode)]);
+      setFeedback(`تم توثيق الشهادة برقم تحقق رسمي (${issued.certCode}) وربط رمز QR بالبوابة.`);
+    } catch (err) {
+      setErrorMsg(formatFirestoreUiError(err, 'تعذر اعتماد وتوثيق الشهادة سحابياً.'));
+    } finally {
+      setIssuingCert(false);
+    }
+  };
+
+  const handleToggleCertStatus = async (cert: CertificateVerification) => {
+    if (!userUid || !hasPermanentStudioAccess) return;
+    const nextStatus = cert.status === 'active' ? 'revoked' : 'active';
+    try {
+      await updateCertificateVerificationStatus(cert.certCode, nextStatus, userUid);
+      setRecentCertificates((prev) =>
+        prev.map((item) =>
+          item.certCode === cert.certCode ? { ...item, status: nextStatus } : item
+        )
+      );
+      setFeedback(
+        nextStatus === 'revoked'
+          ? `تم إلغاء اعتماد الشهادة (${cert.certCode}).`
+          : `تمت إعادة تفعيل الشهادة (${cert.certCode}).`
+      );
+    } catch (err) {
+      setErrorMsg(formatFirestoreUiError(err, 'تعذر تحديث حالة الشهادة.'));
+    }
+  };
 
   const handlePrintCertificate = async () => {
     setErrorMsg(null);
@@ -239,6 +383,15 @@ export function MediaStudioSection({
         icon={Palette}
         subtitleOverride={`استوديو العلامات والشهادات والأزياء واللافتات · ${resolvedUniversity}`}
       />
+
+      {isTempCertificateOnly && (
+        <div
+          role="status"
+          className="p-4 rounded-xl bg-[#F0F9FF] dark:bg-[#0C263B] border border-[#BAE6FD] dark:border-[#1E496D] text-xs text-[#0369A1] dark:text-[#7DD3FC] leading-relaxed font-medium"
+        >
+          تم فتح استوديو الشهادات مؤقتاً لك لتنفيذ مهمة إصدار شهادات الشكر والتقدير، وتُلغى هذه الصلاحية تلقائياً عند اعتماد إتمام المهمة.
+        </div>
+      )}
 
       {/* 6 Clear Category Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -439,6 +592,36 @@ export function MediaStudioSection({
                 />
               </div>
               <div>
+                <label htmlFor="media-cert-committee" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5">
+                  اللجنة / الجهة المصدرة
+                </label>
+                {committees.length > 0 ? (
+                  <select
+                    id="media-cert-committee"
+                    value={certCommitteeName}
+                    onChange={(e) => setCertCommitteeName(e.target.value)}
+                    className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                  >
+                    <option value="الأمانة التنفيذية للاتحاد">الأمانة التنفيذية للاتحاد</option>
+                    {committees
+                      .filter((c) => c.isActive !== false)
+                      .map((c) => (
+                        <option key={c.id} value={c.name}>
+                          {c.name}
+                        </option>
+                      ))}
+                  </select>
+                ) : (
+                  <input
+                    id="media-cert-committee"
+                    type="text"
+                    value={certCommitteeName}
+                    onChange={(e) => setCertCommitteeName(e.target.value)}
+                    className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                  />
+                )}
+              </div>
+              <div>
                 <label htmlFor="media-cert-date" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5">
                   تاريخ الإصدار
                 </label>
@@ -450,6 +633,44 @@ export function MediaStudioSection({
                   className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
                 />
               </div>
+
+              <button
+                type="button"
+                disabled={issuingCert}
+                onClick={() => void handleIssueCertificateCloud()}
+                className="w-full min-h-[42px] inline-flex items-center justify-center gap-2 rounded-lg bg-[#047857] hover:bg-[#065F46] text-white text-xs font-bold transition-colors disabled:opacity-50"
+              >
+                <ShieldCheck className="w-4 h-4" aria-hidden="true" />
+                <span>
+                  {issuingCert
+                    ? 'جارٍ تسجيل وتوثيق الشهادة...'
+                    : 'اعتماد وتوثيق الشهادة برقم تحقق QR'}
+                </span>
+              </button>
+
+              {issuedCertCode && (
+                <div className="rounded-lg border border-[#A7F3D0] dark:border-[#155E4B] bg-[#ECFDF5] dark:bg-[#0B2922] p-3 text-xs space-y-1.5">
+                  <div className="flex items-center justify-between gap-2 font-bold text-[#047857] dark:text-[#34D399]">
+                    <span className="inline-flex items-center gap-1">
+                      <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>الشهادة موثقة سحابياً</span>
+                    </span>
+                    <span className="font-mono-tabular">{issuedCertCode}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const url = buildCardVerificationQrUrl(issuedCertCode);
+                      void navigator.clipboard?.writeText(url);
+                      setFeedback(`تم نسخ رابط التحقق العلني للشهادة (${issuedCertCode}).`);
+                    }}
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0369A1] dark:text-[#38BDF8] hover:underline"
+                  >
+                    <Copy className="w-3 h-3" aria-hidden="true" />
+                    <span>نسخ رابط التحقق العلني</span>
+                  </button>
+                </div>
+              )}
               <div className="rounded-lg border border-[#BAE6FD] dark:border-[#1E496D] bg-[#F0F9FF] dark:bg-[#0C263B] p-3 space-y-2">
                 <div className="text-[11px] font-bold text-[#0369A1] dark:text-[#38BDF8]">
                   اتجاه الشهادة وملء الورقة (100% من الصفحة)
@@ -521,10 +742,12 @@ export function MediaStudioSection({
                     />
                     <div className="flex items-center gap-3">
                       <div className="text-left text-xs font-mono-tabular text-[#0369A1]">
-                        <div className="font-bold">CERT · {resolvedUnionCode} · 2026</div>
+                        <div className="font-bold">
+                          {issuedCertCode || `CERT · ${resolvedUnionCode} · 2026`}
+                        </div>
                         <div className="text-[11px] text-[#475569]">{certDate}</div>
                       </div>
-                      <QrCodeSvg value={certQrPayload} size={48} />
+                      <QrCodeSvg value={certQrPayload || autoCertQrPayload} size={48} />
                     </div>
                   </div>
 
@@ -565,34 +788,122 @@ export function MediaStudioSection({
               </DocumentDimensionFrame>
             </div>
           </div>
+
+          {hasPermanentStudioAccess && (
+            <section className="itsu-surface-card border rounded-xl p-5 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h3 className="font-display text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                    سجل الشهادات الموثقة إلكترونياً ({recentCertificates.length})
+                  </h3>
+                  <p className="text-[11px] text-[#475569] dark:text-[#CBD5E1]">
+                    يمكن لأي طالب أو جهة التحقق من رمز الشهادة (ITSU-CERT-...) عبر دليل الطالب.
+                  </p>
+                </div>
+                {loadingCerts && (
+                  <span className="text-[11px] text-[#475569] dark:text-[#94A3B8]">جارٍ التحديث...</span>
+                )}
+              </div>
+
+              {recentCertificates.length === 0 ? (
+                <div className="text-xs text-[#475569] dark:text-[#94A3B8] py-4 text-center">
+                  لم تُوثّق شهادات سحابية بعد. اضغط «اعتماد وتوثيق الشهادة برقم تحقق QR» لتسجيل أول شهادة.
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-right text-xs border-collapse">
+                    <thead>
+                      <tr className="border-b border-[#E2E8F0] dark:border-[#203959] text-[#475569] dark:text-[#CBD5E1]">
+                        <th className="py-2 px-3">رقم الشهادة</th>
+                        <th className="py-2 px-3">المكرم</th>
+                        <th className="py-2 px-3">الفعالية / اللجنة</th>
+                        <th className="py-2 px-3">الحالة</th>
+                        <th className="py-2 px-3">إجراء</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#E2E8F0] dark:divide-[#203959]">
+                      {recentCertificates.map((cert) => (
+                        <tr key={cert.certCode}>
+                          <td className="py-2 px-3 font-mono-tabular font-bold text-[#0369A1] dark:text-[#38BDF8]">
+                            {cert.certCode}
+                          </td>
+                          <td className="py-2 px-3 font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                            {cert.recipientName}
+                          </td>
+                          <td className="py-2 px-3 text-[#475569] dark:text-[#CBD5E1]">
+                            {cert.eventTitle} · {cert.committeeName}
+                          </td>
+                          <td className="py-2 px-3">
+                            <span
+                              className={
+                                cert.status === 'active'
+                                  ? 'text-[#047857] dark:text-[#34D399] font-semibold'
+                                  : 'text-[#B91C1C] dark:text-[#FCA5A5] font-semibold'
+                              }
+                            >
+                              {cert.status === 'active' ? 'سارية' : 'ملغاة'}
+                            </span>
+                          </td>
+                          <td className="py-2 px-3">
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const url = buildCardVerificationQrUrl(cert.certCode);
+                                  void navigator.clipboard?.writeText(url);
+                                  setFeedback(`تم نسخ رابط التحقق للشهادة ${cert.certCode}.`);
+                                }}
+                                className="px-2 py-1 rounded border border-[#CBD5E1] dark:border-[#334155] hover:border-[#0284C7]"
+                              >
+                                نسخ الرابط
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => void handleToggleCertStatus(cert)}
+                                className="px-2 py-1 rounded border border-[#CBD5E1] dark:border-[#334155] hover:border-[#B91C1C]"
+                              >
+                                {cert.status === 'active' ? 'إلغاء' : 'تفعيل'}
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+          )}
         </div>
       )}
 
-      {/* Category 2: Apparel & Field Uniforms */}
-      {activeTab === 'apparel' && <ApparelShowcase />}
+      <Suspense fallback={<StudioTabFallback />}>
+        {/* Category 2: Apparel & Field Uniforms */}
+        {activeTab === 'apparel' && <ApparelShowcase />}
 
-      {/* Category 3: Event Signage & Banners */}
-      {activeTab === 'signage' && (
-        <SignageStudioSection onPrintElement={handleStudioPrintElement} />
-      )}
+        {/* Category 3: Event Signage & Banners */}
+        {activeTab === 'signage' && (
+          <SignageStudioSection onPrintElement={handleStudioPrintElement} />
+        )}
 
-      {/* Category 4: Social Posts & Presentation Slides */}
-      {activeTab === 'social_slides' && (
-        <SocialAndSlidesStudio
-          onPrintElement={handleStudioPrintElement}
-          onFeedback={(msg) => setFeedback(msg)}
-        />
-      )}
+        {/* Category 4: Social Posts & Presentation Slides */}
+        {activeTab === 'social_slides' && (
+          <SocialAndSlidesStudio
+            onPrintElement={handleStudioPrintElement}
+            onFeedback={(msg) => setFeedback(msg)}
+          />
+        )}
 
-      {/* Category 5: Core Identity Assets (Logo, President-only Seal, CR80 Card, Envelope, Email Sig) */}
-      {activeTab === 'identity_kit' && (
-        <DigitalAndSignageStudio
-          presidentName={presidentName}
-          isPresident={isPresident}
-          onFeedback={(msg) => setFeedback(msg)}
-          onlyIdentityTools
-        />
-      )}
+        {/* Category 5: Core Identity Assets (Logo, President-only Seal, CR80 Card, Envelope, Email Sig) */}
+        {activeTab === 'identity_kit' && (
+          <DigitalAndSignageStudio
+            presidentName={presidentName}
+            isPresident={isPresident}
+            onFeedback={(msg) => setFeedback(msg)}
+            onlyIdentityTools
+          />
+        )}
+      </Suspense>
     </div>
   );
 }

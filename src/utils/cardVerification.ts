@@ -12,6 +12,11 @@ export interface PortalDeepLink {
   section?: NavSection;
   guideTab?: GuideSectionTab;
   verifyCardCode?: string;
+  eventId?: string;
+  initiativeId?: string;
+  postId?: string;
+  committeeId?: string;
+  taskId?: string;
 }
 
 export interface BulkCardVerificationItem {
@@ -55,6 +60,7 @@ const VALID_NAV_SECTIONS: ReadonlySet<string> = new Set([
   'events',
   'guide',
   'support',
+  'committee_hub',
   'tasks',
   'committees_admin',
   'media_admin',
@@ -71,6 +77,10 @@ const VALID_GUIDE_TABS: ReadonlySet<string> = new Set([
   'bylaws',
 ]);
 
+export function isCertificateVerificationCode(code: string): boolean {
+  return /^ITSU-CERT-[A-Z0-9\-]{4,32}$/.test(code.trim().toUpperCase());
+}
+
 /**
  * Returns ONLY the normalized card serial number (e.g., "ITSU-2026-0001")
  * for embedding directly inside membership and identity card QR codes
@@ -82,7 +92,7 @@ export function buildCardSerialQrPayload(cardNumber: string): string {
 
 /**
  * Builds the canonical verification URL for sharing links on external channels
- * while keeping card QR codes purely serial-based via buildCardSerialQrPayload.
+ * (supports both membership cards ITSU-... and certificates ITSU-CERT-...).
  */
 export function buildCardVerificationQrUrl(cardNumber: string): string {
   const normalized = cardNumber.trim();
@@ -90,9 +100,34 @@ export function buildCardVerificationQrUrl(cardNumber: string): string {
   return `${OFFICIAL_PORTAL_URL}?verify=${encodeURIComponent(normalized)}`;
 }
 
+export function buildActivityShareUrl(params: {
+  currentHref?: string;
+  section: NavSection;
+  itemParam: 'eventId' | 'initiativeId' | 'postId' | 'committeeId' | 'taskId';
+  itemId: string;
+}): string {
+  const cleanId = params.itemId.trim();
+  const baseHref =
+    params.currentHref && /^https?:\/\//i.test(params.currentHref)
+      ? params.currentHref
+      : OFFICIAL_PORTAL_URL;
+  try {
+    const url = new URL(baseHref);
+    url.search = '';
+    url.hash = '';
+    url.searchParams.set('section', params.section);
+    if (cleanId) {
+      url.searchParams.set(params.itemParam, cleanId);
+    }
+    return url.toString();
+  } catch {
+    return `${OFFICIAL_PORTAL_URL}?section=${encodeURIComponent(params.section)}&${params.itemParam}=${encodeURIComponent(cleanId)}`;
+  }
+}
+
 /**
- * Parses URL search parameters (e.g. ?verify=ITSU-2026-0001 or ?section=guide&tab=verifier)
- * so scanning an ID card QR opens directly to card verification.
+ * Parses URL search parameters (e.g. ?verify=ITSU-2026-0001, ?section=events&eventId=...)
+ * so scanning a QR code or opening a shared activity link navigates directly to the item.
  */
 export function parsePortalDeepLink(search: string): PortalDeepLink {
   const trimmed = search.trim();
@@ -102,6 +137,7 @@ export function parsePortalDeepLink(search: string): PortalDeepLink {
 
   const rawCard =
     params.get('verify') ??
+    params.get('cert') ??
     params.get('code') ??
     params.get('card') ??
     params.get('id');
@@ -117,6 +153,17 @@ export function parsePortalDeepLink(search: string): PortalDeepLink {
     }
   }
 
+  const cleanParam = (key: string) => {
+    const val = params.get(key)?.trim();
+    return val && /^[a-zA-Z0-9_\-]{1,128}$/.test(val) ? val : undefined;
+  };
+
+  const eventId = cleanParam('eventId');
+  const initiativeId = cleanParam('initiativeId');
+  const postId = cleanParam('postId');
+  const committeeId = cleanParam('committeeId');
+  const taskId = cleanParam('taskId');
+
   const rawSection = params.get('section')?.trim();
   const rawTab = params.get('tab')?.trim();
 
@@ -130,12 +177,34 @@ export function parsePortalDeepLink(search: string): PortalDeepLink {
       result.section = 'guide';
     }
   }
+
+  if (eventId) {
+    result.eventId = eventId;
+    if (!result.section) result.section = 'events';
+  }
+  if (initiativeId) {
+    result.initiativeId = initiativeId;
+    if (!result.section) result.section = 'initiatives';
+  }
+  if (postId) {
+    result.postId = postId;
+    if (!result.section) result.section = 'news';
+  }
+  if (committeeId) {
+    result.committeeId = committeeId;
+    if (!result.section) result.section = 'committee_hub';
+  }
+  if (taskId) {
+    result.taskId = taskId;
+    if (!result.section) result.section = 'tasks';
+  }
+
   return result;
 }
 
 /**
  * Builds an updated relative/full URL query string for History API navigation
- * while preserving unrelated URL hash and stripping transient verify params when leaving verifier.
+ * while preserving unrelated URL hash and stripping transient verify/item params when changing sections.
  */
 export function buildPortalSectionUrl(
   currentHref: string,
@@ -145,9 +214,15 @@ export function buildPortalSectionUrl(
   try {
     const url = new URL(currentHref, 'https://portal.local/');
     url.searchParams.delete('verify');
+    url.searchParams.delete('cert');
     url.searchParams.delete('code');
     url.searchParams.delete('card');
     url.searchParams.delete('id');
+    url.searchParams.delete('eventId');
+    url.searchParams.delete('initiativeId');
+    url.searchParams.delete('postId');
+    url.searchParams.delete('committeeId');
+    url.searchParams.delete('taskId');
     if (section === 'overview') {
       url.searchParams.delete('section');
       url.searchParams.delete('tab');
@@ -181,6 +256,7 @@ export function extractCardCodeFromQrPayload(raw: string): string {
       const param =
         url.searchParams.get('code') ??
         url.searchParams.get('verify') ??
+        url.searchParams.get('cert') ??
         url.searchParams.get('card') ??
         url.searchParams.get('id');
       if (param) return param.trim().toUpperCase();

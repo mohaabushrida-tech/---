@@ -1,4 +1,4 @@
-import { Calendar, CheckCircle2, ClipboardCheck, Edit3, MapPin, Star, Trash2, Users, XCircle } from 'lucide-react';
+import { Calendar, CheckCircle2, ClipboardCheck, Edit3, MapPin, QrCode, Share2, Star, Trash2, Users, XCircle } from 'lucide-react';
 import type { AcademicEvent } from '../../types/itsu';
 import { getEventStatusTransitionOptions } from '../../utils/actionStates';
 import {
@@ -10,14 +10,19 @@ import { CommitteeMarker } from '../CommitteeMarker';
 interface EventCardProps {
   evt: AcademicEvent;
   isJoined: boolean;
+  isFocused?: boolean;
   canManageThis: boolean;
+  canScanQrAttendance?: boolean;
   canDeleteEvents: boolean;
   submitting: boolean;
   userUid: string | null;
   onRsvp: (evt: AcademicEvent) => void;
   onCancelRsvp: (evt: AcademicEvent) => void;
+  onOpenGuestPass: (evt: AcademicEvent) => void;
+  onShare: (evt: AcademicEvent) => void;
   onOpenRating: (evt: AcademicEvent) => void;
   onOpenAttendance: (evt: AcademicEvent) => void;
+  onDistributeTasks?: (evt: AcademicEvent) => void;
   onEdit: (evt: AcademicEvent) => void;
   onDelete: (evt: AcademicEvent) => void;
   onQuickStatusUpdate: (evt: AcademicEvent, nextStatus: AcademicEvent['status']) => void;
@@ -26,14 +31,19 @@ interface EventCardProps {
 export function EventCard({
   evt,
   isJoined,
+  isFocused = false,
   canManageThis,
+  canScanQrAttendance = false,
   canDeleteEvents,
   submitting,
   userUid,
   onRsvp,
   onCancelRsvp,
+  onOpenGuestPass,
+  onShare,
   onOpenRating,
   onOpenAttendance,
+  onDistributeTasks,
   onEdit,
   onDelete,
   onQuickStatusUpdate,
@@ -53,9 +63,15 @@ export function EventCard({
   const nextTransitions = canManageThis ? getEventStatusTransitionOptions(evt.status) : [];
   const validSessions = buildSessionListWithLegacyFallback(evt.sessions);
   const teamParts = formatActivityTeamSummary(evt);
+  const canOpenAttendance = canManageThis || canScanQrAttendance;
 
   return (
-    <article className="itsu-card-growth border itsu-card-hover rounded-xl p-6 flex flex-col justify-between gap-5 transition-all">
+    <article
+      id={`event-card-${evt.id}`}
+      className={`itsu-card-growth border itsu-card-hover rounded-xl p-6 flex flex-col justify-between gap-5 transition-all ${
+        isFocused ? 'ring-2 ring-[#0284C7] dark:ring-[#38BDF8] shadow-lg' : ''
+      }`}
+    >
       <div>
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div className="flex flex-wrap items-center gap-2 text-[13px] text-[#475569] dark:text-[#94A3B8]">
@@ -86,26 +102,41 @@ export function EventCard({
             </span>
           </div>
 
-          {canManageThis && (
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => onOpenAttendance(evt)}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-[#E2E8F0] dark:border-[#203959] text-[11px] font-semibold text-[#0369A1] dark:text-[#38BDF8] hover:bg-[#F0F9FF] dark:hover:bg-[#0C2A44]"
-                aria-label={`كشف حضور فعالية ${evt.title}`}
-              >
-                <ClipboardCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>كشف الحضور</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => onEdit(evt)}
-                className="p-1.5 rounded-lg border border-[#E2E8F0] dark:border-[#203959] text-[#0F172A] dark:text-[#F1F5F9] hover:bg-[#F8FAFC] dark:hover:bg-[#132944]"
-                aria-label={`تعديل فعالية ${evt.title}`}
-              >
-                <Edit3 className="w-3.5 h-3.5" />
-              </button>
-              {canDeleteEvents && (
+          {(canOpenAttendance || canManageThis) && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {canOpenAttendance && (
+                <button
+                  type="button"
+                  onClick={() => onOpenAttendance(evt)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] dark:border-[#203959] text-[11px] font-semibold text-[#0369A1] dark:text-[#38BDF8] hover:bg-[#F0F9FF] dark:hover:bg-[#0C2A44] whitespace-nowrap"
+                  aria-label={`كشف حضور فعالية ${evt.title}`}
+                >
+                  <ClipboardCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>كشف الحضور</span>
+                </button>
+              )}
+              {canManageThis && onDistributeTasks && (
+                <button
+                  type="button"
+                  onClick={() => onDistributeTasks(evt)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#A7F3D0] dark:border-[#1A5247] text-[11px] font-semibold text-[#047857] dark:text-[#34D399] hover:bg-[#ECFDF5] dark:hover:bg-[#0A2E26] whitespace-nowrap"
+                  aria-label={`توزيع فريق عمل فعالية ${evt.title}`}
+                >
+                  <Users className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>توزيع فريق</span>
+                </button>
+              )}
+              {canManageThis && (
+                <button
+                  type="button"
+                  onClick={() => onEdit(evt)}
+                  className="p-1.5 rounded-lg border border-[#E2E8F0] dark:border-[#203959] text-[#0F172A] dark:text-[#F1F5F9] hover:bg-[#F8FAFC] dark:hover:bg-[#132944]"
+                  aria-label={`تعديل فعالية ${evt.title}`}
+                >
+                  <Edit3 className="w-3.5 h-3.5" />
+                </button>
+              )}
+              {canManageThis && canDeleteEvents && (
                 <button
                   type="button"
                   onClick={() => onDelete(evt)}
@@ -190,6 +221,18 @@ export function EventCard({
               </button>
             )}
 
+            {!isJoined && evt.status !== 'completed' && !isFull && (
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => onOpenGuestPass(evt)}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#BAE6FD] dark:border-[#1D4B73] bg-[#F0F9FF] dark:bg-[#0C2A44] text-xs font-semibold text-[#0369A1] dark:text-[#7DD3FC] hover:opacity-90 whitespace-nowrap disabled:opacity-50"
+              >
+                <QrCode className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>تسجيل سريع برقم القيد</span>
+              </button>
+            )}
+
             {isJoined && evt.status !== 'completed' && userUid && (
               <button
                 type="button"
@@ -203,14 +246,25 @@ export function EventCard({
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={() => onOpenRating(evt)}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0369A1] dark:text-[#38BDF8] hover:underline whitespace-nowrap"
-          >
-            <Star className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>تقييم وملاحظات</span>
-          </button>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => onShare(evt)}
+              aria-label={`مشاركة رابط فعالية ${evt.title}`}
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#475569] dark:text-[#CBD5E1] hover:text-[#0284C7] dark:hover:text-[#38BDF8] whitespace-nowrap"
+            >
+              <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>مشاركة</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onOpenRating(evt)}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0369A1] dark:text-[#38BDF8] hover:underline whitespace-nowrap"
+            >
+              <Star className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>تقييم وملاحظات</span>
+            </button>
+          </div>
         </div>
 
         {canManageThis && (

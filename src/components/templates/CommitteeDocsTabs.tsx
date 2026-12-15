@@ -1,16 +1,21 @@
 import { Archive, Download, Plus, RotateCcw, Trash2 } from 'lucide-react';
-import type { FormEvent, RefObject } from 'react';
+import { Suspense, type FormEvent, type RefObject } from 'react';
 import type { Committee } from '../../types/itsu';
 import type { AttendanceSheetRow } from '../../utils/attendanceSheet';
+import { lazyWithRetry } from '../../utils/lazyWithRetry';
 import { CommitteeMarker } from '../CommitteeMarker';
 import { ItsuLogo, QrCodeSvg } from '../ItsuBrand';
-import { QrAttendanceScanner, type QrScanOutcome } from '../QrAttendanceScanner';
+import type { QrScanOutcome } from '../QrAttendanceScanner';
 import {
   DocumentDimensionFrame,
   TemplatePrintToolbar,
   type PaperPresetState,
 } from '../TemplatePrintToolbar';
 import type { OfficialTab, TemplateBrandMeta } from './templateTypes';
+
+const QrAttendanceScanner = lazyWithRetry(() =>
+  import('../QrAttendanceScanner').then((m) => ({ default: m.QrAttendanceScanner }))
+);
 
 interface CommitteeDocsTabsProps {
   activeTab: OfficialTab;
@@ -336,15 +341,23 @@ export function CommitteeDocsTabs({
               إعداد كشف الحضور وتوثيق المشاركين بالكاميرا
             </h2>
 
-            <QrAttendanceScanner
-              title="ملء كشف الحضور بالكاميرا (تشغيل متواصل)"
-              subtitle="شغّل الكاميرا ومرّر البطاقات تباعاً؛ كل رمز QR يُقرأ يرجع تلقائياً لبيانات البطاقة ويزيد صفاً جديداً في الكشف دون إطفاء الكاميرا."
-              placeholder="ITSU-2026-... أو ITSU-INI:... أو رقم القيد"
-              submitLabel="إضافة للكشف"
-              cameraHint="الكاميرا تبقى شغّالة بشكل متواصل — مرّر البطاقة التالية مباشرة لإضافتها تلقائياً."
-              continuousMode
-              onScanCode={onScanAttendanceQr}
-            />
+            <Suspense
+              fallback={
+                <div className="p-4 rounded-xl border border-[#E2E8F0] dark:border-[#203959] text-xs text-center text-[#64748B]">
+                  جارٍ تجهيز ماسح QR...
+                </div>
+              }
+            >
+              <QrAttendanceScanner
+                title="ملء كشف الحضور بالكاميرا (تشغيل متواصل)"
+                subtitle="شغّل الكاميرا ومرّر البطاقات تباعاً؛ كل رمز QR يُقرأ يرجع تلقائياً لبيانات البطاقة ويزيد صفاً جديداً في الكشف دون إطفاء الكاميرا."
+                placeholder="ITSU-2026-... أو ITSU-INI:... أو رقم القيد"
+                submitLabel="إضافة للكشف"
+                cameraHint="الكاميرا تبقى شغّالة بشكل متواصل — مرّر البطاقة التالية مباشرة لإضافتها تلقائياً."
+                continuousMode
+                onScanCode={onScanAttendanceQr}
+              />
+            </Suspense>
 
             <div className="grid grid-cols-2 gap-3">
               <div>

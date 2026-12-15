@@ -1,5 +1,6 @@
 import type {
   CardVerification,
+  EventGuestPass,
   EventRsvp,
   InitiativeApplication,
 } from '../types/itsu';
@@ -15,6 +16,12 @@ export type AttendanceQrPayload =
       raw: string;
     }
   | {
+      kind: 'event_pass';
+      passId: string;
+      studentId?: string;
+      raw: string;
+    }
+  | {
       kind: 'member_card';
       cardNumber: string;
       raw: string;
@@ -24,6 +31,10 @@ export type AttendanceQrPayload =
       value: string;
       raw: string;
     };
+
+export function buildEventPassQrPayload(passId: string, studentId: string): string {
+  return `ITSU-EVT:${passId.trim()}:${normalizeStudentId(studentId)}`;
+}
 
 export function parseAttendanceQrPayload(raw: string): AttendanceQrPayload | null {
   const trimmed = raw.trim();
@@ -37,6 +48,19 @@ export function parseAttendanceQrPayload(raw: string): AttendanceQrPayload | nul
         kind: 'initiative_pass',
         cardNumber: parts[1].toUpperCase(),
         initiativeId: parts[2] || undefined,
+        raw: trimmed,
+      };
+    }
+  }
+
+  // Format: ITSU-EVT:<passId>:<studentId>
+  if (/^ITSU-EVT:/i.test(trimmed)) {
+    const parts = trimmed.split(':').map((p) => p.trim()).filter(Boolean);
+    if (parts.length >= 2) {
+      return {
+        kind: 'event_pass',
+        passId: parts[1],
+        studentId: parts[2] ? normalizeStudentId(parts[2]) : undefined,
         raw: trimmed,
       };
     }
@@ -91,7 +115,11 @@ export function findMatchingInitiativeApplication(params: {
         : undefined;
 
   const lookupCode =
-    parsed.kind === 'identifier' ? parsed.value : parsed.cardNumber.toUpperCase();
+    parsed.kind === 'identifier'
+      ? parsed.value
+      : parsed.kind === 'event_pass'
+        ? (parsed.studentId || parsed.passId)
+        : parsed.cardNumber.toUpperCase();
 
   if (!lookupCode || lookupCode.length < 3) {
     return { status: 'invalid' };
@@ -208,3 +236,52 @@ export function findMatchingEventRsvp(params: {
     holderLabel: directMatch.studentName,
   };
 }
+
+export type EventGuestPassMatchResult =
+  | { status: 'matched'; pass: EventGuestPass }
+  | { status: 'already_attended'; pass: EventGuestPass }
+  | { status: 'not_found' }
+  | { status: 'invalid' };
+
+export function findMatchingEventGuestPass(params: {
+  rawPayload: string;
+  passes: EventGuestPass[];
+  sessionId?: string;
+}): EventGuestPassMatchResult {
+  const parsed = parseAttendanceQrPayload(params.rawPayload);
+  if (!parsed) return { status: 'invalid' };
+
+  const rawTrimmed = params.rawPayload.trim();
+  const normalizedInput = normalizeStudentId(rawTrimmed);
+
+  let matched: EventGuestPass | undefined;
+
+  if (parsed.kind === 'event_pass') {
+    matched = params.passes.find(
+      (p) =>
+        p.id === parsed.passId ||
+        (parsed.studentId && normalizeStudentId(p.studentId) === parsed.studentId)
+    );
+  } else {
+    const codeUpper = rawTrimmed.toUpperCase();
+    matched = params.passes.find(
+      (p) =>
+        p.passCode.trim().toUpperCase() === codeUpper ||
+        normalizeStudentId(p.studentId) === normalizedInput ||
+        p.id === rawTrimmed
+    );
+  }
+
+  if (!matched) {
+    return normalizedInput.length >= 2 || rawTrimmed.length >= 2
+      ? { status: 'not_found' }
+      : { status: 'invalid' };
+  }
+
+  if (isSessionAttended(matched, params.sessionId)) {
+    return { status: 'already_attended', pass: matched };
+  }
+
+  return { status: 'matched', pass: matched };
+}
+

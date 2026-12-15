@@ -5,6 +5,7 @@ import {
   CheckSquare,
   FileText,
   Palette,
+  Users,
 } from 'lucide-react';
 import {
   useCallback,
@@ -20,15 +21,16 @@ import { OfflineIndicator } from './components/PWAInstallButton';
 import { PortalFooter } from './components/PortalFooter';
 import { PortalMainContent } from './components/PortalMainContent';
 import { PortalStatusBanners, type WorkspaceTabItem } from './components/PortalStatusBanners';
+import { PortalProvider, type PortalContextValue } from './context/PortalContext';
 import { ToastProvider } from './components/ToastProvider';
 import { TopBar } from './components/TopBar';
 import { usePortalAuth } from './hooks/usePortalAuth';
 import { usePortalSubscriptions } from './hooks/usePortalSubscriptions';
 import {
-  markNotificationsRead,
   refreshCurrentAuthUser,
   resendUserVerificationEmail,
-} from './services/itsuService';
+} from './services/authGovernanceService';
+import { markNotificationsRead } from './services/membershipService';
 import type { NavSection, NotificationItem } from './types/itsu';
 import {
   buildPortalSectionUrl,
@@ -64,6 +66,12 @@ import {
   hasPermission,
   resolveDepartments,
 } from './utils/rbac';
+import {
+  buildActionRequiredQueue,
+  isTaskActiveStatus,
+  isTaskParticipant,
+  resolveActiveTaskCapabilities,
+} from './utils/taskWorkflow';
 
 function ItsuPortalApp() {
   const [deepLink, setDeepLink] = useState<PortalDeepLink>(() => {
@@ -76,7 +84,16 @@ function ItsuPortalApp() {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [preselectedCommitteeName, setPreselectedCommitteeName] = useState<string | null>(null);
   const [broadcastPrefillCommitteeId, setBroadcastPrefillCommitteeId] = useState<string | null>(null);
+  const [focusedTaskId, setFocusedTaskId] = useState<string | null>(() => deepLink.taskId ?? null);
   const [colorMode, setColorMode] = useState<ColorMode>(() => resolveInitialColorMode());
+
+  const clearDeepLinkFocus = useCallback(() => {
+    setDeepLink((prev) => ({
+      section: prev.section,
+      guideTab: prev.guideTab,
+      verifyCardCode: prev.verifyCardCode,
+    }));
+  }, []);
 
   const navigateToSection = useCallback((section: NavSection, guideTab?: GuideSectionTab) => {
     setActiveSection(section);
@@ -152,11 +169,13 @@ function ItsuPortalApp() {
     newsPosts,
     notifications,
     memberScopedNotifications,
+    directUserNotifications,
     scopedInitiativeNotifications,
     tasks,
     archiveDocs,
     allUsers,
     allRoles,
+    serverCounts,
     safetyValveGovernance,
     userEventRsvpIds,
     persistedRsvps,
@@ -214,6 +233,24 @@ function ItsuPortalApp() {
     [authUser?.uid, allRoles, allUsers, safetyValveGovernance]
   );
 
+  const taskCapabilities = useMemo(
+    () => resolveActiveTaskCapabilities(tasks, authUser?.uid),
+    [tasks, authUser?.uid]
+  );
+
+  const hasAssignedTasks = useMemo(
+    () =>
+      Boolean(
+        authUser?.uid &&
+          tasks.some((t) => isTaskActiveStatus(t.status) && isTaskParticipant(t, authUser.uid))
+      ),
+    [tasks, authUser?.uid]
+  );
+
+  const hasCommittee = Boolean(
+    userCommitteeId?.trim() || userProfile?.committeeInterest?.trim()
+  );
+
   const visibleSections = useMemo(
     () =>
       getVisibleSections({
@@ -222,6 +259,9 @@ function ItsuPortalApp() {
         membershipStatus: userProfile?.membershipStatus,
         grantedPermissions,
         canEmergencyAppointPresident: safetyValveEvaluation.allowed,
+        hasCommittee,
+        hasAssignedTasks,
+        activeTaskCapabilities: taskCapabilities.capabilities,
       }),
     [
       authUser,
@@ -229,6 +269,9 @@ function ItsuPortalApp() {
       userProfile?.membershipStatus,
       grantedPermissions,
       safetyValveEvaluation.allowed,
+      hasCommittee,
+      hasAssignedTasks,
+      taskCapabilities.capabilities,
     ]
   );
 
@@ -237,6 +280,7 @@ function ItsuPortalApp() {
       const parsed = parsePortalDeepLink(window.location.search);
       setDeepLink(parsed);
       setActiveSection(parsed.section ?? 'overview');
+      setFocusedTaskId(parsed.taskId ?? null);
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
@@ -265,6 +309,7 @@ function ItsuPortalApp() {
     for (const item of [
       ...notifications,
       ...memberScopedNotifications,
+      ...directUserNotifications,
       ...scopedInitiativeNotifications,
     ]) {
       mergedMap.set(item.id, item);
@@ -289,6 +334,7 @@ function ItsuPortalApp() {
   }, [
     notifications,
     memberScopedNotifications,
+    directUserNotifications,
     scopedInitiativeNotifications,
     committees,
     userCommitteeId,
@@ -387,10 +433,19 @@ function ItsuPortalApp() {
   const departments = useMemo(() => resolveDepartments(unionSettings), [unionSettings]);
 
   const activeMembersCount = useMemo(() => {
+    if (
+      typeof serverCounts.activeMembersCount === 'number' &&
+      serverCounts.activeMembersCount > 0
+    ) {
+      return serverCounts.activeMembersCount;
+    }
     const counted = allUsers.filter((u) => u.membershipStatus === 'active').length;
     if (counted > 0) return counted;
+    if (typeof serverCounts.activeMembersCount === 'number') {
+      return serverCounts.activeMembersCount;
+    }
     return userProfile?.membershipStatus === 'active' || userRole === 'super_admin' ? 1 : 0;
-  }, [allUsers, userProfile?.membershipStatus, userRole]);
+  }, [serverCounts.activeMembersCount, allUsers, userProfile?.membershipStatus, userRole]);
 
   const report = useMemo(
     () =>
@@ -405,7 +460,10 @@ function ItsuPortalApp() {
     [tasks, events, committees, persistedRsvps, activeMembersCount, unionSettings.activeTermLabel]
   );
 
-  const pendingMembershipsCount = allUsers.filter((u) => u.membershipStatus === 'pending').length;
+  const pendingMembershipsCount =
+    typeof serverCounts.pendingMembershipsCount === 'number'
+      ? serverCounts.pendingMembershipsCount
+      : allUsers.filter((u) => u.membershipStatus === 'pending').length;
   const canManageCommittees =
     userRole === 'super_admin' ||
     userRole === 'executive' ||
@@ -439,30 +497,270 @@ function ItsuPortalApp() {
 
   const activePresidentName = 'رئيس اتحاد الطلبة';
 
-  const workspaceTabs: WorkspaceTabItem[] = [
-    ...(visibleSections.includes('initiatives')
-      ? [{ id: 'initiatives' as const, label: 'المبادرات والدورات', Icon: BookOpen }]
-      : []),
-    ...(visibleSections.includes('tasks')
-      ? [{ id: 'tasks' as const, label: 'نظام مهام المجلس', Icon: CheckSquare }]
-      : []),
-    ...(visibleSections.includes('media_admin')
-      ? [{ id: 'media_admin' as const, label: 'معرض فريق الإعلام', Icon: Camera }]
-      : []),
-    ...(visibleSections.includes('media_studio')
-      ? [{ id: 'media_studio' as const, label: 'استوديو الإعلام والشهادات', Icon: Palette }]
-      : []),
-    ...(visibleSections.includes('official_templates')
-      ? [{ id: 'official_templates' as const, label: 'القوالب الإدارية والأرشيف', Icon: FileText }]
-      : []),
-    ...(visibleSections.includes('committees_admin')
-      ? [{ id: 'committees_admin' as const, label: 'إدارة اللجان', Icon: Building2 }]
-      : []),
-  ];
+  const actionRequiredQueue = useMemo(
+    () =>
+      buildActionRequiredQueue({
+        tasks,
+        uid: authUser?.uid,
+        role: userRole,
+        committeeId: userCommitteeId,
+      }),
+    [tasks, authUser?.uid, userRole, userCommitteeId]
+  );
+
+  const workspaceTabs: WorkspaceTabItem[] = useMemo(
+    () => [
+      ...(visibleSections.includes('committee_hub')
+        ? [{ id: 'committee_hub' as const, label: 'غرفة لجنتي', Icon: Users }]
+        : []),
+      ...(visibleSections.includes('initiatives')
+        ? [{ id: 'initiatives' as const, label: 'المبادرات والدورات', Icon: BookOpen }]
+        : []),
+      ...(visibleSections.includes('tasks')
+        ? [
+            {
+              id: 'tasks' as const,
+              label: 'نظام مهام المجلس',
+              Icon: CheckSquare,
+              badge: actionRequiredQueue.totalCount > 0 ? actionRequiredQueue.totalCount : undefined,
+            },
+          ]
+        : []),
+      ...(visibleSections.includes('media_admin')
+        ? [{ id: 'media_admin' as const, label: 'معرض فريق الإعلام', Icon: Camera }]
+        : []),
+      ...(visibleSections.includes('media_studio')
+        ? [{ id: 'media_studio' as const, label: 'استوديو الإعلام والشهادات', Icon: Palette }]
+        : []),
+      ...(visibleSections.includes('official_templates')
+        ? [{ id: 'official_templates' as const, label: 'القوالب الإدارية والأرشيف', Icon: FileText }]
+        : []),
+      ...(visibleSections.includes('committees_admin')
+        ? [{ id: 'committees_admin' as const, label: 'إدارة اللجان', Icon: Building2 }]
+        : []),
+    ],
+    [visibleSections, actionRequiredQueue.totalCount]
+  );
 
   const brandIdentity = unionSettings.brandIdentity;
-  const resolvedHomeChrome = resolveHomeCustomization(unionSettings);
+  const resolvedHomeChrome = useMemo(
+    () => resolveHomeCustomization(unionSettings),
+    [unionSettings]
+  );
   const usePrimaryFooter = resolvedHomeChrome.chromeStyle !== 'light_clean';
+
+  const handleEmailVerifiedOverride = useCallback(() => setEmailVerifiedOverride(true), [
+    setEmailVerifiedOverride,
+  ]);
+  const handleCloseAuthModal = useCallback(() => {
+    setAuthModalOpen(false);
+    setAuthInitialTab(undefined);
+  }, [setAuthModalOpen, setAuthInitialTab]);
+  const handleOpenCommitteeBroadcast = useCallback(
+    (committeeId: string) => {
+      setBroadcastPrefillCommitteeId(committeeId);
+      setDashboardSubTab('broadcast');
+      navigateToSection('dashboard');
+    },
+    [navigateToSection]
+  );
+  const handleClearBroadcastPrefill = useCallback(
+    () => setBroadcastPrefillCommitteeId(null),
+    []
+  );
+  const handleCloseNotifications = useCallback(() => setNotificationsOpen(false), []);
+  const handleClearFocusedTask = useCallback(() => setFocusedTaskId(null), []);
+  const handleOpenTask = useCallback(
+    (taskId: string) => {
+      setFocusedTaskId(taskId);
+      navigateToSection('tasks');
+    },
+    [navigateToSection]
+  );
+  const handleSelectDashboardTool = useCallback(
+    (tab: DashboardSubTab) => {
+      setDashboardSubTab(tab);
+      navigateToSection('dashboard');
+    },
+    [navigateToSection]
+  );
+  const handleOpenSignIn = useCallback(() => openAuthModal(), [openAuthModal]);
+  const handleDismissLiveToast = useCallback(() => setLiveToast(null), [setLiveToast]);
+  const handleDismissAuthNotice = useCallback(() => setAuthNotice(null), [setAuthNotice]);
+
+  const portalContextValue: PortalContextValue = useMemo(
+    () => ({
+      activeSection,
+      visibleSections,
+      deepLink,
+      authUser,
+      authLoading,
+      emailVerifiedOverride,
+      onEmailVerifiedOverride: handleEmailVerifiedOverride,
+      onResendVerificationEmail: resendUserVerificationEmail,
+      onRefreshCurrentAuthUser: refreshCurrentAuthUser,
+      isApprovedAccess,
+      userRole,
+      userCommitteeId,
+      grantedPermissions,
+      userProfile,
+      committees,
+      taskForces,
+      councilProfiles,
+      memberDirectory,
+      auditLogs,
+      budgetEntries,
+      mediaPhotos,
+      newsPosts,
+      events,
+      initiatives,
+      tasks,
+      archiveDocs,
+      supportTickets,
+      allUsers,
+      allRoles,
+      serverCounts,
+      safetyValveGovernance,
+      unionSettings,
+      unionSettingsReady,
+      brandIdentity,
+      departments,
+      report,
+      activePresidentName,
+      userEventRsvpIds,
+      userInitiativeApplications,
+      allInitiativeApplications,
+      profileChangeRequests,
+      lostCardRequests,
+      emailNotifications,
+      visibleNotifications,
+      readIds,
+      academicSessionStudentId,
+      academicSessionPasses,
+      preselectedCommitteeName,
+      mediaStudioTab,
+      resolvedDashboardSubTab,
+      broadcastPrefillCommitteeId,
+      authModalOpen,
+      authInitialTab,
+      notificationsOpen,
+      onNavigate: navigateToSection,
+      onSelectPreselectedCommittee: setPreselectedCommitteeName,
+      onOpenAuthModal: openAuthModal,
+      onCloseAuthModal: handleCloseAuthModal,
+      onGoogleSignIn: handleGoogleSignIn,
+      onAcademicIdSignIn: handleAcademicIdSignIn,
+      onAcademicIdSignOut: handleAcademicIdSignOut,
+      onRefreshAcademicPasses: refreshAcademicSessionPasses,
+      onRefreshEventRsvpState: refreshEventRsvpState,
+      onSelectMediaStudioTab: setMediaStudioTab,
+      onSelectDashboardSubTab: setDashboardSubTab,
+      onOpenCommitteeBroadcast: handleOpenCommitteeBroadcast,
+      onClearBroadcastPrefill: handleClearBroadcastPrefill,
+      onCloseNotifications: handleCloseNotifications,
+      onMarkAllRead: handleMarkAllRead,
+      hasMoreNews,
+      hasMoreEvents,
+      hasMoreInitiatives,
+      hasMoreTasks,
+      hasMoreUsers,
+      hasMoreApplications,
+      onLoadMoreNews: loadMoreNews,
+      onLoadMoreEvents: loadMoreEvents,
+      onLoadMoreInitiatives: loadMoreInitiatives,
+      onLoadMoreTasks: loadMoreTasks,
+      onLoadMoreUsers: loadMoreUsers,
+      onLoadMoreApplications: loadMoreApplications,
+      taskCapabilities,
+      focusedTaskId,
+      onClearFocusedTask: handleClearFocusedTask,
+      onOpenTask: handleOpenTask,
+      onClearDeepLinkFocus: clearDeepLinkFocus,
+    }),
+    [
+      activeSection,
+      visibleSections,
+      deepLink,
+      authUser,
+      authLoading,
+      emailVerifiedOverride,
+      handleEmailVerifiedOverride,
+      isApprovedAccess,
+      userRole,
+      userCommitteeId,
+      grantedPermissions,
+      userProfile,
+      committees,
+      taskForces,
+      councilProfiles,
+      memberDirectory,
+      auditLogs,
+      budgetEntries,
+      mediaPhotos,
+      newsPosts,
+      events,
+      initiatives,
+      tasks,
+      archiveDocs,
+      supportTickets,
+      allUsers,
+      allRoles,
+      serverCounts,
+      safetyValveGovernance,
+      unionSettings,
+      unionSettingsReady,
+      brandIdentity,
+      departments,
+      report,
+      activePresidentName,
+      userEventRsvpIds,
+      userInitiativeApplications,
+      allInitiativeApplications,
+      profileChangeRequests,
+      lostCardRequests,
+      emailNotifications,
+      visibleNotifications,
+      readIds,
+      academicSessionStudentId,
+      academicSessionPasses,
+      preselectedCommitteeName,
+      mediaStudioTab,
+      resolvedDashboardSubTab,
+      broadcastPrefillCommitteeId,
+      authModalOpen,
+      authInitialTab,
+      notificationsOpen,
+      navigateToSection,
+      openAuthModal,
+      handleCloseAuthModal,
+      handleGoogleSignIn,
+      handleAcademicIdSignIn,
+      handleAcademicIdSignOut,
+      refreshAcademicSessionPasses,
+      refreshEventRsvpState,
+      handleOpenCommitteeBroadcast,
+      handleClearBroadcastPrefill,
+      handleCloseNotifications,
+      handleMarkAllRead,
+      hasMoreNews,
+      hasMoreEvents,
+      hasMoreInitiatives,
+      hasMoreTasks,
+      hasMoreUsers,
+      hasMoreApplications,
+      loadMoreNews,
+      loadMoreEvents,
+      loadMoreInitiatives,
+      loadMoreTasks,
+      loadMoreUsers,
+      loadMoreApplications,
+      taskCapabilities,
+      focusedTaskId,
+      handleClearFocusedTask,
+      handleOpenTask,
+      clearDeepLinkFocus,
+    ]
+  );
 
   return (
     <div className="min-h-screen itsu-theme-bg flex flex-col overflow-x-clip pb-[calc(3.75rem+env(safe-area-inset-bottom))] lg:pb-0">
@@ -481,7 +779,7 @@ function ItsuPortalApp() {
         unreadNotificationsCount={unreadCount}
         visibleNotificationsCount={visibleNotifications.length}
         onOpenNotifications={handleOpenNotifications}
-        onSignIn={() => openAuthModal()}
+        onSignIn={handleOpenSignIn}
         onSignOut={handleSignOut}
         authLoading={authLoading}
         brandName={brandIdentity?.unionName}
@@ -492,10 +790,7 @@ function ItsuPortalApp() {
         onToggleColorMode={handleToggleColorMode}
         visibleDashboardGroups={visibleDashboardGroups}
         activeDashboardSubTab={resolvedDashboardSubTab}
-        onSelectDashboardTool={(tab) => {
-          setDashboardSubTab(tab);
-          navigateToSection('dashboard');
-        }}
+        onSelectDashboardTool={handleSelectDashboardTool}
       />
 
       <PortalStatusBanners
@@ -512,10 +807,7 @@ function ItsuPortalApp() {
         visibleDashboardGroups={visibleDashboardGroups}
         activeDashboardSubTab={resolvedDashboardSubTab}
         pendingMembershipsCount={pendingMembershipsCount}
-        onSelectDashboardTool={(tab) => {
-          setDashboardSubTab(tab);
-          navigateToSection('dashboard');
-        }}
+        onSelectDashboardTool={handleSelectDashboardTool}
         liveToast={liveToast}
         authNotice={authNotice}
         roleSyncError={roleSyncError}
@@ -523,100 +815,14 @@ function ItsuPortalApp() {
         onNavigate={navigateToSection}
         onOpenNotifications={handleOpenNotifications}
         onAcademicIdSignOut={handleAcademicIdSignOut}
-        onDismissLiveToast={() => setLiveToast(null)}
-        onDismissAuthNotice={() => setAuthNotice(null)}
+        onDismissLiveToast={handleDismissLiveToast}
+        onDismissAuthNotice={handleDismissAuthNotice}
         onRetryRoleSync={retryRoleSync}
       />
 
-      <PortalMainContent
-        activeSection={activeSection}
-        visibleSections={visibleSections}
-        deepLink={deepLink}
-        authUser={authUser}
-        authLoading={authLoading}
-        emailVerifiedOverride={emailVerifiedOverride}
-        onEmailVerifiedOverride={() => setEmailVerifiedOverride(true)}
-        onResendVerificationEmail={resendUserVerificationEmail}
-        onRefreshCurrentAuthUser={refreshCurrentAuthUser}
-        isApprovedAccess={isApprovedAccess}
-        userRole={userRole}
-        userCommitteeId={userCommitteeId}
-        grantedPermissions={grantedPermissions}
-        userProfile={userProfile}
-        committees={committees}
-        taskForces={taskForces}
-        councilProfiles={councilProfiles}
-        memberDirectory={memberDirectory}
-        auditLogs={auditLogs}
-        budgetEntries={budgetEntries}
-        mediaPhotos={mediaPhotos}
-        newsPosts={newsPosts}
-        events={events}
-        initiatives={initiatives}
-        tasks={tasks}
-        archiveDocs={archiveDocs}
-        supportTickets={supportTickets}
-        allUsers={allUsers}
-        allRoles={allRoles}
-        safetyValveGovernance={safetyValveGovernance}
-        unionSettings={unionSettings}
-        unionSettingsReady={unionSettingsReady}
-        brandIdentity={brandIdentity}
-        departments={departments}
-        report={report}
-        activePresidentName={activePresidentName}
-        userEventRsvpIds={userEventRsvpIds}
-        userInitiativeApplications={userInitiativeApplications}
-        allInitiativeApplications={allInitiativeApplications}
-        profileChangeRequests={profileChangeRequests}
-        lostCardRequests={lostCardRequests}
-        emailNotifications={emailNotifications}
-        visibleNotifications={visibleNotifications}
-        readIds={readIds}
-        academicSessionStudentId={academicSessionStudentId}
-        academicSessionPasses={academicSessionPasses}
-        preselectedCommitteeName={preselectedCommitteeName}
-        mediaStudioTab={mediaStudioTab}
-        resolvedDashboardSubTab={resolvedDashboardSubTab}
-        broadcastPrefillCommitteeId={broadcastPrefillCommitteeId}
-        authModalOpen={authModalOpen}
-        authInitialTab={authInitialTab}
-        notificationsOpen={notificationsOpen}
-        onNavigate={navigateToSection}
-        onSelectPreselectedCommittee={setPreselectedCommitteeName}
-        onOpenAuthModal={openAuthModal}
-        onCloseAuthModal={() => {
-          setAuthModalOpen(false);
-          setAuthInitialTab(undefined);
-        }}
-        onGoogleSignIn={handleGoogleSignIn}
-        onAcademicIdSignIn={handleAcademicIdSignIn}
-        onAcademicIdSignOut={handleAcademicIdSignOut}
-        onRefreshAcademicPasses={refreshAcademicSessionPasses}
-        onRefreshEventRsvpState={refreshEventRsvpState}
-        onSelectMediaStudioTab={setMediaStudioTab}
-        onSelectDashboardSubTab={setDashboardSubTab}
-        onOpenCommitteeBroadcast={(committeeId) => {
-          setBroadcastPrefillCommitteeId(committeeId);
-          setDashboardSubTab('broadcast');
-          navigateToSection('dashboard');
-        }}
-        onClearBroadcastPrefill={() => setBroadcastPrefillCommitteeId(null)}
-        onCloseNotifications={() => setNotificationsOpen(false)}
-        onMarkAllRead={handleMarkAllRead}
-        hasMoreNews={hasMoreNews}
-        hasMoreEvents={hasMoreEvents}
-        hasMoreInitiatives={hasMoreInitiatives}
-        hasMoreTasks={hasMoreTasks}
-        hasMoreUsers={hasMoreUsers}
-        hasMoreApplications={hasMoreApplications}
-        onLoadMoreNews={loadMoreNews}
-        onLoadMoreEvents={loadMoreEvents}
-        onLoadMoreInitiatives={loadMoreInitiatives}
-        onLoadMoreTasks={loadMoreTasks}
-        onLoadMoreUsers={loadMoreUsers}
-        onLoadMoreApplications={loadMoreApplications}
-      />
+      <PortalProvider value={portalContextValue}>
+        <PortalMainContent />
+      </PortalProvider>
 
       <PortalFooter
         activeSection={activeSection}

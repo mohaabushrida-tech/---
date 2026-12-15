@@ -1,11 +1,14 @@
 import {
+  AlertCircle,
   Archive,
+  CheckCircle2,
   CheckSquare,
   ChevronDown,
   Columns3,
   Edit3,
   Lock,
   MessageSquare,
+  Play,
   Plus,
   Table2,
   Trash2,
@@ -13,11 +16,14 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
+  acceptCouncilTask,
   addTaskComment,
+  approveCompletedTask,
   cancelCouncilTask,
   createCouncilTask,
   deleteCouncilTask,
   reopenCouncilTaskWithReason,
+  submitCouncilTaskForReview,
   subscribeTaskComments,
   updateCouncilTask,
   updateCouncilTaskStatus,
@@ -36,6 +42,7 @@ import type {
   PermissionKey,
   RoleAssignment,
   SupportTicket,
+  TaskCapability,
   TaskComment,
   TaskForce,
   TaskMilestone,
@@ -57,10 +64,14 @@ import {
   validateTaskInput,
 } from '../utils/rbac';
 import {
+  type ActiveTaskCapabilitiesSummary,
+  buildActionRequiredQueue,
   calcTaskMilestoneProgress,
   canCancelTask,
   canHardDeleteTask,
   getAllowedNextTaskStatuses,
+  isTaskActiveStatus,
+  isTaskParticipant,
 } from '../utils/taskWorkflow';
 import { CommitteeMarker } from './CommitteeMarker';
 import { useConfirm } from './ConfirmDialog';
@@ -89,6 +100,9 @@ interface TasksSectionProps {
   userRole: UserRole;
   userCommitteeId?: string;
   activeTermLabel?: string;
+  initialFocusedTaskId?: string | null;
+  onClearFocusedTask?: () => void;
+  taskCapabilities?: ActiveTaskCapabilitiesSummary;
   hasMoreTasks?: boolean;
   onLoadMoreTasks?: () => void;
   onRequireAuth: () => void;
@@ -99,17 +113,22 @@ const STATUS_COLUMNS: { status: TaskStatus; title: string; subtitle: string }[] 
   {
     status: 'pending',
     title: 'قيد الإعداد',
-    subtitle: 'المهام في مرحلة التخطيط الأولي قبل بدء التنفيذ',
+    subtitle: 'المهام المسندة بانتظار استلام المكلف وبدء التنفيذ',
   },
   {
     status: 'in_progress',
     title: 'قيد التنفيذ',
-    subtitle: 'المهام الجاري العمل عليها حالياً',
+    subtitle: 'المهام الجاري العمل عليها فعلياً',
+  },
+  {
+    status: 'submitted_review',
+    title: 'بانتظار الاعتماد',
+    subtitle: 'مخرجات مسلّمة من الفريق وتنتظر اعتماد القيادة',
   },
   {
     status: 'completed',
-    title: 'مكتملة',
-    subtitle: 'المهام التي تم إنجازها واعتمادها',
+    title: 'مكتملة ومعتمدة',
+    subtitle: 'المهام التي تم إنجازها واعتمادها رسمياً',
   },
 ];
 
@@ -130,6 +149,8 @@ export function TasksSection({
   userRole,
   userCommitteeId,
   activeTermLabel,
+  initialFocusedTaskId,
+  onClearFocusedTask,
   hasMoreTasks = false,
   onLoadMoreTasks,
   onRequireAuth,
@@ -154,6 +175,8 @@ export function TasksSection({
     scopedCommitteeId ?? committees[0]?.id ?? 'technical'
   );
   const [assigneeId, setAssigneeId] = useState('');
+  const [coAssigneeUids, setCoAssigneeUids] = useState<string[]>([]);
+  const [grantedCapability, setGrantedCapability] = useState<TaskCapability>('none');
   const [dueDate, setDueDate] = useState('');
   const [priority, setPriority] = useState<TaskPriority>('high');
   const [taskStatus, setTaskStatus] = useState<TaskStatus>('pending');
@@ -178,11 +201,20 @@ export function TasksSection({
   const [deliverableBusy, setDeliverableBusy] = useState(false);
   const [milestoneBusy, setMilestoneBusy] = useState(false);
   const [reopenBusy, setReopenBusy] = useState(false);
+  const [lifecycleBusy, setLifecycleBusy] = useState(false);
 
   const detailTask = useMemo(
     () => (detailTaskId ? tasks.find((t) => t.id === detailTaskId) ?? null : null),
     [detailTaskId, tasks]
   );
+
+  useEffect(() => {
+    if (!initialFocusedTaskId) return;
+    if (tasks.some((t) => t.id === initialFocusedTaskId)) {
+      setDetailTaskId(initialFocusedTaskId);
+      onClearFocusedTask?.();
+    }
+  }, [initialFocusedTaskId, tasks, onClearFocusedTask]);
 
   const assignableMembers = useMemo<AssignableTaskMember[]>(() => {
     const selectedCommitteeName =
@@ -300,20 +332,28 @@ export function TasksSection({
   );
 
   const openTasksCount = useMemo(
-    () => tasks.filter((t) => t.status !== 'completed' && t.status !== 'cancelled').length,
+    () => tasks.filter((t) => isTaskActiveStatus(t.status)).length,
     [tasks]
   );
   const myOpenTasksCount = useMemo(
     () =>
       userUid
         ? tasks.filter(
-            (t) =>
-              t.assigneeUid === userUid &&
-              t.status !== 'completed' &&
-              t.status !== 'cancelled'
+            (t) => isTaskParticipant(t, userUid) && isTaskActiveStatus(t.status)
           ).length
         : 0,
     [tasks, userUid]
+  );
+
+  const actionQueue = useMemo(
+    () =>
+      buildActionRequiredQueue({
+        tasks,
+        uid: userUid,
+        role: userRole,
+        committeeId: userCommitteeId,
+      }),
+    [tasks, userUid, userRole, userCommitteeId]
   );
 
   const filteredTasks = tasks.filter((t) => {
@@ -321,7 +361,7 @@ export function TasksSection({
       scopeFilter === 'all'
         ? true
         : scopeFilter === 'mine'
-          ? Boolean(userUid && t.assigneeUid === userUid)
+          ? isTaskParticipant(t, userUid)
           : Boolean(userCommitteeId && t.committeeId === userCommitteeId);
     const matchComm = committeeFilter === 'all' || t.committeeId === committeeFilter;
     const matchPrio = priorityFilter === 'all' || t.priority === priorityFilter;
@@ -336,6 +376,8 @@ export function TasksSection({
     setDescription('');
     setCommitteeId(scopedCommitteeId ?? committees[0]?.id ?? 'technical');
     setAssigneeId(assignableMembers[0]?.uid ?? userUid ?? '');
+    setCoAssigneeUids([]);
+    setGrantedCapability('none');
     setDueDate('');
     setPriority('high');
     setTaskStatus('pending');
@@ -353,6 +395,8 @@ export function TasksSection({
     setDescription(task.description ?? '');
     setCommitteeId(task.committeeId);
     setAssigneeId(task.assigneeUid);
+    setCoAssigneeUids(task.coAssigneeUids ?? []);
+    setGrantedCapability(task.grantedCapability ?? 'none');
     setDueDate(normalizeDateInputValue(task.dueDate));
     setPriority(task.priority);
     setTaskStatus(task.status);
@@ -405,6 +449,17 @@ export function TasksSection({
     const matchedTf = taskForces.find((tf) => tf.id === taskForceId);
     const matchedEv = events.find((ev) => ev.id === linkedEventId);
     const matchedInit = initiatives.find((ini) => ini.id === linkedInitiativeId);
+    const finalAssigneeUid = matchedMember?.uid ?? (editingTask ? editingTask.assigneeUid : userUid);
+    const cleanCoUids = coAssigneeUids.filter((id) => id && id !== finalAssigneeUid);
+    const cleanCoNames = cleanCoUids.map((id) => {
+      const fromMembers = assignableMembers.find((m) => m.uid === id)?.name;
+      if (fromMembers) return fromMembers;
+      const prevIdx = editingTask?.coAssigneeUids?.indexOf(id) ?? -1;
+      if (prevIdx >= 0 && editingTask?.coAssigneeNames?.[prevIdx]) {
+        return editingTask.coAssigneeNames[prevIdx];
+      }
+      return 'عضو مساند';
+    });
 
     setSubmitting(true);
     try {
@@ -417,6 +472,9 @@ export function TasksSection({
           committeeName: committee?.name ?? editingTask.committeeName,
           assigneeUid: matchedMember?.uid ?? editingTask.assigneeUid,
           assigneeName: matchedMember?.name ?? editingTask.assigneeName,
+          coAssigneeUids: cleanCoUids,
+          coAssigneeNames: cleanCoNames,
+          grantedCapability,
           dueDate: dueDate.trim(),
           priority,
           termLabel: activeTermLabel,
@@ -437,6 +495,9 @@ export function TasksSection({
           committeeName: committee?.name ?? 'اللجنة المختصة',
           assigneeUid: matchedMember?.uid ?? userUid,
           assigneeName: matchedMember?.name ?? 'عضو المجلس',
+          coAssigneeUids: cleanCoUids,
+          coAssigneeNames: cleanCoNames,
+          grantedCapability,
           dueDate: dueDate.trim(),
           priority,
           termLabel: activeTermLabel,
@@ -448,15 +509,18 @@ export function TasksSection({
           linkedInitiativeId: matchedInit?.id,
           linkedInitiativeTitle: matchedInit?.title,
           createdByUid: userUid,
+          creatorName: userName?.trim() || 'قيادة اللجنة',
         });
       }
       setShowTaskModal(false);
       setEditingTask(null);
       setTitle('');
       setDescription('');
+      setCoAssigneeUids([]);
+      setGrantedCapability('none');
       setDueDate('');
       setMilestones([]);
-      toast.success(editingTask ? 'تم تحديث بيانات المهمة.' : 'تم إسناد المهمة بنجاح.');
+      toast.success(editingTask ? 'تم تحديث بيانات المهمة.' : 'تم إسناد المهمة وإشعار الفريق بنجاح.');
     } catch (err) {
       setFormError(formatFirestoreUiError(err, 'تعذر حفظ بيانات المهمة.'));
     } finally {
@@ -464,9 +528,103 @@ export function TasksSection({
     }
   };
 
+  const handleAcceptTask = async (task: CouncilTask) => {
+    if (!userUid) {
+      onRequireAuth();
+      return;
+    }
+    setLifecycleBusy(true);
+    try {
+      await acceptCouncilTask({
+        task,
+        actorUid: userUid,
+        actorName: userName?.trim() || task.assigneeName,
+      });
+      if (detailTaskId === task.id) {
+        setDeliverableStatus('in_progress');
+      }
+      toast.success('تم استلام المهمة', `بدأت العمل على «${task.title}».`);
+    } catch (err) {
+      toast.error(formatFirestoreUiError(err, 'تعذر تأكيد استلام المهمة.'));
+    } finally {
+      setLifecycleBusy(false);
+    }
+  };
+
+  const handleSubmitForReview = async (task: CouncilTask, url: string, note: string) => {
+    if (!userUid) {
+      onRequireAuth();
+      return;
+    }
+    setDeliverableError(null);
+    setDeliverableSuccess(null);
+    const err = validateDeliverableInput({ deliverableUrl: url, deliverableNote: note });
+    if (err) {
+      setDeliverableError(err);
+      return;
+    }
+
+    setLifecycleBusy(true);
+    try {
+      await submitCouncilTaskForReview({
+        task,
+        actorUid: userUid,
+        actorName: userName?.trim() || task.assigneeName,
+        deliverableUrl: url,
+        deliverableNote: note,
+      });
+      if (detailTaskId === task.id) {
+        setDeliverableStatus('submitted_review');
+        setDeliverableSuccess('تم تسليم المخرجات وإشعار القيادة للمراجعة والاعتماد.');
+      }
+      toast.success('تم إرسال المهمة للمراجعة والاعتماد.');
+    } catch (submitErr) {
+      const msg = formatFirestoreUiError(submitErr, 'تعذر تسليم المهمة للمراجعة.');
+      setDeliverableError(msg);
+      toast.error(msg);
+    } finally {
+      setLifecycleBusy(false);
+    }
+  };
+
+  const handleApproveTask = async (task: CouncilTask) => {
+    if (!userUid) {
+      onRequireAuth();
+      return;
+    }
+    setLifecycleBusy(true);
+    try {
+      await approveCompletedTask({
+        task,
+        leaderUid: userUid,
+        leaderName: userName?.trim() || 'قيادة اللجنة',
+        ...(detailTaskId === task.id
+          ? { deliverableUrl, deliverableNote }
+          : {}),
+      });
+      if (detailTaskId === task.id) {
+        setDeliverableStatus('completed');
+        setDeliverableSuccess('تم اعتماد الإنجاز النهائي وتوثيقه في سجل الأعضاء.');
+      }
+      toast.success('تم اعتماد إنجاز المهمة النهائي.', 'أُدرجت في سجل الإنجاز الموثق للفريق.');
+    } catch (err) {
+      toast.error(formatFirestoreUiError(err, 'تعذر اعتماد المهمة.'));
+    } finally {
+      setLifecycleBusy(false);
+    }
+  };
+
   const handleDeliverableSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!detailTask) return;
+    if (deliverableStatus === 'submitted_review') {
+      await handleSubmitForReview(detailTask, deliverableUrl, deliverableNote);
+      return;
+    }
+    if (deliverableStatus === 'completed' && canManageSpecificTask(detailTask)) {
+      await handleApproveTask(detailTask);
+      return;
+    }
     setDeliverableError(null);
     setDeliverableSuccess(null);
 
@@ -483,6 +641,7 @@ export function TasksSection({
         status: deliverableStatus,
         deliverableUrl,
         deliverableNote,
+        submittedByUid: userUid ?? undefined,
       });
       setDeliverableSuccess('تم حفظ مخرجات المهمة وتحديث حالة التنفيذ بنجاح.');
     } catch (submitErr) {
@@ -546,7 +705,9 @@ export function TasksSection({
         taskId: detailTask.id,
         reopenReason: reason,
         reopenedByUid: userUid,
+        reopenedByName: userName?.trim() || 'قيادة اللجنة',
         nextStatus: 'in_progress',
+        task: detailTask,
       });
       toast.success('تمت إعادة فتح المهمة وتوثيق السبب في سجل الرقابة.');
     } catch (err) {
@@ -602,7 +763,7 @@ export function TasksSection({
     });
     if (!confirmed) return;
     try {
-      await cancelCouncilTask(task.id);
+      await cancelCouncilTask(task.id, task);
       toast.success(`تمت أرشفة مهمة «${task.title}».`);
     } catch (err) {
       setActionError(formatFirestoreUiError(err, 'تعذر أرشفة المهمة.'));
@@ -646,6 +807,7 @@ export function TasksSection({
         role: userRole,
         userUid,
         assigneeUid: task.assigneeUid,
+        coAssigneeUids: task.coAssigneeUids,
         currentStatus: task.status,
       })
     ) {
@@ -657,7 +819,7 @@ export function TasksSection({
       return;
     }
     try {
-      await updateCouncilTaskStatus(task.id, nextStatus);
+      await updateCouncilTaskStatus(task.id, nextStatus, task);
       toast.success(`تم تحديث حالة «${task.title}» إلى «${getTaskStatusLabel(nextStatus)}».`);
     } catch (err) {
       const msg = formatFirestoreUiError(err, 'تعذر تحديث حالة المهمة.');
@@ -788,7 +950,7 @@ export function TasksSection({
           <div className="flex items-center gap-2.5">
             <Lock className="w-4 h-4 text-[#0284C7] dark:text-[#38BDF8] shrink-0" aria-hidden="true" />
             <span>
-              أنت تستعرض حالياً نموذج متابعة مهام المجلس للقراءة فقط. التعديل وإسناد المهام متاح لأعضاء المجلس ورؤساء اللجان المعتمدين.
+              أنت تستعرض حالياً لوحة متابعة المهام. يمكنك التفاعل المباشر مع المهام الموكلة إليك أو المساند فيها.
             </span>
           </div>
           {!userUid && (
@@ -801,6 +963,133 @@ export function TasksSection({
             </button>
           )}
         </div>
+      )}
+
+      {userUid && actionQueue.totalCount > 0 && (
+        <section
+          aria-label="مطلوب منك الآن"
+          className="bg-white dark:bg-[#0E1C2F] border border-[#0284C7]/45 dark:border-[#38BDF8]/40 rounded-xl p-4 sm:p-5 space-y-3 shadow-xs"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#E2E8F0] dark:border-[#203959]">
+            <div className="flex items-center gap-2 text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+              <AlertCircle className="w-4 h-4 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
+              <span>مطلوب منك الآن ({actionQueue.totalCount})</span>
+            </div>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold">
+              {actionQueue.unaccepted.length > 0 && (
+                <span className="text-[#047857] dark:text-[#34D399]">
+                  بانتظار استلامك: <span className="font-mono-tabular">{actionQueue.unaccepted.length}</span>
+                </span>
+              )}
+              {actionQueue.awaitingReview.length > 0 && (
+                <span className="text-[#7C3AED] dark:text-[#C4B5FD]">
+                  بانتظار اعتمادك: <span className="font-mono-tabular">{actionQueue.awaitingReview.length}</span>
+                </span>
+              )}
+              {actionQueue.urgentOrOverdue.length > 0 && (
+                <span className="text-[#B91C1C] dark:text-[#FCA5A5]">
+                  عاجلة / متأخرة: <span className="font-mono-tabular">{actionQueue.urgentOrOverdue.length}</span>
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div className="divide-y divide-[#E2E8F0] dark:divide-[#203959]">
+            {actionQueue.unaccepted.slice(0, 4).map((task) => (
+              <div
+                key={`accept-${task.id}`}
+                className="py-2.5 first:pt-0 last:pb-0 flex flex-wrap items-center justify-between gap-2.5 text-xs"
+              >
+                <div className="min-w-0">
+                  <div className="text-[11px] font-semibold text-[#047857] dark:text-[#34D399]">
+                    تكليف جديد بانتظار الاستلام · {task.committeeName}
+                  </div>
+                  <div className="font-bold text-[#0F172A] dark:text-[#F1F5F9] truncate">
+                    {task.title}
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    disabled={lifecycleBusy}
+                    onClick={() => void handleAcceptTask(task)}
+                    className="min-h-[34px] inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-[#047857] text-white text-[11px] font-semibold hover:bg-[#065F46] disabled:opacity-50 whitespace-nowrap"
+                  >
+                    <Play className="w-3 h-3" aria-hidden="true" />
+                    <span>استلمت المهمة — بدء</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDetailTaskId(task.id)}
+                    className="min-h-[34px] px-2.5 py-1 rounded-lg border border-[#E2E8F0] dark:border-[#203959] text-[11px] font-semibold text-[#0F172A] dark:text-[#F1F5F9] whitespace-nowrap"
+                  >
+                    التفاصيل
+                  </button>
+                </div>
+              </div>
+            ))}
+
+            {actionQueue.awaitingReview.slice(0, 4).map((task) => (
+              <div
+                key={`review-${task.id}`}
+                className="py-2.5 first:pt-0 last:pb-0 flex flex-wrap items-center justify-between gap-2.5 text-xs"
+              >
+                <div className="min-w-0">
+                  <div className="text-[11px] font-semibold text-[#7C3AED] dark:text-[#C4B5FD]">
+                    مخرجات جاهزة للمراجعة · {task.assigneeName}
+                  </div>
+                  <div className="font-bold text-[#0F172A] dark:text-[#F1F5F9] truncate">
+                    {task.title}
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    disabled={lifecycleBusy}
+                    onClick={() => void handleApproveTask(task)}
+                    className="min-h-[34px] inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-[#047857] text-white text-[11px] font-semibold hover:bg-[#065F46] disabled:opacity-50 whitespace-nowrap"
+                  >
+                    <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
+                    <span>اعتماد الإنجاز</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDetailTaskId(task.id)}
+                    className="min-h-[34px] px-2.5 py-1 rounded-lg border border-[#E2E8F0] dark:border-[#203959] text-[11px] font-semibold text-[#0369A1] dark:text-[#38BDF8] whitespace-nowrap"
+                  >
+                    مراجعة المخرجات
+                  </button>
+                </div>
+              </div>
+            ))}
+
+            {actionQueue.urgentOrOverdue.slice(0, 3).map((task) => (
+              <div
+                key={`urgent-${task.id}`}
+                className="py-2.5 first:pt-0 last:pb-0 flex flex-wrap items-center justify-between gap-2.5 text-xs"
+              >
+                <div className="min-w-0">
+                  <div className="text-[11px] font-semibold text-[#B91C1C] dark:text-[#FCA5A5]">
+                    {isTaskOverdue(task.dueDate, task.status)
+                      ? `متأخرة (${task.dueDate})`
+                      : `أولوية عالية (${task.dueDate})`}{' '}
+                    · {task.assigneeName}
+                  </div>
+                  <div className="font-bold text-[#0F172A] dark:text-[#F1F5F9] truncate">
+                    {task.title}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setDetailTaskId(task.id)}
+                  className="min-h-[34px] px-3 py-1 rounded-lg border border-[#E2E8F0] dark:border-[#203959] text-[11px] font-semibold text-[#0F172A] dark:text-[#F1F5F9] whitespace-nowrap shrink-0"
+                >
+                  فتح المهمة
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
       )}
 
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -894,7 +1183,8 @@ export function TasksSection({
             <option value="all">المهام النشطة والمكتملة</option>
             <option value="pending">قيد الإعداد</option>
             <option value="in_progress">قيد التنفيذ</option>
-            <option value="completed">مكتملة</option>
+            <option value="submitted_review">بانتظار الاعتماد</option>
+            <option value="completed">مكتملة ومعتمدة</option>
             <option value="cancelled">ملغاة / مؤرشفة ({cancelledCount})</option>
           </select>
         </div>
@@ -903,8 +1193,8 @@ export function TasksSection({
       {viewMode === 'board' ? (
         <div
           className={`itsu-surface-card border rounded-xl overflow-hidden grid grid-cols-1 ${
-            boardColumns.length === 1 ? '' : 'lg:grid-cols-3'
-          } divide-y lg:divide-y-0 lg:divide-x lg:divide-x-reverse divide-[#D4E3EF] dark:divide-[#203959]`}
+            boardColumns.length === 1 ? '' : 'md:grid-cols-2 xl:grid-cols-4'
+          } divide-y xl:divide-y-0 xl:divide-x xl:divide-x-reverse divide-[#D4E3EF] dark:divide-[#203959]`}
         >
           {boardColumns.map((col) => {
             const colTasks = filteredTasks.filter((t) => t.status === col.status);
@@ -937,6 +1227,7 @@ export function TasksSection({
                           role: userRole,
                           userUid,
                           assigneeUid: task.assigneeUid,
+                          coAssigneeUids: task.coAssigneeUids,
                           currentStatus: task.status,
                         });
                       return (
@@ -947,6 +1238,13 @@ export function TasksSection({
                           editable={editable}
                           canManage={canManageSpecificTask(task)}
                           hasCouncilAccess={hasCouncilAccess}
+                          canQuickAccept={Boolean(
+                            userUid &&
+                              task.status === 'pending' &&
+                              isTaskParticipant(task, userUid)
+                          )}
+                          acceptBusy={lifecycleBusy}
+                          onQuickAccept={(item) => void handleAcceptTask(item)}
                           onOpenDetail={(item) => setDetailTaskId(item.id)}
                           onStatusChange={(item, st) => void handleStatusChange(item, st)}
                           onEdit={openEditModal}
@@ -983,6 +1281,7 @@ export function TasksSection({
                     role: userRole,
                     userUid,
                     assigneeUid: task.assigneeUid,
+                    coAssigneeUids: task.coAssigneeUids,
                     currentStatus: task.status,
                   });
                 const ms = calcTaskMilestoneProgress(task.milestones);
@@ -1151,6 +1450,8 @@ export function TasksSection({
         description={description}
         committeeId={committeeId}
         assigneeId={assigneeId}
+        coAssigneeUids={coAssigneeUids}
+        grantedCapability={grantedCapability}
         dueDate={dueDate}
         priority={priority}
         taskStatus={taskStatus}
@@ -1163,6 +1464,7 @@ export function TasksSection({
         onChangeCommitteeId={setCommitteeId}
         onChangeAssigneeId={(nextUid) => {
           setAssigneeId(nextUid);
+          setCoAssigneeUids((prev) => prev.filter((id) => id !== nextUid));
           if (!scopedCommitteeId && !editingTask) {
             const matched = assignableMembers.find((m) => m.uid === nextUid);
             if (matched?.committeeId && committees.some((c) => c.id === matched.committeeId)) {
@@ -1170,6 +1472,8 @@ export function TasksSection({
             }
           }
         }}
+        onChangeCoAssigneeUids={setCoAssigneeUids}
+        onChangeGrantedCapability={setGrantedCapability}
         onChangeDueDate={setDueDate}
         onChangePriority={setPriority}
         onChangeTaskStatus={setTaskStatus}
@@ -1199,15 +1503,20 @@ export function TasksSection({
         deliverableBusy={deliverableBusy}
         milestoneBusy={milestoneBusy}
         reopenBusy={reopenBusy}
+        lifecycleBusy={lifecycleBusy}
         onChangeDeliverableUrl={setDeliverableUrl}
         onChangeDeliverableNote={setDeliverableNote}
         onChangeDeliverableStatus={setDeliverableStatus}
         onChangeCommentBody={setCommentBody}
         onToggleMilestone={handleToggleMilestone}
         onAddMilestone={handleAddMilestone}
+        onAcceptTask={handleAcceptTask}
+        onSubmitForReview={handleSubmitForReview}
+        onApproveTask={handleApproveTask}
         onReopenTask={handleReopenTask}
         onSubmitDeliverable={handleDeliverableSubmit}
         onSubmitComment={handleAddComment}
+        onNavigateToSection={onNavigate}
         onClose={() => setDetailTaskId(null)}
       />
     </div>

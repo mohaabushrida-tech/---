@@ -30,8 +30,19 @@ test('budget entry validator rejects invalid amounts and empty descriptions', ()
       amount: 1500,
       dateLabel: '2026-11-28',
       refNumber: 'FIN-2026-01',
+      receiptUrl: 'https://firebasestorage.googleapis.com/v0/b/test/o/inv.jpg',
     }),
     null
+  );
+  assert.ok(
+    validateBudgetEntryInput({
+      type: 'expense',
+      committeeId: 'technical',
+      title: 'مشتريات قرطاسية',
+      amount: 200,
+      dateLabel: '2026-11-28',
+      receiptUrl: 'http://example.com/inv.jpg',
+    })
   );
 });
 

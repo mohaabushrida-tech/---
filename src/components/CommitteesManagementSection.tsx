@@ -25,6 +25,7 @@ import type {
   CouncilProfile,
   CouncilTask,
   Initiative,
+  MemberDirectoryEntry,
   PermissionKey,
   RoleAssignment,
   TaskForce,
@@ -54,6 +55,7 @@ interface CommitteesManagementSectionProps {
   taskForces: TaskForce[];
   councilProfiles: CouncilProfile[];
   allUsers: UserProfile[];
+  memberDirectory?: MemberDirectoryEntry[];
   allRoles: RoleAssignment[];
   tasks: CouncilTask[];
   events: AcademicEvent[];
@@ -74,6 +76,7 @@ export function CommitteesManagementSection({
   taskForces,
   councilProfiles,
   allUsers,
+  memberDirectory = [],
   allRoles,
   tasks,
   events,
@@ -159,7 +162,9 @@ export function CommitteesManagementSection({
     }
   }, [committees, tfCommitteeId, cpCommitteeId, scopedCommitteeId]);
 
-  const activeMembersList = allUsers.filter((u) => u.membershipStatus === 'active');
+  const activeMembersList = (memberDirectory.length > 0 ? memberDirectory : allUsers).filter(
+    (u) => u.membershipStatus === 'active'
+  );
 
   const resetCommitteeForm = () => {
     setEditingCommittee(null);
@@ -829,6 +834,7 @@ export function CommitteesManagementSection({
               userRole={userRole}
               userUid={userUid}
               allUsers={allUsers}
+              memberDirectory={memberDirectory}
               allRoles={allRoles}
               taskForces={taskForces}
               tasks={tasks}

@@ -6,6 +6,7 @@ import type {
   Committee,
   CouncilTask,
   Initiative,
+  MemberDirectoryEntry,
   PermissionKey,
   RoleAssignment,
   TaskForce,
@@ -20,6 +21,7 @@ interface CommitteeWorkspacePanelProps {
   userRole: UserRole;
   userUid: string | null;
   allUsers: UserProfile[];
+  memberDirectory?: MemberDirectoryEntry[];
   allRoles: RoleAssignment[];
   taskForces: TaskForce[];
   tasks: CouncilTask[];
@@ -37,6 +39,7 @@ export function CommitteeWorkspacePanel({
   userRole,
   userUid,
   allUsers,
+  memberDirectory = [],
   allRoles,
   taskForces,
   tasks,
@@ -67,7 +70,9 @@ export function CommitteeWorkspacePanel({
   const canAssignMembers =
     canManageCommittees || canAssignMemberCommittee(userRole, grantedPermissions);
 
-  const activeMembers = allUsers.filter((u) => u.membershipStatus === 'active');
+  const activeMembers = (memberDirectory.length > 0 ? memberDirectory : allUsers).filter(
+    (u) => u.membershipStatus === 'active'
+  );
   const roleByUid = new Map(allRoles.map((r) => [r.uid, r]));
 
   const committeeMembers = activeMembers.filter((u) => {
@@ -166,7 +171,9 @@ export function CommitteeWorkspacePanel({
     }
   };
 
-  const handleRemoveMemberFromCommittee = async (member: UserProfile) => {
+  const handleRemoveMemberFromCommittee = async (
+    member: Pick<UserProfile, 'uid' | 'fullName' | 'department' | 'membershipStatus'>
+  ) => {
     if (!canAssignMembers || !userUid) return;
     setSavingMemberAssign(true);
     try {

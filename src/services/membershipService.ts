@@ -750,7 +750,7 @@ export async function markOfficialCardDelivered(params: {
 export async function assignMemberCommittee(params: {
   targetUid: string;
   committeeName: string;
-  user?: UserProfile;
+  user?: Pick<UserProfile, 'fullName' | 'department' | 'membershipStatus'>;
   role?: UserRole;
   actorUid?: string;
 }): Promise<void> {

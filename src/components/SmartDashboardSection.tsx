@@ -10,7 +10,8 @@ import {
   Wallet,
   X,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
+import type { AccurateDashboardCounts } from '../services/itsuService';
 import type {
   AcademicEvent,
   AuditLogEntry,
@@ -22,6 +23,7 @@ import type {
   LostCardRequest,
   MediaPhoto,
   MemberDirectoryEntry,
+  NewsPost,
   NotificationTargetAudience,
   PermissionKey,
   ProfileChangeRequest,
@@ -32,6 +34,7 @@ import type {
   UserProfile,
   UserRole,
 } from '../types/itsu';
+import { lazyWithRetry } from '../utils/lazyWithRetry';
 import type { MonthlyPerformanceReport } from '../utils/metrics';
 import {
   canParticipateInSafetyValveVote,
@@ -40,17 +43,46 @@ import {
   getRoleLabel,
   isDashboardSubTabVisible,
 } from '../utils/rbac';
-import {
-  AuditLogsPanel,
-  BudgetLedgerPanel,
-} from './ExecutiveGovernanceTabs';
-import { HomeCustomizerPanel } from './HomeCustomizerPanel';
-import { MembershipApprovalsTab } from './MembershipApprovalsTab';
-import { OfficialCardsPrintTab } from './OfficialCardsPrintTab';
-import { UnionPlanSection } from './UnionPlanSection';
-import { DashboardAnalyticsTab } from './dashboard/DashboardAnalyticsTab';
-import { DashboardBroadcastTab } from './dashboard/DashboardBroadcastTab';
-import { DashboardRbacSafetyTab } from './dashboard/DashboardRbacSafetyTab';
+
+const AuditLogsPanel = lazyWithRetry(() =>
+  import('./ExecutiveGovernanceTabs').then((m) => ({ default: m.AuditLogsPanel }))
+);
+const BudgetLedgerPanel = lazyWithRetry(() =>
+  import('./ExecutiveGovernanceTabs').then((m) => ({ default: m.BudgetLedgerPanel }))
+);
+const HomeCustomizerPanel = lazyWithRetry(() =>
+  import('./HomeCustomizerPanel').then((m) => ({ default: m.HomeCustomizerPanel }))
+);
+const MembershipApprovalsTab = lazyWithRetry(() =>
+  import('./MembershipApprovalsTab').then((m) => ({ default: m.MembershipApprovalsTab }))
+);
+const OfficialCardsPrintTab = lazyWithRetry(() =>
+  import('./OfficialCardsPrintTab').then((m) => ({ default: m.OfficialCardsPrintTab }))
+);
+const UnionPlanSection = lazyWithRetry(() =>
+  import('./UnionPlanSection').then((m) => ({ default: m.UnionPlanSection }))
+);
+const DashboardAnalyticsTab = lazyWithRetry(() =>
+  import('./dashboard/DashboardAnalyticsTab').then((m) => ({ default: m.DashboardAnalyticsTab }))
+);
+const DashboardBroadcastTab = lazyWithRetry(() =>
+  import('./dashboard/DashboardBroadcastTab').then((m) => ({ default: m.DashboardBroadcastTab }))
+);
+const DashboardRbacSafetyTab = lazyWithRetry(() =>
+  import('./dashboard/DashboardRbacSafetyTab').then((m) => ({ default: m.DashboardRbacSafetyTab }))
+);
+
+function DashboardTabFallback() {
+  return (
+    <div
+      role="status"
+      className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-10 text-center space-y-2 text-xs text-[#475569] dark:text-[#94A3B8]"
+    >
+      <div className="inline-block w-6 h-6 rounded-full border-2 border-[#0284C7] dark:border-[#38BDF8] border-t-transparent animate-spin" />
+      <div className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">جارٍ تحميل تبويب لوحة التحكم...</div>
+    </div>
+  );
+}
 
 interface SmartDashboardSectionProps {
   report: MonthlyPerformanceReport;
@@ -77,6 +109,8 @@ interface SmartDashboardSectionProps {
   lostCardRequests: LostCardRequest[];
   emailNotifications?: EmailNotificationRecord[];
   mediaPhotos?: MediaPhoto[];
+  newsPosts?: NewsPost[];
+  serverCounts?: AccurateDashboardCounts | null;
   presidentName?: string;
   activeSubTab?: DashboardSubTab;
   broadcastPrefillCommitteeId?: string | null;
@@ -111,6 +145,8 @@ export function SmartDashboardSection({
   lostCardRequests,
   emailNotifications = [],
   mediaPhotos = [],
+  newsPosts = [],
+  serverCounts = null,
   presidentName,
   activeSubTab,
   broadcastPrefillCommitteeId = null,
@@ -327,119 +363,124 @@ export function SmartDashboardSection({
         </div>
       )}
 
-      {resolvedSubTab === 'analytics' && (
-        <DashboardAnalyticsTab
-          report={report}
-          userUid={userUid}
-          userRole={userRole}
-          committees={committees}
-          initiatives={initiatives}
-          unionSettings={unionSettings}
-          budgetEntries={budgetEntries}
-          allUsers={allUsers}
-          openSupportCount={openSupportCount}
-          presidentName={presidentName}
-          onFeedback={setStatusFeedback}
-        />
-      )}
+      <Suspense fallback={<DashboardTabFallback />}>
+        {resolvedSubTab === 'analytics' && (
+          <DashboardAnalyticsTab
+            report={report}
+            userUid={userUid}
+            userRole={userRole}
+            committees={committees}
+            initiatives={initiatives}
+            unionSettings={unionSettings}
+            budgetEntries={budgetEntries}
+            allUsers={allUsers}
+            openSupportCount={openSupportCount}
+            newsPostsCount={newsPosts.length}
+            serverCounts={serverCounts}
+            presidentName={presidentName}
+            onFeedback={setStatusFeedback}
+          />
+        )}
 
-      {resolvedSubTab === 'budget' && (
-        <BudgetLedgerPanel
-          budgetEntries={budgetEntries}
-          committees={committees}
-          userUid={userUid}
-          userName={userName}
-          userRole={userRole}
-          onFeedback={(msg) => setStatusFeedback(msg)}
-        />
-      )}
+        {resolvedSubTab === 'budget' && (
+          <BudgetLedgerPanel
+            budgetEntries={budgetEntries}
+            committees={committees}
+            events={events}
+            userUid={userUid}
+            userName={userName}
+            userRole={userRole}
+            onFeedback={(msg) => setStatusFeedback(msg)}
+          />
+        )}
 
-      {resolvedSubTab === 'audit' && <AuditLogsPanel auditLogs={auditLogs} />}
+        {resolvedSubTab === 'audit' && <AuditLogsPanel auditLogs={auditLogs} />}
 
-      {resolvedSubTab === 'broadcast' && (
-        <DashboardBroadcastTab
-          userUid={userUid}
-          userName={userName}
-          userRole={userRole}
-          userCommitteeId={userCommitteeId}
-          committees={committees}
-          events={events}
-          initiatives={initiatives}
-          preselectedTarget={broadcastPrefill}
-          onFeedback={setStatusFeedback}
-          onRequireAuth={onRequireAuth}
-        />
-      )}
+        {resolvedSubTab === 'broadcast' && (
+          <DashboardBroadcastTab
+            userUid={userUid}
+            userName={userName}
+            userRole={userRole}
+            userCommitteeId={userCommitteeId}
+            committees={committees}
+            events={events}
+            initiatives={initiatives}
+            preselectedTarget={broadcastPrefill}
+            onFeedback={setStatusFeedback}
+            onRequireAuth={onRequireAuth}
+          />
+        )}
 
-      {resolvedSubTab === 'memberships' && (
-        <MembershipApprovalsTab
-          userUid={userUid}
-          userRole={userRole}
-          grantedPermissions={grantedPermissions}
-          unionSettings={unionSettings}
-          committees={committees}
-          allUsers={allUsers}
-          allRoles={allRoles}
-          profileChangeRequests={profileChangeRequests}
-          emailNotifications={emailNotifications}
-          hasMoreUsers={hasMoreUsers}
-          onLoadMoreUsers={onLoadMoreUsers}
-          onFeedback={setStatusFeedback}
-        />
-      )}
+        {resolvedSubTab === 'memberships' && (
+          <MembershipApprovalsTab
+            userUid={userUid}
+            userRole={userRole}
+            grantedPermissions={grantedPermissions}
+            unionSettings={unionSettings}
+            committees={committees}
+            allUsers={allUsers}
+            allRoles={allRoles}
+            profileChangeRequests={profileChangeRequests}
+            emailNotifications={emailNotifications}
+            hasMoreUsers={hasMoreUsers}
+            onLoadMoreUsers={onLoadMoreUsers}
+            onFeedback={setStatusFeedback}
+          />
+        )}
 
-      {resolvedSubTab === 'cards_print' && (
-        <OfficialCardsPrintTab
-          userUid={userUid}
-          userRole={userRole}
-          grantedPermissions={grantedPermissions}
-          allUsers={allUsers}
-          allRoles={allRoles}
-          lostCardRequests={lostCardRequests}
-          activeTermLabel={unionSettings.activeTermLabel}
-          onFeedback={setStatusFeedback}
-        />
-      )}
+        {resolvedSubTab === 'cards_print' && (
+          <OfficialCardsPrintTab
+            userUid={userUid}
+            userRole={userRole}
+            grantedPermissions={grantedPermissions}
+            allUsers={allUsers}
+            allRoles={allRoles}
+            lostCardRequests={lostCardRequests}
+            activeTermLabel={unionSettings.activeTermLabel}
+            onFeedback={setStatusFeedback}
+          />
+        )}
 
-      {resolvedSubTab === 'appearance' && (
-        <HomeCustomizerPanel
-          unionSettings={unionSettings}
-          mediaPhotos={mediaPhotos}
-          userUid={userUid}
-          onFeedback={(msg) => setStatusFeedback(msg)}
-        />
-      )}
+        {resolvedSubTab === 'appearance' && (
+          <HomeCustomizerPanel
+            unionSettings={unionSettings}
+            mediaPhotos={mediaPhotos}
+            userUid={userUid}
+            onFeedback={(msg) => setStatusFeedback(msg)}
+          />
+        )}
 
-      {resolvedSubTab === 'rbac' && (
-        <DashboardRbacSafetyTab
-          userUid={userUid}
-          userRole={userRole}
-          allUsers={allUsers}
-          allRoles={allRoles}
-          committees={committees}
-          safetyValveGovernance={safetyValveGovernance}
-          safetyValveEval={safetyValveEval}
-          onFeedback={setStatusFeedback}
-        />
-      )}
+        {resolvedSubTab === 'rbac' && (
+          <DashboardRbacSafetyTab
+            userUid={userUid}
+            userRole={userRole}
+            allUsers={allUsers}
+            allRoles={allRoles}
+            committees={committees}
+            safetyValveGovernance={safetyValveGovernance}
+            safetyValveEval={safetyValveEval}
+            onFeedback={setStatusFeedback}
+          />
+        )}
 
-      {resolvedSubTab === 'union_plan' && userRole === 'super_admin' && (
-        <UnionPlanSection
-          unionSettings={unionSettings}
-          departments={departments}
-          committees={committees}
-          taskForces={taskForces}
-          initiatives={initiatives}
-          tasks={tasks}
-          budgetEntries={budgetEntries}
-          safetyValveGovernance={safetyValveGovernance}
-          allUsers={allUsers}
-          memberDirectory={memberDirectory}
-          allRoles={allRoles}
-          report={report}
-          presidentName={presidentName}
-        />
-      )}
+        {resolvedSubTab === 'union_plan' && userRole === 'super_admin' && (
+          <UnionPlanSection
+            unionSettings={unionSettings}
+            departments={departments}
+            committees={committees}
+            taskForces={taskForces}
+            initiatives={initiatives}
+            tasks={tasks}
+            budgetEntries={budgetEntries}
+            safetyValveGovernance={safetyValveGovernance}
+            allUsers={allUsers}
+            memberDirectory={memberDirectory}
+            allRoles={allRoles}
+            report={report}
+            presidentName={presidentName}
+          />
+        )}
+      </Suspense>
     </div>
   );
 }

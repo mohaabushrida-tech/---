@@ -1,10 +1,12 @@
-import { CheckSquare, Plus, Trash2, X } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { CheckSquare, Plus, ShieldCheck, Trash2, X } from 'lucide-react';
+import { useRef, useState, type FormEvent } from 'react';
+import { useAccessibleDialog } from '../../hooks/useAccessibleDialog';
 import type {
   AcademicEvent,
   Committee,
   CouncilTask,
   Initiative,
+  TaskCapability,
   TaskForce,
   TaskMilestone,
   TaskPriority,
@@ -12,7 +14,11 @@ import type {
   UserRole,
 } from '../../types/itsu';
 import { getTaskStatusLabel } from '../../utils/metrics';
-import { getAllowedNextTaskStatuses } from '../../utils/taskWorkflow';
+import {
+  TASK_CAPABILITY_DEFINITIONS,
+  getAllowedNextTaskStatuses,
+  getTaskCapabilityMeta,
+} from '../../utils/taskWorkflow';
 
 export interface AssignableTaskMember {
   uid: string;
@@ -37,6 +43,8 @@ interface TaskEditorModalProps {
   description: string;
   committeeId: string;
   assigneeId: string;
+  coAssigneeUids: string[];
+  grantedCapability: TaskCapability;
   dueDate: string;
   priority: TaskPriority;
   taskStatus: TaskStatus;
@@ -48,6 +56,8 @@ interface TaskEditorModalProps {
   onChangeDescription: (val: string) => void;
   onChangeCommitteeId: (val: string) => void;
   onChangeAssigneeId: (val: string) => void;
+  onChangeCoAssigneeUids: (uids: string[]) => void;
+  onChangeGrantedCapability: (cap: TaskCapability) => void;
   onChangeDueDate: (val: string) => void;
   onChangePriority: (val: TaskPriority) => void;
   onChangeTaskStatus: (val: TaskStatus) => void;
@@ -75,6 +85,8 @@ export function TaskEditorModal({
   description,
   committeeId,
   assigneeId,
+  coAssigneeUids,
+  grantedCapability,
   dueDate,
   priority,
   taskStatus,
@@ -86,6 +98,8 @@ export function TaskEditorModal({
   onChangeDescription,
   onChangeCommitteeId,
   onChangeAssigneeId,
+  onChangeCoAssigneeUids,
+  onChangeGrantedCapability,
   onChangeDueDate,
   onChangePriority,
   onChangeTaskStatus,
@@ -98,11 +112,23 @@ export function TaskEditorModal({
 }: TaskEditorModalProps) {
   const [newMilestoneTitle, setNewMilestoneTitle] = useState('');
   const [showOptionalLinks, setShowOptionalLinks] = useState(false);
+  const dialogRef = useRef<HTMLFormElement>(null);
+  useAccessibleDialog(open, dialogRef, onClose);
 
   if (!open) return null;
 
   const isLinksVisible =
     showOptionalLinks || Boolean(taskForceId || linkedEventId || linkedInitiativeId);
+  const coAssigneeCandidates = assignableMembers.filter((m) => m.uid !== assigneeId);
+  const capabilityMeta = getTaskCapabilityMeta(grantedCapability);
+
+  const toggleCoAssignee = (uid: string) => {
+    if (coAssigneeUids.includes(uid)) {
+      onChangeCoAssigneeUids(coAssigneeUids.filter((id) => id !== uid));
+    } else {
+      onChangeCoAssigneeUids([...coAssigneeUids, uid]);
+    }
+  };
 
   const allowedStatuses = editingTask
     ? getAllowedNextTaskStatuses(editingTask.status, userRole)
@@ -131,9 +157,11 @@ export function TaskEditorModal({
       onClick={onClose}
     >
       <form
+        ref={dialogRef}
+        tabIndex={-1}
         onSubmit={onSubmit}
         onClick={(e) => e.stopPropagation()}
-        className="itsu-sheet-enter bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-t-2xl sm:rounded-xl sm:max-w-xl w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 space-y-4 shadow-xl"
+        className="itsu-sheet-enter bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-t-2xl sm:rounded-xl sm:max-w-xl w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 space-y-4 shadow-xl focus:outline-none"
       >
         <div
           className="w-10 h-1 rounded-full bg-[#CBD5E1] dark:bg-[#334155] mx-auto -mt-1.5 sm:hidden"
@@ -231,6 +259,63 @@ export function TaskEditorModal({
                 </option>
               ))}
             </select>
+          </div>
+
+          {coAssigneeCandidates.length > 0 && (
+            <div className="sm:col-span-2 space-y-1.5">
+              <div className="text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                فريق مساند للمهمة (اختياري · {coAssigneeUids.length})
+              </div>
+              <div className="max-h-28 overflow-y-auto rounded-lg border border-[#E2E8F0] dark:border-[#203959] bg-[#F8FAFC] dark:bg-[#0B1120] p-2 grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                {coAssigneeCandidates.map((cand) => (
+                  <label
+                    key={cand.uid}
+                    className="flex items-center gap-2 text-xs text-[#0F172A] dark:text-[#E2E8F0] cursor-pointer px-2 py-1 rounded hover:bg-white dark:hover:bg-[#13253E]"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={coAssigneeUids.includes(cand.uid)}
+                      onChange={() => toggleCoAssignee(cand.uid)}
+                      className="rounded border-[#CBD5E1]"
+                    />
+                    <span className="truncate">{cand.name}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="sm:col-span-2 p-3.5 rounded-lg bg-[#F0F9FF]/70 dark:bg-[#0C263B]/60 border border-[#BAE6FD] dark:border-[#1E496D] space-y-2">
+            <label
+              htmlFor="tsk-capability"
+              className="flex items-center gap-1.5 text-xs font-bold text-[#0369A1] dark:text-[#7DD3FC]"
+            >
+              <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>التخويل التشغيلي المؤقت أثناء المهمة</span>
+            </label>
+            <select
+              id="tsk-capability"
+              value={grantedCapability}
+              onChange={(e) => onChangeGrantedCapability(e.target.value as TaskCapability)}
+              className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-2 text-xs font-medium"
+            >
+              {TASK_CAPABILITY_DEFINITIONS.map((cap) => (
+                <option key={cap.key} value={cap.key}>
+                  {cap.label}
+                </option>
+              ))}
+            </select>
+            <p className="text-[11px] text-[#334155] dark:text-[#CBD5E1] leading-relaxed">
+              {capabilityMeta.description}
+            </p>
+            {(grantedCapability === 'event_attendance_qr' ||
+              grantedCapability === 'initiative_review') &&
+              !linkedEventId &&
+              !linkedInitiativeId && (
+                <p className="text-[11px] font-semibold text-[#B45309] dark:text-[#FBBF24]">
+                  تنبيه: اختر الفعالية أو المبادرة المرتبطة أدناه لتوجيه الصلاحية المؤقتة إلى النشاط الصحيح.
+                </p>
+              )}
           </div>
 
           <div>

@@ -1,13 +1,16 @@
-import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
-import { auth, storage } from '../lib/firebase';
+import { getDownloadURL, getStorage, ref, uploadBytes } from 'firebase/storage';
+import { app, auth } from '../lib/firebase';
 import { compressImageFileToDataUrl } from '../utils/imageCompression';
+
+const storage = getStorage(app);
 
 export type StorageUploadFolder =
   | 'media_gallery'
   | 'hero'
   | 'news'
   | 'member_photos'
-  | 'lost_card_photos';
+  | 'lost_card_photos'
+  | 'budget_receipts';
 
 export function isHttpsImageUrl(value: string): boolean {
   const trimmed = value.trim();
@@ -31,6 +34,51 @@ function dataUrlToBlob(dataUrl: string): Blob {
   return new Blob([bytes], { type: mime });
 }
 
+export async function uploadStrictImageToStorage(
+  file: File,
+  folder: StorageUploadFolder,
+  options?: {
+    maxWidth?: number;
+    maxLength?: number;
+    initialQuality?: number;
+    timeoutMs?: number;
+  }
+): Promise<{ url: string; usedStorage: true }> {
+  const compressedDataUrl = await compressImageFileToDataUrl(file, {
+    maxWidth: options?.maxWidth ?? 1280,
+    maxLength: options?.maxLength ?? 420000,
+    initialQuality: options?.initialQuality ?? 0.85,
+  });
+
+  const uid = auth.currentUser?.uid || 'guest';
+  const timeoutMs = options?.timeoutMs ?? 10000;
+  const blob = dataUrlToBlob(compressedDataUrl);
+  const rand = Math.random().toString(36).slice(2, 8);
+  const objectRef = ref(storage, `uploads/${folder}/${uid}/${Date.now()}_${rand}.jpg`);
+
+  const downloadUrl = await Promise.race<string>([
+    (async () => {
+      await uploadBytes(objectRef, blob, {
+        contentType: blob.type || 'image/jpeg',
+        cacheControl: 'public,max-age=31536000',
+      });
+      return await getDownloadURL(objectRef);
+    })(),
+    new Promise<never>((_, reject) => {
+      window.setTimeout(() => reject(new Error('انتهت مهلة الرفع إلى التخزين السحابي')), timeoutMs);
+    }),
+  ]);
+
+  if (!downloadUrl || !isHttpsImageUrl(downloadUrl)) {
+    throw new Error('لم يُرجع التخزين السحابي رابط https صالح للصورة.');
+  }
+
+  return {
+    url: downloadUrl,
+    usedStorage: true,
+  };
+}
+
 export async function uploadImageToStorageOrDataUrl(
   file: File,
   folder: StorageUploadFolder,
@@ -41,14 +89,15 @@ export async function uploadImageToStorageOrDataUrl(
     timeoutMs?: number;
   }
 ): Promise<{ url: string; usedStorage: boolean; compressedDataUrl: string }> {
+  const maxLength = Math.min(options?.maxLength ?? 180000, 220000);
   const compressedDataUrl = await compressImageFileToDataUrl(file, {
     maxWidth: options?.maxWidth ?? 960,
-    maxLength: options?.maxLength ?? 260000,
-    initialQuality: options?.initialQuality ?? 0.84,
+    maxLength,
+    initialQuality: options?.initialQuality ?? 0.82,
   });
 
   const uid = auth.currentUser?.uid || 'guest';
-  const timeoutMs = options?.timeoutMs ?? 7000;
+  const timeoutMs = options?.timeoutMs ?? 8000;
 
   try {
     const blob = dataUrlToBlob(compressedDataUrl);
@@ -76,7 +125,7 @@ export async function uploadImageToStorageOrDataUrl(
       };
     }
   } catch {
-    // Graceful fallback to compressed data URL when Firebase Storage CORS/bucket is unavailable
+    // Graceful fallback to strictly bounded compressed data URL when Firebase Storage CORS/bucket is unavailable
   }
 
   return {

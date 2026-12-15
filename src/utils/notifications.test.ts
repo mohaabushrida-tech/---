@@ -175,3 +175,37 @@ test('filterVisibleNotifications scopes committee_members and event_attendees cl
   );
 });
 
+test('filterVisibleNotifications isolates user_direct alerts strictly to targetUid and authorUid', () => {
+  const items: NotificationItem[] = [
+    makeNotification('direct-1', '2026-12-10T09:00:00Z', 'تكليف جديد', {
+      targetAudience: 'user_direct',
+      targetUid: 'assignee-1',
+      authorUid: 'leader-1',
+      linkedTaskId: 'task-1',
+    }),
+  ];
+
+  assert.equal(
+    filterVisibleNotifications({
+      notifications: items,
+      isApprovedMember: true,
+      isCouncilMember: false,
+      activeParticipantInitiativeIds: [],
+      userUid: 'assignee-1',
+    }).length,
+    1
+  );
+  assert.equal(
+    filterVisibleNotifications({
+      notifications: items,
+      isApprovedMember: true,
+      isCouncilMember: true,
+      activeParticipantInitiativeIds: [],
+      userUid: 'other-member',
+      isExecutiveAdmin: true,
+    }).length,
+    0
+  );
+});
+
+

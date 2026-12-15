@@ -3,6 +3,7 @@ import type {
   NavSection,
   PermissionKey,
   RoleAssignment,
+  TaskCapability,
   TaskStatus,
   UserRole,
 } from '../types/itsu';
@@ -422,10 +423,15 @@ export function getVisibleSections(params: {
   membershipStatus?: MembershipStatus | null;
   grantedPermissions?: PermissionKey[];
   canEmergencyAppointPresident?: boolean;
+  hasCommittee?: boolean;
+  hasAssignedTasks?: boolean;
+  activeTaskCapabilities?: TaskCapability[];
 }): NavSection[] {
   if (!isApprovedMemberAccess(params)) {
     return ['overview', 'news', 'events', 'initiatives', 'guide', 'membership', 'support'];
   }
+
+  const capSet = new Set<TaskCapability>(params.activeTaskCapabilities ?? []);
 
   const sections: NavSection[] = [
     'overview',
@@ -437,18 +443,25 @@ export function getVisibleSections(params: {
     'support',
   ];
 
-  if (canAccessTasks(params.role)) {
+  if (Boolean(params.hasCommittee) || hasMinRole(params.role, 'committee_deputy')) {
+    sections.push('committee_hub');
+  }
+  if (canAccessTasks(params.role) || Boolean(params.hasAssignedTasks)) {
     sections.push('tasks');
   }
   if (canAccessCommitteesAdmin(params.role, params.grantedPermissions)) {
     sections.push('committees_admin');
   }
-  if (hasPermission(params.role, params.grantedPermissions, 'media_gallery')) {
+  if (
+    hasPermission(params.role, params.grantedPermissions, 'media_gallery') ||
+    capSet.has('media_upload')
+  ) {
     sections.push('media_admin');
   }
   if (
     hasPermission(params.role, params.grantedPermissions, 'templates') ||
-    hasPermission(params.role, params.grantedPermissions, 'media_gallery')
+    hasPermission(params.role, params.grantedPermissions, 'media_gallery') ||
+    capSet.has('certificates_issue')
   ) {
     sections.push('media_studio');
   }
@@ -504,14 +517,19 @@ export function canUpdateTaskStatus(params: {
   role: UserRole;
   userUid: string;
   assigneeUid: string;
+  coAssigneeUids?: string[];
   currentStatus: TaskStatus;
 }): boolean {
   if (hasMinRole(params.role, 'committee_deputy')) {
     return true;
   }
-  if (params.role === 'council_member') {
+  const isAssigneeOrCo =
+    Boolean(params.userUid) &&
+    (params.userUid === params.assigneeUid ||
+      (Array.isArray(params.coAssigneeUids) &&
+        params.coAssigneeUids.includes(params.userUid)));
+  if (isAssigneeOrCo) {
     return (
-      params.userUid === params.assigneeUid &&
       params.currentStatus !== 'completed' &&
       params.currentStatus !== 'cancelled'
     );

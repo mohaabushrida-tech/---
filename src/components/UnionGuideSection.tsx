@@ -26,10 +26,11 @@ import {
   IT_STUDENT_FAQ,
   IT_UNION_STUDENT_SERVICES,
 } from '../data/itCollegeGuide';
-import { verifyMembershipCard } from '../services/itsuService';
+import { verifyCertificateCode, verifyMembershipCard } from '../services/itsuService';
 import type {
   BrandIdentityConfig,
   CardVerification,
+  CertificateVerification,
   Committee,
   CouncilProfile,
   CouncilTask,
@@ -40,6 +41,7 @@ import type {
 } from '../types/itsu';
 import {
   extractCardCodeFromQrPayload,
+  isCertificateVerificationCode,
   type GuideSectionTab,
 } from '../utils/cardVerification';
 import { formatFirestoreUiError } from '../utils/errorMessages';
@@ -126,11 +128,14 @@ export function UnionGuideSection({
     resolveInitialGuideTab(initialTab, initialVerifyCode)
   );
 
-  // Single Membership Card / QR Verification State (Strict privacy: single card only)
+  // Single Membership Card / Certificate QR Verification State (Strict privacy: single record only)
   const [cardInput, setCardInput] = useState(initialVerifyCode ?? '');
   const [cardLoading, setCardLoading] = useState(false);
   const [cardError, setCardError] = useState<string | null>(null);
   const [cardResult, setCardResult] = useState<CardVerification | null | undefined>(undefined);
+  const [certResult, setCertResult] = useState<CertificateVerification | null | undefined>(
+    undefined
+  );
 
   const [scannerOpen, setScannerOpen] = useState(false);
   const [scannerInfo, setScannerInfo] = useState<string | null>(null);
@@ -179,17 +184,25 @@ export function UnionGuideSection({
   const runSingleVerifyCode = async (rawCode: string) => {
     setCardError(null);
     setCardResult(undefined);
+    setCertResult(undefined);
     const extracted = extractCardCodeFromQrPayload(rawCode);
     if (extracted.length < 4) {
-      setCardError('يرجى إدخال رمز البطاقة أو مسح رمز QR (مثال: ITSU-2026-0001).');
+      setCardError(
+        'يرجى إدخال رمز البطاقة أو الشهادة أو مسح رمز QR (مثال: ITSU-2026-0001 أو ITSU-CERT-2026-XXXX).'
+      );
       return;
     }
     setCardLoading(true);
     try {
-      const res = await verifyMembershipCard(extracted);
-      setCardResult(res);
+      if (isCertificateVerificationCode(extracted)) {
+        const cert = await verifyCertificateCode(extracted);
+        setCertResult(cert);
+      } else {
+        const res = await verifyMembershipCard(extracted);
+        setCardResult(res);
+      }
     } catch (err) {
-      setCardError(formatFirestoreUiError(err, 'تعذر التحقق من رمز البطاقة.'));
+      setCardError(formatFirestoreUiError(err, 'تعذر التحقق من الرمز المدخل.'));
     } finally {
       setCardLoading(false);
     }
@@ -324,7 +337,7 @@ export function UnionGuideSection({
               label: `الأسئلة الشائعة واللجان (${activeCommittees.length})`,
               Icon: Building2,
             },
-            { id: 'verifier', label: 'التحقق السريع من بطاقة', Icon: QrCode },
+            { id: 'verifier', label: 'التحقق من البطاقات والشهادات', Icon: QrCode },
           ] as const
         ).map((tab) => {
           const TabIcon = tab.Icon;
@@ -709,16 +722,16 @@ export function UnionGuideSection({
                 التحقق العلني الفردي الآمن
               </div>
               <h2 className="font-display text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-                فحص صلاحية بطاقة عضوية واحدة عبر الكود أو QR
+                فحص صلاحية بطاقة عضوية أو شهادة رسمية عبر الكود أو QR
               </h2>
               <p className="text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">
-                أدخل رقم البطاقة الظاهر على الوجه الأمامي أو امسح رمز QR للتحقق الفوري من سريان البطاقة. الفحص الجماعي للكشوفات متاح حصراً للمخولين داخل استوديو العلامات.
+                أدخل رقم بطاقة العضوية (ITSU-...) أو الرقم التسلسلي للشهادة (ITSU-CERT-...) أو امسح رمز QR للتحقق الفوري من السجل المعتمد بالاتحاد.
               </p>
             </div>
 
             <form onSubmit={handleVerifyCard} className="space-y-3" noValidate>
               <label htmlFor="verify-card-code" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0]">
-                رقم البطاقة أو محتوى رمز QR
+                رقم البطاقة / الشهادة أو محتوى رمز QR
               </label>
               <div className="flex flex-col sm:flex-row gap-2.5">
                 <input
@@ -727,7 +740,7 @@ export function UnionGuideSection({
                   dir="ltr"
                   value={cardInput}
                   onChange={(e) => setCardInput(e.target.value)}
-                  placeholder="ITSU-2026-0001"
+                  placeholder="ITSU-2026-0001 أو ITSU-CERT-2026-XXXXX"
                   className="flex-1 rounded-lg border border-[#C8DFEF] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3.5 py-2.5 text-sm font-mono-tabular text-left focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
                 />
                 <button
@@ -735,7 +748,7 @@ export function UnionGuideSection({
                   disabled={cardLoading}
                   className="min-h-[44px] px-5 py-2 rounded-lg itsu-btn-theme-gradient text-[13px] font-semibold disabled:opacity-50 whitespace-nowrap"
                 >
-                  {cardLoading ? 'جارٍ الفحص...' : 'تحقق من البطاقة'}
+                  {cardLoading ? 'جارٍ الفحص...' : 'تحقق الآن'}
                 </button>
               </div>
 
@@ -799,15 +812,76 @@ export function UnionGuideSection({
               </div>
             )}
 
-            {cardResult === null && (
+            {(cardResult === null || certResult === null) && (
               <div
                 role="status"
                 className="p-4 rounded-lg bg-[#FEF2F2] dark:bg-[#3A161D] border border-[#FECACA] dark:border-[#7F1D1D] flex items-start gap-2.5 text-xs text-[#B91C1C] dark:text-[#FCA5A5]"
               >
                 <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
                 <div>
-                  <div className="font-bold">لم يُعثر على بطاقة مطابقة لهذا الرمز</div>
+                  <div className="font-bold">
+                    {certResult === null
+                      ? 'لم يُعثر على شهادة موثقة مطابقة لهذا الرمز'
+                      : 'لم يُعثر على بطاقة مطابقة لهذا الرمز'}
+                  </div>
                   <p className="mt-0.5">تأكد من كتابة الرمز كاملاً بدون فراغات إضافية.</p>
+                </div>
+              </div>
+            )}
+
+            {certResult && (
+              <div
+                role="status"
+                className={`p-4 rounded-xl border space-y-2.5 text-xs ${
+                  certResult.status === 'active'
+                    ? 'bg-[#ECFDF5] dark:bg-[#0B2922] border-[#A7F3D0] dark:border-[#155E4B] text-[#047857] dark:text-[#6EE7B7]'
+                    : 'bg-[#FEF2F2] dark:bg-[#3A161D] border-[#FECACA] dark:border-[#7F1D1D] text-[#B91C1C] dark:text-[#FCA5A5]'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2 font-bold">
+                  <span className="inline-flex items-center gap-1.5">
+                    {certResult.status === 'active' ? (
+                      <Award className="w-4 h-4" aria-hidden="true" />
+                    ) : (
+                      <ShieldAlert className="w-4 h-4" aria-hidden="true" />
+                    )}
+                    <span>
+                      {certResult.status === 'active'
+                        ? 'شهادة رسمية معتمدة وموثقة سحابياً'
+                        : 'شهادة ملغاة / غير معتمدة حالياً'}
+                    </span>
+                  </span>
+                  <span className="font-mono-tabular" dir="ltr">
+                    {certResult.certCode}
+                  </span>
+                </div>
+                <div className="pt-2 border-t border-current/15 grid grid-cols-1 sm:grid-cols-2 gap-2 text-[#0F172A] dark:text-[#F1F5F9]">
+                  <div>
+                    <span className="text-[#475569] dark:text-[#94A3B8]">اسم المستفيد: </span>
+                    <strong>{certResult.recipientName}</strong>
+                  </div>
+                  <div>
+                    <span className="text-[#475569] dark:text-[#94A3B8]">النشاط / الفعالية: </span>
+                    <strong>{certResult.eventTitle}</strong>
+                  </div>
+                  <div>
+                    <span className="text-[#475569] dark:text-[#94A3B8]">صفة المشاركة / الإنجاز: </span>
+                    <strong>{certResult.roleSummary}</strong>
+                  </div>
+                  <div>
+                    <span className="text-[#475569] dark:text-[#94A3B8]">الجهة المصدرة: </span>
+                    <strong>{certResult.committeeName}</strong>
+                  </div>
+                  <div>
+                    <span className="text-[#475569] dark:text-[#94A3B8]">تاريخ الإصدار: </span>
+                    <strong className="font-mono-tabular">{certResult.issuedDateLabel}</strong>
+                  </div>
+                  <div>
+                    <span className="text-[#475569] dark:text-[#94A3B8]">توثيق المسؤول: </span>
+                    <strong>
+                      {certResult.issuedByName} (<span className="font-mono-tabular">{certResult.issuedYear}</span>)
+                    </strong>
+                  </div>
                 </div>
               </div>
             )}

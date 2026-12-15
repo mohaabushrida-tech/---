@@ -1,17 +1,25 @@
-import { CheckCircle2, Plus, Printer, X } from 'lucide-react';
-import { useState } from 'react';
-import type { AcademicEvent, ActivitySession, EventRsvp } from '../../types/itsu';
+import { CheckCircle2, Plus, Printer, QrCode, X } from 'lucide-react';
+import { Suspense, useState } from 'react';
+import type { AcademicEvent, ActivitySession, EventGuestPass, EventRsvp } from '../../types/itsu';
 import {
   buildSessionListWithLegacyFallback,
   computeParticipantAttendanceStats,
   isSessionAttended,
 } from '../../utils/activityGovernance';
-import { PrintableAttendanceModal } from '../PrintableAttendanceModal';
-import { QrAttendanceScanner, type QrScanOutcome } from '../QrAttendanceScanner';
+import { lazyWithRetry } from '../../utils/lazyWithRetry';
+import type { QrScanOutcome } from '../QrAttendanceScanner';
+
+const PrintableAttendanceModal = lazyWithRetry(() =>
+  import('../PrintableAttendanceModal').then((m) => ({ default: m.PrintableAttendanceModal }))
+);
+const QrAttendanceScanner = lazyWithRetry(() =>
+  import('../QrAttendanceScanner').then((m) => ({ default: m.QrAttendanceScanner }))
+);
 
 interface EventAttendanceModalProps {
   attendanceTarget: AcademicEvent | null;
   attendanceRsvps: EventRsvp[];
+  attendanceGuestPasses?: EventGuestPass[];
   attendanceLoading: boolean;
   selectedSessionId: string | null;
   onSelectSessionId: (sessionId: string | null) => void;
@@ -19,11 +27,13 @@ interface EventAttendanceModalProps {
   onClose: () => void;
   onQrScanCode: (rawPayload: string) => Promise<QrScanOutcome>;
   onToggleAttendance: (rsvp: EventRsvp, sessionId?: string) => void;
+  onToggleGuestPassAttendance?: (pass: EventGuestPass, sessionId?: string) => void;
 }
 
 export function EventAttendanceModal({
   attendanceTarget,
   attendanceRsvps,
+  attendanceGuestPasses = [],
   attendanceLoading,
   selectedSessionId,
   onSelectSessionId,
@@ -31,6 +41,7 @@ export function EventAttendanceModal({
   onClose,
   onQrScanCode,
   onToggleAttendance,
+  onToggleGuestPassAttendance,
 }: EventAttendanceModalProps) {
   const [showAddSession, setShowAddSession] = useState(false);
   const [newSessionTitle, setNewSessionTitle] = useState('');
@@ -52,9 +63,11 @@ export function EventAttendanceModal({
     ? validSessions.find((s) => s.id === effectiveSessionId) ?? null
     : null;
 
-  const presentCount = attendanceRsvps.filter((r) =>
-    isSessionAttended(r, effectiveSessionId ?? undefined)
-  ).length;
+  const totalRegistered = attendanceRsvps.length + attendanceGuestPasses.length;
+  const presentCount =
+    attendanceRsvps.filter((r) => isSessionAttended(r, effectiveSessionId ?? undefined)).length +
+    attendanceGuestPasses.filter((p) => isSessionAttended(p, effectiveSessionId ?? undefined))
+      .length;
 
   const handleSaveInlineSession = async () => {
     if (!newSessionTitle.trim()) return;
@@ -93,7 +106,7 @@ export function EventAttendanceModal({
                 كشف حضور فعالية: {attendanceTarget.title}
               </h3>
               <p className="text-xs text-[#475569] dark:text-[#94A3B8] font-mono-tabular">
-                إجمالي المسجلين: {attendanceRsvps.length} · الحضور{' '}
+                إجمالي المسجلين: {totalRegistered} · الحضور{' '}
                 {activeSession ? `في (${activeSession.title})` : 'الفعلي'}: {presentCount}
               </p>
             </div>
@@ -186,16 +199,24 @@ export function EventAttendanceModal({
 
           {!attendanceLoading && (
             <div className="shrink-0">
-              <QrAttendanceScanner
-                title={
-                  activeSession
-                    ? `تحضير بالكاميرا (QR) — ${activeSession.title}`
-                    : 'تحضير الحضور بالكاميرا (QR)'
+              <Suspense
+                fallback={
+                  <div className="p-4 rounded-xl border border-[#E2E8F0] dark:border-[#203959] text-xs text-center text-[#64748B]">
+                    جارٍ تجهيز ماسح QR...
+                  </div>
                 }
-                subtitle="امسح رمز QR على بطاقة العضوية لتسجيل حضور الطالب في هذه الجلسة فوراً."
-                placeholder="ITSU-2026-0001 أو اسم الطالب"
-                onScanCode={onQrScanCode}
-              />
+              >
+                <QrAttendanceScanner
+                  title={
+                    activeSession
+                      ? `تحضير بالكاميرا (QR) — ${activeSession.title}`
+                      : 'تحضير الحضور بالكاميرا (QR)'
+                  }
+                  subtitle="امسح رمز QR على بطاقة العضوية أو تصريح رقم القيد لتسجيل حضور الطالب فوراً."
+                  placeholder="ITSU-2026-0001 أو EVT-..."
+                  onScanCode={onQrScanCode}
+                />
+              </Suspense>
             </div>
           )}
 
@@ -203,75 +224,155 @@ export function EventAttendanceModal({
             <div className="py-10 text-center text-xs text-[#475569] dark:text-[#94A3B8]">
               جارٍ تحميل كشف المسجلين...
             </div>
-          ) : attendanceRsvps.length === 0 ? (
+          ) : totalRegistered === 0 ? (
             <div className="py-10 text-center text-xs text-[#475569] dark:text-[#94A3B8]">
               لا يوجد طلبة مسجلون في هذه الفعالية حتى الآن.
             </div>
           ) : (
-            <div className="overflow-y-auto divide-y divide-[#E2E8F0] dark:divide-[#203959] border border-[#E2E8F0] dark:border-[#203959] rounded-lg">
-              {attendanceRsvps.map((rsvp) => {
-                const attendedCurrent = isSessionAttended(
-                  rsvp,
-                  effectiveSessionId ?? undefined
-                );
-                const stats = computeParticipantAttendanceStats(rsvp, validSessions);
-                return (
-                  <div key={rsvp.uid} className="p-3.5 flex items-center justify-between gap-3 text-xs">
-                    <div>
-                      <div className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
-                        {rsvp.studentName}
+            <div className="overflow-y-auto space-y-3">
+              {attendanceRsvps.length > 0 && (
+                <div className="divide-y divide-[#E2E8F0] dark:divide-[#203959] border border-[#E2E8F0] dark:border-[#203959] rounded-lg">
+                  {attendanceRsvps.map((rsvp) => {
+                    const attendedCurrent = isSessionAttended(
+                      rsvp,
+                      effectiveSessionId ?? undefined
+                    );
+                    const stats = computeParticipantAttendanceStats(rsvp, validSessions);
+                    return (
+                      <div key={rsvp.uid} className="p-3.5 flex items-center justify-between gap-3 text-xs">
+                        <div>
+                          <div className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                            {rsvp.studentName}
+                          </div>
+                          <div className="text-[11px] text-[#475569] dark:text-[#94A3B8] flex flex-wrap items-center gap-2">
+                            {validSessions.length > 0 && (
+                              <span className="font-mono-tabular">
+                                الحضور: {stats.attendedSessionsCount}/{stats.totalSessionsCount} ({stats.ratePercent}%)
+                              </span>
+                            )}
+                            {typeof rsvp.rating === 'number' && (
+                              <span>
+                                التقييم: <span className="font-mono-tabular font-bold">{rsvp.rating}/5</span>
+                                {rsvp.feedback ? ` · ${rsvp.feedback}` : ''}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => onToggleAttendance(rsvp, effectiveSessionId ?? undefined)}
+                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
+                            attendedCurrent
+                              ? 'bg-[#ECFDF5] dark:bg-[#0A2E26] text-[#047857] dark:text-[#6EE7B7] border border-[#A7F3D0] dark:border-[#1A5247]'
+                              : 'bg-[#F8FAFC] dark:bg-[#102238] text-[#475569] dark:text-[#CBD5E1] border border-[#E2E8F0] dark:border-[#203959] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
+                          }`}
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>{attendedCurrent ? 'حاضر (مؤكد)' : 'تسجيل حضور'}</span>
+                        </button>
                       </div>
-                      <div className="text-[11px] text-[#475569] dark:text-[#94A3B8] flex flex-wrap items-center gap-2">
-                        {validSessions.length > 0 && (
-                          <span className="font-mono-tabular">
-                            الحضور: {stats.attendedSessionsCount}/{stats.totalSessionsCount} ({stats.ratePercent}%)
-                          </span>
-                        )}
-                        {typeof rsvp.rating === 'number' && (
-                          <span>
-                            التقييم: <span className="font-mono-tabular font-bold">{rsvp.rating}/5</span>
-                            {rsvp.feedback ? ` · ${rsvp.feedback}` : ''}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => onToggleAttendance(rsvp, effectiveSessionId ?? undefined)}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
-                        attendedCurrent
-                          ? 'bg-[#ECFDF5] dark:bg-[#0A2E26] text-[#047857] dark:text-[#6EE7B7] border border-[#A7F3D0] dark:border-[#1A5247]'
-                          : 'bg-[#F8FAFC] dark:bg-[#102238] text-[#475569] dark:text-[#CBD5E1] border border-[#E2E8F0] dark:border-[#203959] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
-                      }`}
-                    >
-                      <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>{attendedCurrent ? 'حاضر (مؤكد)' : 'تسجيل حضور'}</span>
-                    </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {attendanceGuestPasses.length > 0 && (
+                <div className="border border-[#BAE6FD] dark:border-[#1D4B73] rounded-lg overflow-hidden">
+                  <div className="px-3.5 py-2 bg-[#F0F9FF] dark:bg-[#0C2A44] border-b border-[#BAE6FD] dark:border-[#1D4B73] flex items-center justify-between text-[11px] font-bold text-[#0369A1] dark:text-[#7DD3FC]">
+                    <span className="inline-flex items-center gap-1.5">
+                      <QrCode className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>تصاريح التسجيل السريع برقم القيد</span>
+                    </span>
+                    <span className="font-mono-tabular">{attendanceGuestPasses.length}</span>
                   </div>
-                );
-              })}
+                  <div className="divide-y divide-[#E2E8F0] dark:divide-[#203959]">
+                    {attendanceGuestPasses.map((pass) => {
+                      const attendedCurrent = isSessionAttended(
+                        pass,
+                        effectiveSessionId ?? undefined
+                      );
+                      const stats = computeParticipantAttendanceStats(pass, validSessions);
+                      return (
+                        <div key={pass.id} className="p-3.5 flex items-center justify-between gap-3 text-xs">
+                          <div>
+                            <div className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                              {pass.studentName}
+                            </div>
+                            <div className="text-[11px] text-[#475569] dark:text-[#94A3B8] flex flex-wrap items-center gap-2">
+                              <span dir="ltr" className="font-mono-tabular font-semibold">
+                                {pass.studentId}
+                              </span>
+                              <span>·</span>
+                              <span>{pass.department}</span>
+                              <span>·</span>
+                              <span dir="ltr" className="font-mono-tabular">
+                                {pass.passCode}
+                              </span>
+                              {validSessions.length > 0 && (
+                                <span className="font-mono-tabular">
+                                  ({stats.attendedSessionsCount}/{stats.totalSessionsCount})
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                          {onToggleGuestPassAttendance && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onToggleGuestPassAttendance(pass, effectiveSessionId ?? undefined)
+                              }
+                              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
+                                attendedCurrent
+                                  ? 'bg-[#ECFDF5] dark:bg-[#0A2E26] text-[#047857] dark:text-[#6EE7B7] border border-[#A7F3D0] dark:border-[#1A5247]'
+                                  : 'bg-[#F8FAFC] dark:bg-[#102238] text-[#475569] dark:text-[#CBD5E1] border border-[#E2E8F0] dark:border-[#203959] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
+                              }`}
+                            >
+                              <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>{attendedCurrent ? 'حاضر (مؤكد)' : 'تسجيل حضور'}</span>
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>
       </div>
 
-      <PrintableAttendanceModal
-        open={showPrintModal}
-        title={attendanceTarget.title}
-        subtitle={`كشف حضور فعالية (${attendanceTarget.category})`}
-        committeeName={attendanceTarget.committeeName}
-        dateLabel={attendanceTarget.dateLabel}
-        location={attendanceTarget.location}
-        directorName={attendanceTarget.directorName}
-        sessions={validSessions}
-        participants={attendanceRsvps.map((r) => ({
-          name: r.studentName,
-          academicId: r.uid,
-          attended: r.attended,
-          attendanceBySession: r.attendanceBySession,
-        }))}
-        onClose={() => setShowPrintModal(false)}
-      />
+      {showPrintModal && (
+        <Suspense fallback={null}>
+          <PrintableAttendanceModal
+            open={showPrintModal}
+            title={attendanceTarget.title}
+            subtitle={`كشف حضور فعالية (${attendanceTarget.category})`}
+            committeeName={attendanceTarget.committeeName}
+            dateLabel={attendanceTarget.dateLabel}
+            location={attendanceTarget.location}
+            directorName={attendanceTarget.directorName}
+            sessions={validSessions}
+            participants={[
+              ...attendanceRsvps.map((r) => ({
+                name: r.studentName,
+                academicId: r.uid,
+                attended: r.attended,
+                attendanceBySession: r.attendanceBySession,
+              })),
+              ...attendanceGuestPasses.map((p) => ({
+                name: p.studentName,
+                academicId: p.studentId,
+                cardCode: p.passCode,
+                contact: p.department,
+                attended: p.attended,
+                attendanceBySession: p.attendanceBySession,
+              })),
+            ]}
+            onClose={() => setShowPrintModal(false)}
+          />
+        </Suspense>
+      )}
     </>
   );
 }

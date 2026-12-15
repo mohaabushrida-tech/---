@@ -1,13 +1,18 @@
 import { BookOpen, Calendar, LayoutGrid, Megaphone, Plus, Search, SlidersHorizontal, Trophy, Wrench, X } from 'lucide-react';
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { IT_COLLEGE_FOUR_DEPARTMENTS } from '../data/itCollegeGuide';
+import { useAssignableMembers } from '../hooks/useAssignableMembers';
 import {
   cancelEventRsvp,
   createAcademicEvent,
   deleteAcademicEvent,
+  fetchEventGuestPassesForAttendance,
   fetchEventRsvpsForAttendance,
+  markEventGuestPassSessionAttendance,
   markEventSessionAttendance,
   submitEventRsvpOrRating,
   toggleEventAttendance,
+  toggleEventGuestPassAttendance,
   updateAcademicEvent,
   updateAcademicEventStatus,
   updateEventSessions,
@@ -18,6 +23,7 @@ import type {
   ActivitySession,
   Committee,
   EventCategory,
+  EventGuestPass,
   EventRsvp,
   MemberDirectoryEntry,
   RoleAssignment,
@@ -30,20 +36,33 @@ import {
   canManageSpecificActivity,
   isSessionAttended,
 } from '../utils/activityGovernance';
-import { extractCardCodeFromQrPayload } from '../utils/cardVerification';
+import { matchesArabicSearch } from '../utils/arabicSearch';
+import { buildActivityShareUrl, extractCardCodeFromQrPayload } from '../utils/cardVerification';
 import { formatFirestoreUiError } from '../utils/errorMessages';
-import { findMatchingEventRsvp } from '../utils/qrAttendance';
+import { lazyWithRetry } from '../utils/lazyWithRetry';
+import { findMatchingEventGuestPass, findMatchingEventRsvp } from '../utils/qrAttendance';
 import { canPublishEvent, getEffectiveScopedCommitteeId, hasMinRole } from '../utils/rbac';
 import { ActivityComparisonGuide } from './ActivityComparisonGuide';
 import { useConfirm } from './ConfirmDialog';
 import { EmptyState } from './EmptyState';
-import { EventAttendanceModal } from './events/EventAttendanceModal';
 import { EventCard } from './events/EventCard';
-import { type ActivityTeamCandidate, EventEditorModal } from './events/EventEditorModal';
+import { EventEditorModal } from './events/EventEditorModal';
 import { EventRatingModal } from './events/EventRatingModal';
 import { type QrScanOutcome } from './QrAttendanceScanner';
 import { SectionVisualBanner } from './SectionVisualBanner';
 import { useToast } from './ToastProvider';
+
+const EventAttendanceModal = lazyWithRetry(() =>
+  import('./events/EventAttendanceModal').then((m) => ({ default: m.EventAttendanceModal }))
+);
+const EventGuestPassModal = lazyWithRetry(() =>
+  import('./events/EventGuestPassModal').then((m) => ({ default: m.EventGuestPassModal }))
+);
+const TeamTaskDistributionModal = lazyWithRetry(() =>
+  import('./activities/TeamTaskDistributionModal').then((m) => ({
+    default: m.TeamTaskDistributionModal,
+  }))
+);
 
 interface EventsSectionProps {
   events: AcademicEvent[];
@@ -52,12 +71,15 @@ interface EventsSectionProps {
   memberDirectory: MemberDirectoryEntry[];
   allUsers: UserProfile[];
   allRoles: RoleAssignment[];
+  departments?: string[];
   userUid: string | null;
   userName: string | null;
   userRole: UserRole;
   userCommitteeId?: string;
   activeTermLabel?: string;
   rsvpEventIds: string[];
+  qrGrantedEventIds?: string[];
+  focusedEventId?: string;
   hasMoreEvents?: boolean;
   onLoadMoreEvents?: () => void;
   onRequireAuth: () => void;
@@ -94,12 +116,15 @@ export function EventsSection({
   memberDirectory,
   allUsers,
   allRoles,
+  departments,
   userUid,
   userName,
   userRole,
   userCommitteeId,
   activeTermLabel,
   rsvpEventIds,
+  qrGrantedEventIds = [],
+  focusedEventId,
   hasMoreEvents = false,
   onLoadMoreEvents,
   onRequireAuth,
@@ -117,14 +142,26 @@ export function EventsSection({
   const [ratingTarget, setRatingTarget] = useState<AcademicEvent | null>(null);
   const [ratingValue, setRatingValue] = useState<number>(5);
   const [feedbackText, setFeedbackText] = useState<string>('');
+  const [guestPassTarget, setGuestPassTarget] = useState<AcademicEvent | null>(null);
+  const handledFocusRef = useRef<string | null>(null);
 
   const [attendanceTargetId, setAttendanceTargetId] = useState<string | null>(null);
   const [attendanceRsvps, setAttendanceRsvps] = useState<EventRsvp[]>([]);
+  const [attendanceGuestPasses, setAttendanceGuestPasses] = useState<EventGuestPass[]>([]);
   const [attendanceLoading, setAttendanceLoading] = useState(false);
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
 
   const [showEventModal, setShowEventModal] = useState(false);
   const [editingEvent, setEditingEvent] = useState<AcademicEvent | null>(null);
+  const [distributeTargetEvent, setDistributeTargetEvent] = useState<AcademicEvent | null>(null);
+
+  const resolvedDepartments = useMemo(
+    () =>
+      departments && departments.length > 0
+        ? departments
+        : IT_COLLEGE_FOUR_DEPARTMENTS.map((d) => d.name),
+    [departments]
+  );
 
   const scopedCommitteeId = getEffectiveScopedCommitteeId(userRole, userCommitteeId);
 
@@ -160,32 +197,35 @@ export function EventsSection({
       taskForces,
     });
 
-  const teamCandidates = useMemo<ActivityTeamCandidate[]>(() => {
-    const map = new Map<string, string>();
-    for (const u of allUsers) {
-      if (u.membershipStatus === 'active') {
-        map.set(u.uid, `${u.fullName} (${u.department})`);
-      }
-    }
-    for (const d of memberDirectory) {
-      if (d.membershipStatus === 'active' && !map.has(d.uid)) {
-        map.set(d.uid, `${d.fullName} (${d.department})`);
-      }
-    }
-    for (const r of allRoles) {
-      if (r.displayName && !map.has(r.uid)) {
-        map.set(r.uid, r.displayName);
-      }
-    }
-    return Array.from(map.entries())
-      .map(([uid, label]) => ({ uid, label }))
-      .sort((a, b) => a.label.localeCompare(b.label, 'ar'));
-  }, [allUsers, memberDirectory, allRoles]);
+  const { teamCandidates, assignableMembers: assignableTeamMembers } = useAssignableMembers({
+    committees,
+    memberDirectory,
+    allUsers,
+    allRoles,
+  });
 
   const attendanceTarget = useMemo(
     () => (attendanceTargetId ? events.find((e) => e.id === attendanceTargetId) ?? null : null),
     [events, attendanceTargetId]
   );
+
+  useEffect(() => {
+    if (!focusedEventId || handledFocusRef.current === focusedEventId || events.length === 0) {
+      return;
+    }
+    const target = events.find((e) => e.id === focusedEventId);
+    if (!target) return;
+    handledFocusRef.current = focusedEventId;
+    setSelectedCategory('الكل');
+    setCommitteeFilter('all');
+    setTermFilter('all');
+    setSearchQuery('');
+    requestAnimationFrame(() => {
+      document
+        .getElementById(`event-card-${focusedEventId}`)
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  }, [focusedEventId, events]);
 
   useEffect(() => {
     if (scopedCommitteeId) {
@@ -211,17 +251,14 @@ export function EventsSection({
   }, [events, activeTermLabel]);
 
   const filteredEvents = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
     return events.filter((e) => {
       const matchCat = selectedCategory === 'الكل' || e.category === selectedCategory;
       const matchComm = committeeFilter === 'all' || e.committeeId === committeeFilter;
       const matchTerm = termFilter === 'all' || (e.termLabel ?? '') === termFilter;
-      const matchQuery =
-        !q ||
-        e.title.toLowerCase().includes(q) ||
-        e.description.toLowerCase().includes(q) ||
-        e.location.toLowerCase().includes(q) ||
-        e.committeeName.toLowerCase().includes(q);
+      const matchQuery = matchesArabicSearch(
+        [e.title, e.description, e.location, e.committeeName, e.directorName],
+        searchQuery
+      );
       return matchCat && matchComm && matchTerm && matchQuery;
     });
   }, [events, selectedCategory, committeeFilter, termFilter, searchQuery]);
@@ -329,6 +366,21 @@ export function EventsSection({
     }
   };
 
+  const handleShareEvent = async (evt: AcademicEvent) => {
+    const shareUrl = buildActivityShareUrl({
+      currentHref: typeof window !== 'undefined' ? window.location.href : undefined,
+      section: 'events',
+      itemParam: 'eventId',
+      itemId: evt.id,
+    });
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      toast.success('تم نسخ رابط الفعالية المباشر', evt.title);
+    } catch {
+      toast.info('رابط مشاركة الفعالية', shareUrl);
+    }
+  };
+
   const openAttendanceModal = async (evt: AcademicEvent) => {
     setAttendanceTargetId(evt.id);
     const sessions = buildSessionListWithLegacyFallback(evt.sessions);
@@ -336,8 +388,12 @@ export function EventsSection({
     setAttendanceLoading(true);
     setErrorMessage(null);
     try {
-      const list = await fetchEventRsvpsForAttendance(evt.id);
-      setAttendanceRsvps(list);
+      const [rsvpList, passList] = await Promise.all([
+        fetchEventRsvpsForAttendance(evt.id),
+        fetchEventGuestPassesForAttendance(evt.id).catch(() => [] as EventGuestPass[]),
+      ]);
+      setAttendanceRsvps(rsvpList);
+      setAttendanceGuestPasses(passList);
     } catch (err) {
       setErrorMessage(formatFirestoreUiError(err, 'تعذر جلب كشف المسجلين.'));
     } finally {
@@ -399,6 +455,41 @@ export function EventsSection({
     }
   };
 
+  const handleToggleGuestPassAttendance = async (
+    pass: EventGuestPass,
+    sessionId?: string
+  ) => {
+    const nextAttended = !isSessionAttended(pass, sessionId);
+    try {
+      if (sessionId && userUid) {
+        const nextMap = await markEventGuestPassSessionAttendance({
+          passId: pass.id,
+          sessionId,
+          attended: nextAttended,
+          markedByUid: userUid,
+          currentAttendanceBySession: pass.attendanceBySession,
+        });
+        const anyAttended = Object.values(nextMap).some((v) => v?.attended === true);
+        setAttendanceGuestPasses((prev) =>
+          prev.map((item) =>
+            item.id === pass.id
+              ? { ...item, attendanceBySession: nextMap, attended: anyAttended }
+              : item
+          )
+        );
+      } else {
+        await toggleEventGuestPassAttendance(pass.id, nextAttended);
+        setAttendanceGuestPasses((prev) =>
+          prev.map((item) =>
+            item.id === pass.id ? { ...item, attended: nextAttended } : item
+          )
+        );
+      }
+    } catch (err) {
+      setErrorMessage(formatFirestoreUiError(err, 'تعذر تحديث حضور تصريح رقم القيد.'));
+    }
+  };
+
   const handleQrAttendanceScan = async (rawPayload: string): Promise<QrScanOutcome> => {
     if (!attendanceTarget) {
       return { ok: false, message: 'لم يتم تحديد فعالية مفتوحة للتحضير.' };
@@ -410,6 +501,58 @@ export function EventsSection({
         ? selectedSessionId
         : validSessions[0]?.id;
 
+    // 1. Check Event Guest Passes first (ITSU-EVT:... / EVT-... / matching studentId)
+    const guestMatch = findMatchingEventGuestPass({
+      rawPayload,
+      passes: attendanceGuestPasses,
+      sessionId: activeSessionId,
+    });
+    if (guestMatch.status === 'already_attended') {
+      return {
+        ok: true,
+        duplicate: true,
+        message: `تم تسجيل حضور «${guestMatch.pass.studentName}» مسبقاً في هذه الجلسة.`,
+      };
+    }
+    if (guestMatch.status === 'matched') {
+      try {
+        if (activeSessionId && userUid) {
+          const nextMap = await markEventGuestPassSessionAttendance({
+            passId: guestMatch.pass.id,
+            sessionId: activeSessionId,
+            attended: true,
+            markedByUid: userUid,
+            currentAttendanceBySession: guestMatch.pass.attendanceBySession,
+          });
+          setAttendanceGuestPasses((prev) =>
+            prev.map((item) =>
+              item.id === guestMatch.pass.id
+                ? { ...item, attendanceBySession: nextMap, attended: true }
+                : item
+            )
+          );
+        } else {
+          await toggleEventGuestPassAttendance(guestMatch.pass.id, true);
+          setAttendanceGuestPasses((prev) =>
+            prev.map((item) =>
+              item.id === guestMatch.pass.id ? { ...item, attended: true } : item
+            )
+          );
+        }
+        toast.success(`تم تحضير «${guestMatch.pass.studentName}» بالمسح الضوئي.`);
+        return {
+          ok: true,
+          message: `تم تأكيد حضور «${guestMatch.pass.studentName}» (${guestMatch.pass.studentId}) بنجاح.`,
+        };
+      } catch (err) {
+        return {
+          ok: false,
+          message: formatFirestoreUiError(err, 'تعذر حفظ حالة حضور التصريح.'),
+        };
+      }
+    }
+
+    // 2. Fallback to Member Card Verification + Registered RSVPs
     let cardVerification = null;
     const extractedCode = extractCardCodeFromQrPayload(rawPayload);
     if (extractedCode.length >= 4) {
@@ -834,18 +977,23 @@ export function EventsSection({
                 key={evt.id}
                 evt={evt}
                 isJoined={isJoined}
+                isFocused={focusedEventId === evt.id}
                 canManageThis={canManageSpecificEvent(evt)}
+                canScanQrAttendance={qrGrantedEventIds.includes(evt.id)}
                 canDeleteEvents={canDeleteEvents}
                 submitting={submitting}
                 userUid={userUid}
                 onRsvp={(item) => void handleRsvp(item)}
                 onCancelRsvp={(item) => void handleCancelRsvp(item)}
+                onOpenGuestPass={(item) => setGuestPassTarget(item)}
+                onShare={(item) => void handleShareEvent(item)}
                 onOpenRating={(item) => {
                   setRatingTarget(item);
                   setRatingValue(5);
                   setFeedbackText('');
                 }}
                 onOpenAttendance={(item) => void openAttendanceModal(item)}
+                onDistributeTasks={(item) => setDistributeTargetEvent(item)}
                 onEdit={openEditModal}
                 onDelete={(item) => void handleDeleteEvent(item)}
                 onQuickStatusUpdate={(item, st) => void handleQuickStatusUpdate(item, st)}
@@ -917,17 +1065,49 @@ export function EventsSection({
         onSubmit={handleSaveEvent}
       />
 
-      <EventAttendanceModal
-        attendanceTarget={attendanceTarget}
-        attendanceRsvps={attendanceRsvps}
-        attendanceLoading={attendanceLoading}
-        selectedSessionId={selectedSessionId}
-        onSelectSessionId={setSelectedSessionId}
-        onAddInlineSession={handleAddInlineSession}
-        onClose={() => setAttendanceTargetId(null)}
-        onQrScanCode={handleQrAttendanceScan}
-        onToggleAttendance={(rsvp, sessId) => void handleToggleAttendance(rsvp, sessId)}
-      />
+      <Suspense fallback={null}>
+        {attendanceTarget && (
+          <EventAttendanceModal
+            attendanceTarget={attendanceTarget}
+            attendanceRsvps={attendanceRsvps}
+            attendanceGuestPasses={attendanceGuestPasses}
+            attendanceLoading={attendanceLoading}
+            selectedSessionId={selectedSessionId}
+            onSelectSessionId={setSelectedSessionId}
+            onAddInlineSession={handleAddInlineSession}
+            onClose={() => setAttendanceTargetId(null)}
+            onQrScanCode={handleQrAttendanceScan}
+            onToggleAttendance={(rsvp, sessId) => void handleToggleAttendance(rsvp, sessId)}
+            onToggleGuestPassAttendance={(pass, sessId) =>
+              void handleToggleGuestPassAttendance(pass, sessId)
+            }
+          />
+        )}
+
+        {guestPassTarget && (
+          <EventGuestPassModal
+            event={guestPassTarget}
+            departments={resolvedDepartments}
+            onClose={() => setGuestPassTarget(null)}
+          />
+        )}
+
+        {distributeTargetEvent && userUid && (
+          <TeamTaskDistributionModal
+            open={Boolean(distributeTargetEvent)}
+            activityType="event"
+            activityId={distributeTargetEvent.id}
+            activityTitle={distributeTargetEvent.title}
+            committeeId={distributeTargetEvent.committeeId}
+            committeeName={distributeTargetEvent.committeeName}
+            termLabel={distributeTargetEvent.termLabel ?? activeTermLabel}
+            creatorUid={userUid}
+            creatorName={userName || 'قيادة اللجنة'}
+            assignableMembers={assignableTeamMembers}
+            onClose={() => setDistributeTargetEvent(null)}
+          />
+        )}
+      </Suspense>
     </div>
   );
 }

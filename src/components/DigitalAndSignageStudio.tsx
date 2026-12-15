@@ -5,7 +5,8 @@ import {
   Printer,
   Signpost,
 } from 'lucide-react';
-import { useId, useState } from 'react';
+import { Suspense, useId, useState } from 'react';
+import { lazyWithRetry } from '../utils/lazyWithRetry';
 import {
   downloadSvgElementAsPng,
   downloadSvgElementAsSvg,
@@ -13,11 +14,20 @@ import {
   type PrintFormatId,
 } from '../utils/printSystem';
 import { useConfirm } from './ConfirmDialog';
-import { SignageStudioSection } from './SignageStudioSection';
-import { SocialAndSlidesStudio } from './SocialAndSlidesStudio';
 import { BrandReferenceTab } from './studio/BrandReferenceTab';
-import { CardsAndEnvelopeTab } from './studio/CardsAndEnvelopeTab';
-import { EmailSignatureTab } from './studio/EmailSignatureTab';
+
+const CardsAndEnvelopeTab = lazyWithRetry(() =>
+  import('./studio/CardsAndEnvelopeTab').then((m) => ({ default: m.CardsAndEnvelopeTab }))
+);
+const EmailSignatureTab = lazyWithRetry(() =>
+  import('./studio/EmailSignatureTab').then((m) => ({ default: m.EmailSignatureTab }))
+);
+const SignageStudioSection = lazyWithRetry(() =>
+  import('./SignageStudioSection').then((m) => ({ default: m.SignageStudioSection }))
+);
+const SocialAndSlidesStudio = lazyWithRetry(() =>
+  import('./SocialAndSlidesStudio').then((m) => ({ default: m.SocialAndSlidesStudio }))
+);
 
 interface DigitalAndSignageStudioProps {
   presidentName?: string;
@@ -140,26 +150,34 @@ export function DigitalAndSignageStudio({
         />
       )}
 
-      {/* 2. ID Card (CR80 85.6x54mm) + DL Envelope (220x110mm) */}
-      {subView === 'cards_envelope' && <CardsAndEnvelopeTab />}
+      <Suspense
+        fallback={
+          <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-10 text-center text-xs text-[#64748B]">
+            جارٍ تحميل أدوات الهوية...
+          </div>
+        }
+      >
+        {/* 2. ID Card (CR80 85.6x54mm) + DL Envelope (220x110mm) */}
+        {subView === 'cards_envelope' && <CardsAndEnvelopeTab />}
 
-      {/* 3. Redesigned Social Media & Multi-Slide Presentation Studio */}
-      {subView === 'social_slides' && (
-        <SocialAndSlidesStudio
-          onPrintElement={handlePrintElement}
-          onFeedback={notify}
-        />
-      )}
+        {/* 3. Redesigned Social Media & Multi-Slide Presentation Studio */}
+        {subView === 'social_slides' && (
+          <SocialAndSlidesStudio
+            onPrintElement={handlePrintElement}
+            onFeedback={notify}
+          />
+        )}
 
-      {/* 4. Overhauled Architectural Signage & Banners */}
-      {subView === 'signage' && (
-        <SignageStudioSection onPrintElement={handlePrintElement} />
-      )}
+        {/* 4. Overhauled Architectural Signage & Banners */}
+        {subView === 'signage' && (
+          <SignageStudioSection onPrintElement={handlePrintElement} />
+        )}
 
-      {/* 5. Unified Email Signature */}
-      {subView === 'email_sig' && (
-        <EmailSignatureTab presidentName={presidentName} onNotify={notify} />
-      )}
+        {/* 5. Unified Email Signature */}
+        {subView === 'email_sig' && (
+          <EmailSignatureTab presidentName={presidentName} onNotify={notify} />
+        )}
+      </Suspense>
     </div>
   );
 }

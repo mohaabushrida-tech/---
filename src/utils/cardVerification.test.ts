@@ -6,6 +6,7 @@ import {
   buildPortalSectionUrl,
   extractCardCodeFromQrPayload,
   formatBatchResultsCsv,
+  isCertificateVerificationCode,
   isValidCardCodeFormat,
   OFFICIAL_PORTAL_URL,
   parseBulkCardCodes,
@@ -78,6 +79,12 @@ test('extractCardCodeFromQrPayload parses raw codes, colon QR strings, and verif
     extractCardCodeFromQrPayload('https://mohaabushrida-tech.github.io/---/?verify=ITSU-2026-0042'),
     'ITSU-2026-0042'
   );
+  assert.equal(
+    extractCardCodeFromQrPayload('https://mohaabushrida-tech.github.io/---/?cert=itsu-cert-2026-abc12'),
+    'ITSU-CERT-2026-ABC12'
+  );
+  assert.equal(isCertificateVerificationCode('ITSU-CERT-2026-ABC12'), true);
+  assert.equal(isCertificateVerificationCode('ITSU-2026-0001'), false);
   assert.equal(
     extractCardCodeFromQrPayload('https://mohaabushrida-tech.github.io/---/'),
     ''

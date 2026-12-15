@@ -4,11 +4,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useConfirm } from '../components/ConfirmDialog';
 import { auth, db, googleProvider, handleFirestoreError, OperationType } from '../lib/firebase';
 import {
-  REVOKED_ACCOUNT_ERROR_CODE,
   ensureInitialSeedForAdmin,
   ensureUserRoleDoc,
   touchUserActivity,
-} from '../services/itsuService';
+} from '../services/authGovernanceService';
+import { REVOKED_ACCOUNT_ERROR_CODE } from '../services/serviceHelpers';
 import type { PermissionKey, RoleAssignment, UserProfile, UserRole } from '../types/itsu';
 import { formatFirestoreUiError } from '../utils/errorMessages';
 import { isBootstrappedAdminEmail, resolveEffectiveUserRole } from '../utils/rbac';

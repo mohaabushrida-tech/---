@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import compression from 'compression';
 import express, { type Request, type Response } from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -9,6 +10,13 @@ import {
   validateMembershipEmailInput,
   type MembershipEmailDecision,
 } from './src/utils/emailNotifications.ts';
+import { clientErrorTelemetrySchema } from './src/utils/schemas.ts';
+import {
+  SlidingWindowRateLimiter,
+  buildContentSecurityPolicy,
+  normalizeClientIp,
+  sanitizeLogValue,
+} from './src/utils/serverSecurity.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -126,8 +134,7 @@ async function verifyMembershipApprovalAuthority(
 }
 
 function sanitizeErrorMessage(err: unknown): string {
-  const raw = err instanceof Error ? err.message : String(err ?? 'Unknown error');
-  return raw.replace(/[\r\n]+/g, ' ').trim().slice(0, 280);
+  return sanitizeLogValue(err ?? 'Unknown error', 280);
 }
 
 async function dispatchEmail(payload: {
@@ -233,33 +240,32 @@ async function dispatchEmail(payload: {
   };
 }
 
-const EMAIL_RATE_LIMIT_WINDOW_MS = 60_000;
-const EMAIL_RATE_LIMIT_MAX_REQUESTS = 30;
-const emailRateLimitStore = new Map<string, number[]>();
+const emailLimiter = new SlidingWindowRateLimiter({
+  windowMs: 60_000,
+  maxRequests: 30,
+  maxTrackedKeys: 500,
+});
 
-function checkEmailRateLimit(key: string): boolean {
-  const now = Date.now();
-  const windowStart = now - EMAIL_RATE_LIMIT_WINDOW_MS;
-  const recent = (emailRateLimitStore.get(key) ?? []).filter((ts) => ts > windowStart);
-  if (recent.length >= EMAIL_RATE_LIMIT_MAX_REQUESTS) {
-    emailRateLimitStore.set(key, recent);
-    return false;
-  }
-  recent.push(now);
-  emailRateLimitStore.set(key, recent);
-  if (emailRateLimitStore.size > 500) {
-    for (const [k, timestamps] of emailRateLimitStore.entries()) {
-      if (timestamps.every((ts) => ts <= windowStart)) {
-        emailRateLimitStore.delete(k);
-      }
-    }
-  }
-  return true;
-}
+const telemetryLimiter = new SlidingWindowRateLimiter({
+  windowMs: 60_000,
+  maxRequests: 20,
+  maxTrackedKeys: 500,
+});
 
 async function startServer() {
   const app = express();
+  const isDev = process.env.NODE_ENV !== 'production';
+  app.set('trust proxy', 1);
   app.disable('x-powered-by');
+  app.use(compression({ threshold: 1024 }));
+  app.use((_req, res, next) => {
+    res.setHeader('Content-Security-Policy', buildContentSecurityPolicy(isDev));
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(self), microphone=(), geolocation=()');
+    next();
+  });
   app.use(express.json({ limit: '64kb' }));
 
   app.get('/api/health', (_req: Request, res: Response) => {
@@ -272,6 +278,7 @@ async function startServer() {
     res.json({
       ok: true,
       firebaseConfigured: Boolean(FIREBASE_API_KEY && FIREBASE_PROJECT_ID),
+      appCheckConfigured: Boolean(process.env.VITE_FIREBASE_APP_CHECK_SITE_KEY?.trim()),
       emailTransport: hasSmtp ? 'smtp' : hasResend ? 'resend' : 'none',
     });
   });
@@ -279,8 +286,8 @@ async function startServer() {
   app.post(
     '/api/notifications/membership-status-email',
     async (req: Request, res: Response) => {
-      const clientIp = (req.ip || req.socket.remoteAddress || 'unknown').slice(0, 80);
-      if (!checkEmailRateLimit(`ip:${clientIp}`)) {
+      const clientIp = normalizeClientIp(req.ip, req.socket.remoteAddress);
+      if (!emailLimiter.allow(`ip:${clientIp}`)) {
         res.status(429).json({
           ok: false,
           error: 'Too many requests; please wait a minute before retrying.',
@@ -299,7 +306,7 @@ async function startServer() {
         return;
       }
 
-      if (!checkEmailRateLimit(`uid:${verifiedCaller.uid}`)) {
+      if (!emailLimiter.allow(`uid:${verifiedCaller.uid}`)) {
         res.status(429).json({
           ok: false,
           error: 'Too many requests for this account; please wait a minute before retrying.',
@@ -352,6 +359,43 @@ async function startServer() {
     }
   );
 
+  app.post('/api/logs/client-error', async (req: Request, res: Response) => {
+    try {
+      const clientIp = normalizeClientIp(req.ip, req.socket.remoteAddress);
+      if (!telemetryLimiter.allow(`ip:${clientIp}`)) {
+        res.status(429).json({ ok: false, error: 'Too many telemetry events.' });
+        return;
+      }
+      const parsed = clientErrorTelemetrySchema.safeParse(req.body ?? {});
+      if (!parsed.success) {
+        res.status(400).json({ ok: false, error: 'Invalid telemetry payload.' });
+        return;
+      }
+      const authHeader = req.headers.authorization ?? '';
+      const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+      const verifiedCaller = token ? await verifyFirebaseIdToken(token) : null;
+      const entry = parsed.data;
+      console.warn(
+        JSON.stringify({
+          event: 'itsu_client_error',
+          source: sanitizeLogValue(entry.source, 40),
+          operationType: entry.operationType ? sanitizeLogValue(entry.operationType, 32) : null,
+          path: entry.path ? sanitizeLogValue(entry.path, 160) : null,
+          verifiedUid: verifiedCaller?.uid ?? null,
+          message: sanitizeLogValue(entry.message, 280),
+          at: new Date().toISOString(),
+        })
+      );
+      res.status(202).json({ ok: true });
+    } catch {
+      res.status(500).json({ ok: false, error: 'Unable to process telemetry event.' });
+    }
+  });
+
+  app.use('/api', (_req: Request, res: Response) => {
+    res.status(404).json({ ok: false, error: 'API endpoint not found.' });
+  });
+
   if (process.env.NODE_ENV !== 'production') {
     if (!process.env.DISABLE_HMR) {
       process.env.DISABLE_HMR = 'true';
@@ -375,7 +419,23 @@ async function startServer() {
         immutable: true,
       })
     );
-    app.use(express.static(distDir, { index: false }));
+    app.use(
+      express.static(distDir, {
+        index: false,
+        setHeaders: (res, filePath) => {
+          const baseName = path.basename(filePath);
+          if (
+            baseName === 'sw.js' ||
+            baseName === 'registerSW.js' ||
+            baseName === 'manifest.webmanifest'
+          ) {
+            res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+          } else if (/\.(png|svg|ico|webp|woff2?)$/i.test(baseName)) {
+            res.setHeader('Cache-Control', 'public, max-age=604800');
+          }
+        },
+      })
+    );
     app.get(/^(?!\/api(?:\/|$)).*/, (_req: Request, res: Response) => {
       res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
       res.sendFile(path.join(distDir, 'index.html'));

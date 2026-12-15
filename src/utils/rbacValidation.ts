@@ -158,6 +158,12 @@ export function filterVisibleNotifications(params: {
           params.userCommitteeId === n.committeeId
       );
     }
+    if (n.targetAudience === 'user_direct') {
+      return Boolean(
+        params.userUid &&
+          (n.targetUid === params.userUid || n.authorUid === params.userUid)
+      );
+    }
     return false;
   });
 }

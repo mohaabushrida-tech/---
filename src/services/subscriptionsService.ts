@@ -1,6 +1,7 @@
 import {
   collection,
   doc,
+  getCountFromServer,
   limit,
   onSnapshot,
   orderBy,
@@ -37,7 +38,7 @@ import type {
 
 export function subscribePublicData(callbacks: {
   onCommittees: (items: Committee[]) => void;
-  onMediaGallery: (items: MediaPhoto[]) => void;
+  onMediaGallery?: (items: MediaPhoto[]) => void;
   onEvents: (items: AcademicEvent[]) => void;
   onPublicNotifications: (items: NotificationItem[]) => void;
   onUnionSettings?: (settings: UnionSettings) => void;
@@ -71,25 +72,28 @@ export function subscribePublicData(callbacks: {
     )
   );
 
-  unsubs.push(
-    onSnapshot(
-      query(collection(db, 'media_gallery'), orderBy('createdAt', 'desc'), limit(80)),
-      (snap) => {
-        callbacks.onMediaGallery(
-          snap.docs
-            .filter((d) => !LEGACY_ID_SETS.media_gallery.has(d.id))
-            .map((d) => {
-              const raw = d.data();
-              return {
-                ...(raw as MediaPhoto),
-                createdAt: toIsoString(raw.createdAt),
-              };
-            })
-        );
-      },
-      (err) => handleFirestoreError(err, OperationType.LIST, 'media_gallery')
-    )
-  );
+  if (callbacks.onMediaGallery) {
+    const onMediaGallery = callbacks.onMediaGallery;
+    unsubs.push(
+      onSnapshot(
+        query(collection(db, 'media_gallery'), orderBy('createdAt', 'desc'), limit(80)),
+        (snap) => {
+          onMediaGallery(
+            snap.docs
+              .filter((d) => !LEGACY_ID_SETS.media_gallery.has(d.id))
+              .map((d) => {
+                const raw = d.data();
+                return {
+                  ...(raw as MediaPhoto),
+                  createdAt: toIsoString(raw.createdAt),
+                };
+              })
+          );
+        },
+        (err) => handleFirestoreError(err, OperationType.LIST, 'media_gallery')
+      )
+    );
+  }
 
   unsubs.push(
     onSnapshot(
@@ -279,39 +283,76 @@ export function subscribeScopedInitiativeNotifications(
   initiativeIds: string[],
   onNotifications: (items: NotificationItem[]) => void
 ): Unsubscribe {
-  const uniqueIds = Array.from(new Set(initiativeIds.filter(Boolean))).slice(0, 10);
+  const uniqueIds = Array.from(new Set(initiativeIds.filter(Boolean))).slice(0, 50);
   if (uniqueIds.length === 0) {
     onNotifications([]);
     return () => {};
   }
-  return onSnapshot(
-    query(
-      collection(db, 'notifications'),
-      where('targetAudience', '==', 'initiative_participants'),
-      where('initiativeId', 'in', uniqueIds)
-    ),
-    (snap) => {
-      const items = snap.docs
-        .filter((d) => !LEGACY_ID_SETS.notifications.has(d.id))
-        .map((d) => {
+
+  const chunks: string[][] = [];
+  for (let i = 0; i < uniqueIds.length; i += 10) {
+    chunks.push(uniqueIds.slice(i, i + 10));
+  }
+
+  const bucketMaps = chunks.map(() => new Map<string, NotificationItem>());
+
+  const emitMerged = () => {
+    const combined = new Map<string, NotificationItem>();
+    for (const bucket of bucketMaps) {
+      for (const [id, item] of bucket.entries()) {
+        combined.set(id, item);
+      }
+    }
+    onNotifications(
+      Array.from(combined.values()).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    );
+  };
+
+  const unsubs = chunks.map((chunkIds, chunkIdx) =>
+    onSnapshot(
+      query(
+        collection(db, 'notifications'),
+        where('targetAudience', '==', 'initiative_participants'),
+        where('initiativeId', 'in', chunkIds)
+      ),
+      (snap) => {
+        const nextBucket = new Map<string, NotificationItem>();
+        for (const d of snap.docs) {
+          if (LEGACY_ID_SETS.notifications.has(d.id)) continue;
           const raw = d.data();
-          return {
+          nextBucket.set(d.id, {
             ...(raw as NotificationItem),
             createdAt: toIsoString(raw.createdAt),
-          };
-        })
-        .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-      onNotifications(items);
-    },
-    (err) => handleFirestoreError(err, OperationType.LIST, 'notifications')
+          });
+        }
+        bucketMaps[chunkIdx] = nextBucket;
+        emitMerged();
+      },
+      (err) => handleFirestoreError(err, OperationType.LIST, 'notifications')
+    )
   );
+
+  return () => {
+    unsubs.forEach((u) => u());
+  };
 }
 
 export function subscribeCouncilNotifications(
   onNotifications: (items: NotificationItem[]) => void
 ): Unsubscribe {
   return onSnapshot(
-    query(collection(db, 'notifications'), orderBy('createdAt', 'desc'), limit(80)),
+    query(
+      collection(db, 'notifications'),
+      where('targetAudience', 'in', [
+        'all_students',
+        'members_only',
+        'council_only',
+        'initiative_participants',
+        'committee_members',
+        'event_attendees',
+      ]),
+      limit(100)
+    ),
     (snap) => {
       onNotifications(
         snap.docs
@@ -323,6 +364,36 @@ export function subscribeCouncilNotifications(
               createdAt: toIsoString(raw.createdAt),
             };
           })
+          .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      );
+    },
+    (err) => handleFirestoreError(err, OperationType.LIST, 'notifications')
+  );
+}
+
+export function subscribeDirectUserNotifications(
+  uid: string,
+  onNotifications: (items: NotificationItem[]) => void
+): Unsubscribe {
+  return onSnapshot(
+    query(
+      collection(db, 'notifications'),
+      where('targetAudience', '==', 'user_direct'),
+      where('targetUid', '==', uid),
+      limit(60)
+    ),
+    (snap) => {
+      onNotifications(
+        snap.docs
+          .filter((d) => !LEGACY_ID_SETS.notifications.has(d.id))
+          .map((d) => {
+            const raw = d.data();
+            return {
+              ...(raw as NotificationItem),
+              createdAt: toIsoString(raw.createdAt),
+            };
+          })
+          .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
       );
     },
     (err) => handleFirestoreError(err, OperationType.LIST, 'notifications')
@@ -716,3 +787,193 @@ export function subscribeLostCardRequests(params: {
     (err) => handleFirestoreError(err, OperationType.LIST, 'lost_card_requests')
   );
 }
+
+export function subscribeMediaGallery(
+  onMediaGallery: (items: MediaPhoto[]) => void,
+  limitCount = 80
+): Unsubscribe {
+  return onSnapshot(
+    query(collection(db, 'media_gallery'), orderBy('createdAt', 'desc'), limit(Math.max(20, limitCount))),
+    (snap) => {
+      onMediaGallery(
+        snap.docs
+          .filter((d) => !LEGACY_ID_SETS.media_gallery.has(d.id))
+          .map((d) => {
+            const raw = d.data();
+            return {
+              ...(raw as MediaPhoto),
+              createdAt: toIsoString(raw.createdAt),
+            };
+          })
+      );
+    },
+    (err) => handleFirestoreError(err, OperationType.LIST, 'media_gallery')
+  );
+}
+
+export function subscribeCouncilProfiles(
+  onCouncilProfiles: (items: CouncilProfile[]) => void
+): Unsubscribe {
+  return onSnapshot(
+    query(collection(db, 'council_profiles'), limit(100)),
+    (snap) => {
+      onCouncilProfiles(
+        snap.docs
+          .filter((d) => !LEGACY_ID_SETS.council_profiles.has(d.id))
+          .map((d) => d.data() as CouncilProfile)
+      );
+    },
+    (err) => handleFirestoreError(err, OperationType.LIST, 'council_profiles')
+  );
+}
+
+export function subscribeAllUsersOnly(
+  onAllUsers: (items: UserProfile[]) => void,
+  usersLimit = 300
+): Unsubscribe {
+  const resolvedUsersLimit = Math.max(100, usersLimit);
+  return onSnapshot(
+    query(collection(db, 'users'), limit(resolvedUsersLimit)),
+    (snap) => {
+      onAllUsers(
+        snap.docs.map((d) => {
+          const raw = d.data();
+          return {
+            ...(raw as UserProfile),
+            createdAt: toIsoString(raw.createdAt),
+            updatedAt: toIsoString(raw.updatedAt),
+          };
+        })
+      );
+    },
+    (err) => handleFirestoreError(err, OperationType.LIST, 'users')
+  );
+}
+
+export interface AccurateDashboardCounts {
+  activeMembersCount: number | null;
+  pendingMembershipsCount: number | null;
+  totalTasksCount: number | null;
+  completedTasksCount: number | null;
+  totalEventsCount: number | null;
+  totalInitiativesCount: number | null;
+  openSupportCount: number | null;
+}
+
+export async function fetchAccurateDashboardCounts(params: {
+  canListUsers: boolean;
+  isApprovedMember: boolean;
+  canListAllSupport: boolean;
+  supportScope?: 'all' | 'male_affairs' | 'female_affairs' | 'none';
+}): Promise<AccurateDashboardCounts> {
+  const result: AccurateDashboardCounts = {
+    activeMembersCount: null,
+    pendingMembershipsCount: null,
+    totalTasksCount: null,
+    completedTasksCount: null,
+    totalEventsCount: null,
+    totalInitiativesCount: null,
+    openSupportCount: null,
+  };
+
+  const jobs: Promise<void>[] = [];
+
+  jobs.push(
+    getCountFromServer(collection(db, 'events'))
+      .then((snap) => {
+        result.totalEventsCount = snap.data().count;
+      })
+      .catch(() => {})
+  );
+
+  jobs.push(
+    getCountFromServer(collection(db, 'initiatives'))
+      .then((snap) => {
+        result.totalInitiativesCount = snap.data().count;
+      })
+      .catch(() => {})
+  );
+
+  if (params.canListUsers) {
+    jobs.push(
+      getCountFromServer(
+        query(collection(db, 'users'), where('membershipStatus', '==', 'active'))
+      )
+        .then((snap) => {
+          result.activeMembersCount = snap.data().count;
+        })
+        .catch(() => {})
+    );
+    jobs.push(
+      getCountFromServer(
+        query(collection(db, 'users'), where('membershipStatus', '==', 'pending'))
+      )
+        .then((snap) => {
+          result.pendingMembershipsCount = snap.data().count;
+        })
+        .catch(() => {})
+    );
+  } else if (params.isApprovedMember) {
+    jobs.push(
+      getCountFromServer(
+        query(collection(db, 'member_directory'), where('membershipStatus', '==', 'active'))
+      )
+        .then((snap) => {
+          result.activeMembersCount = snap.data().count;
+        })
+        .catch(() => {})
+    );
+  }
+
+  if (params.isApprovedMember) {
+    jobs.push(
+      getCountFromServer(collection(db, 'tasks'))
+        .then((snap) => {
+          result.totalTasksCount = snap.data().count;
+        })
+        .catch(() => {})
+    );
+    jobs.push(
+      getCountFromServer(
+        query(collection(db, 'tasks'), where('status', '==', 'completed'))
+      )
+        .then((snap) => {
+          result.completedTasksCount = snap.data().count;
+        })
+        .catch(() => {})
+    );
+  }
+
+  if (params.canListAllSupport) {
+    jobs.push(
+      getCountFromServer(
+        query(collection(db, 'support_tickets'), where('status', 'in', ['open', 'in_review']))
+      )
+        .then((snap) => {
+          result.openSupportCount = snap.data().count;
+        })
+        .catch(() => {})
+    );
+  } else if (
+    params.supportScope === 'male_affairs' ||
+    params.supportScope === 'female_affairs'
+  ) {
+    jobs.push(
+      getCountFromServer(
+        query(
+          collection(db, 'support_tickets'),
+          where('channelType', '==', params.supportScope),
+          where('status', 'in', ['open', 'in_review'])
+        )
+      )
+        .then((snap) => {
+          result.openSupportCount = snap.data().count;
+        })
+        .catch(() => {})
+    );
+  }
+
+  await Promise.all(jobs);
+  return result;
+}
+

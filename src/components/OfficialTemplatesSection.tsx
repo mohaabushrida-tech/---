@@ -12,7 +12,7 @@ import {
   Wallet,
   X,
 } from 'lucide-react';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Suspense, useEffect, useRef, useState, type FormEvent } from 'react';
 import { SEED_UNION_SETTINGS } from '../data/seedData';
 import {
   createArchiveDocument,
@@ -38,6 +38,7 @@ import {
   type BudgetTemplateItem,
 } from '../utils/committeeIdentity';
 import { formatFirestoreUiError } from '../utils/errorMessages';
+import { lazyWithRetry } from '../utils/lazyWithRetry';
 import {
   resolvePrintSettings,
   triggerIsolatedPrint,
@@ -51,15 +52,46 @@ import {
 import { useConfirm } from './ConfirmDialog';
 import type { QrScanOutcome } from './QrAttendanceScanner';
 import type { PaperPresetState } from './TemplatePrintToolbar';
-import { CommitteeDocsTabs } from './templates/CommitteeDocsTabs';
-import { OfficialArchiveTab } from './templates/OfficialArchiveTab';
-import { SovereignDocsTabs } from './templates/SovereignDocsTabs';
 import {
   makeDefaultPaper,
   type OfficialTab,
   type OfficialTemplatesSectionProps,
   type TemplateBrandMeta,
 } from './templates/templateTypes';
+
+const CommitteeDocsTabs = lazyWithRetry(() =>
+  import('./templates/CommitteeDocsTabs').then((m) => ({ default: m.CommitteeDocsTabs }))
+);
+const OfficialArchiveTab = lazyWithRetry(() =>
+  import('./templates/OfficialArchiveTab').then((m) => ({ default: m.OfficialArchiveTab }))
+);
+const SovereignDocsTabs = lazyWithRetry(() =>
+  import('./templates/SovereignDocsTabs').then((m) => ({ default: m.SovereignDocsTabs }))
+);
+
+function TemplatesTabFallback() {
+  return (
+    <div
+      role="status"
+      className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-10 text-center space-y-2 text-xs text-[#475569] dark:text-[#94A3B8]"
+    >
+      <div className="inline-block w-6 h-6 rounded-full border-2 border-[#0284C7] dark:border-[#38BDF8] border-t-transparent animate-spin" />
+      <div className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">جارٍ تحميل القالب الرسمي...</div>
+    </div>
+  );
+}
+
+const SOVEREIGN_TABS: ReadonlySet<OfficialTab> = new Set([
+  'letterhead',
+  'minutes',
+  'decision',
+  'budget_request',
+]);
+const COMMITTEE_DOC_TABS: ReadonlySet<OfficialTab> = new Set([
+  'invitation',
+  'attendance',
+  'quick_doc',
+]);
 
 export type { OfficialTemplatesSectionProps };
 
@@ -929,176 +961,184 @@ export function OfficialTemplatesSection({
         </div>
       )}
 
-      <SovereignDocsTabs
-        activeTab={activeTab}
-        canOfficialDocs={canOfficialDocs}
-        submitting={submitting}
-        docQrPayload={docQrPayload}
-        brand={brandMeta}
-        committees={committees}
-        onPrintTemplate={handlePrintOfficialTemplate}
-        letterheadRef={letterheadRef}
-        lhPaper={lhPaper}
-        setLhPaper={setLhPaper}
-        lhRef={lhRef}
-        setLhRef={setLhRef}
-        lhDate={lhDate}
-        setLhDate={setLhDate}
-        lhCommittee={lhCommittee}
-        setLhCommittee={setLhCommittee}
-        lhRecipient={lhRecipient}
-        setLhRecipient={setLhRecipient}
-        lhSubject={lhSubject}
-        setLhSubject={setLhSubject}
-        lhBody={lhBody}
-        setLhBody={setLhBody}
-        minutesRef={minutesRef}
-        minPaper={minPaper}
-        setMinPaper={setMinPaper}
-        minRef={minRef}
-        setMinRef={setMinRef}
-        minDate={minDate}
-        setMinDate={setMinDate}
-        minTitle={minTitle}
-        setMinTitle={setMinTitle}
-        minTime={minTime}
-        setMinTime={setMinTime}
-        minLocation={minLocation}
-        setMinLocation={setMinLocation}
-        minChair={minChair}
-        onChangeMinChair={(val) => {
-          setMinChairEdited(true);
-          setMinChair(val);
-        }}
-        minSecretary={minSecretary}
-        setMinSecretary={setMinSecretary}
-        minAttendees={minAttendees}
-        setMinAttendees={setMinAttendees}
-        minDecisions={minDecisions}
-        setMinDecisions={setMinDecisions}
-        minNextActions={minNextActions}
-        setMinNextActions={setMinNextActions}
-        onSaveMinutes={handleSaveMinutesToArchive}
-        decisionRef={decisionRef}
-        decPaper={decPaper}
-        setDecPaper={setDecPaper}
-        decRef={decRef}
-        setDecRef={setDecRef}
-        decDate={decDate}
-        setDecDate={setDecDate}
-        decNumber={decNumber}
-        setDecNumber={setDecNumber}
-        decTitle={decTitle}
-        setDecTitle={setDecTitle}
-        decAssignee={decAssignee}
-        setDecAssignee={setDecAssignee}
-        decPreamble={decPreamble}
-        setDecPreamble={setDecPreamble}
-        decArticles={decArticles}
-        setDecArticles={setDecArticles}
-        onSaveDecision={handleSaveDecisionToArchive}
-        budgetRef={budgetRef}
-        bgPaper={bgPaper}
-        setBgPaper={setBgPaper}
-        bgRef={bgRef}
-        setBgRef={setBgRef}
-        bgDate={bgDate}
-        setBgDate={setBgDate}
-        bgCommittee={bgCommittee}
-        setBgCommittee={setBgCommittee}
-        bgActivityTitle={bgActivityTitle}
-        setBgActivityTitle={setBgActivityTitle}
-        bgJustification={bgJustification}
-        setBgJustification={setBgJustification}
-        bgItems={bgItems}
-        budgetTotal={budgetTotal}
-        onAddBudgetRow={handleAddBudgetRow}
-        onUpdateBudgetRow={updateBudgetRow}
-        onRemoveBudgetRow={removeBudgetRow}
-      />
+      <Suspense fallback={<TemplatesTabFallback />}>
+        {SOVEREIGN_TABS.has(activeTab) && (
+          <SovereignDocsTabs
+            activeTab={activeTab}
+            canOfficialDocs={canOfficialDocs}
+            submitting={submitting}
+            docQrPayload={docQrPayload}
+            brand={brandMeta}
+            committees={committees}
+            onPrintTemplate={handlePrintOfficialTemplate}
+            letterheadRef={letterheadRef}
+            lhPaper={lhPaper}
+            setLhPaper={setLhPaper}
+            lhRef={lhRef}
+            setLhRef={setLhRef}
+            lhDate={lhDate}
+            setLhDate={setLhDate}
+            lhCommittee={lhCommittee}
+            setLhCommittee={setLhCommittee}
+            lhRecipient={lhRecipient}
+            setLhRecipient={setLhRecipient}
+            lhSubject={lhSubject}
+            setLhSubject={setLhSubject}
+            lhBody={lhBody}
+            setLhBody={setLhBody}
+            minutesRef={minutesRef}
+            minPaper={minPaper}
+            setMinPaper={setMinPaper}
+            minRef={minRef}
+            setMinRef={setMinRef}
+            minDate={minDate}
+            setMinDate={setMinDate}
+            minTitle={minTitle}
+            setMinTitle={setMinTitle}
+            minTime={minTime}
+            setMinTime={setMinTime}
+            minLocation={minLocation}
+            setMinLocation={setMinLocation}
+            minChair={minChair}
+            onChangeMinChair={(val) => {
+              setMinChairEdited(true);
+              setMinChair(val);
+            }}
+            minSecretary={minSecretary}
+            setMinSecretary={setMinSecretary}
+            minAttendees={minAttendees}
+            setMinAttendees={setMinAttendees}
+            minDecisions={minDecisions}
+            setMinDecisions={setMinDecisions}
+            minNextActions={minNextActions}
+            setMinNextActions={setMinNextActions}
+            onSaveMinutes={handleSaveMinutesToArchive}
+            decisionRef={decisionRef}
+            decPaper={decPaper}
+            setDecPaper={setDecPaper}
+            decRef={decRef}
+            setDecRef={setDecRef}
+            decDate={decDate}
+            setDecDate={setDecDate}
+            decNumber={decNumber}
+            setDecNumber={setDecNumber}
+            decTitle={decTitle}
+            setDecTitle={setDecTitle}
+            decAssignee={decAssignee}
+            setDecAssignee={setDecAssignee}
+            decPreamble={decPreamble}
+            setDecPreamble={setDecPreamble}
+            decArticles={decArticles}
+            setDecArticles={setDecArticles}
+            onSaveDecision={handleSaveDecisionToArchive}
+            budgetRef={budgetRef}
+            bgPaper={bgPaper}
+            setBgPaper={setBgPaper}
+            bgRef={bgRef}
+            setBgRef={setBgRef}
+            bgDate={bgDate}
+            setBgDate={setBgDate}
+            bgCommittee={bgCommittee}
+            setBgCommittee={setBgCommittee}
+            bgActivityTitle={bgActivityTitle}
+            setBgActivityTitle={setBgActivityTitle}
+            bgJustification={bgJustification}
+            setBgJustification={setBgJustification}
+            bgItems={bgItems}
+            budgetTotal={budgetTotal}
+            onAddBudgetRow={handleAddBudgetRow}
+            onUpdateBudgetRow={updateBudgetRow}
+            onRemoveBudgetRow={removeBudgetRow}
+          />
+        )}
 
-      <CommitteeDocsTabs
-        activeTab={activeTab}
-        canCommitteeDocs={canCommitteeDocs}
-        canOfficialDocs={canOfficialDocs}
-        submitting={submitting}
-        docQrPayload={docQrPayload}
-        brand={brandMeta}
-        committees={committees}
-        onPrintTemplate={handlePrintOfficialTemplate}
-        invitationRef={invitationRef}
-        invPaper={invPaper}
-        setInvPaper={setInvPaper}
-        invBadge={invBadge}
-        setInvBadge={setInvBadge}
-        invOrganizers={invOrganizers}
-        setInvOrganizers={setInvOrganizers}
-        invTarget={invTarget}
-        setInvTarget={setInvTarget}
-        invTitle={invTitle}
-        setInvTitle={setInvTitle}
-        invDateLine={invDateLine}
-        setInvDateLine={setInvDateLine}
-        invVenue={invVenue}
-        setInvVenue={setInvVenue}
-        invDetails={invDetails}
-        setInvDetails={setInvDetails}
-        attendanceRef={attendanceRef}
-        attPaper={attPaper}
-        setAttPaper={setAttPaper}
-        attRef={attRef}
-        setAttRef={setAttRef}
-        attDate={attDate}
-        setAttDate={setAttDate}
-        attTitle={attTitle}
-        setAttTitle={setAttTitle}
-        attSupervisor={attSupervisor}
-        setAttSupervisor={setAttSupervisor}
-        attRows={attRows}
-        attIsSample={attIsSample}
-        onScanAttendanceQr={handleAttendanceQrScan}
-        onAddAttendanceRow={handleAddAttendanceRow}
-        onUpdateAttendanceRow={updateAttendanceRow}
-        onRemoveAttendanceRow={removeAttendanceRow}
-        onResetAttendanceRows={handleResetAttendanceRows}
-        onDownloadAttendanceCsv={handleDownloadAttendanceCsv}
-        onSaveAttendanceToArchive={handleSaveAttendanceToArchive}
-        quickDocRef={quickDocRef}
-        qdPaper={qdPaper}
-        setQdPaper={setQdPaper}
-        qdRef={qdRef}
-        onChangeQdRef={(val) => {
-          setQdRefEdited(true);
-          setQdRef(val);
-        }}
-        qdTitle={qdTitle}
-        setQdTitle={setQdTitle}
-        qdCommittee={qdCommittee}
-        setQdCommittee={setQdCommittee}
-        qdDate={qdDate}
-        setQdDate={setQdDate}
-        qdAttendance={qdAttendance}
-        setQdAttendance={setQdAttendance}
-        qdRating={qdRating}
-        setQdRating={setQdRating}
-        qdPlanNotes={qdPlanNotes}
-        setQdPlanNotes={setQdPlanNotes}
-        onQuickDocSubmit={handleQuickDocSubmit}
-      />
+        {COMMITTEE_DOC_TABS.has(activeTab) && (
+          <CommitteeDocsTabs
+            activeTab={activeTab}
+            canCommitteeDocs={canCommitteeDocs}
+            canOfficialDocs={canOfficialDocs}
+            submitting={submitting}
+            docQrPayload={docQrPayload}
+            brand={brandMeta}
+            committees={committees}
+            onPrintTemplate={handlePrintOfficialTemplate}
+            invitationRef={invitationRef}
+            invPaper={invPaper}
+            setInvPaper={setInvPaper}
+            invBadge={invBadge}
+            setInvBadge={setInvBadge}
+            invOrganizers={invOrganizers}
+            setInvOrganizers={setInvOrganizers}
+            invTarget={invTarget}
+            setInvTarget={setInvTarget}
+            invTitle={invTitle}
+            setInvTitle={setInvTitle}
+            invDateLine={invDateLine}
+            setInvDateLine={setInvDateLine}
+            invVenue={invVenue}
+            setInvVenue={setInvVenue}
+            invDetails={invDetails}
+            setInvDetails={setInvDetails}
+            attendanceRef={attendanceRef}
+            attPaper={attPaper}
+            setAttPaper={setAttPaper}
+            attRef={attRef}
+            setAttRef={setAttRef}
+            attDate={attDate}
+            setAttDate={setAttDate}
+            attTitle={attTitle}
+            setAttTitle={setAttTitle}
+            attSupervisor={attSupervisor}
+            setAttSupervisor={setAttSupervisor}
+            attRows={attRows}
+            attIsSample={attIsSample}
+            onScanAttendanceQr={handleAttendanceQrScan}
+            onAddAttendanceRow={handleAddAttendanceRow}
+            onUpdateAttendanceRow={updateAttendanceRow}
+            onRemoveAttendanceRow={removeAttendanceRow}
+            onResetAttendanceRows={handleResetAttendanceRows}
+            onDownloadAttendanceCsv={handleDownloadAttendanceCsv}
+            onSaveAttendanceToArchive={handleSaveAttendanceToArchive}
+            quickDocRef={quickDocRef}
+            qdPaper={qdPaper}
+            setQdPaper={setQdPaper}
+            qdRef={qdRef}
+            onChangeQdRef={(val) => {
+              setQdRefEdited(true);
+              setQdRef(val);
+            }}
+            qdTitle={qdTitle}
+            setQdTitle={setQdTitle}
+            qdCommittee={qdCommittee}
+            setQdCommittee={setQdCommittee}
+            qdDate={qdDate}
+            setQdDate={setQdDate}
+            qdAttendance={qdAttendance}
+            setQdAttendance={setQdAttendance}
+            qdRating={qdRating}
+            setQdRating={setQdRating}
+            qdPlanNotes={qdPlanNotes}
+            setQdPlanNotes={setQdPlanNotes}
+            onQuickDocSubmit={handleQuickDocSubmit}
+          />
+        )}
 
-      <OfficialArchiveTab
-        activeTab={activeTab}
-        canOfficialDocs={canOfficialDocs}
-        archiveDocs={archiveDocs}
-        previewDoc={previewDoc}
-        setPreviewDoc={setPreviewDoc}
-        archivePreviewRef={archivePreviewRef}
-        archivePaper={archivePaper}
-        setArchivePaper={setArchivePaper}
-        brand={brandMeta}
-        onNavigateTab={setActiveTab}
-        onPrintTemplate={handlePrintOfficialTemplate}
-      />
+        {activeTab === 'archive' && (
+          <OfficialArchiveTab
+            activeTab={activeTab}
+            canOfficialDocs={canOfficialDocs}
+            archiveDocs={archiveDocs}
+            previewDoc={previewDoc}
+            setPreviewDoc={setPreviewDoc}
+            archivePreviewRef={archivePreviewRef}
+            archivePaper={archivePaper}
+            setArchivePaper={setArchivePaper}
+            brand={brandMeta}
+            onNavigateTab={setActiveTab}
+            onPrintTemplate={handlePrintOfficialTemplate}
+          />
+        )}
+      </Suspense>
     </div>
   );
 }

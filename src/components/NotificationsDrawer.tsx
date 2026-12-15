@@ -10,10 +10,13 @@ interface NotificationsDrawerProps {
   readIds: string[];
   canMarkRead?: boolean;
   onMarkAllRead: () => void;
+  onOpenLinkedTask?: (taskId: string) => void;
 }
 
 function getAudienceBadge(item: NotificationItem): { label: string; className: string } {
   switch (item.targetAudience) {
+    case 'user_direct':
+      return { label: 'موجّه إليك', className: 'text-[#047857] dark:text-[#34D399]' };
     case 'members_only':
       return { label: 'أعضاء الاتحاد', className: 'text-[#047857] dark:text-[#34D399]' };
     case 'council_only':
@@ -37,6 +40,7 @@ export function NotificationsDrawer({
   readIds,
   canMarkRead = true,
   onMarkAllRead,
+  onOpenLinkedTask,
 }: NotificationsDrawerProps) {
   const browserSupported = typeof window !== 'undefined' && 'Notification' in window;
   const [browserPermission, setBrowserPermission] = useState<NotificationPermission | 'unsupported'>(
@@ -198,6 +202,17 @@ export function NotificationsDrawer({
                   <p className="text-sm text-[#475569] dark:text-[#CBD5E1] leading-relaxed">
                     {item.body}
                   </p>
+                  {item.linkedTaskId && onOpenLinkedTask && (
+                    <div className="pt-2.5">
+                      <button
+                        type="button"
+                        onClick={() => onOpenLinkedTask(item.linkedTaskId!)}
+                        className="min-h-[34px] inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border border-[#0284C7]/40 dark:border-[#38BDF8]/40 bg-[#F0F9FF] dark:bg-[#0C263B] text-xs font-semibold text-[#0369A1] dark:text-[#38BDF8] hover:border-[#0284C7] whitespace-nowrap"
+                      >
+                        فتح المهمة
+                      </button>
+                    </div>
+                  )}
                 </article>
               );
             })

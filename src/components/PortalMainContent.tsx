@@ -1,76 +1,28 @@
-import type { User } from 'firebase/auth';
-import { Suspense, lazy, type ComponentType } from 'react';
-import { AuthModal } from './AuthModal';
-import { ConfidentialSupportSection } from './ConfidentialSupportSection';
-import { EventsSection } from './EventsSection';
-import { InitiativesSection } from './InitiativesSection';
-import { NewsSection } from './NewsSection';
-import { NotificationsDrawer } from './NotificationsDrawer';
+import { Suspense } from 'react';
+import { usePortalContext } from '../context/PortalContext';
+import { lazyWithRetry } from '../utils/lazyWithRetry';
 import { OverviewSection } from './OverviewSection';
-import type {
-  AcademicEvent,
-  ArchiveDocument,
-  AuditLogEntry,
-  BrandIdentityConfig,
-  BudgetEntry,
-  Committee,
-  CouncilProfile,
-  CouncilTask,
-  EmailNotificationRecord,
-  Initiative,
-  InitiativeApplication,
-  InitiativePass,
-  LostCardRequest,
-  MediaPhoto,
-  MemberDirectoryEntry,
-  NavSection,
-  NewsPost,
-  NotificationItem,
-  PermissionKey,
-  ProfileChangeRequest,
-  RoleAssignment,
-  SafetyValveGovernance,
-  SupportTicket,
-  TaskForce,
-  UnionSettings,
-  UserProfile,
-  UserRole,
-} from '../types/itsu';
-import type { GuideSectionTab, PortalDeepLink } from '../utils/cardVerification';
-import type { MonthlyPerformanceReport } from '../utils/metrics';
-import {
-  isDynamicImportError,
-  triggerBrowserModuleReload,
-} from '../utils/moduleRecovery';
-import type { DashboardSubTab } from '../utils/rbac';
-import type { MediaStudioTab } from './MediaStudioSection';
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function lazyWithRetry<T extends ComponentType<any>>(
-  importer: () => Promise<{ default: T }>,
-  retries = 2
-) {
-  return lazy(async () => {
-    let lastError: unknown;
-    for (let attempt = 0; attempt <= retries; attempt += 1) {
-      try {
-        return await importer();
-      } catch (err) {
-        lastError = err;
-        if (attempt < retries) {
-          await new Promise((resolve) => setTimeout(resolve, 400 * (attempt + 1)));
-        }
-      }
-    }
-    if (isDynamicImportError(lastError) && triggerBrowserModuleReload()) {
-      return new Promise<{ default: T }>(() => {
-        // Hold Suspense fallback briefly while browser reloads the updated module graph
-      });
-    }
-    throw lastError;
-  });
-}
-
+const AuthModal = lazyWithRetry(() =>
+  import('./AuthModal').then((m) => ({ default: m.AuthModal }))
+);
+const NotificationsDrawer = lazyWithRetry(() =>
+  import('./NotificationsDrawer').then((m) => ({ default: m.NotificationsDrawer }))
+);
+const NewsSection = lazyWithRetry(() =>
+  import('./NewsSection').then((m) => ({ default: m.NewsSection }))
+);
+const EventsSection = lazyWithRetry(() =>
+  import('./EventsSection').then((m) => ({ default: m.EventsSection }))
+);
+const InitiativesSection = lazyWithRetry(() =>
+  import('./InitiativesSection').then((m) => ({ default: m.InitiativesSection }))
+);
+const ConfidentialSupportSection = lazyWithRetry(() =>
+  import('./ConfidentialSupportSection').then((m) => ({
+    default: m.ConfidentialSupportSection,
+  }))
+);
 const MediaGalleryAdminSection = lazyWithRetry(() =>
   import('./MediaGalleryAdminSection').then((m) => ({
     default: m.MediaGalleryAdminSection,
@@ -99,6 +51,11 @@ const SmartDashboardSection = lazyWithRetry(() =>
 const TasksSection = lazyWithRetry(() =>
   import('./TasksSection').then((m) => ({ default: m.TasksSection }))
 );
+const CommitteeHubSection = lazyWithRetry(() =>
+  import('./CommitteeHubSection').then((m) => ({
+    default: m.CommitteeHubSection,
+  }))
+);
 const CommitteesManagementSection = lazyWithRetry(() =>
   import('./CommitteesManagementSection').then((m) => ({
     default: m.CommitteesManagementSection,
@@ -110,171 +67,94 @@ const UnionGuideSection = lazyWithRetry(() =>
   }))
 );
 
-interface PortalMainContentProps {
-  activeSection: NavSection;
-  visibleSections: NavSection[];
-  deepLink: PortalDeepLink;
-  authUser: User | null;
-  authLoading: boolean;
-  emailVerifiedOverride: boolean;
-  onEmailVerifiedOverride: () => void;
-  onResendVerificationEmail: () => Promise<void>;
-  onRefreshCurrentAuthUser: () => Promise<boolean>;
-  isApprovedAccess: boolean;
-  userRole: UserRole;
-  userCommitteeId: string | undefined;
-  grantedPermissions: PermissionKey[];
-  userProfile: UserProfile | null;
-  committees: Committee[];
-  taskForces: TaskForce[];
-  councilProfiles: CouncilProfile[];
-  memberDirectory: MemberDirectoryEntry[];
-  auditLogs: AuditLogEntry[];
-  budgetEntries: BudgetEntry[];
-  mediaPhotos: MediaPhoto[];
-  newsPosts: NewsPost[];
-  events: AcademicEvent[];
-  initiatives: Initiative[];
-  tasks: CouncilTask[];
-  archiveDocs: ArchiveDocument[];
-  supportTickets: SupportTicket[];
-  allUsers: UserProfile[];
-  allRoles: RoleAssignment[];
-  safetyValveGovernance: SafetyValveGovernance | null;
-  unionSettings: UnionSettings;
-  unionSettingsReady?: boolean;
-  brandIdentity?: BrandIdentityConfig;
-  departments: string[];
-  report: MonthlyPerformanceReport;
-  activePresidentName: string;
-  userEventRsvpIds: string[];
-  userInitiativeApplications: InitiativeApplication[];
-  allInitiativeApplications: InitiativeApplication[];
-  profileChangeRequests: ProfileChangeRequest[];
-  lostCardRequests: LostCardRequest[];
-  emailNotifications: EmailNotificationRecord[];
-  visibleNotifications: NotificationItem[];
-  readIds: string[];
-  academicSessionStudentId: string | null;
-  academicSessionPasses: InitiativePass[];
-  preselectedCommitteeName: string | null;
-  mediaStudioTab: MediaStudioTab;
-  resolvedDashboardSubTab: DashboardSubTab;
-  broadcastPrefillCommitteeId?: string | null;
-  authModalOpen: boolean;
-  authInitialTab?: 'member' | 'academic' | 'new_initiative' | 'support_tracker' | 'emergency';
-  notificationsOpen: boolean;
-  onNavigate: (section: NavSection, guideTab?: GuideSectionTab) => void;
-  onSelectPreselectedCommittee: (committeeName: string | null) => void;
-  onOpenAuthModal: (tab?: 'member' | 'academic' | 'new_initiative' | 'support_tracker' | 'emergency') => void;
-  onCloseAuthModal: () => void;
-  onGoogleSignIn: () => Promise<void>;
-  onAcademicIdSignIn: (studentId: string) => Promise<InitiativePass[]>;
-  onAcademicIdSignOut: () => void;
-  onRefreshAcademicPasses: (studentIdOverride?: string | null) => Promise<InitiativePass[]>;
-  onRefreshEventRsvpState: () => Promise<void>;
-  onSelectMediaStudioTab: (tab: MediaStudioTab) => void;
-  onSelectDashboardSubTab: (tab: DashboardSubTab) => void;
-  onOpenCommitteeBroadcast?: (committeeId: string) => void;
-  onClearBroadcastPrefill?: () => void;
-  onCloseNotifications: () => void;
-  onMarkAllRead: () => Promise<void>;
-  hasMoreNews?: boolean;
-  hasMoreEvents?: boolean;
-  hasMoreInitiatives?: boolean;
-  hasMoreTasks?: boolean;
-  hasMoreUsers?: boolean;
-  hasMoreApplications?: boolean;
-  onLoadMoreNews?: () => void;
-  onLoadMoreEvents?: () => void;
-  onLoadMoreInitiatives?: () => void;
-  onLoadMoreTasks?: () => void;
-  onLoadMoreUsers?: () => void;
-  onLoadMoreApplications?: () => void;
-}
+export function PortalMainContent() {
+  const {
+    activeSection,
+    visibleSections,
+    deepLink,
+    authUser,
+    authLoading,
+    emailVerifiedOverride,
+    onEmailVerifiedOverride,
+    onResendVerificationEmail,
+    onRefreshCurrentAuthUser,
+    isApprovedAccess,
+    userRole,
+    userCommitteeId,
+    grantedPermissions,
+    userProfile,
+    committees,
+    taskForces,
+    councilProfiles,
+    memberDirectory,
+    auditLogs,
+    budgetEntries,
+    mediaPhotos,
+    newsPosts,
+    events,
+    initiatives,
+    tasks,
+    archiveDocs,
+    supportTickets,
+    allUsers,
+    allRoles,
+    serverCounts,
+    safetyValveGovernance,
+    unionSettings,
+    unionSettingsReady,
+    brandIdentity,
+    departments,
+    report,
+    activePresidentName,
+    userEventRsvpIds,
+    userInitiativeApplications,
+    allInitiativeApplications,
+    profileChangeRequests,
+    lostCardRequests,
+    emailNotifications,
+    visibleNotifications,
+    readIds,
+    academicSessionStudentId,
+    academicSessionPasses,
+    preselectedCommitteeName,
+    mediaStudioTab,
+    resolvedDashboardSubTab,
+    broadcastPrefillCommitteeId,
+    authModalOpen,
+    authInitialTab,
+    notificationsOpen,
+    onNavigate,
+    onSelectPreselectedCommittee,
+    onOpenAuthModal,
+    onCloseAuthModal,
+    onGoogleSignIn,
+    onAcademicIdSignIn,
+    onAcademicIdSignOut,
+    onRefreshAcademicPasses,
+    onRefreshEventRsvpState,
+    onSelectDashboardSubTab,
+    onOpenCommitteeBroadcast,
+    onClearBroadcastPrefill,
+    onCloseNotifications,
+    onMarkAllRead,
+    hasMoreNews,
+    hasMoreEvents,
+    hasMoreInitiatives,
+    hasMoreTasks,
+    hasMoreUsers,
+    hasMoreApplications,
+    onLoadMoreNews,
+    onLoadMoreEvents,
+    onLoadMoreInitiatives,
+    onLoadMoreTasks,
+    onLoadMoreUsers,
+    onLoadMoreApplications,
+    taskCapabilities,
+    focusedTaskId,
+    onClearFocusedTask,
+    onOpenTask,
+  } = usePortalContext();
 
-export function PortalMainContent({
-  activeSection,
-  visibleSections,
-  deepLink,
-  authUser,
-  authLoading,
-  emailVerifiedOverride,
-  onEmailVerifiedOverride,
-  onResendVerificationEmail,
-  onRefreshCurrentAuthUser,
-  isApprovedAccess,
-  userRole,
-  userCommitteeId,
-  grantedPermissions,
-  userProfile,
-  committees,
-  taskForces,
-  councilProfiles,
-  memberDirectory,
-  auditLogs,
-  budgetEntries,
-  mediaPhotos,
-  newsPosts,
-  events,
-  initiatives,
-  tasks,
-  archiveDocs,
-  supportTickets,
-  allUsers,
-  allRoles,
-  safetyValveGovernance,
-  unionSettings,
-  unionSettingsReady = true,
-  brandIdentity,
-  departments,
-  report,
-  activePresidentName,
-  userEventRsvpIds,
-  userInitiativeApplications,
-  allInitiativeApplications,
-  profileChangeRequests,
-  lostCardRequests,
-  emailNotifications,
-  visibleNotifications,
-  readIds,
-  academicSessionStudentId,
-  academicSessionPasses,
-  preselectedCommitteeName,
-  mediaStudioTab,
-  resolvedDashboardSubTab,
-  broadcastPrefillCommitteeId = null,
-  authModalOpen,
-  authInitialTab,
-  notificationsOpen,
-  onNavigate,
-  onSelectPreselectedCommittee,
-  onOpenAuthModal,
-  onCloseAuthModal,
-  onGoogleSignIn,
-  onAcademicIdSignIn,
-  onAcademicIdSignOut,
-  onRefreshAcademicPasses,
-  onRefreshEventRsvpState,
-  onSelectMediaStudioTab,
-  onSelectDashboardSubTab,
-  onOpenCommitteeBroadcast,
-  onClearBroadcastPrefill,
-  onCloseNotifications,
-  onMarkAllRead,
-  hasMoreNews = false,
-  hasMoreEvents = false,
-  hasMoreInitiatives = false,
-  hasMoreTasks = false,
-  hasMoreUsers = false,
-  hasMoreApplications = false,
-  onLoadMoreNews,
-  onLoadMoreEvents,
-  onLoadMoreInitiatives,
-  onLoadMoreTasks,
-  onLoadMoreUsers,
-  onLoadMoreApplications,
-}: PortalMainContentProps) {
   const activeCommittees = committees.filter((c) => c.isActive !== false);
 
   return (
@@ -324,6 +204,7 @@ export function PortalMainContent({
                 userName={userProfile?.fullName ?? authUser?.displayName ?? null}
                 userRole={userRole}
                 userCommitteeId={userCommitteeId}
+                focusedPostId={deepLink.postId}
                 hasMoreNews={hasMoreNews}
                 onLoadMoreNews={onLoadMoreNews}
                 onRequireAuth={() => onOpenAuthModal()}
@@ -378,7 +259,31 @@ export function PortalMainContent({
                 )}
                 preselectedCommitteeName={preselectedCommitteeName}
                 activeTermLabel={unionSettings.activeTermLabel}
+                tasks={tasks}
+                events={events}
+                initiatives={initiatives}
                 onClearPreselectedCommittee={() => onSelectPreselectedCommittee(null)}
+                onRequireAuth={() => onOpenAuthModal()}
+              />
+            )}
+
+            {activeSection === 'committee_hub' && visibleSections.includes('committee_hub') && (
+              <CommitteeHubSection
+                committees={activeCommittees}
+                memberDirectory={memberDirectory}
+                tasks={tasks}
+                events={events}
+                initiatives={initiatives}
+                taskForces={taskForces}
+                visibleNotifications={visibleNotifications}
+                userUid={authUser?.uid ?? null}
+                userName={userProfile?.fullName ?? authUser?.displayName ?? null}
+                userRole={userRole}
+                userCommitteeId={userCommitteeId}
+                userProfile={userProfile}
+                initialCommitteeId={deepLink.committeeId}
+                onNavigate={onNavigate}
+                onOpenTask={onOpenTask}
                 onRequireAuth={() => onOpenAuthModal()}
               />
             )}
@@ -408,10 +313,13 @@ export function PortalMainContent({
                 onAcademicIdSignIn={onAcademicIdSignIn}
                 onAcademicIdSignOut={onAcademicIdSignOut}
                 onRefreshAcademicPasses={onRefreshAcademicPasses}
+                focusedInitiativeId={deepLink.initiativeId}
                 hasMoreInitiatives={hasMoreInitiatives}
                 hasMoreApplications={hasMoreApplications}
                 onLoadMoreInitiatives={onLoadMoreInitiatives}
                 onLoadMoreApplications={onLoadMoreApplications}
+                reviewGrantedInitiativeIds={taskCapabilities.initiativeReviewIds}
+                qrGrantedInitiativeIds={taskCapabilities.eventQrIds}
                 onRequireAuth={() => onOpenAuthModal()}
               />
             )}
@@ -424,12 +332,15 @@ export function PortalMainContent({
                 memberDirectory={memberDirectory}
                 allUsers={allUsers}
                 allRoles={allRoles}
+                departments={departments}
                 userUid={authUser?.uid ?? null}
                 userName={userProfile?.fullName ?? authUser?.displayName ?? null}
                 userRole={userRole}
                 userCommitteeId={userCommitteeId}
                 activeTermLabel={unionSettings.activeTermLabel}
                 rsvpEventIds={userEventRsvpIds}
+                qrGrantedEventIds={taskCapabilities.eventQrIds}
+                focusedEventId={deepLink.eventId}
                 hasMoreEvents={hasMoreEvents}
                 onLoadMoreEvents={onLoadMoreEvents}
                 onRequireAuth={() => onOpenAuthModal()}
@@ -468,6 +379,9 @@ export function PortalMainContent({
                 userRole={userRole}
                 userCommitteeId={userCommitteeId}
                 activeTermLabel={unionSettings.activeTermLabel}
+                initialFocusedTaskId={focusedTaskId}
+                onClearFocusedTask={onClearFocusedTask}
+                taskCapabilities={taskCapabilities}
                 hasMoreTasks={hasMoreTasks}
                 onLoadMoreTasks={onLoadMoreTasks}
                 onRequireAuth={() => onOpenAuthModal()}
@@ -483,6 +397,7 @@ export function PortalMainContent({
                 userName={userProfile?.fullName ?? authUser?.displayName ?? null}
                 userRole={userRole}
                 grantedPermissions={grantedPermissions}
+                activeMediaTaskId={taskCapabilities.mediaUploadTaskId}
                 onRequireAuth={() => onOpenAuthModal()}
                 onOpenHomeCustomizer={() => {
                   onSelectDashboardSubTab('appearance');
@@ -495,10 +410,14 @@ export function PortalMainContent({
               <MediaStudioSection
                 userRole={userRole}
                 grantedPermissions={grantedPermissions}
+                hasTemporaryCertificateGrant={taskCapabilities.hasCapability('certificates_issue')}
+                certificateGrantTaskId={taskCapabilities.certificatesTaskId}
                 unionSettings={unionSettings}
                 presidentName={activePresidentName}
                 mediaPhotos={mediaPhotos}
                 userUid={authUser?.uid ?? null}
+                userName={userProfile?.fullName ?? authUser?.displayName ?? null}
+                committees={activeCommittees}
                 initialTab={mediaStudioTab}
               />
             )}
@@ -539,6 +458,7 @@ export function PortalMainContent({
                   taskForces={taskForces}
                   councilProfiles={councilProfiles}
                   allUsers={allUsers}
+                  memberDirectory={memberDirectory}
                   allRoles={allRoles}
                   tasks={tasks}
                   events={events}
@@ -564,7 +484,12 @@ export function PortalMainContent({
                 memberDirectory={memberDirectory}
                 auditLogs={auditLogs}
                 budgetEntries={budgetEntries}
-                openSupportCount={supportTickets.filter((t) => t.status !== 'resolved').length}
+                newsPosts={newsPosts}
+                serverCounts={serverCounts}
+                openSupportCount={
+                  serverCounts.openSupportCount ??
+                  supportTickets.filter((t) => t.status !== 'resolved').length
+                }
                 initiatives={initiatives}
                 unionSettings={unionSettings}
                 safetyValveGovernance={safetyValveGovernance}
@@ -612,6 +537,10 @@ export function PortalMainContent({
             readIds={readIds}
             canMarkRead
             onMarkAllRead={onMarkAllRead}
+            onOpenLinkedTask={(taskId) => {
+              onCloseNotifications();
+              onOpenTask(taskId);
+            }}
           />
         )}
       </Suspense>
