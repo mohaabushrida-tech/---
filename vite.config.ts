@@ -97,8 +97,6 @@ export default defineConfig(({command}) => {
             'assets/vendor-auth-*.js',
             'assets/rolldown-runtime-*.js',
             'assets/preload-helper-*.js',
-            'assets/metrics-*.js',
-            'assets/cardVerification-*.js',
             'assets/workbox-window*.js',
             'assets/hero_itsu_tech_lab-*.webp',
           ],

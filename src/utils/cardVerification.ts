@@ -241,6 +241,37 @@ export function buildPortalSectionUrl(
   }
 }
 
+const SECTION_PAGE_TITLES: Record<NavSection, string> = {
+  overview: 'الرئيسية',
+  news: 'الأخبار والبيانات الرسمية',
+  membership: 'العضوية والبطاقة الرقمية',
+  initiatives: 'المبادرات والدورات التدريبية',
+  events: 'الفعاليات والأنشطة الطلابية',
+  guide: 'دليل الاتحاد والتحقق',
+  support: 'الشكاوى والمقترحات السرية',
+  committee_hub: 'غرفة اللجنة',
+  tasks: 'نظام مهام المجلس',
+  committees_admin: 'إدارة اللجان',
+  media_admin: 'معرض فريق الإعلام',
+  media_studio: 'استوديو الإعلام والشهادات',
+  official_templates: 'القوالب الإدارية والأرشيف',
+  dashboard: 'لوحة التحكم والرقابة',
+};
+
+export function getSectionDocumentTitle(
+  section: NavSection,
+  unionName = 'اتحاد طلبة كلية تقنية المعلومات',
+  unionCode = 'ITSU'
+): string {
+  const cleanUnion = unionName.trim() || 'اتحاد طلبة كلية تقنية المعلومات';
+  const cleanCode = unionCode.trim() || 'ITSU';
+  if (section === 'overview') {
+    return `${cleanUnion} | ${cleanCode}`;
+  }
+  const sectionLabel = SECTION_PAGE_TITLES[section] ?? 'الرئيسية';
+  return `${sectionLabel} — ${cleanUnion} (${cleanCode})`;
+}
+
 /**
  * Extracts a normalized card code from direct code text, "ITSU:CODE:NAME" QR payloads,
  * or verification URLs (e.g., https://mohaabushrida-tech.github.io/---/?verify=ITSU-2026-0001).

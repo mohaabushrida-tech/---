@@ -34,6 +34,7 @@ import { markNotificationsRead } from './services/membershipService';
 import type { NavSection, NotificationItem } from './types/itsu';
 import {
   buildPortalSectionUrl,
+  getSectionDocumentTitle,
   parsePortalDeepLink,
   type GuideSectionTab,
   type PortalDeepLink,
@@ -297,6 +298,20 @@ function ItsuPortalApp() {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, [activeSection]);
+
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.title = getSectionDocumentTitle(
+        activeSection,
+        unionSettings.brandIdentity?.unionName,
+        unionSettings.brandIdentity?.unionCode
+      );
+    }
+  }, [
+    activeSection,
+    unionSettings.brandIdentity?.unionName,
+    unionSettings.brandIdentity?.unionCode,
+  ]);
 
   useEffect(() => {
     applyColorModeToDocument(colorMode);

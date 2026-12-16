@@ -6,6 +6,7 @@ import {
   buildPortalSectionUrl,
   extractCardCodeFromQrPayload,
   formatBatchResultsCsv,
+  getSectionDocumentTitle,
   isCertificateVerificationCode,
   isValidCardCodeFormat,
   OFFICIAL_PORTAL_URL,
@@ -64,6 +65,14 @@ test('buildPortalSectionUrl syncs section queries cleanly for browser History AP
   assert.equal(
     buildPortalSectionUrl('https://example.edu/portal/?section=news', 'overview'),
     '/portal/'
+  );
+  assert.equal(
+    getSectionDocumentTitle('overview'),
+    'اتحاد طلبة كلية تقنية المعلومات | ITSU'
+  );
+  assert.equal(
+    getSectionDocumentTitle('events', 'اتحاد الكلية', 'FIT'),
+    'الفعاليات والأنشطة الطلابية — اتحاد الكلية (FIT)'
   );
 });
 

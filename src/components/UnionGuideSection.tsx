@@ -40,6 +40,7 @@ import type {
   RoleAssignment,
 } from '../types/itsu';
 import {
+  buildPortalSectionUrl,
   extractCardCodeFromQrPayload,
   isCertificateVerificationCode,
   type GuideSectionTab,
@@ -351,6 +352,10 @@ export function UnionGuideSection({
               onClick={() => {
                 if (tab.id !== 'verifier') stopCameraScanner();
                 setActiveTab(tab.id);
+                if (typeof window !== 'undefined') {
+                  const nextUrl = buildPortalSectionUrl(window.location.href, 'guide', tab.id);
+                  window.history.replaceState({ section: 'guide', guideTab: tab.id }, '', nextUrl);
+                }
               }}
               className={`min-h-[44px] inline-flex items-center gap-1.5 sm:gap-2 py-2.5 text-xs sm:text-[13px] font-semibold whitespace-nowrap border-b-2 transition-colors ${
                 active

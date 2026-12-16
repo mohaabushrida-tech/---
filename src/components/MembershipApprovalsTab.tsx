@@ -2,13 +2,16 @@ import {
   CheckCircle2,
   Edit3,
   Eye,
+  FileCheck2,
   Lock,
   Mail,
   RefreshCw,
   Search,
+  Upload,
   Users,
+  X,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import {
   assignMemberCommittee,
   backfillMemberDirectory,
@@ -37,6 +40,10 @@ import {
   canToggleMembershipRegistration,
   getRoleLabel,
 } from '../utils/rbac';
+import {
+  evaluateUsersAgainstRoster,
+  parseRegistrarRoster,
+} from '../utils/rosterVerification';
 import { useConfirm } from './ConfirmDialog';
 import { MemberDetailModal } from './membership/MemberDetailModal';
 
@@ -89,9 +96,15 @@ export function MembershipApprovalsTab({
   const [visibleLimit, setVisibleLimit] = useState(20);
   const [detailUserUid, setDetailUserUid] = useState<string | null>(null);
 
+  const [rosterOpen, setRosterOpen] = useState(false);
+  const [rosterText, setRosterText] = useState('');
+  const [rosterFilter, setRosterFilter] = useState<'all' | 'matched' | 'unmatched'>('all');
+  const [batchApproving, setBatchApproving] = useState(false);
+  const rosterFileInputRef = useRef<HTMLInputElement | null>(null);
+
   useEffect(() => {
     setVisibleLimit(20);
-  }, [subTab, searchQuery, departmentFilter, committeeFilter]);
+  }, [subTab, searchQuery, departmentFilter, committeeFilter, rosterFilter]);
 
   useEffect(() => {
     setClosedReasonInput(unionSettings.membershipClosedReason ?? '');
@@ -356,6 +369,97 @@ export function MembershipApprovalsTab({
     }
   };
 
+  const rosterIds = useMemo(() => {
+    const parsed = parseRegistrarRoster(rosterText);
+    return new Set(parsed);
+  }, [rosterText]);
+
+  const rosterEvaluation = useMemo(
+    () => evaluateUsersAgainstRoster(allUsers, rosterIds),
+    [allUsers, rosterIds]
+  );
+
+  const hasLoadedRoster = rosterIds.size > 0;
+
+  const handleRosterFileUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const content = await file.text();
+      const parsed = parseRegistrarRoster(content);
+      setRosterText(parsed.join('\n'));
+      setRosterOpen(true);
+      onFeedback(
+        parsed.length > 0
+          ? `تم استيراد ${parsed.length} رقم قيد من الملف «${file.name}» محلياً للمطابقة الفورية.`
+          : `لم يُعثر على أرقام قيد صالحة داخل الملف «${file.name}».`
+      );
+    } catch {
+      onFeedback('تعذر قراءة ملف الكشف المختار.');
+    }
+  };
+
+  const handleBatchApproveMatched = async () => {
+    if (!userUid || !canApprove || rosterEvaluation.matchedPendingUids.length === 0) return;
+    const targets = allUsers
+      .filter(
+        (u) =>
+          u.membershipStatus === 'pending' &&
+          rosterEvaluation.matchedUids.has(u.uid)
+      )
+      .slice(0, 50);
+
+    if (targets.length === 0) return;
+
+    const confirmed = await confirm({
+      title: 'تأكيد القبول الجماعي للمطابقين مع الكشف',
+      message: `سيتم قبول وتفعيل ${targets.length} طلباً متطابقاً مع أرقام قيد الكلية دفعة واحدة مع إصدار البطاقات الرقمية وإشعارات البريد. هل تريد المتابعة؟`,
+      confirmLabel: `قبول وتفعيل (${targets.length})`,
+      tone: 'primary',
+    });
+    if (!confirmed) return;
+
+    setBatchApproving(true);
+    let succeeded = 0;
+    let failed = 0;
+    try {
+      for (const user of targets) {
+        try {
+          const roleRecord = allRoles.find((r) => r.uid === user.uid);
+          const selectedCommittee =
+            committeeDrafts[user.uid] !== undefined
+              ? committeeDrafts[user.uid]
+              : user.committeeInterest;
+          await updateMembershipApproval({
+            targetUid: user.uid,
+            studentId: user.studentId,
+            cardNumber: user.cardNumber,
+            holderName: user.fullName,
+            department: user.department,
+            committeeInterest: selectedCommittee,
+            targetRole: roleRecord?.role ?? 'student',
+            roleTitle: getRoleLabel(roleRecord?.role ?? 'student'),
+            status: 'active',
+            recipientEmail: user.email,
+            triggeredByUid: userUid,
+            activeTermLabel: unionSettings.activeTermLabel,
+          });
+          succeeded += 1;
+        } catch {
+          failed += 1;
+        }
+      }
+      onFeedback(
+        failed === 0
+          ? `تم قبول وتفعيل ${succeeded} عضواً مطابقاً لكشف الكلية بنجاح.`
+          : `تم قبول ${succeeded} عضواً، وتعذر معالجة ${failed} طلبات (يمكنك مراجعتها فردياً).`
+      );
+    } finally {
+      setBatchApproving(false);
+    }
+  };
+
   const pendingUsersCount = allUsers.filter((u) => u.membershipStatus === 'pending').length;
   const activeUsersCount = allUsers.filter((u) => u.membershipStatus === 'active').length;
   const inactiveUsersCount = allUsers.filter(
@@ -386,6 +490,13 @@ export function MembershipApprovalsTab({
             ? !(u.committeeInterest ?? '').trim()
             : u.committeeInterest === committeeFilter;
 
+      const matchRoster =
+        !hasLoadedRoster || rosterFilter === 'all'
+          ? true
+          : rosterFilter === 'matched'
+            ? rosterEvaluation.matchedUids.has(u.uid)
+            : !rosterEvaluation.matchedUids.has(u.uid);
+
       const matchSearch =
         !q ||
         u.fullName.toLowerCase().includes(q) ||
@@ -393,9 +504,18 @@ export function MembershipApprovalsTab({
         u.email.toLowerCase().includes(q) ||
         (u.username ?? '').toLowerCase().includes(q);
 
-      return matchTab && matchDept && matchComm && matchSearch;
+      return matchTab && matchDept && matchComm && matchRoster && matchSearch;
     });
-  }, [allUsers, effectiveTab, searchQuery, departmentFilter, committeeFilter]);
+  }, [
+    allUsers,
+    effectiveTab,
+    searchQuery,
+    departmentFilter,
+    committeeFilter,
+    hasLoadedRoster,
+    rosterFilter,
+    rosterEvaluation.matchedUids,
+  ]);
 
   const latestEmailByUid = useMemo(() => {
     const map = new Map<string, EmailNotificationRecord>();
@@ -641,6 +761,121 @@ export function MembershipApprovalsTab({
 
           {effectiveTab !== 'change_requests' ? (
             <>
+              {canApprove && (
+                <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                      <FileCheck2 className="w-4 h-4 text-[#047857] dark:text-[#34D399]" aria-hidden="true" />
+                      <span>المطابقة السريعة مع كشف المسجل (CSV / أرقام القيد)</span>
+                      {hasLoadedRoster && (
+                        <span className="font-mono-tabular text-[11px] font-semibold text-[#047857] dark:text-[#34D399]">
+                          ({rosterIds.size} رقم قيد محمل)
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <input
+                        ref={rosterFileInputRef}
+                        type="file"
+                        accept=".csv,.txt,.tsv,text/csv,text/plain"
+                        className="sr-only"
+                        onChange={(e) => void handleRosterFileUpload(e)}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => rosterFileInputRef.current?.click()}
+                        className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-[#F8FAFC] dark:bg-[#102238] text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] hover:border-[#0284C7] dark:hover:border-[#38BDF8]"
+                      >
+                        <Upload className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>استيراد CSV</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setRosterOpen((prev) => !prev)}
+                        className="min-h-[36px] px-3 py-1.5 rounded-lg border border-[#CBD5E1] dark:border-[#334155] text-xs font-semibold text-[#0369A1] dark:text-[#38BDF8] hover:bg-[#F0F9FF] dark:hover:bg-[#102238]"
+                      >
+                        {rosterOpen ? 'إخفاء محرر الكشف' : 'لصق أرقام القيد'}
+                      </button>
+                      {hasLoadedRoster && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setRosterText('');
+                            setRosterFilter('all');
+                          }}
+                          className="min-h-[36px] inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#FECACA] dark:border-[#7F1D1D] text-xs font-semibold text-[#B91C1C] dark:text-[#FCA5A5]"
+                        >
+                          <X className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>مسح</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {rosterOpen && (
+                    <div className="space-y-2 pt-2 border-t border-[#E2E8F0] dark:border-[#203959]">
+                      <textarea
+                        rows={3}
+                        dir="ltr"
+                        value={rosterText}
+                        onChange={(e) => setRosterText(e.target.value)}
+                        placeholder="ألصق أرقام القيد من كشف المسجل (سطر لكل طالب أو CSV) — تُعالج محلياً في المتصفح ولا تُرفع للخادم."
+                        className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-[#F8FAFC] dark:bg-[#0B1120] dark:text-[#F1F5F9] p-3 text-xs font-mono-tabular focus:border-[#0284C7]"
+                      />
+                    </div>
+                  )}
+
+                  {hasLoadedRoster && (
+                    <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#E2E8F0] dark:border-[#203959] text-xs">
+                      <div className="flex flex-wrap items-center gap-2">
+                        {(
+                          [
+                            { id: 'all', label: 'الكل' },
+                            {
+                              id: 'matched',
+                              label: `مطابقون للكشف (${rosterEvaluation.matchedPendingUids.length} معلق)`,
+                            },
+                            {
+                              id: 'unmatched',
+                              label: `غير مدرجين (${rosterEvaluation.unmatchedPendingCount} معلق)`,
+                            },
+                          ] as const
+                        ).map((opt) => (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => setRosterFilter(opt.id)}
+                            className={`min-h-[34px] px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition-colors ${
+                              rosterFilter === opt.id
+                                ? 'bg-[#0F172A] dark:bg-[#0284C7] text-white border-transparent'
+                                : 'bg-[#F8FAFC] dark:bg-[#102238] text-[#475569] dark:text-[#CBD5E1] border-[#CBD5E1] dark:border-[#334155]'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+
+                      {rosterEvaluation.matchedPendingUids.length > 0 && (
+                        <button
+                          type="button"
+                          disabled={batchApproving}
+                          onClick={() => void handleBatchApproveMatched()}
+                          className="min-h-[38px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#047857] text-white text-xs font-semibold hover:bg-[#065F46] disabled:opacity-50"
+                        >
+                          <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                          <span>
+                            {batchApproving
+                              ? 'جارٍ اعتماد الدفعة...'
+                              : `قبول المطابقين دفعة واحدة (${Math.min(rosterEvaluation.matchedPendingUids.length, 50)})`}
+                          </span>
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
               {allUsers.length > 0 && (
                 <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
                   <div className="relative sm:col-span-6">
@@ -739,6 +974,19 @@ export function MembershipApprovalsTab({
                             <span className="font-mono-tabular font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                               {u.studentId}
                             </span>
+                            {hasLoadedRoster && (
+                              <span
+                                className={`text-[11px] font-bold ${
+                                  rosterEvaluation.matchedUids.has(u.uid)
+                                    ? 'text-[#047857] dark:text-[#34D399]'
+                                    : 'text-[#B45309] dark:text-[#FBBF24]'
+                                }`}
+                              >
+                                {rosterEvaluation.matchedUids.has(u.uid)
+                                  ? '· مطابق لكشف القيد'
+                                  : '· غير مدرج بالكشف'}
+                              </span>
+                            )}
                             <span aria-hidden="true">·</span>
                             <span>{u.department}</span>
                             <span aria-hidden="true">·</span>
@@ -812,8 +1060,23 @@ export function MembershipApprovalsTab({
                                 </div>
                               </td>
                               <td className="py-3.5 px-4 text-xs text-[#475569] dark:text-[#CBD5E1] space-y-0.5">
-                                <div className="font-mono-tabular font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
-                                  {u.studentId}
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <span className="font-mono-tabular font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                                    {u.studentId}
+                                  </span>
+                                  {hasLoadedRoster && (
+                                    <span
+                                      className={`text-[11px] font-bold ${
+                                        rosterEvaluation.matchedUids.has(u.uid)
+                                          ? 'text-[#047857] dark:text-[#34D399]'
+                                          : 'text-[#B45309] dark:text-[#FBBF24]'
+                                      }`}
+                                    >
+                                      {rosterEvaluation.matchedUids.has(u.uid)
+                                        ? '✓ مطابق'
+                                        : '✕ غير مدرج'}
+                                    </span>
+                                  )}
                                 </div>
                                 <div>
                                   {u.department} · {u.semester}

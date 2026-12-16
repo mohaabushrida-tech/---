@@ -1,6 +1,7 @@
 import {
   Bell,
   CalendarDays,
+  Check,
   Clock3,
   Flag,
   GraduationCap,
@@ -9,11 +10,12 @@ import {
   Lock,
   MapPin,
   Search,
+  Share2,
   ShieldAlert,
   Sparkles,
   Wrench,
 } from 'lucide-react';
-import type { FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import type {
   Initiative,
   InitiativeCategory,
@@ -23,6 +25,7 @@ import {
   buildSessionListWithLegacyFallback,
   formatActivityTeamSummary,
 } from '../../utils/activityGovernance';
+import { buildActivityShareUrl } from '../../utils/cardVerification';
 import { CommitteeMarker } from '../CommitteeMarker';
 import { EmptyState } from '../EmptyState';
 import { ItsuLogo, ItsuMark, QrCodeSvg } from '../ItsuBrand';
@@ -92,6 +95,36 @@ export function InitiativeCatalogTab({
   submitting,
   onApplySubmit,
 }: InitiativeCatalogTabProps) {
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  const handleShareInitiative = async (ini: Initiative) => {
+    const shareUrl = buildActivityShareUrl({
+      currentHref: typeof window !== 'undefined' ? window.location.href : undefined,
+      section: 'initiatives',
+      itemParam: 'initiativeId',
+      itemId: ini.id,
+    });
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title: ini.title, url: shareUrl });
+        return;
+      } catch {
+        // Fallback to clipboard
+      }
+    }
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        setCopiedId(ini.id);
+        window.setTimeout(() => {
+          setCopiedId((prev) => (prev === ini.id ? null : prev));
+        }, 2200);
+      } catch {
+        // Clipboard blocked by browser policy
+      }
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="itsu-panel-tinted border rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -228,11 +261,30 @@ export function InitiativeCatalogTab({
                         compact
                       />
                     </div>
-                    <span
-                      className={`font-semibold ${getInitiativeStatusStyle(selectedInitiative.status)}`}
-                    >
-                      {getInitiativeStatusLabel(selectedInitiative.status)}
-                    </span>
+                    <div className="flex items-center gap-2.5">
+                      <span
+                        className={`font-semibold ${getInitiativeStatusStyle(selectedInitiative.status)}`}
+                      >
+                        {getInitiativeStatusLabel(selectedInitiative.status)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => void handleShareInitiative(selectedInitiative)}
+                        className="min-h-[34px] inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white/80 dark:bg-[#0E1C2F] text-[11px] font-semibold text-[#0F172A] dark:text-[#F1F5F9] hover:border-[#0284C7] dark:hover:border-[#38BDF8] transition-colors"
+                      >
+                        {copiedId === selectedInitiative.id ? (
+                          <>
+                            <Check className="w-3.5 h-3.5 text-[#047857] dark:text-[#34D399]" aria-hidden="true" />
+                            <span>تم نسخ الرابط</span>
+                          </>
+                        ) : (
+                          <>
+                            <Share2 className="w-3.5 h-3.5 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
+                            <span>مشاركة الرابط</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
                   </div>
 
                   <h2 className="font-display text-2xl font-extrabold text-[#0F172A] dark:text-[#F1F5F9]">
