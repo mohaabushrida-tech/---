@@ -18,10 +18,16 @@ import {
   setEmergencyRecoveryKey,
 } from '../../services/itsuService';
 import type {
+  AcademicEvent,
+  AuditLogEntry,
+  BudgetEntry,
   Committee,
+  CouncilTask,
+  Initiative,
   PermissionKey,
   RoleAssignment,
   SafetyValveGovernance,
+  UnionSettings,
   UserProfile,
   UserRole,
 } from '../../types/itsu';
@@ -39,6 +45,7 @@ import {
   ROLE_PERMISSIONS_MATRIX,
 } from '../../utils/rbac';
 import { useConfirm } from '../ConfirmDialog';
+import { OperationalReadinessCard } from './OperationalReadinessCard';
 
 interface DashboardRbacSafetyTabProps {
   userUid: string | null;
@@ -46,6 +53,12 @@ interface DashboardRbacSafetyTabProps {
   allUsers: UserProfile[];
   allRoles: RoleAssignment[];
   committees: Committee[];
+  unionSettings?: UnionSettings;
+  initiatives?: Initiative[];
+  events?: AcademicEvent[];
+  tasks?: CouncilTask[];
+  budgetEntries?: BudgetEntry[];
+  auditLogs?: AuditLogEntry[];
   safetyValveGovernance: SafetyValveGovernance | null;
   safetyValveEval: ReturnType<typeof canParticipateInSafetyValveVote>;
   onFeedback: (msg: string) => void;
@@ -57,6 +70,12 @@ export function DashboardRbacSafetyTab({
   allUsers,
   allRoles,
   committees,
+  unionSettings,
+  initiatives = [],
+  events = [],
+  tasks = [],
+  budgetEntries = [],
+  auditLogs = [],
   safetyValveGovernance,
   safetyValveEval,
   onFeedback,
@@ -951,6 +970,20 @@ export function DashboardRbacSafetyTab({
             </div>
           )}
         </div>
+      )}
+
+      {userRole === 'super_admin' && (
+        <OperationalReadinessCard
+          unionSettings={unionSettings}
+          committees={committees}
+          initiatives={initiatives}
+          events={events}
+          tasks={tasks}
+          budgetEntries={budgetEntries}
+          auditLogs={auditLogs}
+          allUsers={allUsers}
+          onFeedback={onFeedback}
+        />
       )}
     </div>
   );

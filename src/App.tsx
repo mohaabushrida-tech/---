@@ -17,13 +17,13 @@ import {
 import { ConfirmDialogProvider } from './components/ConfirmDialog';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import type { MediaStudioTab } from './components/MediaStudioSection';
-import { OfflineIndicator } from './components/PWAInstallButton';
 import { PortalFooter } from './components/PortalFooter';
 import { PortalMainContent } from './components/PortalMainContent';
 import { PortalStatusBanners, type WorkspaceTabItem } from './components/PortalStatusBanners';
 import { PortalProvider, type PortalContextValue } from './context/PortalContext';
 import { ToastProvider } from './components/ToastProvider';
 import { TopBar } from './components/TopBar';
+import { registerGlobalErrorListeners } from './utils/clientTelemetry';
 import { usePortalAuth } from './hooks/usePortalAuth';
 import { usePortalSubscriptions } from './hooks/usePortalSubscriptions';
 import {
@@ -221,6 +221,8 @@ function ItsuPortalApp() {
   useEffect(() => {
     resetSlicesRef.current = resetProtectedSlices;
   }, [resetProtectedSlices]);
+
+  useEffect(() => registerGlobalErrorListeners(), []);
 
   const safetyValveEvaluation = useMemo(
     () =>
@@ -830,7 +832,6 @@ function ItsuPortalApp() {
         footerSummary={resolvedHomeChrome.footerSummary}
         brandIdentity={brandIdentity}
       />
-      <OfflineIndicator />
     </div>
   );
 }

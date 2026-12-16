@@ -11,6 +11,7 @@ import {
   type Firestore,
 } from 'firebase/firestore';
 import defaultFirebaseConfig from '../../firebase-applet-config.json';
+import { reportClientError } from '../utils/clientTelemetry';
 
 const viteEnv = (import.meta as { env?: Record<string, string | undefined> }).env ?? {};
 const firebaseConfig = {
@@ -99,44 +100,12 @@ export interface FirestoreErrorInfo {
   };
 }
 
-let lastTelemetrySentAt = 0;
-
 function sendErrorTelemetryBestEffort(info: FirestoreErrorInfo): void {
-  if (typeof window === 'undefined' || typeof fetch !== 'function') return;
-  const now = Date.now();
-  if (now - lastTelemetrySentAt < 5000) return;
-  lastTelemetrySentAt = now;
-  const dispatchTelemetry = async () => {
-    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-    if (auth.currentUser) {
-      try {
-        const idToken = await auth.currentUser.getIdToken();
-        if (idToken) {
-          headers.Authorization = `Bearer ${idToken}`;
-        }
-      } catch {
-        // Proceed without token if token fetch fails during auth transitions
-      }
-    }
-    await fetch('/api/logs/client-error', {
-      method: 'POST',
-      headers,
-      keepalive: true,
-      body: JSON.stringify({
-        source: 'firestore',
-        operationType: info.operationType,
-        path: info.path ?? 'unknown',
-        message: info.error.slice(0, 240),
-      }),
-    });
-  };
-  try {
-    void dispatchTelemetry().catch(() => {
-      // Ignore offline/network telemetry failures
-    });
-  } catch {
-    // Never block caller on telemetry errors
-  }
+  void reportClientError('firestore', info.error, {
+    operationType: info.operationType,
+    path: info.path ?? 'unknown',
+    getIdToken: async () => (auth.currentUser ? await auth.currentUser.getIdToken() : null),
+  });
 }
 
 export function handleFirestoreError(

@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { reportClientError } from '../utils/clientTelemetry';
 import {
   isDynamicImportError,
   triggerBrowserModuleReload,
@@ -30,6 +31,11 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     if (isDynamicImportError(error) && triggerBrowserModuleReload()) {
       return;
     }
+    const path = typeof window !== 'undefined' ? window.location.pathname : '/';
+    void reportClientError('react', error, {
+      operationType: 'render',
+      path,
+    });
     console.error('ErrorBoundary caught error:', error, info);
   }
 
@@ -59,13 +65,22 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             <p className="text-sm text-[#475569] dark:text-[#CBD5E1] leading-relaxed mb-6">
               {friendlyMessage}
             </p>
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
-              className="px-6 py-2.5 rounded-xl bg-[#0F172A] dark:bg-[#0284C7] text-white text-sm font-medium hover:bg-[#1E293B] dark:hover:bg-[#0369A1] transition-colors"
-            >
-              إعادة تحميل المنصة
-            </button>
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="min-h-[44px] px-6 py-2.5 rounded-xl bg-[#0F172A] dark:bg-[#0284C7] text-white text-sm font-medium hover:bg-[#1E293B] dark:hover:bg-[#0369A1] transition-colors"
+              >
+                إعادة تحميل المنصة
+              </button>
+              <button
+                type="button"
+                onClick={() => window.location.assign('/')}
+                className="min-h-[44px] px-5 py-2.5 rounded-xl border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#102238] text-[#0F172A] dark:text-[#F1F5F9] text-sm font-medium hover:bg-[#F8FAFC] dark:hover:bg-[#162C46] transition-colors"
+              >
+                العودة للرئيسية
+              </button>
+            </div>
           </div>
         </div>
       );

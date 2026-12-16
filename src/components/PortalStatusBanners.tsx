@@ -13,10 +13,12 @@ import {
   Shield,
   Users,
   Wallet,
+  WifiOff,
   X,
   type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { useOnlineStatus } from '../hooks/usePWAInstall';
 import type { NavSection, NotificationItem, UserProfile, UserRole } from '../types/itsu';
 import { resolveNextMenuIndex } from '../utils/menuKeyboard';
 import {
@@ -109,6 +111,7 @@ export function PortalStatusBanners({
   onDismissAuthNotice,
   onRetryRoleSync,
 }: PortalStatusBannersProps) {
+  const isOnline = useOnlineStatus();
   const [openDesktopGroup, setOpenDesktopGroup] = useState<DashboardNavGroupId | null>(null);
   const dropdownBarRef = useRef<HTMLDivElement>(null);
   const triggerRefs = useRef<Partial<Record<DashboardNavGroupId, HTMLButtonElement | null>>>({});
@@ -461,6 +464,17 @@ export function PortalStatusBanners({
             >
               <X className="w-4 h-4" aria-hidden="true" />
             </button>
+          </div>
+        </div>
+      )}
+
+      {!isOnline && (
+        <div role="status" aria-live="polite" className="max-w-[1280px] mx-auto w-full px-4 sm:px-8 pt-3.5">
+          <div className="bg-[#FFFBEB] dark:bg-[#2E210A] border border-[#FDE68A] dark:border-[#78350F] rounded-lg px-4 py-2.5 flex items-center gap-3 text-xs text-[#92400E] dark:text-[#FDE68A]">
+            <WifiOff className="w-4 h-4 shrink-0 text-[#B45309] dark:text-[#FBBF24]" aria-hidden="true" />
+            <span className="leading-relaxed font-medium">
+              أنت تتصفح حالياً دون اتصال بالإنترنت من النسخة المحفوظة — تتطلب عمليات إرسال النماذج والاعتمادات استعادة الاتصال.
+            </span>
           </div>
         </div>
       )}

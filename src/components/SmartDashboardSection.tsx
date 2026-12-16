@@ -455,6 +455,12 @@ export function SmartDashboardSection({
             allUsers={allUsers}
             allRoles={allRoles}
             committees={committees}
+            unionSettings={unionSettings}
+            initiatives={initiatives}
+            events={events}
+            tasks={tasks}
+            budgetEntries={budgetEntries}
+            auditLogs={auditLogs}
             safetyValveGovernance={safetyValveGovernance}
             safetyValveEval={safetyValveEval}
             onFeedback={setStatusFeedback}

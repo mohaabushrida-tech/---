@@ -82,6 +82,7 @@ export default defineConfig(({command}) => {
           cleanupOutdatedCaches: true,
           clientsClaim: true,
           skipWaiting: true,
+          navigateFallbackDenylist: [/^\/api\//],
           maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
           globPatterns: [
             'index.html',
