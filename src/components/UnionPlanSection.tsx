@@ -34,6 +34,7 @@ import {
   formatUnionPlanPlainText,
 } from '../utils/unionPlan';
 import { useConfirm } from './ConfirmDialog';
+import { DocumentPagesStack, FixedDocumentSheet } from './FixedDocumentSheet';
 import { ItsuLogo } from './ItsuBrand';
 
 export interface UnionPlanSectionProps {
@@ -81,7 +82,7 @@ export function UnionPlanSection({
   presidentName,
 }: UnionPlanSectionProps) {
   const confirm = useConfirm();
-  const printSheetRef = useRef<HTMLElement>(null);
+  const printSheetRef = useRef<HTMLDivElement>(null);
 
   const [copiedMode, setCopiedMode] = useState<'txt' | 'md' | 'json' | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -241,464 +242,483 @@ export function UnionPlanSection({
         </div>
       )}
 
-      {/* Printable A4 Multi-Page Operational Report */}
-      <article
-        ref={printSheetRef}
-        dir="rtl"
-        className="itsu-printable-a4 overflow-hidden bg-white border border-[#CBD5E1] rounded-xl p-6 sm:p-10 space-y-8 print:border-0 print:rounded-none"
-      >
-        <div className="itsu-identity-ribbon -mx-6 -mt-6 sm:-mx-10 sm:-mt-10 mb-2" aria-hidden="true" />
+      {/* Printable A4 Multi-Page Operational Dossier (Fixed Sheets) */}
+      <div dir="rtl" className="max-w-3xl mx-auto">
+        {(() => {
+          const planHeader = (
+            <div className="space-y-2">
+              <div className="itsu-identity-ribbon" aria-hidden="true" />
+              <div className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b-2 border-[#0284C7]">
+                <div className="space-y-1">
+                  <ItsuLogo
+                    variant="horizontal"
+                    theme="dark"
+                    compact
+                    brandName={planData.unionName}
+                    institutionSubtitle={`${planData.institutionLabel} · ${planData.universityLabel}`}
+                    brandCode={planData.unionCode}
+                  />
+                  <div className="text-[11px] text-[#475569]">
+                    وثيقة هيكلية الموقع والخطة التشغيلية الفصلية · {planData.academicYear}
+                  </div>
+                </div>
 
-        {/* Official ITSU Header */}
-        <header className="itsu-print-block flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-5 border-b-2 border-[#0284C7]">
-          <div className="space-y-2">
-            <ItsuLogo
-              variant="horizontal"
-              theme="dark"
-              brandName={planData.unionName}
-              institutionSubtitle={`${planData.institutionLabel} · ${planData.universityLabel}`}
-              brandCode={planData.unionCode}
-            />
-            <div className="text-xs text-[#475569]">
-              وثيقة هيكلية الموقع والخطة التشغيلية الفصلية · {planData.academicYear}
+                <div className="text-right sm:text-left text-[11px] text-[#475569] space-y-0.5">
+                  <div className="font-mono-tabular font-bold text-[#0F172A]">
+                    {planData.unionCode} · {planData.academicYear}
+                  </div>
+                  <div>
+                    تاريخ التقرير:{' '}
+                    <span className="font-mono-tabular text-[#0F172A]">
+                      {planData.generatedDateLabel}
+                    </span>
+                  </div>
+                  <div>
+                    الاعتماد: <strong className="text-[#0F172A]">{planData.presidentName}</strong>
+                  </div>
+                </div>
+              </div>
             </div>
-          </div>
+          );
 
-          <div className="text-right sm:text-left text-xs text-[#475569] space-y-1">
-            <div className="font-mono-tabular font-bold text-[#0F172A]">
-              {planData.unionCode} · {planData.academicYear}
-            </div>
-            <div>
-              تاريخ التقرير:{' '}
-              <span className="font-mono-tabular text-[#0F172A]">
-                {planData.generatedDateLabel}
-              </span>
-            </div>
-            <div>
-              الاعتماد: <strong className="text-[#0F172A]">{planData.presidentName}</strong>
-            </div>
-            <div>
-              الانتساب:{' '}
-              <span
-                className={
-                  planData.membershipRegistrationOpen
-                    ? 'font-semibold text-[#047857]'
-                    : 'font-semibold text-[#B45309]'
+          return (
+            <DocumentPagesStack stackRef={printSheetRef}>
+              {/* SHEET 1: Portal Architecture & Live Operational KPIs */}
+              <FixedDocumentSheet
+                pageNumber={1}
+                totalPages={3}
+                bottomLeftText={`${planData.unionName} · ${planData.universityLabel}`}
+                bottomRightText={planData.academicYear}
+                header={planHeader}
+              >
+                <div className="space-y-4">
+                  <section className="space-y-2.5">
+                    <div className="flex items-center justify-between gap-2 border-b border-[#E2E8F0] pb-1.5">
+                      <div className="flex items-center gap-2">
+                        <Layers className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
+                        <h3 className="font-display text-sm font-bold text-[#0F172A]">
+                          أولاً: هيكلية البوابة وآلية عمل المنصة (
+                          <span className="font-mono-tabular">{planData.portalArchitecture.length}</span> ركائز تشغيلية)
+                        </h3>
+                      </div>
+                      <span className="text-[11px] text-[#475569]">مرجع معماري لبوابة الاتحاد</span>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
+                      {planData.portalArchitecture.map((pillar) => (
+                        <div
+                          key={pillar.id}
+                          className="p-2.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] space-y-1"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-mono-tabular text-[11px] font-bold text-[#0369A1]">
+                              0{pillar.order}
+                            </span>
+                            <span className="text-[10.5px] font-semibold text-[#047857] truncate">
+                              {pillar.scope}
+                            </span>
+                          </div>
+                          <div className="font-bold text-[#0F172A] text-[11.5px]">{pillar.title}</div>
+                          <p className="text-[10.5px] text-[#475569] leading-relaxed">{pillar.workflow}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+
+                  <section className="space-y-2.5">
+                    <div className="flex items-center justify-between gap-2 border-b border-[#E2E8F0] pb-1.5">
+                      <h3 className="font-display text-sm font-bold text-[#0F172A]">
+                        ثانياً: إسقاط الهيكلة على التنفيذ الحي للاتحاد
+                      </h3>
+                      <span className="text-[11px] text-[#475569]">بيانات فورية من قاعدة الاتحاد</span>
+                    </div>
+
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                      <div className="p-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] space-y-1">
+                        <div className="text-[11px] font-semibold text-[#475569]">الأعضاء المعتمدون</div>
+                        <div className="font-mono-tabular text-xl font-extrabold text-[#0F172A]">
+                          {planData.membershipStats.activeCount}
+                        </div>
+                        <div className="text-[10.5px] text-[#475569]">
+                          قيد المراجعة:{' '}
+                          <span className="font-mono-tabular font-semibold text-[#0F172A]">
+                            {planData.membershipStats.pendingCount}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="p-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] space-y-1">
+                        <div className="text-[11px] font-semibold text-[#475569]">تحقيق أهداف اللجان</div>
+                        <div className="font-mono-tabular text-xl font-extrabold text-[#0F172A]">
+                          {planData.committees.overallAttainmentPercent}%
+                        </div>
+                        <div className="text-[10.5px] text-[#475569]">
+                          <span className="font-mono-tabular">
+                            {planData.committees.totalCompletedOutcomes}
+                          </span>{' '}
+                          منجز من أصل{' '}
+                          <span className="font-mono-tabular">{planData.committees.totalPlannedGoals}</span>
+                        </div>
+                      </div>
+
+                      <div className="p-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] space-y-1">
+                        <div className="text-[11px] font-semibold text-[#475569]">إنجاز مهام المجلس</div>
+                        <div className="font-mono-tabular text-xl font-extrabold text-[#0F172A]">
+                          {planData.tasksSummary.completionPercent}%
+                        </div>
+                        <div className="text-[10.5px] text-[#475569]">
+                          <span className="font-mono-tabular">{planData.tasksSummary.completed}</span> مكتملة ·{' '}
+                          <span className="font-mono-tabular">{planData.tasksSummary.overdue}</span> متأخرة
+                        </div>
+                      </div>
+
+                      <div className="p-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] space-y-1">
+                        <div className="text-[11px] font-semibold text-[#475569]">الأثر والفعاليات</div>
+                        <div className="font-mono-tabular text-xl font-extrabold text-[#0F172A]">
+                          {planData.performance.totalBeneficiaries}
+                        </div>
+                        <div className="text-[10.5px] text-[#475569]">
+                          <span className="font-mono-tabular">
+                            {planData.performance.executedEventsCount}
+                          </span>{' '}
+                          فعالية · رضا{' '}
+                          <span className="font-mono-tabular">
+                            {planData.performance.satisfactionPercentage}%
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </section>
+                </div>
+              </FixedDocumentSheet>
+
+              {/* SHEET 2: Committees Execution Matrix + Departments & Budget */}
+              <FixedDocumentSheet
+                pageNumber={2}
+                totalPages={3}
+                bottomLeftText={`${planData.unionName} · اللجان والميزانية`}
+                bottomRightText={planData.academicYear}
+                header={planHeader}
+              >
+                <div className="space-y-4">
+                  <section className="space-y-2">
+                    <div className="flex items-center justify-between gap-2 border-b border-[#E2E8F0] pb-1.5">
+                      <div className="flex items-center gap-2">
+                        <ListChecks className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
+                        <h3 className="font-display text-sm font-bold text-[#0F172A]">
+                          1. جدول تنفيذ اللجان والمستهدفات الفصلية (
+                          <span className="font-mono-tabular">{planData.committees.activeCount}</span> مفعّلة /{' '}
+                          <span className="font-mono-tabular">{planData.committees.total}</span> إجمالي)
+                        </h3>
+                      </div>
+                    </div>
+
+                    {planData.committees.rows.length === 0 ? (
+                      <div className="border border-[#E2E8F0] rounded-lg p-5 text-center text-xs text-[#475569]">
+                        لا توجد لجان مسجلة في النظام بعد؛ يمكن إضافتها من تبويب «اللجان والأقسام».
+                      </div>
+                    ) : (
+                      <div className="overflow-x-auto border border-[#E2E8F0] rounded-lg">
+                        <table className="w-full text-right text-[11px] border-collapse">
+                          <thead>
+                            <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#475569] font-semibold">
+                              <th className="py-2 px-2.5">اللجنة</th>
+                              <th className="py-2 px-2.5">المنسق</th>
+                              <th className="py-2 px-2">الأعضاء</th>
+                              <th className="py-2 px-2">المهام</th>
+                              <th className="py-2 px-2">الفعاليات</th>
+                              <th className="py-2 px-2">الهدف</th>
+                              <th className="py-2 px-2">التحقق</th>
+                              <th className="py-2 px-2">الحالة</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-[#E2E8F0]">
+                            {planData.committees.rows.slice(0, 8).map((row) => (
+                              <tr key={row.committeeId}>
+                                <td className="py-1.5 px-2.5">
+                                  <div className="font-bold text-[#0F172A]">{row.committeeName}</div>
+                                </td>
+                                <td className="py-1.5 px-2.5 text-[#0F172A]">{row.headName}</td>
+                                <td className="py-1.5 px-2 font-mono-tabular font-semibold text-[#0F172A]">
+                                  {row.activeMembersCount}
+                                </td>
+                                <td className="py-1.5 px-2 font-mono-tabular text-[#0F172A]">
+                                  {row.completedTasks}/{row.totalTasks}
+                                </td>
+                                <td className="py-1.5 px-2 font-mono-tabular text-[#0F172A]">
+                                  {row.eventsCount}
+                                </td>
+                                <td className="py-1.5 px-2 font-mono-tabular text-[#0F172A]">
+                                  {row.plannedGoal}
+                                </td>
+                                <td className="py-1.5 px-2 font-mono-tabular font-bold text-[#0369A1]">
+                                  {row.attainmentPercent}%
+                                </td>
+                                <td className="py-1.5 px-2 font-semibold">
+                                  <span
+                                    className={
+                                      !row.isActive
+                                        ? 'text-[#64748B]'
+                                        : row.attainmentPercent >= 100
+                                          ? 'text-[#047857]'
+                                          : row.attainmentPercent >= 50
+                                            ? 'text-[#0369A1]'
+                                            : 'text-[#B45309]'
+                                    }
+                                  >
+                                    {row.statusLabel}
+                                  </span>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </section>
+
+                  <section className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                    <div className="lg:col-span-7 border border-[#E2E8F0] rounded-lg p-3.5 space-y-2">
+                      <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-1.5">
+                        <div className="flex items-center gap-1.5">
+                          <Users className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
+                          <h3 className="font-display text-xs font-bold text-[#0F172A]">
+                            2. توزيع الأعضاء المعتمدين على الأقسام العلمية
+                          </h3>
+                        </div>
+                        <span className="font-mono-tabular text-[11px] text-[#475569]">
+                          {planData.membershipStats.byDepartment.length} أقسام
+                        </span>
+                      </div>
+
+                      {planData.membershipStats.byDepartment.length === 0 ? (
+                        <p className="text-xs text-[#475569]">لا توجد أقسام مضافة بعد.</p>
+                      ) : (
+                        <div className="divide-y divide-[#E2E8F0] text-xs">
+                          {planData.membershipStats.byDepartment.slice(0, 6).map((dept) => (
+                            <div
+                              key={dept.name}
+                              className="py-1.5 flex items-center justify-between gap-3"
+                            >
+                              <span className="font-semibold text-[#0F172A]">{dept.name}</span>
+                              <div className="flex items-center gap-3 font-mono-tabular text-[#475569]">
+                                <span className="font-bold text-[#0F172A]">{dept.count} عضو</span>
+                                <span className="text-[#0369A1] w-10 text-left">{dept.percentage}%</span>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="lg:col-span-5 border border-[#E2E8F0] rounded-lg p-3.5 space-y-2">
+                      <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-1.5">
+                        <div className="flex items-center gap-1.5">
+                          <Wallet className="w-4 h-4 text-[#047857]" aria-hidden="true" />
+                          <h3 className="font-display text-xs font-bold text-[#0F172A]">
+                            3. الموقف المالي والميزانية
+                          </h3>
+                        </div>
+                        <span className="font-mono-tabular text-[11px] text-[#475569]">
+                          {planData.budget.entriesCount} قيد
+                        </span>
+                      </div>
+
+                      <div className="divide-y divide-[#E2E8F0] text-xs">
+                        <div className="py-1.5 flex items-center justify-between">
+                          <span className="text-[#475569]">إجمالي المخصصات</span>
+                          <span className="font-mono-tabular font-bold text-[#0F172A]">
+                            {planData.budget.totalAllocated.toLocaleString('en-US')} د.ل
+                          </span>
+                        </div>
+                        <div className="py-1.5 flex items-center justify-between">
+                          <span className="text-[#475569]">المصروفات المنفذة</span>
+                          <span className="font-mono-tabular font-bold text-[#B45309]">
+                            {planData.budget.totalSpent.toLocaleString('en-US')} د.ل
+                          </span>
+                        </div>
+                        <div className="py-1.5 flex items-center justify-between">
+                          <span className="text-[#475569]">الرصيد المتبقي</span>
+                          <span className="font-mono-tabular font-bold text-[#047857]">
+                            {planData.budget.remainingBalance.toLocaleString('en-US')} د.ل
+                          </span>
+                        </div>
+                        <div className="py-1.5 flex items-center justify-between">
+                          <span className="text-[#475569]">نسبة استغلال الميزانية</span>
+                          <span className="font-mono-tabular font-bold text-[#0369A1]">
+                            {planData.budget.utilizationPercent}%
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </section>
+                </div>
+              </FixedDocumentSheet>
+
+              {/* SHEET 3: Task Forces, Initiatives, Governance Charter & Sign-Off */}
+              <FixedDocumentSheet
+                pageNumber={3}
+                totalPages={3}
+                bottomLeftText={`${planData.unionName} · الحوكمة والاعتماد`}
+                bottomRightText={planData.academicYear}
+                header={planHeader}
+                footer={
+                  <div className="grid grid-cols-2 items-end gap-4 pt-3 border-t border-[#E2E8F0] text-xs">
+                    <div className="space-y-1">
+                      <div className="font-bold text-[#0F172A]">اعتماد {planData.presidentName}</div>
+                      <div className="text-[#475569]">{planData.unionName}</div>
+                      <div className="h-8 border-b border-dashed border-[#CBD5E1] w-48" />
+                    </div>
+                    <div className="h-10" aria-hidden="true" />
+                  </div>
                 }
               >
-                {planData.membershipRegistrationOpen ? 'مفتوح للطلبة' : 'مغلق مؤقتاً'}
-              </span>
-            </div>
-          </div>
-        </header>
-
-        {/* Part 1: Portal Operational Architecture & How the Site Works */}
-        <section className="itsu-print-block space-y-3">
-          <div className="flex items-center justify-between gap-2 border-b border-[#E2E8F0] pb-2">
-            <div className="flex items-center gap-2">
-              <Layers className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
-              <h3 className="font-display text-base font-bold text-[#0F172A]">
-                أولاً: هيكلية البوابة وآلية عمل المنصة (
-                <span className="font-mono-tabular">{planData.portalArchitecture.length}</span> ركائز تشغيلية)
-              </h3>
-            </div>
-            <span className="text-[11px] text-[#475569]">مرجع معماري لبوابة الاتحاد</span>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
-            {planData.portalArchitecture.map((pillar) => (
-              <div
-                key={pillar.id}
-                className="p-3.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] space-y-1.5"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono-tabular text-[11px] font-bold text-[#0369A1]">
-                    0{pillar.order}
-                  </span>
-                  <span className="text-[11px] font-semibold text-[#047857] truncate">
-                    {pillar.scope}
-                  </span>
-                </div>
-                <div className="font-bold text-[#0F172A]">{pillar.title}</div>
-                <p className="text-[11px] text-[#475569] leading-relaxed">{pillar.workflow}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* Part 2: Live Operational KPIs & Union Reality */}
-        <section className="itsu-print-block space-y-3">
-          <div className="flex items-center justify-between gap-2 border-b border-[#E2E8F0] pb-2">
-            <h3 className="font-display text-base font-bold text-[#0F172A]">
-              ثانياً: إسقاط الهيكلة على التنفيذ الحي للاتحاد
-            </h3>
-            <span className="text-[11px] text-[#475569]">بيانات فورية من قاعدة الاتحاد</span>
-          </div>
-
-          {/* Live 4-Column Operational KPI Strip */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="p-4 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] space-y-1">
-            <div className="text-[11px] font-semibold text-[#475569]">الأعضاء المعتمدون</div>
-            <div className="font-mono-tabular text-2xl font-extrabold text-[#0F172A]">
-              {planData.membershipStats.activeCount}
-            </div>
-            <div className="text-[11px] text-[#475569]">
-              قيد المراجعة:{' '}
-              <span className="font-mono-tabular font-semibold text-[#0F172A]">
-                {planData.membershipStats.pendingCount}
-              </span>
-            </div>
-          </div>
-
-          <div className="p-4 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] space-y-1">
-            <div className="text-[11px] font-semibold text-[#475569]">تحقيق أهداف اللجان</div>
-            <div className="font-mono-tabular text-2xl font-extrabold text-[#0F172A]">
-              {planData.committees.overallAttainmentPercent}%
-            </div>
-            <div className="text-[11px] text-[#475569]">
-              <span className="font-mono-tabular">
-                {planData.committees.totalCompletedOutcomes}
-              </span>{' '}
-              منجز من أصل{' '}
-              <span className="font-mono-tabular">{planData.committees.totalPlannedGoals}</span>
-            </div>
-          </div>
-
-          <div className="p-4 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] space-y-1">
-            <div className="text-[11px] font-semibold text-[#475569]">إنجاز مهام المجلس</div>
-            <div className="font-mono-tabular text-2xl font-extrabold text-[#0F172A]">
-              {planData.tasksSummary.completionPercent}%
-            </div>
-            <div className="text-[11px] text-[#475569]">
-              <span className="font-mono-tabular">{planData.tasksSummary.completed}</span> مكتملة ·{' '}
-              <span className="font-mono-tabular">{planData.tasksSummary.overdue}</span> متأخرة
-            </div>
-          </div>
-
-          <div className="p-4 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] space-y-1">
-            <div className="text-[11px] font-semibold text-[#475569]">الأثر والفعاليات</div>
-            <div className="font-mono-tabular text-2xl font-extrabold text-[#0F172A]">
-              {planData.performance.totalBeneficiaries}
-            </div>
-            <div className="text-[11px] text-[#475569]">
-              <span className="font-mono-tabular">
-                {planData.performance.executedEventsCount}
-              </span>{' '}
-              فعالية · رضا{' '}
-              <span className="font-mono-tabular">
-                {planData.performance.satisfactionPercentage}%
-              </span>
-            </div>
-          </div>
-          </div>
-        </section>
-
-        {/* Section 1: Live Committees Execution Matrix */}
-        <section className="itsu-print-block space-y-3">
-          <div className="flex items-center justify-between gap-2 border-b border-[#E2E8F0] pb-2">
-            <div className="flex items-center gap-2">
-              <ListChecks className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
-              <h3 className="font-display text-base font-bold text-[#0F172A]">
-                1. جدول تنفيذ اللجان والمستهدفات الفصلية (
-                <span className="font-mono-tabular">{planData.committees.activeCount}</span> مفعّلة /{' '}
-                <span className="font-mono-tabular">{planData.committees.total}</span> إجمالي)
-              </h3>
-            </div>
-          </div>
-
-          {planData.committees.rows.length === 0 ? (
-            <div className="border border-[#E2E8F0] rounded-lg p-6 text-center text-xs text-[#475569]">
-              لا توجد لجان مسجلة في النظام بعد؛ يمكن إضافتها من تبويب «اللجان والأقسام».
-            </div>
-          ) : (
-            <div className="overflow-x-auto border border-[#E2E8F0] rounded-lg">
-              <table className="w-full text-right text-xs border-collapse">
-                <thead>
-                  <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#475569] font-semibold">
-                    <th className="py-2.5 px-3">اللجنة</th>
-                    <th className="py-2.5 px-3">المنسق</th>
-                    <th className="py-2.5 px-3">الأعضاء</th>
-                    <th className="py-2.5 px-3">المهام (مكتمل/كل)</th>
-                    <th className="py-2.5 px-3">الفعاليات</th>
-                    <th className="py-2.5 px-3">الهدف</th>
-                    <th className="py-2.5 px-3">التحقق</th>
-                    <th className="py-2.5 px-3">الحالة</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#E2E8F0]">
-                  {planData.committees.rows.map((row) => (
-                    <tr key={row.committeeId} className="hover:bg-[#F8FAFC]">
-                      <td className="py-2.5 px-3">
-                        <div className="font-bold text-[#0F172A]">{row.committeeName}</div>
-                        <div className="text-[11px] font-mono-tabular text-[#64748B]">
-                          {row.englishName}
+                <div className="space-y-3.5">
+                  <section className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+                    <div className="border border-[#E2E8F0] rounded-lg p-3 space-y-1.5">
+                      <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-1.5">
+                        <div className="flex items-center gap-1.5">
+                          <Briefcase className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
+                          <h3 className="font-display text-xs font-bold text-[#0F172A]">
+                            4. فرق العمل المؤقتة
+                          </h3>
                         </div>
-                      </td>
-                      <td className="py-2.5 px-3 text-[#0F172A]">{row.headName}</td>
-                      <td className="py-2.5 px-3 font-mono-tabular font-semibold text-[#0F172A]">
-                        {row.activeMembersCount}
-                      </td>
-                      <td className="py-2.5 px-3 font-mono-tabular text-[#0F172A]">
-                        {row.completedTasks} / {row.totalTasks}
-                      </td>
-                      <td className="py-2.5 px-3 font-mono-tabular text-[#0F172A]">
-                        {row.eventsCount}
-                      </td>
-                      <td className="py-2.5 px-3 font-mono-tabular text-[#0F172A]">
-                        {row.plannedGoal}
-                      </td>
-                      <td className="py-2.5 px-3 font-mono-tabular font-bold text-[#0369A1]">
-                        {row.attainmentPercent}%
-                      </td>
-                      <td className="py-2.5 px-3 text-xs font-semibold">
-                        <span
-                          className={
-                            !row.isActive
-                              ? 'text-[#64748B]'
-                              : row.attainmentPercent >= 100
-                                ? 'text-[#047857]'
-                                : row.attainmentPercent >= 50
-                                  ? 'text-[#0369A1]'
-                                  : 'text-[#B45309]'
-                          }
+                        <span className="font-mono-tabular text-[10.5px] text-[#475569]">
+                          {planData.taskForces.activeCount} نشطة · {planData.taskForces.completedCount} منجزة
+                        </span>
+                      </div>
+
+                      {planData.taskForces.items.length === 0 ? (
+                        <p className="text-[11px] text-[#475569]">لا توجد فرق عمل مؤقتة مسجلة حالياً.</p>
+                      ) : (
+                        <div className="divide-y divide-[#E2E8F0] text-[11px]">
+                          {planData.taskForces.items.slice(0, 4).map((tf) => (
+                            <div key={tf.id} className="py-1 flex items-start justify-between gap-2">
+                              <div>
+                                <div className="font-bold text-[#0F172A]">{tf.title}</div>
+                                <div className="text-[10px] text-[#475569]">
+                                  {tf.committeeName} · {tf.coordinatorName}
+                                </div>
+                              </div>
+                              <span
+                                className={`shrink-0 font-semibold ${
+                                  tf.status === 'active' ? 'text-[#047857]' : 'text-[#64748B]'
+                                }`}
+                              >
+                                {tf.status === 'active' ? 'نشطة' : 'منجزة'}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="border border-[#E2E8F0] rounded-lg p-3 space-y-1.5">
+                      <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-1.5">
+                        <div className="flex items-center gap-1.5">
+                          <FileText className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
+                          <h3 className="font-display text-xs font-bold text-[#0F172A]">
+                            5. المبادرات والبرامج الطلابية
+                          </h3>
+                        </div>
+                        <span className="font-mono-tabular text-[10.5px] text-[#475569]">
+                          {planData.initiatives.openCount} مفتوحة · {planData.initiatives.total} إجمالي
+                        </span>
+                      </div>
+
+                      {planData.initiatives.items.length === 0 ? (
+                        <p className="text-[11px] text-[#475569]">لا توجد مبادرات أو دورات منشورة حالياً.</p>
+                      ) : (
+                        <div className="divide-y divide-[#E2E8F0] text-[11px]">
+                          {planData.initiatives.items.slice(0, 4).map((init) => (
+                            <div key={init.id} className="py-1 flex items-start justify-between gap-2">
+                              <div>
+                                <div className="font-bold text-[#0F172A]">{init.title}</div>
+                                <div className="text-[10px] text-[#475569]">
+                                  {init.category} · {init.committeeName} ({init.acceptedCount ?? 0}/{init.capacity})
+                                </div>
+                              </div>
+                              <span
+                                className={`shrink-0 font-semibold ${
+                                  init.status === 'open'
+                                    ? 'text-[#047857]'
+                                    : init.status === 'registration_closed'
+                                      ? 'text-[#B45309]'
+                                      : 'text-[#64748B]'
+                                }`}
+                              >
+                                {init.status === 'open'
+                                  ? 'مفتوحة'
+                                  : init.status === 'registration_closed'
+                                    ? 'مغلقة'
+                                    : 'منتهية'}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </section>
+
+                  <section className="space-y-2">
+                    <div className="flex items-center justify-between gap-2 border-b border-[#E2E8F0] pb-1.5">
+                      <div className="flex items-center gap-1.5">
+                        <Shield className="w-4 h-4 text-[#047857]" aria-hidden="true" />
+                        <h3 className="font-display text-xs font-bold text-[#0F172A]">
+                          6. ميثاق الحوكمة والصلاحيات (
+                          <span className="font-mono-tabular">{planData.governance.rolesCount}</span> أدوار ·{' '}
+                          <span className="font-mono-tabular">{planData.governance.permissionsCount}</span> أذونات تفويضية)
+                        </h3>
+                      </div>
+                      <span className="text-[10.5px] font-mono-tabular text-[#475569]">
+                        مفوّضون: {planData.governance.delegatedCouncilUsersCount}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2.5 text-[11px]">
+                      <div className="p-2.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC]">
+                        <div className="text-[#475569] text-[10px]">أمناء صمام الأمان</div>
+                        <div className="font-mono-tabular font-bold text-[#0F172A]">
+                          {planData.safetyValve.guardiansCount} / {planData.safetyValve.guardiansTargetCount} منتخبين
+                        </div>
+                      </div>
+                      <div className="p-2.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC]">
+                        <div className="text-[#475569] text-[10px]">مهلة عدم نشاط القيادة</div>
+                        <div className="font-mono-tabular font-bold text-[#0F172A]">
+                          {planData.safetyValve.inactivityDaysThreshold} يوماً متصلة
+                        </div>
+                      </div>
+                      <div className="p-2.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC]">
+                        <div className="text-[#475569] text-[10px]">مفتاح الاسترداد المشفر</div>
+                        <div className="font-bold text-[#0F172A]">
+                          {planData.safetyValve.isRecoveryConfigured ? 'مهيأ (SHA-256)' : 'بانتظار الإعداد'}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-[10.5px]">
+                      {planData.governance.permissionDefinitions.map((perm, idx) => (
+                        <div
+                          key={perm.key}
+                          className="p-2 rounded-lg border border-[#E2E8F0] bg-white space-y-0.5"
                         >
-                          {row.statusLabel}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
-
-        {/* Section 2: Departments Distribution & Budget */}
-        <section className="itsu-print-block grid grid-cols-1 lg:grid-cols-12 gap-5">
-          <div className="lg:col-span-7 border border-[#E2E8F0] rounded-lg p-5 space-y-3">
-            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2">
-              <div className="flex items-center gap-2">
-                <Users className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
-                <h3 className="font-display text-sm font-bold text-[#0F172A]">
-                  2. توزيع الأعضاء المعتمدين على الأقسام العلمية
-                </h3>
-              </div>
-              <span className="font-mono-tabular text-[11px] text-[#475569]">
-                {planData.membershipStats.byDepartment.length} أقسام
-              </span>
-            </div>
-
-            {planData.membershipStats.byDepartment.length === 0 ? (
-              <p className="text-xs text-[#475569]">لا توجد أقسام مضافة بعد.</p>
-            ) : (
-              <div className="divide-y divide-[#E2E8F0] text-xs">
-                {planData.membershipStats.byDepartment.map((dept) => (
-                  <div
-                    key={dept.name}
-                    className="py-2 flex items-center justify-between gap-3"
-                  >
-                    <span className="font-semibold text-[#0F172A]">{dept.name}</span>
-                    <div className="flex items-center gap-3 font-mono-tabular text-[#475569]">
-                      <span className="font-bold text-[#0F172A]">{dept.count} عضو</span>
-                      <span className="text-[#0369A1] w-10 text-left">{dept.percentage}%</span>
+                          <div className="font-bold text-[#0F172A]">
+                            <span className="font-mono-tabular text-[#0369A1]">{idx + 1}. </span>
+                            {perm.label}
+                          </div>
+                          <div className="text-[10px] text-[#475569] leading-snug">
+                            {perm.description}
+                          </div>
+                        </div>
+                      ))}
                     </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div className="lg:col-span-5 border border-[#E2E8F0] rounded-lg p-5 space-y-3">
-            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2">
-              <div className="flex items-center gap-2">
-                <Wallet className="w-4 h-4 text-[#047857]" aria-hidden="true" />
-                <h3 className="font-display text-sm font-bold text-[#0F172A]">
-                  3. الموقف المالي والميزانية التشغيلية
-                </h3>
-              </div>
-              <span className="font-mono-tabular text-[11px] text-[#475569]">
-                {planData.budget.entriesCount} قيد
-              </span>
-            </div>
-
-            <div className="divide-y divide-[#E2E8F0] text-xs">
-              <div className="py-2 flex items-center justify-between">
-                <span className="text-[#475569]">إجمالي المخصصات</span>
-                <span className="font-mono-tabular font-bold text-[#0F172A]">
-                  {planData.budget.totalAllocated.toLocaleString('en-US')} د.ل
-                </span>
-              </div>
-              <div className="py-2 flex items-center justify-between">
-                <span className="text-[#475569]">المصروفات المنفذة</span>
-                <span className="font-mono-tabular font-bold text-[#B45309]">
-                  {planData.budget.totalSpent.toLocaleString('en-US')} د.ل
-                </span>
-              </div>
-              <div className="py-2 flex items-center justify-between">
-                <span className="text-[#475569]">الرصيد المتبقي</span>
-                <span className="font-mono-tabular font-bold text-[#047857]">
-                  {planData.budget.remainingBalance.toLocaleString('en-US')} د.ل
-                </span>
-              </div>
-              <div className="py-2 flex items-center justify-between">
-                <span className="text-[#475569]">نسبة استغلال الميزانية</span>
-                <span className="font-mono-tabular font-bold text-[#0369A1]">
-                  {planData.budget.utilizationPercent}%
-                </span>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Section 3: Active Task Forces & Initiatives */}
-        <section className="itsu-print-block grid grid-cols-1 lg:grid-cols-2 gap-5">
-          <div className="border border-[#E2E8F0] rounded-lg p-5 space-y-3">
-            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2">
-              <div className="flex items-center gap-2">
-                <Briefcase className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
-                <h3 className="font-display text-sm font-bold text-[#0F172A]">
-                  4. فرق العمل المؤقتة
-                </h3>
-              </div>
-              <span className="font-mono-tabular text-[11px] text-[#475569]">
-                {planData.taskForces.activeCount} نشطة · {planData.taskForces.completedCount} منجزة
-              </span>
-            </div>
-
-            {planData.taskForces.items.length === 0 ? (
-              <p className="text-xs text-[#475569]">لا توجد فرق عمل مؤقتة مسجلة حالياً.</p>
-            ) : (
-              <div className="divide-y divide-[#E2E8F0] text-xs">
-                {planData.taskForces.items.slice(0, 8).map((tf) => (
-                  <div key={tf.id} className="py-2 flex items-start justify-between gap-3">
-                    <div>
-                      <div className="font-bold text-[#0F172A]">{tf.title}</div>
-                      <div className="text-[11px] text-[#475569]">
-                        {tf.committeeName} · المنسق: {tf.coordinatorName}
-                      </div>
-                    </div>
-                    <span
-                      className={`shrink-0 font-semibold ${
-                        tf.status === 'active' ? 'text-[#047857]' : 'text-[#64748B]'
-                      }`}
-                    >
-                      {tf.status === 'active' ? 'نشطة' : 'منجزة'}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div className="border border-[#E2E8F0] rounded-lg p-5 space-y-3">
-            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2">
-              <div className="flex items-center gap-2">
-                <FileText className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
-                <h3 className="font-display text-sm font-bold text-[#0F172A]">
-                  5. المبادرات والبرامج الطلابية
-                </h3>
-              </div>
-              <span className="font-mono-tabular text-[11px] text-[#475569]">
-                {planData.initiatives.openCount} مفتوحة · {planData.initiatives.total} إجمالي
-              </span>
-            </div>
-
-            {planData.initiatives.items.length === 0 ? (
-              <p className="text-xs text-[#475569]">لا توجد مبادرات أو دورات منشورة حالياً.</p>
-            ) : (
-              <div className="divide-y divide-[#E2E8F0] text-xs">
-                {planData.initiatives.items.slice(0, 8).map((init) => (
-                  <div key={init.id} className="py-2 flex items-start justify-between gap-3">
-                    <div>
-                      <div className="font-bold text-[#0F172A]">{init.title}</div>
-                      <div className="text-[11px] text-[#475569]">
-                        {init.category} · {init.committeeName} ·{' '}
-                        <span className="font-mono-tabular">
-                          {init.acceptedCount ?? 0}/{init.capacity}
-                        </span>
-                      </div>
-                    </div>
-                    <span
-                      className={`shrink-0 font-semibold ${
-                        init.status === 'open'
-                          ? 'text-[#047857]'
-                          : init.status === 'registration_closed'
-                            ? 'text-[#B45309]'
-                            : 'text-[#64748B]'
-                      }`}
-                    >
-                      {init.status === 'open'
-                        ? 'مفتوحة'
-                        : init.status === 'registration_closed'
-                          ? 'مغلقة'
-                          : 'منتهية'}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </section>
-
-        {/* Section 4: Governance, 9 Delegated Permissions & Safety Valve */}
-        <section className="itsu-print-block space-y-3">
-          <div className="flex items-center justify-between gap-2 border-b border-[#E2E8F0] pb-2">
-            <div className="flex items-center gap-2">
-              <Shield className="w-4 h-4 text-[#047857]" aria-hidden="true" />
-              <h3 className="font-display text-base font-bold text-[#0F172A]">
-                6. ميثاق الحوكمة والصلاحيات (
-                <span className="font-mono-tabular">{planData.governance.rolesCount}</span> أدوار ·{' '}
-                <span className="font-mono-tabular">{planData.governance.permissionsCount}</span>{' '}
-                أذونات تفويضية) وصمام الأمان
-              </h3>
-            </div>
-            <span className="text-[11px] font-mono-tabular text-[#475569]">
-              مفوّضون حالياً: {planData.governance.delegatedCouncilUsersCount}
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-            <div className="p-3.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC]">
-              <div className="text-[#475569] text-[11px]">أمناء صمام الأمان</div>
-              <div className="font-mono-tabular font-bold text-[#0F172A] mt-0.5">
-                {planData.safetyValve.guardiansCount} / {planData.safetyValve.guardiansTargetCount}{' '}
-                أعضاء منتخبين
-              </div>
-            </div>
-            <div className="p-3.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC]">
-              <div className="text-[#475569] text-[11px]">مهلة عدم نشاط القيادة</div>
-              <div className="font-mono-tabular font-bold text-[#0F172A] mt-0.5">
-                {planData.safetyValve.inactivityDaysThreshold} يوماً متصلة
-              </div>
-            </div>
-            <div className="p-3.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC]">
-              <div className="text-[#475569] text-[11px]">مفتاح الاسترداد المشفر</div>
-              <div className="font-bold text-[#0F172A] mt-0.5">
-                {planData.safetyValve.isRecoveryConfigured
-                  ? 'مهيأ (SHA-256)'
-                  : 'بانتظار الإعداد من الرئيس'}
-              </div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
-            {planData.governance.permissionDefinitions.map((perm, idx) => (
-              <div
-                key={perm.key}
-                className="p-3 rounded-lg border border-[#E2E8F0] bg-white space-y-1"
-              >
-                <div className="font-bold text-[#0F172A]">
-                  <span className="font-mono-tabular text-[#0369A1]">{idx + 1}. </span>
-                  {perm.label}
+                  </section>
                 </div>
-                <div className="text-[11px] text-[#475569] leading-relaxed">
-                  {perm.description}
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      </article>
+              </FixedDocumentSheet>
+            </DocumentPagesStack>
+          );
+        })()}
+      </div>
 
       {/* Exportable Plain / Markdown / JSON Text Box */}
       <section className="print:hidden bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-5 space-y-3">

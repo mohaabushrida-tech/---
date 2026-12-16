@@ -712,77 +712,128 @@ export function MediaStudioSection({
             </div>
 
             <div className="lg:col-span-8">
-              <DocumentDimensionFrame paperState={certPaper}>
-                <div
-                  ref={certificateRef}
-                  className="itsu-certificate-sheet itsu-fullpage-sheet relative overflow-hidden bg-white border-4 border-double border-[#0F172A] rounded-xl text-center flex flex-col justify-between gap-6"
-                  style={{
-                    padding: 'var(--itsu-preview-pad, 32px)',
-                    minHeight: 'var(--itsu-preview-min-h, 480px)',
-                  }}
-                >
-                  <div
-                    className="pointer-events-none absolute top-0 left-0 w-36 h-36 itsu-dot-grid-sky opacity-70"
-                    aria-hidden="true"
-                  />
-                  <div
-                    className="pointer-events-none absolute bottom-0 right-0 w-36 h-36 itsu-dot-grid-dark opacity-50"
-                    aria-hidden="true"
-                  />
+              <DocumentDimensionFrame paperState={certPaper} pageCount={1}>
+                {(() => {
+                  const resolvedCert = resolvePrintSettings(certPaper.format, certPaper.custom);
+                  const isPortraitCert = resolvedCert.orientation === 'portrait';
+                  return (
+                    <div
+                      ref={certificateRef}
+                      data-testid="certificate-sheet"
+                      data-orientation={resolvedCert.orientation}
+                      className="itsu-certificate-sheet itsu-keep-light relative overflow-hidden bg-white border-4 border-double border-[#0F172A] rounded-xl text-center flex flex-col justify-between gap-4"
+                      style={{
+                        aspectRatio: `${resolvedCert.widthMm} / ${resolvedCert.heightMm}`,
+                        padding: isPortraitCert ? 'clamp(22px, 4vw, 38px)' : 'clamp(18px, 3vw, 32px)',
+                      }}
+                    >
+                      <div
+                        className="pointer-events-none absolute top-0 left-0 w-36 h-36 itsu-dot-grid-sky opacity-70"
+                        aria-hidden="true"
+                      />
+                      <div
+                        className="pointer-events-none absolute bottom-0 right-0 w-36 h-36 itsu-dot-grid-dark opacity-50"
+                        aria-hidden="true"
+                      />
+                      <div
+                        className="pointer-events-none absolute inset-3 rounded-lg border border-[#0284C7]/20"
+                        aria-hidden="true"
+                      />
 
-                  <div className="relative flex items-center justify-between border-b-2 border-[#0284C7]/40 pb-4">
-                    <ItsuLogo
-                      variant="horizontal"
-                      theme="dark"
-                      brandName={resolvedUnionName}
-                      institutionSubtitle={resolvedInstitution}
-                      brandCode={resolvedUnionCode}
-                    />
-                    <div className="flex items-center gap-3">
-                      <div className="text-left text-xs font-mono-tabular text-[#0369A1]">
-                        <div className="font-bold">
-                          {issuedCertCode || `CERT · ${resolvedUnionCode} · 2026`}
+                      <div
+                        className={`relative z-10 border-b-2 border-[#0284C7]/40 pb-4 flex ${
+                          isPortraitCert
+                            ? 'flex-col items-center gap-3'
+                            : 'items-center justify-between gap-4'
+                        }`}
+                      >
+                        <ItsuLogo
+                          variant="horizontal"
+                          theme="dark"
+                          compact={isPortraitCert}
+                          brandName={resolvedUnionName}
+                          institutionSubtitle={resolvedInstitution}
+                          brandCode={resolvedUnionCode}
+                        />
+                        <div
+                          className={`flex items-center gap-3 ${
+                            isPortraitCert ? 'w-full justify-between pt-1 border-t border-[#E2E8F0]' : ''
+                          }`}
+                        >
+                          <div className="text-right sm:text-left text-xs font-mono-tabular text-[#0369A1]">
+                            <div className="font-bold">
+                              {issuedCertCode || `CERT · ${resolvedUnionCode} · 2026`}
+                            </div>
+                            <div className="text-[11px] text-[#475569]">{certDate}</div>
+                          </div>
+                          <QrCodeSvg value={certQrPayload || autoCertQrPayload} size={46} />
                         </div>
-                        <div className="text-[11px] text-[#475569]">{certDate}</div>
                       </div>
-                      <QrCodeSvg value={certQrPayload || autoCertQrPayload} size={48} />
-                    </div>
-                  </div>
 
-                  <div className="relative space-y-3 py-6 my-auto">
-                    <div className="text-xs font-bold tracking-widest text-[#0369A1]">
-                      شهادة شكر وتقدير
-                    </div>
-                    <p className="text-sm text-[#475569]">
-                      يتقدم {resolvedUnionName} بخالص الشكر والتقدير إلى:
-                    </p>
-                    <div className="font-display text-3xl sm:text-4xl font-extrabold text-[#0F172A] py-2">
-                      {certRecipient}
-                    </div>
-                    <p className="text-sm sm:text-base text-[#0F172A] max-w-xl mx-auto leading-relaxed">
-                      {certRole} ضمن فعاليات <strong>{certEvent}</strong>، متمنين له دوام التوفيق
-                      والتميز الأكاديمي.
-                    </p>
-                  </div>
+                      <div
+                        className={`itsu-certificate-body relative z-10 my-auto flex flex-col items-center justify-center ${
+                          isPortraitCert ? 'space-y-5 py-6 px-3' : 'space-y-3 py-3 px-4'
+                        }`}
+                      >
+                        <div className="text-xs font-bold tracking-widest text-[#0369A1] uppercase">
+                          {resolvedUniversity} · {resolvedInstitution}
+                        </div>
+                        <h3
+                          className={`font-display font-extrabold text-[#0F172A] ${
+                            isPortraitCert ? 'text-2xl sm:text-3xl' : 'text-xl sm:text-2xl'
+                          }`}
+                        >
+                          شهادة شكر وتقدير
+                        </h3>
+                        <div className="w-20 h-1 rounded-full bg-[#0284C7]" aria-hidden="true" />
+                        <p className="text-sm text-[#475569]">
+                          يتقدم <strong className="text-[#0F172A]">{resolvedUnionName}</strong> بخالص
+                          الشكر والتقدير إلى:
+                        </p>
+                        <div
+                          className={`font-display font-extrabold text-[#0F172A] border-b-2 border-[#0284C7]/35 pb-2 px-6 ${
+                            isPortraitCert ? 'text-3xl sm:text-4xl mt-1' : 'text-3xl sm:text-4xl'
+                          }`}
+                        >
+                          {certRecipient}
+                        </div>
+                        <p
+                          className={`text-[#0F172A] mx-auto leading-relaxed ${
+                            isPortraitCert ? 'text-base max-w-md pt-2' : 'text-sm sm:text-base max-w-xl'
+                          }`}
+                        >
+                          {certRole} ضمن فعاليات <strong>{certEvent}</strong>، متمنين له دوام التوفيق
+                          والتميز الأكاديمي.
+                        </p>
+                        {certCommitteeName && (
+                          <div className="text-xs font-semibold text-[#047857] bg-[#ECFDF5] border border-[#A7F3D0] rounded-lg px-3.5 py-1">
+                            الجهة الموصية بالإصدار: {certCommitteeName}
+                          </div>
+                        )}
+                      </div>
 
-                  <div className="relative grid grid-cols-3 items-end gap-4 pt-6 border-t border-[#E2E8F0] text-xs">
-                    <div className="text-right space-y-1">
-                      <div className="font-bold text-[#0F172A]">رئيس اتحاد الطلبة</div>
-                      {certPresidentName.trim() && (
-                        <div className="text-[#475569]">{certPresidentName}</div>
-                      )}
-                      <div className="h-8 border-b border-dashed border-[#CBD5E1] w-36" />
-                    </div>
+                      <div className="relative z-10 grid grid-cols-3 items-end gap-4 pt-4 border-t border-[#E2E8F0] text-xs">
+                        <div className="text-right space-y-1">
+                          <div className="font-bold text-[#0F172A]">رئيس اتحاد الطلبة</div>
+                          {certPresidentName.trim() && (
+                            <div className="text-[#475569]">{certPresidentName}</div>
+                          )}
+                          <div className="h-8 border-b border-dashed border-[#CBD5E1] w-32 sm:w-36" />
+                        </div>
 
-                    <div className="h-14" aria-hidden="true" />
+                        <div className="text-center text-[10px] font-mono-tabular text-[#64748B] pb-1">
+                          {resolvedUniversity}
+                        </div>
 
-                    <div className="text-left space-y-1">
-                      <div className="font-bold text-[#0F172A]">{certCommitteeHead}</div>
-                      <div className="text-[#475569]">{certDate}</div>
-                      <div className="h-8 border-b border-dashed border-[#CBD5E1] w-36 mr-auto" />
+                        <div className="text-left space-y-1">
+                          <div className="font-bold text-[#0F172A]">{certCommitteeHead}</div>
+                          <div className="text-[#475569]">{certDate}</div>
+                          <div className="h-8 border-b border-dashed border-[#CBD5E1] w-32 sm:w-36 mr-auto" />
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                </div>
+                  );
+                })()}
               </DocumentDimensionFrame>
             </div>
           </div>

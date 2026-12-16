@@ -412,9 +412,11 @@ export function triggerIsolatedPrint(
   host.style.setProperty('--itsu-print-margin-mm', `${resolved.marginMm}mm`);
   host.style.setProperty('--itsu-print-content-width', `${contentWidthMm}mm`);
   host.style.setProperty('--itsu-print-content-height', `${contentHeightMm}mm`);
+  host.style.setProperty('--itsu-print-scale-percent', `${resolved.scalePercent}%`);
 
   const clone = sourceElement.cloneNode(true) as HTMLElement;
   clone.classList.remove('hidden', 'print:hidden');
+  clone.querySelectorAll('.print\\:hidden').forEach((node) => node.remove());
   clone.style.maxHeight = 'none';
   if (
     !clone.classList.contains('itsu-cr80-card-surface') &&
@@ -423,7 +425,12 @@ export function triggerIsolatedPrint(
     clone.style.overflow = 'visible';
   }
   clone.style.boxSizing = 'border-box';
-  if (resolved.scalePercent !== 100) {
+  const usesFixedPages =
+    clone.classList.contains('itsu-print-pages-stack') ||
+    clone.classList.contains('itsu-fixed-page') ||
+    clone.classList.contains('itsu-certificate-sheet') ||
+    Boolean(clone.querySelector('.itsu-fixed-page, .itsu-certificate-sheet'));
+  if (resolved.scalePercent !== 100 && !usesFixedPages) {
     clone.style.zoom = `${resolved.scalePercent}%`;
   }
   remapClonedSvgIds(clone);

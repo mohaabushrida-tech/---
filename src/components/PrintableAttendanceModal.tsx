@@ -9,7 +9,10 @@ import {
   formatActivityMultiSessionCsv,
   type MultiSessionAttendanceParticipant,
 } from '../utils/attendanceSheet';
-import { triggerDownloadBlob, triggerIsolatedPrint } from '../utils/printSystem';
+import { computePageLayoutBudget, paginateTableRows } from '../utils/documentPagination';
+import { PRINT_FORMAT_SPECS, triggerDownloadBlob, triggerIsolatedPrint } from '../utils/printSystem';
+import { DocumentPagesStack, FixedDocumentSheet } from './FixedDocumentSheet';
+import type { PaperPresetState } from './TemplatePrintToolbar';
 
 interface PrintableAttendanceModalProps {
   open: boolean;
@@ -40,6 +43,23 @@ export function PrintableAttendanceModal({
   if (!open) return null;
 
   const validSessions = sessions.filter((s) => Boolean(s?.id && s?.title?.trim()));
+  const printFormat = validSessions.length >= 4 ? 'a4-landscape' : 'a4-portrait';
+  const paperSpec = PRINT_FORMAT_SPECS[printFormat];
+  const paperState: PaperPresetState = {
+    format: printFormat,
+    custom: {
+      widthMm: paperSpec.widthMm,
+      heightMm: paperSpec.heightMm,
+      marginMm: paperSpec.defaultMarginMm,
+      scalePercent: 100,
+    },
+  };
+  const budget = computePageLayoutBudget(printFormat, paperState.custom, { compactRows: true });
+  const participantPages = paginateTableRows(
+    participants,
+    budget.firstPageTableRows,
+    budget.followingPageTableRows
+  );
 
   const handleDownloadCsv = () => {
     const csv = formatActivityMultiSessionCsv({
@@ -56,10 +76,7 @@ export function PrintableAttendanceModal({
   };
 
   const handlePrint = () => {
-    triggerIsolatedPrint(
-      sheetRef.current,
-      validSessions.length >= 4 ? 'a4-landscape' : 'a4-portrait'
-    );
+    triggerIsolatedPrint(sheetRef.current, printFormat);
   };
 
   return (
@@ -115,127 +132,128 @@ export function PrintableAttendanceModal({
         </div>
 
         <div className="p-4 sm:p-6 overflow-y-auto bg-[#F8FAFC] dark:bg-[#091524]">
-          <div
-            ref={sheetRef}
-            dir="rtl"
-            className="bg-white text-[#0F172A] border border-[#CBD5E1] rounded-lg p-6 sm:p-8 space-y-6 mx-auto"
-          >
-            <div className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-[#0F172A] pb-4">
-              <div className="space-y-1">
-                <div className="text-xs font-bold text-[#0369A1]">
-                  اتحاد طلبة كلية تقنية المعلومات · جامعة سبها
-                </div>
-                <h4 className="font-display text-xl font-extrabold text-[#0F172A]">
-                  كشف حضور رسمي: {title}
-                </h4>
-                {subtitle && <div className="text-xs text-[#475569]">{subtitle}</div>}
-              </div>
-              <div className="text-xs space-y-1 text-left font-mono-tabular text-[#334155]">
-                {committeeName && <div>اللجنة: {committeeName}</div>}
-                {dateLabel && <div>التاريخ: {dateLabel}</div>}
-                {location && <div>المقر: {location}</div>}
-                {directorName && <div>المدير / المشرف: {directorName}</div>}
-              </div>
-            </div>
-
-            {participants.length === 0 ? (
-              <div className="py-10 text-center text-sm text-[#475569]">
-                لا توجد سجلات مشاركين متاحة للطباعة حالياً.
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-right text-xs border-collapse border border-[#CBD5E1]">
-                  <thead>
-                    <tr className="bg-[#F1F5F9] text-[#0F172A]">
-                      <th className="border border-[#CBD5E1] py-2.5 px-3 font-bold">#</th>
-                      <th className="border border-[#CBD5E1] py-2.5 px-3 font-bold">الاسم الكامل</th>
-                      <th className="border border-[#CBD5E1] py-2.5 px-3 font-bold">القيد الجامعي</th>
-                      <th className="border border-[#CBD5E1] py-2.5 px-3 font-bold">البطاقة / التواصل</th>
-                      {validSessions.length > 0 ? (
-                        validSessions.map((s) => (
-                          <th key={s.id} className="border border-[#CBD5E1] py-2.5 px-2.5 font-bold text-center">
-                            <div>{s.title}</div>
-                            {s.dateLabel && (
-                              <div className="text-[10px] font-normal text-[#475569]">
-                                {s.dateLabel}
-                              </div>
+          <div dir="rtl" className="max-w-3xl mx-auto">
+            <DocumentPagesStack stackRef={sheetRef}>
+              {participantPages.map((page) => (
+                <FixedDocumentSheet
+                  key={page.pageNumber}
+                  paperState={paperState}
+                  pageNumber={page.pageNumber}
+                  totalPages={page.totalPages}
+                  bottomLeftText={`اعتماد مشرف النشاط / رئيس اللجنة: ${directorName || '..............................'}`}
+                  bottomRightText={`تاريخ الاستخراج: ${new Date().toISOString().slice(0, 10)}`}
+                  header={
+                    <div className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-[#0F172A] pb-3.5">
+                      <div className="space-y-0.5">
+                        <div className="text-xs font-bold text-[#0369A1]">
+                          اتحاد طلبة كلية تقنية المعلومات · جامعة سبها
+                        </div>
+                        <h4 className="font-display text-lg font-extrabold text-[#0F172A]">
+                          كشف حضور رسمي: {title}
+                          {!page.isFirstPage ? ' (تابع)' : ''}
+                        </h4>
+                        {subtitle && <div className="text-xs text-[#475569]">{subtitle}</div>}
+                      </div>
+                      <div className="text-xs space-y-0.5 text-left font-mono-tabular text-[#334155]">
+                        {committeeName && <div>اللجنة: {committeeName}</div>}
+                        {dateLabel && <div>التاريخ: {dateLabel}</div>}
+                        {location && <div>المقر: {location}</div>}
+                        {directorName && <div>المدير / المشرف: {directorName}</div>}
+                      </div>
+                    </div>
+                  }
+                >
+                  {participants.length === 0 ? (
+                    <div className="py-10 text-center text-sm text-[#475569]">
+                      لا توجد سجلات مشاركين متاحة للطباعة حالياً.
+                    </div>
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-right text-xs border-collapse border border-[#CBD5E1]">
+                        <thead>
+                          <tr className="bg-[#F1F5F9] text-[#0F172A]">
+                            <th className="border border-[#CBD5E1] py-2 px-2.5 font-bold">#</th>
+                            <th className="border border-[#CBD5E1] py-2 px-2.5 font-bold">الاسم الكامل</th>
+                            <th className="border border-[#CBD5E1] py-2 px-2.5 font-bold">القيد الجامعي</th>
+                            <th className="border border-[#CBD5E1] py-2 px-2.5 font-bold">البطاقة / التواصل</th>
+                            {validSessions.length > 0 ? (
+                              validSessions.map((s) => (
+                                <th key={s.id} className="border border-[#CBD5E1] py-2 px-2 font-bold text-center">
+                                  <div>{s.title}</div>
+                                  {s.dateLabel && (
+                                    <div className="text-[10px] font-normal text-[#475569]">
+                                      {s.dateLabel}
+                                    </div>
+                                  )}
+                                </th>
+                              ))
+                            ) : (
+                              <th className="border border-[#CBD5E1] py-2 px-2.5 font-bold text-center">الحالة</th>
                             )}
-                          </th>
-                        ))
-                      ) : (
-                        <th className="border border-[#CBD5E1] py-2.5 px-3 font-bold text-center">الحالة</th>
-                      )}
-                      <th className="border border-[#CBD5E1] py-2.5 px-3 font-bold text-center">
-                        الإجمالي والنسبة
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {participants.map((p, idx) => {
-                      const stats = computeParticipantAttendanceStats(
-                        { attended: p.attended, attendanceBySession: p.attendanceBySession },
-                        validSessions
-                      );
-                      return (
-                        <tr key={`${p.name}-${p.academicId ?? idx}`} className="even:bg-[#F8FAFC]">
-                          <td className="border border-[#CBD5E1] py-2 px-3 font-mono-tabular">
-                            {idx + 1}
-                          </td>
-                          <td className="border border-[#CBD5E1] py-2 px-3 font-semibold">
-                            {p.name}
-                          </td>
-                          <td className="border border-[#CBD5E1] py-2 px-3 font-mono-tabular">
-                            {p.academicId || '—'}
-                          </td>
-                          <td className="border border-[#CBD5E1] py-2 px-3 font-mono-tabular">
-                            {p.cardCode || p.contact || '—'}
-                          </td>
-                          {validSessions.length > 0 ? (
-                            validSessions.map((s) => {
-                              const present = isSessionAttended(
-                                { attended: p.attended, attendanceBySession: p.attendanceBySession },
-                                s.id
-                              );
-                              return (
-                                <td
-                                  key={s.id}
-                                  className={`border border-[#CBD5E1] py-2 px-2.5 text-center font-semibold ${
-                                    present ? 'text-[#047857]' : 'text-[#94A3B8]'
-                                  }`}
-                                >
-                                  {present ? 'حاضر' : '—'}
+                            <th className="border border-[#CBD5E1] py-2 px-2.5 font-bold text-center">
+                              الإجمالي والنسبة
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {page.rows.map((p, idx) => {
+                            const stats = computeParticipantAttendanceStats(
+                              { attended: p.attended, attendanceBySession: p.attendanceBySession },
+                              validSessions
+                            );
+                            return (
+                              <tr key={`${p.name}-${p.academicId ?? page.startIndex + idx}`} className="even:bg-[#F8FAFC]">
+                                <td className="border border-[#CBD5E1] py-1.5 px-2.5 font-mono-tabular">
+                                  {page.startIndex + idx + 1}
                                 </td>
-                              );
-                            })
-                          ) : (
-                            <td
-                              className={`border border-[#CBD5E1] py-2 px-3 text-center font-semibold ${
-                                stats.overallAttended ? 'text-[#047857]' : 'text-[#94A3B8]'
-                              }`}
-                            >
-                              {stats.overallAttended ? 'حاضر' : 'غائب'}
-                            </td>
-                          )}
-                          <td className="border border-[#CBD5E1] py-2 px-3 text-center font-mono-tabular font-bold">
-                            {stats.attendedSessionsCount}/{stats.totalSessionsCount} ({stats.ratePercent}%)
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-
-            <div className="pt-4 border-t border-[#CBD5E1] flex flex-wrap items-center justify-between gap-4 text-xs text-[#334155]">
-              <div>
-                اعتماد مشرف النشاط / رئيس اللجنة:{' '}
-                <span className="font-semibold text-[#0F172A]">{directorName || '..............................'}</span>
-              </div>
-              <div className="font-mono-tabular">
-                تاريخ الاستخراج: {new Date().toISOString().slice(0, 10)}
-              </div>
-            </div>
+                                <td className="border border-[#CBD5E1] py-1.5 px-2.5 font-semibold">
+                                  {p.name}
+                                </td>
+                                <td className="border border-[#CBD5E1] py-1.5 px-2.5 font-mono-tabular">
+                                  {p.academicId || '—'}
+                                </td>
+                                <td className="border border-[#CBD5E1] py-1.5 px-2.5 font-mono-tabular">
+                                  {p.cardCode || p.contact || '—'}
+                                </td>
+                                {validSessions.length > 0 ? (
+                                  validSessions.map((s) => {
+                                    const present = isSessionAttended(
+                                      { attended: p.attended, attendanceBySession: p.attendanceBySession },
+                                      s.id
+                                    );
+                                    return (
+                                      <td
+                                        key={s.id}
+                                        className={`border border-[#CBD5E1] py-1.5 px-2 text-center font-semibold ${
+                                          present ? 'text-[#047857]' : 'text-[#94A3B8]'
+                                        }`}
+                                      >
+                                        {present ? 'حاضر' : '—'}
+                                      </td>
+                                    );
+                                  })
+                                ) : (
+                                  <td
+                                    className={`border border-[#CBD5E1] py-1.5 px-2.5 text-center font-semibold ${
+                                      stats.overallAttended ? 'text-[#047857]' : 'text-[#94A3B8]'
+                                    }`}
+                                  >
+                                    {stats.overallAttended ? 'حاضر' : 'غائب'}
+                                  </td>
+                                )}
+                                <td className="border border-[#CBD5E1] py-1.5 px-2.5 text-center font-mono-tabular font-bold">
+                                  {stats.attendedSessionsCount}/{stats.totalSessionsCount} ({stats.ratePercent}%)
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </FixedDocumentSheet>
+              ))}
+            </DocumentPagesStack>
           </div>
         </div>
       </div>

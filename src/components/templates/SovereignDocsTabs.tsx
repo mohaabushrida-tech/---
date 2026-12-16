@@ -2,7 +2,15 @@ import { Archive, FilePlus2, Plus, Trash2 } from 'lucide-react';
 import { useState, type RefObject } from 'react';
 import type { Committee } from '../../types/itsu';
 import type { BudgetTemplateItem } from '../../utils/committeeIdentity';
+import {
+  computePageLayoutBudget,
+  expandTextToDisplayLines,
+  paginateSections,
+  paginateTableRows,
+  paginateTextBody,
+} from '../../utils/documentPagination';
 import { CommitteeMarker } from '../CommitteeMarker';
+import { DocumentPagesStack, FixedDocumentSheet } from '../FixedDocumentSheet';
 import { ItsuLogo, QrCodeSvg } from '../ItsuBrand';
 import {
   DocumentDimensionFrame,
@@ -193,6 +201,64 @@ export function SovereignDocsTabs({
     return null;
   }
 
+  // 1. Paginated Letterhead pages
+  const lhBudget = computePageLayoutBudget(lhPaper.format, lhPaper.custom, {
+    hasFirstPageIntroCard: true,
+  });
+  const lhPages = lhBlankMode
+    ? [{ pageNumber: 1, totalPages: 1, isFirstPage: true, isLastPage: true, content: '' }]
+    : paginateTextBody(
+        lhBody,
+        lhBudget.maxCharsPerLine,
+        lhBudget.firstPageTextLines,
+        lhBudget.followingPageTextLines
+      );
+
+  // 2. Paginated Meeting Minutes pages
+  const minBudget = computePageLayoutBudget(minPaper.format, minPaper.custom, {
+    hasFirstPageIntroCard: true,
+  });
+  const minPages = paginateSections(
+    [
+      { id: 'att', title: 'أولاً: السادة الحضور', text: minAttendees },
+      { id: 'dec', title: 'ثانياً: جدول الأعمال والقرارات المعتمدة', text: minDecisions },
+      ...(minNextActions.trim()
+        ? [{ id: 'next', title: 'ثالثاً: التوصيات وتكليفات المتابعة', text: minNextActions, variant: 'emerald' as const }]
+        : []),
+    ],
+    minBudget.maxCharsPerLine,
+    minBudget.firstPageTextLines,
+    minBudget.followingPageTextLines
+  );
+
+  // 3. Paginated Administrative Decision pages
+  const decBudget = computePageLayoutBudget(decPaper.format, decPaper.custom, {
+    hasFirstPageIntroCard: true,
+  });
+  const decPages = paginateSections(
+    [
+      ...(decPreamble.trim()
+        ? [{ id: 'pre', title: undefined, text: decPreamble, variant: 'default' as const }]
+        : []),
+      { id: 'art', title: 'نص المواد المعتمدة', text: decArticles, variant: 'highlight' as const },
+    ],
+    decBudget.maxCharsPerLine,
+    decBudget.firstPageTextLines,
+    decBudget.followingPageTextLines
+  );
+
+  // 4. Paginated Budget Request table pages
+  const bgBudget = computePageLayoutBudget(bgPaper.format, bgPaper.custom, {
+    hasFirstPageIntroCard: true,
+    compactRows: true,
+  });
+  const justificationLines = expandTextToDisplayLines(
+    bgJustification,
+    bgBudget.maxCharsPerLine
+  ).length;
+  const bgFirstPageRows = Math.max(2, bgBudget.firstPageTableRows - Math.max(0, justificationLines - 2));
+  const bgPages = paginateTableRows(bgItems, bgFirstPageRows, bgBudget.followingPageTableRows);
+
   return (
     <>
       {/* TAB 1: Official Letterhead Builder */}
@@ -326,65 +392,73 @@ export function SovereignDocsTabs({
           </div>
 
           <div className="lg:col-span-7">
-            <DocumentDimensionFrame paperState={lhPaper}>
-              <div
-                ref={letterheadRef}
-                className="itsu-fullpage-sheet itsu-keep-light bg-white border border-[#CBD5E1] rounded-xl flex flex-col justify-between gap-6"
-                style={{
-                  padding: 'var(--itsu-preview-pad, 32px)',
-                  minHeight: 'var(--itsu-preview-min-h, 640px)',
-                }}
-              >
-                <div className="space-y-6">
-                  <div className="flex items-start justify-between border-b-2 border-[#0284C7] pb-5">
-                    <ItsuLogo
-                      variant="horizontal"
-                      theme="dark"
-                      brandName={brand.resolvedUnionName}
-                      institutionSubtitle={brand.resolvedInstitution}
-                      brandCode={brand.resolvedUnionCode}
-                      committeeSubtitle={lhCommittee}
-                    />
-                    <div className="flex items-center gap-3 text-left">
-                      <div className="text-xs text-[#475569] space-y-1">
-                        <div className="font-mono-tabular font-semibold text-[#0F172A]">{lhRef}</div>
-                        <div>{lhDate}</div>
+            <DocumentDimensionFrame paperState={lhPaper} pageCount={lhPages.length}>
+              <DocumentPagesStack stackRef={letterheadRef}>
+                {lhPages.map((page) => (
+                  <FixedDocumentSheet
+                    key={page.pageNumber}
+                    paperState={lhPaper}
+                    pageNumber={page.pageNumber}
+                    totalPages={page.totalPages}
+                    bottomLeftText={`${brand.resolvedUnionName} · ${brand.resolvedUniversity} · مبنى الأنشطة الطلابية`}
+                    bottomRightText={`${brand.resolvedEmail} · ${lhRef}`}
+                    header={
+                      <div className="flex items-start justify-between border-b-2 border-[#0284C7] pb-4">
+                        <ItsuLogo
+                          variant="horizontal"
+                          theme="dark"
+                          brandName={brand.resolvedUnionName}
+                          institutionSubtitle={brand.resolvedInstitution}
+                          brandCode={brand.resolvedUnionCode}
+                          committeeSubtitle={lhCommittee}
+                        />
+                        <div className="flex items-center gap-3 text-left">
+                          <div className="text-xs text-[#475569] space-y-1">
+                            <div className="font-mono-tabular font-semibold text-[#0F172A]">{lhRef}</div>
+                            <div>{lhDate}</div>
+                          </div>
+                          <QrCodeSvg value={docQrPayload} size={46} />
+                        </div>
                       </div>
-                      <QrCodeSvg value={docQrPayload} size={46} />
-                    </div>
-                  </div>
-
-                  {!lhBlankMode ? (
-                    <div className="space-y-4 text-sm text-[#0F172A]">
-                      <div className="font-bold">{lhRecipient}</div>
-                      <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg px-4 py-3 font-semibold">
-                        الموضوع: {lhSubject}
+                    }
+                    footer={
+                      !lhBlankMode && page.isLastPage ? (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 items-end gap-4 pt-4 border-t border-[#E2E8F0]">
+                          <div className="text-xs text-[#475569] space-y-1">
+                            <div className="font-bold text-[#0F172A]">توقيع رئيس اتحاد الطلبة</div>
+                            <div>{brand.resolvedUnionName} · {lhCommittee}</div>
+                            <div className="h-9 border-b border-dashed border-[#CBD5E1] w-48" />
+                          </div>
+                          <div className="h-12" aria-hidden="true" />
+                        </div>
+                      ) : undefined
+                    }
+                  >
+                    {!lhBlankMode ? (
+                      <div className="space-y-3 text-sm text-[#0F172A]">
+                        {page.isFirstPage ? (
+                          <>
+                            <div className="font-bold">{lhRecipient}</div>
+                            <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg px-4 py-2.5 font-semibold">
+                              الموضوع: {lhSubject}
+                            </div>
+                          </>
+                        ) : (
+                          <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg px-3.5 py-2 text-xs font-semibold text-[#0369A1] flex items-center justify-between gap-2">
+                            <span>تابع: {lhSubject}</span>
+                            <span className="font-mono-tabular text-[#475569]">{lhRef}</span>
+                          </div>
+                        )}
+                        <p className="whitespace-pre-line leading-loose text-[#1E293B] text-[13.5px]">
+                          {page.content}
+                        </p>
                       </div>
-                      <p className="whitespace-pre-line leading-loose text-[#1E293B]">{lhBody}</p>
-                    </div>
-                  ) : (
-                    <div className="min-h-[340px]" aria-hidden="true" />
-                  )}
-                </div>
-
-                <div className="space-y-4">
-                  {!lhBlankMode && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 items-end gap-4 pt-6 border-t border-[#E2E8F0]">
-                      <div className="text-xs text-[#475569] space-y-1.5">
-                        <div className="font-bold text-[#0F172A]">توقيع رئيس اتحاد الطلبة</div>
-                        <div>{brand.resolvedUnionName} · {lhCommittee}</div>
-                        <div className="h-10 border-b border-dashed border-[#CBD5E1] w-48" />
-                      </div>
-                      <div className="h-16" aria-hidden="true" />
-                    </div>
-                  )}
-
-                  <div className="pt-3 border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#64748B]">
-                    <span>{brand.resolvedUnionName} · {brand.resolvedUniversity} · مبنى الأنشطة الطلابية</span>
-                    <span className="font-mono-tabular" dir="ltr">{brand.resolvedEmail} · {lhRef}</span>
-                  </div>
-                </div>
-              </div>
+                    ) : (
+                      <div className="flex-1" aria-hidden="true" />
+                    )}
+                  </FixedDocumentSheet>
+                ))}
+              </DocumentPagesStack>
             </DocumentDimensionFrame>
           </div>
         </div>
@@ -557,83 +631,99 @@ export function SovereignDocsTabs({
           </div>
 
           <div className="lg:col-span-7">
-            <DocumentDimensionFrame paperState={minPaper}>
-              <div
-                ref={minutesRef}
-                className="itsu-fullpage-sheet itsu-keep-light bg-white border border-[#CBD5E1] rounded-xl flex flex-col justify-between gap-6"
-                style={{
-                  padding: 'var(--itsu-preview-pad, 32px)',
-                  minHeight: 'var(--itsu-preview-min-h, 640px)',
-                }}
-              >
-                <div className="space-y-6">
-                  <div className="flex items-start justify-between border-b-2 border-[#0284C7] pb-4">
-                    <ItsuLogo
-                      variant="horizontal"
-                      theme="dark"
-                      committeeSubtitle="محضر اجتماع رسمي معتمد"
-                    />
-                    <div className="flex items-center gap-3 text-left">
-                      <div className="text-xs text-[#475569] space-y-0.5">
-                        <div className="font-mono-tabular font-bold text-[#0F172A]">{minRef}</div>
-                        <div>{minDate}</div>
+            <DocumentDimensionFrame paperState={minPaper} pageCount={minPages.length}>
+              <DocumentPagesStack stackRef={minutesRef}>
+                {minPages.map((page) => (
+                  <FixedDocumentSheet
+                    key={page.pageNumber}
+                    paperState={minPaper}
+                    pageNumber={page.pageNumber}
+                    totalPages={page.totalPages}
+                    bottomLeftText={`${brand.resolvedUnionName} · أمانة سر المجلس`}
+                    bottomRightText={minRef}
+                    header={
+                      <div className="flex items-start justify-between border-b-2 border-[#0284C7] pb-3.5">
+                        <ItsuLogo
+                          variant="horizontal"
+                          theme="dark"
+                          brandName={brand.resolvedUnionName}
+                          institutionSubtitle={brand.resolvedInstitution}
+                          brandCode={brand.resolvedUnionCode}
+                          committeeSubtitle="محضر اجتماع رسمي معتمد"
+                        />
+                        <div className="flex items-center gap-3 text-left">
+                          <div className="text-xs text-[#475569] space-y-0.5">
+                            <div className="font-mono-tabular font-bold text-[#0F172A]">{minRef}</div>
+                            <div>{minDate}</div>
+                          </div>
+                          <QrCodeSvg value={docQrPayload} size={44} />
+                        </div>
                       </div>
-                      <QrCodeSvg value={docQrPayload} size={46} />
+                    }
+                    footer={
+                      page.isLastPage ? (
+                        <div className="grid grid-cols-3 items-end gap-4 pt-4 border-t border-[#E2E8F0] text-xs">
+                          <div className="space-y-1">
+                            <div className="font-bold text-[#0F172A]">توقيع رئيس الجلسة</div>
+                            <div className="text-[#475569]">{minChair}</div>
+                            <div className="h-8 border-b border-dashed border-[#CBD5E1]" />
+                          </div>
+                          <div className="h-12" aria-hidden="true" />
+                          <div className="space-y-1 text-left">
+                            <div className="font-bold text-[#0F172A]">توقيع مقرر الجلسة</div>
+                            <div className="text-[#475569]">{minSecretary}</div>
+                            <div className="h-8 border-b border-dashed border-[#CBD5E1]" />
+                          </div>
+                        </div>
+                      ) : undefined
+                    }
+                  >
+                    <div className="space-y-3">
+                      {page.isFirstPage ? (
+                        <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-3.5 space-y-1.5">
+                          <h3 className="font-display text-base font-extrabold text-[#0F172A]">
+                            {minTitle}
+                          </h3>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs text-[#475569]">
+                            <div><strong>التوقيت:</strong> {minTime}</div>
+                            <div><strong>المكان:</strong> {minLocation}</div>
+                            <div><strong>رئيس الجلسة:</strong> {minChair}</div>
+                            <div><strong>مقرر الجلسة:</strong> {minSecretary}</div>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg px-3.5 py-2 text-xs font-semibold text-[#0369A1] flex items-center justify-between gap-2">
+                          <span>تابع محضر اجتماع: {minTitle}</span>
+                          <span className="font-mono-tabular text-[#475569]">{minRef}</span>
+                        </div>
+                      )}
+
+                      {page.content.map((sec) => (
+                        <div key={sec.id} className="space-y-1 text-xs">
+                          {sec.title && (
+                            <div
+                              className={`font-bold ${
+                                sec.variant === 'emerald' ? 'text-[#047857]' : 'text-[#0369A1]'
+                              }`}
+                            >
+                              {sec.title} {sec.continuationLabel ? <span className="text-[11px] font-normal text-[#64748B]">{sec.continuationLabel}</span> : null}
+                            </div>
+                          )}
+                          <p
+                            className={`whitespace-pre-line leading-relaxed rounded-lg p-3 ${
+                              sec.variant === 'emerald'
+                                ? 'text-[#1E293B] bg-[#ECFDF5]/40 border border-[#A7F3D0]'
+                                : 'text-[#0F172A] bg-white border border-[#E2E8F0]'
+                            }`}
+                          >
+                            {sec.text}
+                          </p>
+                        </div>
+                      ))}
                     </div>
-                  </div>
-
-                  <div className="space-y-4">
-                    <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-4 space-y-2">
-                      <h3 className="font-display text-lg font-extrabold text-[#0F172A]">
-                        {minTitle}
-                      </h3>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-[#475569]">
-                        <div><strong>التوقيت:</strong> {minTime}</div>
-                        <div><strong>المكان:</strong> {minLocation}</div>
-                        <div><strong>رئيس الجلسة:</strong> {minChair}</div>
-                        <div><strong>مقرر الجلسة:</strong> {minSecretary}</div>
-                      </div>
-                    </div>
-
-                    <div className="space-y-1.5 text-xs">
-                      <div className="font-bold text-[#0369A1]">أولاً: السادة الحضور</div>
-                      <p className="whitespace-pre-line leading-relaxed text-[#1E293B] bg-white border border-[#E2E8F0] rounded-lg p-3">
-                        {minAttendees}
-                      </p>
-                    </div>
-
-                    <div className="space-y-1.5 text-xs">
-                      <div className="font-bold text-[#0369A1]">ثانياً: جدول الأعمال والقرارات المعتمدة</div>
-                      <p className="whitespace-pre-line leading-loose text-[#0F172A] bg-white border border-[#E2E8F0] rounded-lg p-3.5">
-                        {minDecisions}
-                      </p>
-                    </div>
-
-                    {minNextActions.trim() && (
-                      <div className="space-y-1.5 text-xs">
-                        <div className="font-bold text-[#047857]">ثالثاً: التوصيات وتكليفات المتابعة</div>
-                        <p className="whitespace-pre-line leading-relaxed text-[#1E293B] bg-[#ECFDF5]/40 border border-[#A7F3D0] rounded-lg p-3">
-                          {minNextActions}
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-3 items-end gap-4 pt-6 border-t border-[#E2E8F0] text-xs">
-                  <div className="space-y-1">
-                    <div className="font-bold text-[#0F172A]">توقيع رئيس الجلسة</div>
-                    <div className="text-[#475569]">{minChair}</div>
-                    <div className="h-9 border-b border-dashed border-[#CBD5E1]" />
-                  </div>
-                  <div className="h-14" aria-hidden="true" />
-                  <div className="space-y-1 text-left">
-                    <div className="font-bold text-[#0F172A]">توقيع مقرر الجلسة</div>
-                    <div className="text-[#475569]">{minSecretary}</div>
-                    <div className="h-9 border-b border-dashed border-[#CBD5E1]" />
-                  </div>
-                </div>
-              </div>
+                  </FixedDocumentSheet>
+                ))}
+              </DocumentPagesStack>
             </DocumentDimensionFrame>
           </div>
         </div>
@@ -759,58 +849,95 @@ export function SovereignDocsTabs({
           </div>
 
           <div className="lg:col-span-7">
-            <DocumentDimensionFrame paperState={decPaper}>
-              <div
-                ref={decisionRef}
-                className="itsu-fullpage-sheet itsu-keep-light bg-white border border-[#CBD5E1] rounded-xl flex flex-col justify-between gap-6"
-                style={{
-                  padding: 'var(--itsu-preview-pad, 32px)',
-                  minHeight: 'var(--itsu-preview-min-h, 640px)',
-                }}
-              >
-                <div className="space-y-6">
-                  <div className="flex items-start justify-between border-b-2 border-[#0F172A] pb-4">
-                    <ItsuLogo variant="horizontal" theme="dark" committeeSubtitle="أمانة الرئاسة · القرارات الإدارية" />
-                    <div className="flex items-center gap-3 text-left">
-                      <div className="text-xs text-[#475569] space-y-0.5">
-                        <div className="font-mono-tabular font-bold text-[#0F172A]">{decRef}</div>
-                        <div>{decDate}</div>
+            <DocumentDimensionFrame paperState={decPaper} pageCount={decPages.length}>
+              <DocumentPagesStack stackRef={decisionRef}>
+                {decPages.map((page) => (
+                  <FixedDocumentSheet
+                    key={page.pageNumber}
+                    paperState={decPaper}
+                    pageNumber={page.pageNumber}
+                    totalPages={page.totalPages}
+                    bottomLeftText={`${brand.resolvedUnionName} · أمانة القرارات الإدارية`}
+                    bottomRightText={decRef}
+                    header={
+                      <div className="flex items-start justify-between border-b-2 border-[#0F172A] pb-3.5">
+                        <ItsuLogo
+                          variant="horizontal"
+                          theme="dark"
+                          brandName={brand.resolvedUnionName}
+                          institutionSubtitle={brand.resolvedInstitution}
+                          brandCode={brand.resolvedUnionCode}
+                          committeeSubtitle="أمانة الرئاسة · القرارات الإدارية"
+                        />
+                        <div className="flex items-center gap-3 text-left">
+                          <div className="text-xs text-[#475569] space-y-0.5">
+                            <div className="font-mono-tabular font-bold text-[#0F172A]">{decRef}</div>
+                            <div>{decDate}</div>
+                          </div>
+                          <QrCodeSvg value={docQrPayload} size={44} />
+                        </div>
                       </div>
-                      <QrCodeSvg value={docQrPayload} size={46} />
+                    }
+                    footer={
+                      page.isLastPage ? (
+                        <div className="grid grid-cols-2 items-end gap-4 pt-4 border-t border-[#E2E8F0] text-xs">
+                          <div className="space-y-1">
+                            <div className="font-bold text-[#0F172A]">اعتماد وتوقيع رئيس اتحاد الطلبة</div>
+                            <div className="text-[#475569]">{brand.resolvedUnionName} · {brand.resolvedInstitution}</div>
+                            <div className="h-9 border-b border-dashed border-[#CBD5E1] w-48" />
+                          </div>
+                          <div className="h-12" aria-hidden="true" />
+                        </div>
+                      ) : undefined
+                    }
+                  >
+                    <div className="space-y-3">
+                      {page.isFirstPage ? (
+                        <div className="text-center space-y-1.5 py-2 border-b border-[#E2E8F0]">
+                          <span className="inline-block px-3 py-1 rounded bg-[#0F172A] text-white text-xs font-bold">
+                            {decNumber}
+                          </span>
+                          <h3 className="font-display text-lg font-extrabold text-[#0F172A]">
+                            بشأن: {decTitle}
+                          </h3>
+                          <div className="text-xs text-[#0369A1] font-semibold">
+                            الجهة المكلفة: {decAssignee}
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg px-3.5 py-2 text-xs font-semibold text-[#0F172A] flex items-center justify-between gap-2">
+                          <span>تابع {decNumber} — {decTitle}</span>
+                          <span className="font-mono-tabular text-[#475569]">{decRef}</span>
+                        </div>
+                      )}
+
+                      {page.content.map((sec) =>
+                        sec.variant === 'highlight' ? (
+                          <div key={sec.id} className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-3.5 space-y-1.5">
+                            {sec.title && (
+                              <div className="text-xs font-bold text-[#047857]">
+                                {sec.title}{' '}
+                                {sec.continuationLabel ? (
+                                  <span className="text-[11px] font-normal text-[#64748B]">
+                                    {sec.continuationLabel}
+                                  </span>
+                                ) : null}
+                              </div>
+                            )}
+                            <p className="whitespace-pre-line text-[13.5px] text-[#0F172A] leading-loose font-medium">
+                              {sec.text}
+                            </p>
+                          </div>
+                        ) : (
+                          <p key={sec.id} className="whitespace-pre-line text-[13.5px] text-[#1E293B] leading-loose">
+                            {sec.text}
+                          </p>
+                        )
+                      )}
                     </div>
-                  </div>
-
-                  <div className="text-center space-y-2 py-2 border-b border-[#E2E8F0]">
-                    <span className="inline-block px-3 py-1 rounded bg-[#0F172A] text-white text-xs font-bold">
-                      {decNumber}
-                    </span>
-                    <h3 className="font-display text-lg font-extrabold text-[#0F172A]">
-                      بشأن: {decTitle}
-                    </h3>
-                    <div className="text-xs text-[#0369A1] font-semibold">
-                      الجهة المكلفة: {decAssignee}
-                    </div>
-                  </div>
-
-                  <p className="text-sm text-[#1E293B] leading-loose">{decPreamble}</p>
-
-                  <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-4 space-y-2">
-                    <div className="text-xs font-bold text-[#047857]">نص المواد المعتمدة</div>
-                    <p className="whitespace-pre-line text-sm text-[#0F172A] leading-loose font-medium">
-                      {decArticles}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 items-end gap-4 pt-6 border-t border-[#E2E8F0] text-xs">
-                  <div className="space-y-1">
-                    <div className="font-bold text-[#0F172A]">اعتماد وتوقيع رئيس اتحاد الطلبة</div>
-                    <div className="text-[#475569]">{brand.resolvedUnionName} · {brand.resolvedInstitution}</div>
-                    <div className="h-10 border-b border-dashed border-[#CBD5E1] w-48" />
-                  </div>
-                  <div className="h-14" aria-hidden="true" />
-                </div>
-              </div>
+                  </FixedDocumentSheet>
+                ))}
+              </DocumentPagesStack>
             </DocumentDimensionFrame>
           </div>
         </div>
@@ -981,103 +1108,123 @@ export function SovereignDocsTabs({
           </div>
 
           <div className="lg:col-span-7">
-            <DocumentDimensionFrame paperState={bgPaper}>
-              <div
-                ref={budgetRef}
-                className="itsu-fullpage-sheet itsu-keep-light bg-white border border-[#CBD5E1] rounded-xl flex flex-col justify-between gap-6"
-                style={{
-                  padding: 'var(--itsu-preview-pad, 32px)',
-                  minHeight: 'var(--itsu-preview-min-h, 640px)',
-                }}
-              >
-                <div className="space-y-6">
-                  <div className="flex items-start justify-between border-b-2 border-[#0284C7] pb-4">
-                    <ItsuLogo
-                      variant="horizontal"
-                      theme="dark"
-                      committeeSubtitle="طلب اعتماد ميزانية / سلفة مالية لنشاط"
-                    />
-                    <div className="flex items-center gap-3 text-left">
-                      <div className="text-xs text-[#475569] space-y-0.5">
-                        <div className="font-mono-tabular font-bold text-[#0F172A]">{bgRef}</div>
-                        <div>{bgDate}</div>
+            <DocumentDimensionFrame paperState={bgPaper} pageCount={bgPages.length}>
+              <DocumentPagesStack stackRef={budgetRef}>
+                {bgPages.map((page) => (
+                  <FixedDocumentSheet
+                    key={page.pageNumber}
+                    paperState={bgPaper}
+                    pageNumber={page.pageNumber}
+                    totalPages={page.totalPages}
+                    bottomLeftText={`${brand.resolvedUnionName} · الأمانة المالية`}
+                    bottomRightText={bgRef}
+                    header={
+                      <div className="flex items-start justify-between border-b-2 border-[#0284C7] pb-3.5">
+                        <ItsuLogo
+                          variant="horizontal"
+                          theme="dark"
+                          brandName={brand.resolvedUnionName}
+                          institutionSubtitle={brand.resolvedInstitution}
+                          brandCode={brand.resolvedUnionCode}
+                          committeeSubtitle="طلب اعتماد ميزانية / سلفة مالية لنشاط"
+                        />
+                        <div className="flex items-center gap-3 text-left">
+                          <div className="text-xs text-[#475569] space-y-0.5">
+                            <div className="font-mono-tabular font-bold text-[#0F172A]">{bgRef}</div>
+                            <div>{bgDate}</div>
+                          </div>
+                          <QrCodeSvg value={docQrPayload} size={44} />
+                        </div>
                       </div>
-                      <QrCodeSvg value={docQrPayload} size={46} />
-                    </div>
-                  </div>
+                    }
+                    footer={
+                      page.isLastPage ? (
+                        <div className="grid grid-cols-3 items-end gap-4 pt-4 border-t border-[#E2E8F0] text-xs">
+                          <div className="space-y-1">
+                            <div className="font-bold text-[#0F172A]">رئيس اللجنة الطالبة</div>
+                            <div className="text-[#475569]">{bgCommittee}</div>
+                            <div className="h-8 border-b border-dashed border-[#CBD5E1]" />
+                          </div>
+                          <div className="space-y-1">
+                            <div className="font-bold text-[#0F172A]">اعتماد رئيس الاتحاد</div>
+                            <div className="text-[#475569]">المكتب التنفيذي والرئاسة</div>
+                            <div className="h-8 border-b border-dashed border-[#CBD5E1]" />
+                          </div>
+                          <div className="h-12" aria-hidden="true" />
+                        </div>
+                      ) : undefined
+                    }
+                  >
+                    <div className="space-y-3">
+                      {page.isFirstPage ? (
+                        <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-3.5 space-y-1 text-xs">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <CommitteeMarker committeeName={bgCommittee} compact />
+                            <span className="font-mono-tabular font-semibold text-[#475569]">{bgDate}</span>
+                          </div>
+                          <div className="font-display text-base font-extrabold text-[#0F172A]">
+                            النشاط: {bgActivityTitle}
+                          </div>
+                          <p className="text-[#475569] leading-relaxed">{bgJustification}</p>
+                        </div>
+                      ) : (
+                        <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg px-3.5 py-2 text-xs font-semibold text-[#0369A1] flex items-center justify-between gap-2">
+                          <span>تابع بنود ميزانية: {bgActivityTitle}</span>
+                          <span className="font-mono-tabular text-[#475569]">{bgRef}</span>
+                        </div>
+                      )}
 
-                  <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-4 space-y-1.5 text-xs">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <CommitteeMarker committeeName={bgCommittee} compact />
-                      <span className="font-mono-tabular font-semibold text-[#475569]">{bgDate}</span>
-                    </div>
-                    <div className="font-display text-base font-extrabold text-[#0F172A]">
-                      النشاط: {bgActivityTitle}
-                    </div>
-                    <p className="text-[#475569] leading-relaxed">{bgJustification}</p>
-                  </div>
-
-                  <div className="overflow-x-auto border border-[#E2E8F0] rounded-lg">
-                    <table className="w-full text-right text-xs border-collapse">
-                      <thead className="bg-[#0F172A] text-white">
-                        <tr>
-                          <th className="py-2.5 px-3 font-semibold">#</th>
-                          <th className="py-2.5 px-3 font-semibold">بيان البند والمستلزمات</th>
-                          <th className="py-2.5 px-3 font-semibold">الكمية</th>
-                          <th className="py-2.5 px-3 font-semibold">سعر الوحدة</th>
-                          <th className="py-2.5 px-3 font-semibold">الإجمالي الفرعي</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[#E2E8F0]">
-                        {bgItems.map((item, idx) => {
-                          const sub = (item.quantity || 0) * (item.unitPrice || 0);
-                          return (
-                            <tr key={item.id}>
-                              <td className="py-2.5 px-3 font-mono-tabular text-[#475569]">
-                                {idx + 1}
-                              </td>
-                              <td className="py-2.5 px-3 font-semibold text-[#0F172A]">{item.label}</td>
-                              <td className="py-2.5 px-3 font-mono-tabular text-[#475569]">
-                                {item.quantity}
-                              </td>
-                              <td className="py-2.5 px-3 font-mono-tabular text-[#475569]">
-                                {item.unitPrice.toFixed(2)} د.ل
-                              </td>
-                              <td className="py-2.5 px-3 font-mono-tabular font-bold text-[#0F172A]">
-                                {sub.toFixed(2)} د.ل
-                              </td>
+                      <div className="overflow-x-auto border border-[#E2E8F0] rounded-lg">
+                        <table className="w-full text-right text-xs border-collapse">
+                          <thead className="bg-[#0F172A] text-white">
+                            <tr>
+                              <th className="py-2 px-3 font-semibold">#</th>
+                              <th className="py-2 px-3 font-semibold">بيان البند والمستلزمات</th>
+                              <th className="py-2 px-3 font-semibold">الكمية</th>
+                              <th className="py-2 px-3 font-semibold">سعر الوحدة</th>
+                              <th className="py-2 px-3 font-semibold">الإجمالي الفرعي</th>
                             </tr>
-                          );
-                        })}
-                      </tbody>
-                      <tfoot>
-                        <tr className="bg-[#ECFDF5]/70 border-t-2 border-[#A7F3D0]">
-                          <td colSpan={4} className="py-3 px-4 font-bold text-[#0F172A]">
-                            الإجمالي الكلي المطلوب اعتماده
-                          </td>
-                          <td className="py-3 px-3 font-mono-tabular text-sm font-extrabold text-[#047857]">
-                            {budgetTotal.toFixed(2)} د.ل
-                          </td>
-                        </tr>
-                      </tfoot>
-                    </table>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-3 items-end gap-4 pt-6 border-t border-[#E2E8F0] text-xs">
-                  <div className="space-y-1">
-                    <div className="font-bold text-[#0F172A]">رئيس اللجنة الطالبة</div>
-                    <div className="text-[#475569]">{bgCommittee}</div>
-                    <div className="h-9 border-b border-dashed border-[#CBD5E1]" />
-                  </div>
-                  <div className="space-y-1">
-                    <div className="font-bold text-[#0F172A]">اعتماد رئيس الاتحاد</div>
-                    <div className="text-[#475569]">المكتب التنفيذي والرئاسة</div>
-                    <div className="h-9 border-b border-dashed border-[#CBD5E1]" />
-                  </div>
-                  <div className="h-14" aria-hidden="true" />
-                </div>
-              </div>
+                          </thead>
+                          <tbody className="divide-y divide-[#E2E8F0]">
+                            {page.rows.map((item, idx) => {
+                              const sub = (item.quantity || 0) * (item.unitPrice || 0);
+                              return (
+                                <tr key={item.id}>
+                                  <td className="py-2 px-3 font-mono-tabular text-[#475569]">
+                                    {page.startIndex + idx + 1}
+                                  </td>
+                                  <td className="py-2 px-3 font-semibold text-[#0F172A]">{item.label}</td>
+                                  <td className="py-2 px-3 font-mono-tabular text-[#475569]">
+                                    {item.quantity}
+                                  </td>
+                                  <td className="py-2 px-3 font-mono-tabular text-[#475569]">
+                                    {item.unitPrice.toFixed(2)} د.ل
+                                  </td>
+                                  <td className="py-2 px-3 font-mono-tabular font-bold text-[#0F172A]">
+                                    {sub.toFixed(2)} د.ل
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                          {page.isLastPage && (
+                            <tfoot>
+                              <tr className="bg-[#ECFDF5]/70 border-t-2 border-[#A7F3D0]">
+                                <td colSpan={4} className="py-2.5 px-4 font-bold text-[#0F172A]">
+                                  الإجمالي الكلي المطلوب اعتماده
+                                </td>
+                                <td className="py-2.5 px-3 font-mono-tabular text-sm font-extrabold text-[#047857]">
+                                  {budgetTotal.toFixed(2)} د.ل
+                                </td>
+                              </tr>
+                            </tfoot>
+                          )}
+                        </table>
+                      </div>
+                    </div>
+                  </FixedDocumentSheet>
+                ))}
+              </DocumentPagesStack>
             </DocumentDimensionFrame>
           </div>
         </div>

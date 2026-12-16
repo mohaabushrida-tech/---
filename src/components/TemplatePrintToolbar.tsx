@@ -259,24 +259,41 @@ export function TemplatePrintToolbar({
 
 interface DocumentDimensionFrameProps {
   paperState: PaperPresetState;
+  pageCount?: number;
   children: ReactNode;
 }
 
-export function DocumentDimensionFrame({ paperState, children }: DocumentDimensionFrameProps) {
+export function DocumentDimensionFrame({
+  paperState,
+  pageCount,
+  children,
+}: DocumentDimensionFrameProps) {
   const resolved = resolvePrintSettings(paperState.format, paperState.custom);
-  // Compute proportional preview frame dimensions so users see full-page layout parity (e.g. A4 vertical vs horizontal)
-  const maxPreviewWidthPx = Math.min(920, Math.max(460, Math.round((resolved.widthMm / 210) * 680)));
+  const isPortrait = resolved.heightMm > resolved.widthMm;
+  // Lock proportional preview width so A4 Portrait (210x297) and A4 Landscape (297x210) match true paper geometry
+  const maxPreviewWidthPx = isPortrait
+    ? Math.min(660, Math.max(380, Math.round((resolved.widthMm / 210) * 600)))
+    : Math.min(920, Math.max(460, Math.round((resolved.widthMm / 210) * 600)));
+  const contentWidthMm = Math.max(40, resolved.widthMm - resolved.marginMm * 2);
+  const contentHeightMm = Math.max(60, resolved.heightMm - resolved.marginMm * 2);
+  const physicalPrintableWidthPx = Math.round(contentWidthMm * 3.779527559);
+  const previewZoom = Math.min(1.25, Math.max(0.45, maxPreviewWidthPx / Math.max(1, physicalPrintableWidthPx)));
   const previewMinHeightPx = Math.round(
-    maxPreviewWidthPx * (resolved.heightMm / Math.max(1, resolved.widthMm)) * 0.94
+    physicalPrintableWidthPx * (contentHeightMm / Math.max(1, contentWidthMm))
   );
-  const previewPaddingPx = Math.round(14 + resolved.marginMm * 1.35);
+  const previewPaddingPx = Math.round(14 + resolved.marginMm * 1.15);
 
   return (
     <div className="space-y-2">
       <div className="print:hidden flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-[#0F172A] text-white text-[11px]">
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-2">
           <Maximize2 className="w-3.5 h-3.5 text-[#38BDF8]" aria-hidden="true" />
           <span className="font-semibold">{resolved.paperName}</span>
+          {typeof pageCount === 'number' && pageCount > 0 && (
+            <span className="font-mono-tabular text-[#38BDF8]">
+              · {pageCount === 1 ? 'صفحة واحدة (قالب ثابت)' : `${pageCount} صفحات بقالب ثابت`}
+            </span>
+          )}
         </div>
         <div className="flex items-center gap-3 font-mono-tabular text-[#CBD5E1]">
           <span>{resolved.dimensionsLabel}</span>
@@ -286,15 +303,18 @@ export function DocumentDimensionFrame({ paperState, children }: DocumentDimensi
         </div>
       </div>
       <div
-        className="mx-auto transition-all duration-200"
+        className="mx-auto max-w-full overflow-x-auto transition-all duration-200"
         style={{ maxWidth: `${maxPreviewWidthPx}px` }}
       >
         <div
-          className="transition-all duration-200"
+          className="itsu-preview-scaler transition-all duration-200"
           style={{
-            fontSize: `${resolved.scalePercent}%`,
+            width: `${physicalPrintableWidthPx}px`,
+            zoom: previewZoom,
             ['--itsu-preview-pad' as string]: `${previewPaddingPx}px`,
             ['--itsu-preview-min-h' as string]: `${previewMinHeightPx}px`,
+            ['--itsu-page-aspect' as string]: `${resolved.widthMm} / ${resolved.heightMm}`,
+            ['--itsu-body-scale' as string]: `${resolved.scalePercent}%`,
           }}
         >
           {children}
