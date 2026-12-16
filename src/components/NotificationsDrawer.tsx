@@ -145,7 +145,7 @@ export function NotificationsDrawer({
                 type="button"
                 disabled={requestingPermission}
                 onClick={() => void handleEnableBrowserAlerts()}
-                className="min-h-[36px] px-3 py-1.5 rounded-lg bg-[#0284C7] text-white font-semibold hover:bg-[#0369A1] transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
+                className="min-h-[40px] px-3 py-1.5 rounded-lg bg-[#0284C7] text-white font-semibold hover:bg-[#0369A1] transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
               >
                 {requestingPermission ? 'جارٍ التفعيل...' : 'تفعيل التنبيهات'}
               </button>
@@ -207,7 +207,7 @@ export function NotificationsDrawer({
                       <button
                         type="button"
                         onClick={() => onOpenLinkedTask(item.linkedTaskId!)}
-                        className="min-h-[34px] inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border border-[#0284C7]/40 dark:border-[#38BDF8]/40 bg-[#F0F9FF] dark:bg-[#0C263B] text-xs font-semibold text-[#0369A1] dark:text-[#38BDF8] hover:border-[#0284C7] whitespace-nowrap"
+                        className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#0284C7]/40 dark:border-[#38BDF8]/40 bg-[#F0F9FF] dark:bg-[#0C263B] text-xs font-semibold text-[#0369A1] dark:text-[#38BDF8] hover:border-[#0284C7] whitespace-nowrap"
                       >
                         فتح المهمة
                       </button>

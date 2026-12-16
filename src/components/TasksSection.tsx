@@ -1370,43 +1370,43 @@ export function TasksSection({
                     </td>
                     {canManageTasks && (
                       <td className="py-3.5 px-5">
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => setDetailTaskId(task.id)}
-                            className="p-1.5 rounded-lg border border-[#E2E8F0] dark:border-[#203959] text-[#0369A1] dark:text-[#38BDF8] hover:bg-[#F0F9FF] dark:hover:bg-[#0C263B]"
+                            className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-lg border border-[#E2E8F0] dark:border-[#203959] text-[#0369A1] dark:text-[#38BDF8] hover:bg-[#F0F9FF] dark:hover:bg-[#0C263B]"
                             aria-label={`تفاصيل وتعليقات ${task.title}`}
                           >
-                            <MessageSquare className="w-3.5 h-3.5" />
+                            <MessageSquare className="w-4 h-4" aria-hidden="true" />
                           </button>
                           {canManageSpecificTask(task) && (
                             <>
                               <button
                                 type="button"
                                 onClick={() => openEditModal(task)}
-                                className="p-1.5 rounded-lg border border-[#E2E8F0] dark:border-[#203959] text-[#0F172A] dark:text-[#F1F5F9] hover:bg-[#F8FAFC] dark:hover:bg-[#13253E]"
+                                className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-lg border border-[#E2E8F0] dark:border-[#203959] text-[#0F172A] dark:text-[#F1F5F9] hover:bg-[#F8FAFC] dark:hover:bg-[#13253E]"
                                 aria-label={`تعديل ${task.title}`}
                               >
-                                <Edit3 className="w-3.5 h-3.5" />
+                                <Edit3 className="w-4 h-4" aria-hidden="true" />
                               </button>
                               {canArchive && (
                                 <button
                                   type="button"
                                   onClick={() => void handleCancelTask(task)}
-                                  className="p-1.5 rounded-lg border border-[#E2E8F0] dark:border-[#203959] text-[#B45309] dark:text-[#FBBF24] hover:bg-[#FFFBEB] dark:hover:bg-[#2F2107]"
+                                  className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-lg border border-[#E2E8F0] dark:border-[#203959] text-[#B45309] dark:text-[#FBBF24] hover:bg-[#FFFBEB] dark:hover:bg-[#2F2107]"
                                   aria-label={`أرشفة ${task.title}`}
                                 >
-                                  <Archive className="w-3.5 h-3.5" />
+                                  <Archive className="w-4 h-4" aria-hidden="true" />
                                 </button>
                               )}
                               {canDeleteHard && (
                                 <button
                                   type="button"
                                   onClick={() => void handleDeleteTask(task)}
-                                  className="p-1.5 rounded-lg border border-[#E2E8F0] dark:border-[#203959] text-[#B91C1C] dark:text-[#FCA5A5] hover:bg-[#FEF2F2] dark:hover:bg-[#3A161D]"
+                                  className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-lg border border-[#E2E8F0] dark:border-[#203959] text-[#B91C1C] dark:text-[#FCA5A5] hover:bg-[#FEF2F2] dark:hover:bg-[#3A161D]"
                                   aria-label={`حذف ${task.title}`}
                                 >
-                                  <Trash2 className="w-3.5 h-3.5" />
+                                  <Trash2 className="w-4 h-4" aria-hidden="true" />
                                 </button>
                               )}
                             </>

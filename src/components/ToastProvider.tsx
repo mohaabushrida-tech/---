@@ -123,7 +123,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               <button
                 type="button"
                 onClick={() => dismiss(toast.id)}
-                className="min-h-[36px] min-w-[36px] -m-1.5 flex items-center justify-center rounded-md text-white/75 hover:text-white shrink-0"
+                className="min-h-[40px] min-w-[40px] -m-1.5 flex items-center justify-center rounded-md text-white/80 hover:text-white shrink-0"
                 aria-label="إغلاق الإشعار"
               >
                 <X className="w-4 h-4" aria-hidden="true" />

@@ -230,7 +230,7 @@ export function OverviewPublicSections({
                     <button
                       type="button"
                       onClick={() => onNavigate('initiatives')}
-                      className="font-semibold itsu-accent-text hover:underline shrink-0"
+                      className="min-h-[40px] px-2 -my-1.5 inline-flex items-center font-semibold itsu-accent-text hover:underline shrink-0"
                     >
                       التسجيل الآن
                     </button>
@@ -413,7 +413,7 @@ export function OverviewPublicSections({
                           <button
                             type="button"
                             onClick={() => onNavigate('news')}
-                            className="font-semibold itsu-accent-text hover:underline shrink-0"
+                            className="min-h-[40px] px-2 -my-1.5 inline-flex items-center font-semibold itsu-accent-text hover:underline shrink-0"
                           >
                             التفاصيل
                           </button>
@@ -473,7 +473,7 @@ export function OverviewPublicSections({
                           <button
                             type="button"
                             onClick={() => onNavigate('events')}
-                            className="font-semibold itsu-accent-text hover:underline shrink-0"
+                            className="min-h-[40px] px-2 -my-1.5 inline-flex items-center font-semibold itsu-accent-text hover:underline shrink-0"
                           >
                             التسجيل
                           </button>
@@ -539,7 +539,7 @@ export function OverviewPublicSections({
                   onClick={() =>
                     onJoinCommittee ? onJoinCommittee(committee.name) : onNavigate('membership')
                   }
-                  className="font-semibold itsu-accent-text hover:underline"
+                  className="min-h-[40px] px-2 -my-1.5 inline-flex items-center font-semibold itsu-accent-text hover:underline shrink-0"
                 >
                   انضم للجنة
                 </button>
@@ -740,7 +740,7 @@ export function OverviewPublicSections({
           <button
             type="button"
             onClick={() => onSelectPhoto(photo)}
-            className="font-medium itsu-accent-text hover:underline shrink-0"
+            className="min-h-[40px] px-2 -my-1.5 inline-flex items-center font-medium itsu-accent-text hover:underline shrink-0"
           >
             معاينة
           </button>
@@ -849,7 +849,7 @@ export function OverviewPublicSections({
                     <button
                       type="button"
                       onClick={() => onSelectPhoto(leadPhoto)}
-                      className="font-semibold itsu-accent-text hover:underline"
+                      className="min-h-[40px] px-2 -my-1.5 inline-flex items-center font-semibold itsu-accent-text hover:underline shrink-0"
                     >
                       عرض التوثيق
                     </button>

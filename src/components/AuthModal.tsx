@@ -501,7 +501,7 @@ export function AuthModal({
                           setResetMode(true);
                           resetMessages();
                         }}
-                        className="min-h-[36px] px-1 inline-flex items-center text-xs font-semibold text-[#0369A1] dark:text-[#38BDF8] hover:underline"
+                        className="min-h-[40px] px-1.5 -my-1 inline-flex items-center text-xs font-semibold text-[#0369A1] dark:text-[#38BDF8] hover:underline"
                       >
                         نسيت الرمز السري؟
                       </button>

@@ -14,6 +14,7 @@ import {
   type PrintFormatId,
 } from '../utils/printSystem';
 import { useConfirm } from './ConfirmDialog';
+import { SectionLoadingSkeleton } from './SectionLoadingSkeleton';
 import { BrandReferenceTab } from './studio/BrandReferenceTab';
 
 const CardsAndEnvelopeTab = lazyWithRetry(() =>
@@ -152,9 +153,10 @@ export function DigitalAndSignageStudio({
 
       <Suspense
         fallback={
-          <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-10 text-center text-xs text-[#64748B]">
-            جارٍ تحميل أدوات الهوية...
-          </div>
+          <SectionLoadingSkeleton
+            variant="panel"
+            label="جارٍ تحميل أدوات الهوية..."
+          />
         }
       >
         {/* 2. ID Card (CR80 85.6x54mm) + DL Envelope (220x110mm) */}

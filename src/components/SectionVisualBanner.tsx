@@ -80,7 +80,7 @@ export function SectionVisualBanner({
   if (profile.headerVariant === 'editorial_tint') {
     return (
       <header
-        className="itsu-banner-editorial relative overflow-hidden rounded-2xl border shadow-[0_6px_22px_rgba(2,132,199,0.08)]"
+        className="itsu-banner-editorial relative overflow-hidden rounded-xl sm:rounded-2xl border shadow-[0_6px_22px_rgba(2,132,199,0.08)]"
         style={bannerCssVars}
       >
         <div
@@ -93,20 +93,20 @@ export function SectionVisualBanner({
           aria-hidden="true"
         />
 
-        <div className="relative px-5 py-6 sm:px-7 sm:py-7 flex flex-col lg:flex-row lg:items-end justify-between gap-5">
-          <div className="flex items-start gap-4 max-w-3xl">
+        <div className="relative px-4 py-4 sm:px-7 sm:py-6 flex flex-col lg:flex-row lg:items-end justify-between gap-3.5 sm:gap-5">
+          <div className="flex items-start gap-3 sm:gap-4 max-w-3xl">
             <div
-              className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center shrink-0 text-white shadow-md"
+              className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center shrink-0 text-white shadow-md"
               style={{ backgroundImage: profile.badgeGradientCss }}
               aria-hidden="true"
             >
               <Icon className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
-            <div className="space-y-1.5">
+            <div className="space-y-1">
               <div className={`text-xs font-bold ${profile.kickerTextClass}`}>
                 {kickerOverride ?? profile.kicker}
               </div>
-              <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0F172A] dark:text-[#F1F5F9] leading-tight">
+              <h1 className="font-display text-xl sm:text-3xl font-extrabold text-[#0F172A] dark:text-[#F1F5F9] leading-tight">
                 {titleOverride ?? profile.title}
               </h1>
               <p className="text-xs sm:text-sm text-[#334155] dark:text-[#CBD5E1] leading-relaxed max-w-2xl">
@@ -115,11 +115,11 @@ export function SectionVisualBanner({
             </div>
           </div>
 
-          {rightSlot && <div className="flex flex-wrap items-center gap-2.5 shrink-0">{rightSlot}</div>}
+          {rightSlot && <div className="flex flex-wrap items-center gap-2 shrink-0">{rightSlot}</div>}
         </div>
 
         {children && (
-          <div className="itsu-banner-subbar relative border-t backdrop-blur-xs px-5 py-3.5 sm:px-7">
+          <div className="itsu-banner-subbar relative border-t backdrop-blur-xs px-4 py-3 sm:px-7 sm:py-3.5">
             {children}
           </div>
         )}
@@ -129,7 +129,7 @@ export function SectionVisualBanner({
 
   return (
     <header
-      className="relative overflow-hidden rounded-2xl border border-white/15 shadow-[0_8px_28px_rgba(15,23,42,0.14)] dark:shadow-[0_10px_32px_rgba(2,6,23,0.5)] text-white"
+      className="relative overflow-hidden rounded-xl sm:rounded-2xl border border-white/15 shadow-[0_8px_28px_rgba(15,23,42,0.14)] dark:shadow-[0_10px_32px_rgba(2,6,23,0.5)] text-white"
       style={{ backgroundImage: profile.gradientCss }}
     >
       {/* Subtle geometric hex accent mesh */}
@@ -143,20 +143,20 @@ export function SectionVisualBanner({
         aria-hidden="true"
       />
 
-      <div className="relative px-5 py-6 sm:px-7 sm:py-7 flex flex-col lg:flex-row lg:items-end justify-between gap-5">
-        <div className="flex items-start gap-4 max-w-3xl">
+      <div className="relative px-4 py-4 sm:px-7 sm:py-6 flex flex-col lg:flex-row lg:items-end justify-between gap-3.5 sm:gap-5">
+        <div className="flex items-start gap-3 sm:gap-4 max-w-3xl">
           <div
-            className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl border border-white/25 flex items-center justify-center shrink-0 shadow-inner"
+            className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl border border-white/25 flex items-center justify-center shrink-0 shadow-inner"
             style={{ backgroundImage: profile.badgeGradientCss }}
             aria-hidden="true"
           >
             <Icon className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
           </div>
-          <div className="space-y-1.5">
+          <div className="space-y-1">
             <div className={`text-xs font-semibold ${profile.kickerTextClass}`}>
               {kickerOverride ?? profile.kicker}
             </div>
-            <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-white leading-tight">
+            <h1 className="font-display text-xl sm:text-3xl font-extrabold text-white leading-tight">
               {titleOverride ?? profile.title}
             </h1>
             <p className="text-xs sm:text-sm text-[#E2E8F0] leading-relaxed max-w-2xl">
@@ -165,11 +165,11 @@ export function SectionVisualBanner({
           </div>
         </div>
 
-        {rightSlot && <div className="flex flex-wrap items-center gap-2.5 shrink-0">{rightSlot}</div>}
+        {rightSlot && <div className="flex flex-wrap items-center gap-2 shrink-0">{rightSlot}</div>}
       </div>
 
       {children && (
-        <div className="relative border-t border-white/15 bg-black/15 px-5 py-3.5 sm:px-7">
+        <div className="relative border-t border-white/15 bg-black/15 px-4 py-3 sm:px-7 sm:py-3.5">
           {children}
         </div>
       )}

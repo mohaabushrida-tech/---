@@ -3,11 +3,11 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
   useRef,
   useState,
   type ReactNode,
 } from 'react';
+import { useAccessibleDialog } from '../hooks/useAccessibleDialog';
 
 export interface ConfirmOptions {
   title: string;
@@ -24,6 +24,7 @@ const ConfirmDialogContext = createContext<ConfirmFn | null>(null);
 export function ConfirmDialogProvider({ children }: { children: ReactNode }) {
   const [pending, setPending] = useState<ConfirmOptions | null>(null);
   const resolverRef = useRef<((value: boolean) => void) | null>(null);
+  const dialogPanelRef = useRef<HTMLDivElement>(null);
 
   const settle = useCallback((accepted: boolean) => {
     const resolve = resolverRef.current;
@@ -33,6 +34,10 @@ export function ConfirmDialogProvider({ children }: { children: ReactNode }) {
       resolve(accepted);
     }
   }, []);
+
+  const dismiss = useCallback(() => settle(false), [settle]);
+
+  useAccessibleDialog(Boolean(pending), dialogPanelRef, dismiss);
 
   const confirm = useCallback<ConfirmFn>((options) => {
     if (resolverRef.current) {
@@ -44,18 +49,6 @@ export function ConfirmDialogProvider({ children }: { children: ReactNode }) {
       setPending(options);
     });
   }, []);
-
-  useEffect(() => {
-    if (!pending) return;
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        settle(false);
-      }
-    };
-    window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
-  }, [pending, settle]);
 
   const isDanger = pending?.tone === 'danger';
 
@@ -69,10 +62,12 @@ export function ConfirmDialogProvider({ children }: { children: ReactNode }) {
           aria-modal="true"
           aria-labelledby="itsu-confirm-title"
           aria-describedby="itsu-confirm-message"
-          onClick={() => settle(false)}
+          onClick={dismiss}
         >
           <div
-            className="itsu-sheet-enter w-full sm:max-w-md bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-t-2xl sm:rounded-2xl overflow-hidden shadow-xl pb-[env(safe-area-inset-bottom)] sm:pb-0"
+            ref={dialogPanelRef}
+            tabIndex={-1}
+            className="itsu-sheet-enter w-full sm:max-w-md bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-t-2xl sm:rounded-2xl overflow-hidden shadow-xl pb-[env(safe-area-inset-bottom)] sm:pb-0 focus:outline-none"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="w-10 h-1 rounded-full bg-[#CBD5E1] dark:bg-[#334155] mx-auto mt-2.5 sm:hidden" aria-hidden="true" />

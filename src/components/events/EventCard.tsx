@@ -238,7 +238,7 @@ export function EventCard({
                 type="button"
                 disabled={submitting}
                 onClick={() => onCancelRsvp(evt)}
-                className="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-[#FECACA] dark:border-[#7F1D1D] text-xs font-semibold text-[#B91C1C] dark:text-[#FCA5A5] hover:bg-[#FEF2F2] dark:hover:bg-[#3A1219] whitespace-nowrap"
+                className="min-h-[40px] inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-[#FECACA] dark:border-[#7F1D1D] text-xs font-semibold text-[#B91C1C] dark:text-[#FCA5A5] hover:bg-[#FEF2F2] dark:hover:bg-[#3A1219] whitespace-nowrap"
               >
                 <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>إلغاء التسجيل</span>
@@ -246,12 +246,12 @@ export function EventCard({
             )}
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => onShare(evt)}
               aria-label={`مشاركة رابط فعالية ${evt.title}`}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-[#475569] dark:text-[#CBD5E1] hover:text-[#0284C7] dark:hover:text-[#38BDF8] whitespace-nowrap"
+              className="min-h-[40px] px-2 -my-1 inline-flex items-center gap-1 text-xs font-semibold text-[#475569] dark:text-[#CBD5E1] hover:text-[#0284C7] dark:hover:text-[#38BDF8] whitespace-nowrap rounded-lg hover:bg-[#F8FAFC] dark:hover:bg-[#132944]"
             >
               <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
               <span>مشاركة</span>
@@ -259,7 +259,7 @@ export function EventCard({
             <button
               type="button"
               onClick={() => onOpenRating(evt)}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0369A1] dark:text-[#38BDF8] hover:underline whitespace-nowrap"
+              className="min-h-[40px] px-2 -my-1 inline-flex items-center gap-1.5 text-xs font-semibold text-[#0369A1] dark:text-[#38BDF8] hover:underline whitespace-nowrap"
             >
               <Star className="w-3.5 h-3.5" aria-hidden="true" />
               <span>تقييم وملاحظات</span>

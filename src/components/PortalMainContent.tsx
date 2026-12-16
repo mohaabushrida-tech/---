@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 import { usePortalContext } from '../context/PortalContext';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
 import { OverviewSection } from './OverviewSection';
+import { SectionLoadingSkeleton } from './SectionLoadingSkeleton';
 
 const AuthModal = lazyWithRetry(() =>
   import('./AuthModal').then((m) => ({ default: m.AuthModal }))
@@ -162,13 +163,10 @@ export function PortalMainContent() {
       <main className="flex-1 max-w-[1280px] mx-auto w-full px-3.5 sm:px-8 py-5 sm:py-10">
         <Suspense
           fallback={
-            <div
-              role="status"
-              className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-10 text-center space-y-2 text-xs text-[#475569] dark:text-[#94A3B8]"
-            >
-              <div className="inline-block w-6 h-6 rounded-full border-2 border-[#0284C7] dark:border-[#38BDF8] border-t-transparent animate-spin" />
-              <div className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">جارٍ تحميل القسم...</div>
-            </div>
+            <SectionLoadingSkeleton
+              variant={activeSection === 'dashboard' ? 'dashboard' : 'page'}
+              label="جارٍ تحميل القسم..."
+            />
           }
         >
           <div key={activeSection} className="itsu-section-enter">

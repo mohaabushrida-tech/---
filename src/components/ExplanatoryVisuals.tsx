@@ -4,6 +4,7 @@ import {
   BookOpen,
   CalendarCheck2,
   CheckCircle2,
+  ChevronDown,
   Clock3,
   FileText,
   IdCard,
@@ -14,6 +15,7 @@ import {
   UserCheck,
   Users,
 } from 'lucide-react';
+import { useState } from 'react';
 import type { NavSection } from '../types/itsu';
 
 export type EmptyIllustrationVariant =
@@ -250,6 +252,7 @@ export function PortalPathsStrip({
  * 3-step illustrated strip for Initiatives: Pick course -> Enter Student ID -> Get Pass & Alerts.
  */
 export function InitiativesFlowIllustration() {
+  const [expandedMobile, setExpandedMobile] = useState(false);
   const steps = [
     {
       num: '1',
@@ -277,31 +280,51 @@ export function InitiativesFlowIllustration() {
   return (
     <div
       aria-label="خطوات المشاركة في المبادرات والدورات"
-      className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-4 sm:p-5 grid grid-cols-1 md:grid-cols-3 gap-4 items-center"
+      className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl overflow-hidden"
     >
-      {steps.map((step) => {
-        const Icon = step.icon;
-        return (
-          <div key={step.num} className="flex items-start gap-3">
-            <div
-              className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${step.tone}`}
-            >
-              <Icon className="w-5 h-5" aria-hidden="true" />
-            </div>
-            <div className="space-y-0.5">
-              <div className="flex items-center gap-1.5">
-                <span className="font-mono-tabular text-[11px] font-bold text-[#0369A1] dark:text-[#38BDF8]">
-                  {step.num}.
-                </span>
-                <span className="font-display text-xs sm:text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-                  {step.title}
-                </span>
+      <button
+        type="button"
+        onClick={() => setExpandedMobile((prev) => !prev)}
+        aria-expanded={expandedMobile}
+        className="w-full min-h-[44px] md:hidden px-4 py-2.5 flex items-center justify-between gap-2 text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9] hover:bg-[#F8FAFC] dark:hover:bg-[#102238] transition-colors"
+      >
+        <span>خطوات المشاركة في الدورات (3 خطوات سريعة)</span>
+        <ChevronDown
+          className={`w-4 h-4 text-[#0284C7] dark:text-[#38BDF8] transition-transform duration-150 ${
+            expandedMobile ? 'rotate-180' : ''
+          }`}
+          aria-hidden="true"
+        />
+      </button>
+      <div
+        className={`${
+          expandedMobile ? 'grid border-t border-[#E2E8F0] dark:border-[#203959]' : 'hidden'
+        } md:grid md:border-t-0 p-4 sm:p-5 grid-cols-1 md:grid-cols-3 gap-4 items-center`}
+      >
+        {steps.map((step) => {
+          const Icon = step.icon;
+          return (
+            <div key={step.num} className="flex items-start gap-3">
+              <div
+                className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${step.tone}`}
+              >
+                <Icon className="w-5 h-5" aria-hidden="true" />
               </div>
-              <p className="text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">{step.desc}</p>
+              <div className="space-y-0.5">
+                <div className="flex items-center gap-1.5">
+                  <span className="font-mono-tabular text-xs font-bold text-[#0369A1] dark:text-[#38BDF8]">
+                    {step.num}.
+                  </span>
+                  <span className="font-display text-xs sm:text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                    {step.title}
+                  </span>
+                </div>
+                <p className="text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">{step.desc}</p>
+              </div>
             </div>
-          </div>
-        );
-      })}
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -310,6 +333,7 @@ export function InitiativesFlowIllustration() {
  * 3-step Membership visual diagram with crisp mini card illustration.
  */
 export function MembershipJourneyIllustration() {
+  const [expandedMobile, setExpandedMobile] = useState(false);
   const steps = [
     {
       num: '1',
@@ -337,42 +361,62 @@ export function MembershipJourneyIllustration() {
   return (
     <div
       aria-label="مراحل الانضمام لاتحاد الطلبة"
-      className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-center"
+      className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl overflow-hidden"
     >
-      <div className="lg:col-span-9 grid grid-cols-1 sm:grid-cols-3 gap-4">
-        {steps.map((s) => {
-          const Icon = s.icon;
-          return (
-            <div key={s.num} className="flex items-start gap-3">
-              <div
-                className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${s.tone}`}
-              >
-                <Icon className="w-5 h-5" aria-hidden="true" />
-              </div>
-              <div className="space-y-0.5">
-                <div className="font-display text-xs sm:text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-                  {s.num}. {s.title}
+      <button
+        type="button"
+        onClick={() => setExpandedMobile((prev) => !prev)}
+        aria-expanded={expandedMobile}
+        className="w-full min-h-[44px] sm:hidden px-4 py-2.5 flex items-center justify-between gap-2 text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9] hover:bg-[#F8FAFC] dark:hover:bg-[#102238] transition-colors"
+      >
+        <span>مراحل الانضمام وإصدار البطاقة (3 خطوات)</span>
+        <ChevronDown
+          className={`w-4 h-4 text-[#0284C7] dark:text-[#38BDF8] transition-transform duration-150 ${
+            expandedMobile ? 'rotate-180' : ''
+          }`}
+          aria-hidden="true"
+        />
+      </button>
+      <div
+        className={`${
+          expandedMobile ? 'grid border-t border-[#E2E8F0] dark:border-[#203959]' : 'hidden'
+        } sm:grid sm:border-t-0 p-4 sm:p-5 grid-cols-1 lg:grid-cols-12 gap-5 items-center`}
+      >
+        <div className="lg:col-span-9 grid grid-cols-1 sm:grid-cols-3 gap-4">
+          {steps.map((s) => {
+            const Icon = s.icon;
+            return (
+              <div key={s.num} className="flex items-start gap-3">
+                <div
+                  className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${s.tone}`}
+                >
+                  <Icon className="w-5 h-5" aria-hidden="true" />
                 </div>
-                <p className="text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">{s.desc}</p>
+                <div className="space-y-0.5">
+                  <div className="font-display text-xs sm:text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                    {s.num}. {s.title}
+                  </div>
+                  <p className="text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">{s.desc}</p>
+                </div>
               </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
 
-      {/* Mini Illustrated Card Preview */}
-      <div className="lg:col-span-3 hidden sm:flex items-center justify-center lg:border-r lg:border-[#E2E8F0] dark:lg:border-[#203959] lg:pr-4">
-        <svg viewBox="0 0 156 90" className="w-36 h-20" fill="none" aria-hidden="true">
-          <rect x="4" y="4" width="148" height="82" rx="10" fill="#0F172A" />
-          <rect x="14" y="14" width="38" height="8" rx="3" fill="#0284C7" />
-          <rect x="114" y="14" width="28" height="32" rx="5" fill="#1E293B" stroke="#38BDF8" strokeWidth="1.25" />
-          <circle cx="128" cy="26" r="5" fill="#7DD3FC" />
-          <path d="M120 40C121.5 35.5 124.5 34 128 34C131.5 34 134.5 35.5 136 40" stroke="#7DD3FC" strokeWidth="1.4" strokeLinecap="round" />
-          <rect x="14" y="34" width="64" height="6" rx="3" fill="#F8FAFC" />
-          <rect x="14" y="46" width="44" height="5" rx="2.5" fill="#94A3B8" />
-          <rect x="14" y="60" width="20" height="16" rx="3" fill="#FFFFFF" />
-          <rect x="42" y="65" width="48" height="5" rx="2.5" fill="#10B981" />
-        </svg>
+        {/* Mini Illustrated Card Preview */}
+        <div className="lg:col-span-3 hidden sm:flex items-center justify-center lg:border-r lg:border-[#E2E8F0] dark:lg:border-[#203959] lg:pr-4">
+          <svg viewBox="0 0 156 90" className="w-36 h-20" fill="none" aria-hidden="true">
+            <rect x="4" y="4" width="148" height="82" rx="10" fill="#0F172A" />
+            <rect x="14" y="14" width="38" height="8" rx="3" fill="#0284C7" />
+            <rect x="114" y="14" width="28" height="32" rx="5" fill="#1E293B" stroke="#38BDF8" strokeWidth="1.25" />
+            <circle cx="128" cy="26" r="5" fill="#7DD3FC" />
+            <path d="M120 40C121.5 35.5 124.5 34 128 34C131.5 34 134.5 35.5 136 40" stroke="#7DD3FC" strokeWidth="1.4" strokeLinecap="round" />
+            <rect x="14" y="34" width="64" height="6" rx="3" fill="#F8FAFC" />
+            <rect x="14" y="46" width="44" height="5" rx="2.5" fill="#94A3B8" />
+            <rect x="14" y="60" width="20" height="16" rx="3" fill="#FFFFFF" />
+            <rect x="42" y="65" width="48" height="5" rx="2.5" fill="#10B981" />
+          </svg>
+        </div>
       </div>
     </div>
   );

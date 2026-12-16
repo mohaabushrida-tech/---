@@ -1,11 +1,16 @@
 import { Download, Share, Smartphone, WifiOff, X } from 'lucide-react';
-import { useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import { useAccessibleDialog } from '../hooks/useAccessibleDialog';
 import { useOnlineStatus, usePWAInstall } from '../hooks/usePWAInstall';
 import { ItsuMark } from './ItsuBrand';
 
 export function PWAInstallButton({ compact = false }: { compact?: boolean }) {
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [showIOSGuide, setShowIOSGuide] = useState(false);
+  const iosDialogRef = useRef<HTMLDivElement>(null);
+  const closeIOSGuide = useCallback(() => setShowIOSGuide(false), []);
+
+  useAccessibleDialog(showIOSGuide, iosDialogRef, closeIOSGuide);
 
   if (isInstalled) {
     return null;
@@ -16,7 +21,7 @@ export function PWAInstallButton({ compact = false }: { compact?: boolean }) {
       <button
         type="button"
         onClick={() => void install()}
-        className={`inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0E1C2F] text-[#0F172A] dark:text-[#F1F5F9] hover:border-[#0284C7] dark:hover:border-[#38BDF8] hover:text-[#0369A1] dark:hover:text-[#38BDF8] font-semibold transition-colors whitespace-nowrap shrink-0 ${
+        className={`min-h-[40px] lg:min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0E1C2F] text-[#0F172A] dark:text-[#F1F5F9] hover:border-[#0284C7] dark:hover:border-[#38BDF8] hover:text-[#0369A1] dark:hover:text-[#38BDF8] font-semibold transition-colors whitespace-nowrap shrink-0 ${
           compact ? 'w-full px-3.5 py-2.5 text-sm' : 'px-3 py-2 text-xs'
         }`}
         aria-label="إضافة اختصار الموقع أو تثبيت التطبيق بأيقونة الاتحاد"
@@ -33,7 +38,7 @@ export function PWAInstallButton({ compact = false }: { compact?: boolean }) {
         <button
           type="button"
           onClick={() => setShowIOSGuide(true)}
-          className={`inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0E1C2F] text-[#0F172A] dark:text-[#F1F5F9] hover:border-[#0284C7] dark:hover:border-[#38BDF8] hover:text-[#0369A1] dark:hover:text-[#38BDF8] font-semibold transition-colors whitespace-nowrap shrink-0 ${
+          className={`min-h-[40px] lg:min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0E1C2F] text-[#0F172A] dark:text-[#F1F5F9] hover:border-[#0284C7] dark:hover:border-[#38BDF8] hover:text-[#0369A1] dark:hover:text-[#38BDF8] font-semibold transition-colors whitespace-nowrap shrink-0 ${
             compact ? 'w-full px-3.5 py-2.5 text-sm' : 'px-3 py-2 text-xs'
           }`}
         >
@@ -47,10 +52,12 @@ export function PWAInstallButton({ compact = false }: { compact?: boolean }) {
             aria-modal="true"
             aria-label="إضافة اختصار الموقع على iPhone أو iPad"
             className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#0F172A]/50 dark:bg-black/70 p-0 sm:p-4"
-            onClick={() => setShowIOSGuide(false)}
+            onClick={closeIOSGuide}
           >
             <div
-              className="itsu-sheet-enter w-full sm:max-w-sm rounded-t-2xl sm:rounded-xl bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 shadow-2xl space-y-4 text-right"
+              ref={iosDialogRef}
+              tabIndex={-1}
+              className="itsu-sheet-enter w-full sm:max-w-sm rounded-t-2xl sm:rounded-xl bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 shadow-2xl space-y-4 text-right focus:outline-none"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="w-10 h-1 rounded-full bg-[#CBD5E1] dark:bg-[#334155] mx-auto -mt-2 mb-2 sm:hidden" aria-hidden="true" />
@@ -63,7 +70,7 @@ export function PWAInstallButton({ compact = false }: { compact?: boolean }) {
                 </div>
                 <button
                   type="button"
-                  onClick={() => setShowIOSGuide(false)}
+                  onClick={closeIOSGuide}
                   className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-[#475569] dark:text-[#CBD5E1] hover:bg-[#F8FAFC] dark:hover:bg-[#13253E] border border-[#E2E8F0] dark:border-[#203959]"
                   aria-label="إغلاق نافذة التثبيت"
                 >
@@ -80,7 +87,7 @@ export function PWAInstallButton({ compact = false }: { compact?: boolean }) {
               </ol>
               <button
                 type="button"
-                onClick={() => setShowIOSGuide(false)}
+                onClick={closeIOSGuide}
                 className="w-full min-h-[44px] rounded-lg bg-[#0F172A] dark:bg-[#0284C7] text-white py-2.5 text-xs font-semibold hover:bg-[#1E293B] dark:hover:bg-[#0369A1]"
               >
                 حسناً

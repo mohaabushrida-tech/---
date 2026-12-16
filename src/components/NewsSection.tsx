@@ -531,7 +531,7 @@ export function NewsSection({
                       <button
                         type="button"
                         onClick={() => openReaderModal(featuredPinned)}
-                        className="px-4 py-2 rounded-lg bg-white text-[#0F172A] text-xs font-bold hover:bg-[#F1F5F9] transition-colors"
+                        className="min-h-[40px] px-4 py-2 inline-flex items-center rounded-lg bg-white text-[#0F172A] text-xs font-bold hover:bg-[#F1F5F9] transition-colors"
                       >
                         قراءة البيان كاملاً
                       </button>
@@ -539,7 +539,7 @@ export function NewsSection({
                         type="button"
                         onClick={() => void handleSharePost(featuredPinned)}
                         aria-label={`مشاركة رابط ${featuredPinned.title}`}
-                        className="p-2 rounded-lg bg-white/10 text-white hover:bg-white/20 transition-colors"
+                        className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-lg bg-white/10 text-white hover:bg-white/20 transition-colors"
                       >
                         <Share2 className="w-4 h-4" aria-hidden="true" />
                       </button>
@@ -548,7 +548,7 @@ export function NewsSection({
                           type="button"
                           onClick={() => openEditModal(featuredPinned)}
                           aria-label={`تعديل ${featuredPinned.title}`}
-                          className="p-2 rounded-lg bg-white/10 text-white hover:bg-white/20 transition-colors"
+                          className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-lg bg-white/10 text-white hover:bg-white/20 transition-colors"
                         >
                           <Edit3 className="w-4 h-4" aria-hidden="true" />
                         </button>
@@ -558,7 +558,7 @@ export function NewsSection({
                           type="button"
                           onClick={() => void handleDelete(featuredPinned)}
                           aria-label={`حذف ${featuredPinned.title}`}
-                          className="p-2 rounded-lg bg-[#991B1B]/40 text-[#FECACA] hover:bg-[#991B1B]/70 transition-colors"
+                          className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-lg bg-[#991B1B]/40 text-[#FECACA] hover:bg-[#991B1B]/70 transition-colors"
                         >
                           <Trash2 className="w-4 h-4" aria-hidden="true" />
                         </button>
@@ -644,31 +644,31 @@ export function NewsSection({
                   </div>
                 </div>
 
-                <div className="mx-5 mb-5 mt-5 pt-3 border-t border-[#F1F5F9] dark:border-[#203959] flex items-center justify-between gap-2">
+                <div className="mx-5 mb-4 mt-4 pt-2.5 border-t border-[#F1F5F9] dark:border-[#203959] flex items-center justify-between gap-2">
                   <button
                     type="button"
                     onClick={() => openReaderModal(post)}
-                    className="text-xs font-bold text-[#0369A1] dark:text-[#38BDF8] hover:underline"
+                    className="min-h-[40px] px-2 -mr-2 inline-flex items-center text-xs font-bold text-[#0369A1] dark:text-[#38BDF8] hover:underline"
                   >
                     اقرأ التفاصيل
                   </button>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-1">
                     <button
                       type="button"
                       onClick={() => void handleSharePost(post)}
                       aria-label={`مشاركة رابط ${post.title}`}
-                      className="p-1.5 rounded-md text-[#0369A1] dark:text-[#38BDF8] hover:bg-[#F0F9FF] dark:hover:bg-[#0C2A44]"
+                      className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-lg text-[#0369A1] dark:text-[#38BDF8] hover:bg-[#F0F9FF] dark:hover:bg-[#0C2A44]"
                     >
-                      <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
+                      <Share2 className="w-4 h-4" aria-hidden="true" />
                     </button>
                     {canEditPost(post) && (
                       <button
                         type="button"
                         onClick={() => openEditModal(post)}
                         aria-label={`تعديل ${post.title}`}
-                        className="p-1.5 rounded-md text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] hover:bg-[#F8FAFC] dark:hover:bg-[#132944]"
+                        className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-lg text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] hover:bg-[#F8FAFC] dark:hover:bg-[#132944]"
                       >
-                        <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
+                        <Edit3 className="w-4 h-4" aria-hidden="true" />
                       </button>
                     )}
                     {canDeleteAny && (
@@ -676,9 +676,9 @@ export function NewsSection({
                         type="button"
                         onClick={() => void handleDelete(post)}
                         aria-label={`حذف ${post.title}`}
-                        className="p-1.5 rounded-md text-[#B91C1C] dark:text-[#FCA5A5] hover:bg-[#FEF2F2] dark:hover:bg-[#3A1219]"
+                        className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-lg text-[#B91C1C] dark:text-[#FCA5A5] hover:bg-[#FEF2F2] dark:hover:bg-[#3A1219]"
                       >
-                        <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                        <Trash2 className="w-4 h-4" aria-hidden="true" />
                       </button>
                     )}
                   </div>

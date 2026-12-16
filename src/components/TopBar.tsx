@@ -265,7 +265,7 @@ export function TopBar({
           </button>
 
           {/* Zone 2: Clean Typographic Navigation */}
-          <nav className="hidden lg:flex items-center gap-4 xl:gap-6" aria-label="التنقل الرئيسي">
+          <nav className="hidden lg:flex items-center gap-3 xl:gap-5" aria-label="التنقل الرئيسي">
             {navItems.map((item) => {
               const isActive = activeSection === item.id;
               return (
@@ -273,7 +273,7 @@ export function TopBar({
                   key={item.id}
                   type="button"
                   onClick={() => handleNav(item.id)}
-                  className={`relative h-[68px] inline-flex items-center text-sm whitespace-nowrap shrink-0 transition-colors duration-150 ${
+                  className={`relative h-[68px] min-w-[44px] px-1.5 inline-flex items-center justify-center text-sm whitespace-nowrap shrink-0 transition-colors duration-150 ${
                     isPrimaryHeader
                       ? isActive
                         ? 'text-white font-bold'
@@ -330,7 +330,11 @@ export function TopBar({
                   ? 'border-white/25 bg-white/10 text-white hover:bg-white/20'
                   : 'itsu-btn-soft-theme itsu-accent-text'
               }`}
-              aria-label={`${notificationButtonLabel} (${notificationBadgeCount})`}
+              aria-label={
+                notificationBadgeCount > 0
+                  ? `${notificationButtonLabel} (${notificationBadgeCount} غير مقروء)`
+                  : notificationButtonLabel
+              }
             >
               <Bell className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span className="hidden lg:inline">{notificationButtonLabel}</span>
@@ -340,8 +344,14 @@ export function TopBar({
                     className="lg:hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full itsu-accent-bar"
                     aria-hidden="true"
                   />
-                  <span className="hidden lg:inline font-mono-tabular">
-                    ({notificationBadgeCount})
+                  <span
+                    className={`hidden lg:inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full font-mono-tabular text-[11px] font-bold leading-none ${
+                      isPrimaryHeader
+                        ? 'bg-white text-[#0369A1]'
+                        : 'bg-[#0284C7] text-white dark:bg-[#38BDF8] dark:text-[#07111F]'
+                    }`}
+                  >
+                    {notificationBadgeCount}
                   </span>
                 </>
               )}
@@ -352,15 +362,16 @@ export function TopBar({
                 type="button"
                 onClick={onSignOut}
                 disabled={authLoading}
-                className={`hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 disabled:opacity-60 ${
+                className={`min-h-[40px] sm:min-h-[44px] inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 disabled:opacity-60 ${
                   isPrimaryHeader
                     ? 'bg-white/15 text-white border border-white/25 hover:bg-white/25'
                     : 'itsu-btn-primary'
                 }`}
                 aria-label={`تسجيل الخروج من حساب ${userName || userEmail}`}
               >
-                <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>تسجيل الخروج</span>
+                <LogOut className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span className="sm:hidden">خروج</span>
+                <span className="hidden sm:inline">تسجيل الخروج</span>
               </button>
             ) : (
               <button
@@ -369,7 +380,7 @@ export function TopBar({
                 disabled={authLoading}
                 className="min-h-[40px] sm:min-h-[44px] inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-4 py-2 rounded-lg itsu-btn-theme text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
               >
-                <LogIn className="w-3.5 h-3.5" aria-hidden="true" />
+                <LogIn className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span className="sm:hidden">{authLoading ? '...' : 'دخول'}</span>
                 <span className="hidden sm:inline">
                   {authLoading ? 'جارٍ الدخول...' : 'تسجيل الدخول'}

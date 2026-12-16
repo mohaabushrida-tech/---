@@ -174,7 +174,7 @@ export function OverviewHeroSection({
 
   const renderSlideDots = () => (
     <div
-      className="flex items-center gap-1.5 shrink-0"
+      className="flex items-center shrink-0"
       role="group"
       aria-label="اختيار الشريحة"
     >
@@ -185,13 +185,13 @@ export function OverviewHeroSection({
           onClick={() => setActiveIndex(idx)}
           aria-label={`الانتقال للشريحة ${idx + 1}`}
           aria-current={idx === safeIndex ? 'true' : undefined}
-          className="py-1.5 px-0.5 flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80 rounded-full"
+          className="min-w-[40px] min-h-[40px] -mx-1 flex items-center justify-center rounded-full focus-visible:ring-2 focus-visible:ring-white/80"
         >
           <span
             className={`block h-1.5 rounded-full transition-all ${
               idx === safeIndex
                 ? 'w-6 bg-white shadow-xs'
-                : 'w-2 bg-white/50 hover:bg-white/80'
+                : 'w-2 bg-white/55 hover:bg-white/85'
             }`}
           />
         </button>
@@ -259,13 +259,13 @@ export function OverviewHeroSection({
 
         {showReformPillars && (
           <div
-            className={`pt-3 border-t grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3 text-[11px] sm:text-xs ${
+            className={`pt-2.5 border-t flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs ${
               isPrimaryBandHero
                 ? 'border-white/15 text-white/90'
                 : 'itsu-border-theme itsu-primary-text'
             }`}
           >
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
               <span
                 className={`w-1.5 h-1.5 rounded-full shrink-0 ${
                   isPrimaryBandHero ? 'bg-[#6EE7B7]' : 'bg-[#10B981]'
@@ -274,16 +274,16 @@ export function OverviewHeroSection({
               />
               <span className="font-semibold">الهوية المؤسسية الثابتة</span>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
               <span
                 className={`w-1.5 h-1.5 rounded-full shrink-0 ${
                   isPrimaryBandHero ? 'bg-[#7DD3FC]' : 'bg-[#0284C7]'
                 }`}
                 aria-hidden="true"
               />
-              <span className="font-semibold">المشاركة المباشرة برقم القيد</span>
+              <span className="font-semibold">المشاركة برقم القيد</span>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
               <span
                 className={`w-1.5 h-1.5 rounded-full shrink-0 ${
                   isPrimaryBandHero ? 'bg-[#6EE7B7]' : 'bg-[#10B981]'
@@ -303,16 +303,16 @@ export function OverviewHeroSection({
       <section
         aria-busy="true"
         aria-label="جارٍ تحميل تخطيط الواجهة الرئيسية"
-        className={`relative overflow-hidden itsu-gradient-bg border border-white/15 ${heroRadiusClass} shadow-[0_8px_28px_rgba(15,23,42,0.14)] min-h-[300px] sm:min-h-[380px] p-6 sm:p-10 lg:p-12 flex flex-col justify-end`}
+        className={`relative overflow-hidden itsu-gradient-bg border border-white/15 ${heroRadiusClass} shadow-[0_8px_28px_rgba(15,23,42,0.14)] min-h-[320px] sm:min-h-[380px] p-5 sm:p-10 lg:p-12 flex flex-col justify-end`}
       >
         <div className="pointer-events-none absolute inset-0 itsu-hex-grid opacity-20" aria-hidden="true" />
-        <div className="relative max-w-2xl space-y-4 animate-pulse">
-          <div className="h-4 w-44 rounded-full bg-white/15" />
-          <div className="h-9 sm:h-11 w-4/5 rounded-xl bg-white/20" />
-          <div className="h-4 w-full max-w-lg rounded-lg bg-white/15" />
+        <div className="relative max-w-2xl space-y-4">
+          <div className="h-4 w-44 rounded-full itsu-skeleton-on-dark" />
+          <div className="h-9 sm:h-11 w-4/5 rounded-xl itsu-skeleton-on-dark" />
+          <div className="h-4 w-full max-w-lg rounded-lg itsu-skeleton-on-dark" />
           <div className="flex flex-wrap gap-3 pt-2">
-            <div className="h-11 w-40 rounded-lg bg-white/20" />
-            <div className="h-11 w-44 rounded-lg bg-white/15" />
+            <div className="h-11 w-40 rounded-lg itsu-skeleton-on-dark" />
+            <div className="h-11 w-44 rounded-lg itsu-skeleton-on-dark" />
           </div>
         </div>
       </section>
@@ -335,7 +335,7 @@ export function OverviewHeroSection({
             <button
               type="button"
               onClick={() => onCtaAction(resolvedHome.spotlightBanner.target ?? 'initiatives')}
-              className="min-h-[36px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg itsu-btn-growth-gradient text-xs font-bold shrink-0 whitespace-nowrap"
+              className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg itsu-btn-growth-gradient text-xs font-bold shrink-0 whitespace-nowrap"
             >
               <span>{resolvedHome.spotlightBanner.linkLabel}</span>
               <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
@@ -492,7 +492,7 @@ export function OverviewHeroSection({
               aria-hidden="true"
             />
           )}
-          <div className="relative p-6 sm:p-10 lg:p-12">
+          <div className="relative p-4 sm:p-10 lg:p-12">
             {slides.map((slide, idx) => {
               if (failedSlideIds[slide.id]) return null;
               const isCurrent = idx === safeIndex;
@@ -514,20 +514,20 @@ export function OverviewHeroSection({
             })}
             <div className="absolute inset-0 itsu-hero-scrim pointer-events-none" aria-hidden="true" />
 
-            <div className="relative max-w-3xl space-y-5">
+            <div className="relative max-w-3xl space-y-3.5 sm:space-y-5">
               <div className="inline-flex items-center gap-2 text-xs sm:text-[13px] font-bold opacity-95">
                 <ItsuMark theme="light" size={22} />
                 <span>{resolvedHome.heroBadge}</span>
               </div>
-              <h1 className="font-display text-[1.75rem] sm:text-5xl font-extrabold leading-[1.2] text-balance">
+              <h1 className="font-display text-[1.6rem] sm:text-5xl font-extrabold leading-[1.2] text-balance">
                 {resolvedHome.heroTitle}
               </h1>
-              <p className="text-sm sm:text-base opacity-90 leading-relaxed max-w-2xl">
+              <p className="text-[13px] sm:text-base opacity-90 leading-relaxed max-w-2xl">
                 {resolvedHome.heroSubtitle}
               </p>
               {renderHeroButtons()}
               {hasSlideshow && (
-                <div className="pt-1 flex items-center justify-between gap-3 text-xs text-white/90">
+                <div className="px-3 py-1 rounded-lg bg-black/25 border border-white/10 backdrop-blur-[2px] flex flex-wrap items-center justify-between gap-2 text-xs text-white/95">
                   {activeSlide?.caption ? (
                     <span className="truncate font-semibold">{activeSlide.caption}</span>
                   ) : (

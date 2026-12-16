@@ -16,8 +16,9 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import type { NavSection, NotificationItem, UserProfile, UserRole } from '../types/itsu';
+import { resolveNextMenuIndex } from '../utils/menuKeyboard';
 import {
   DASHBOARD_TAB_META,
   type DashboardNavGroupId,
@@ -110,9 +111,17 @@ export function PortalStatusBanners({
 }: PortalStatusBannersProps) {
   const [openDesktopGroup, setOpenDesktopGroup] = useState<DashboardNavGroupId | null>(null);
   const dropdownBarRef = useRef<HTMLDivElement>(null);
+  const triggerRefs = useRef<Partial<Record<DashboardNavGroupId, HTMLButtonElement | null>>>({});
+  const menuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!openDesktopGroup) return;
+    const activeGroup = openDesktopGroup;
+    const rafId = window.requestAnimationFrame(() => {
+      const firstItem = menuRef.current?.querySelector<HTMLButtonElement>('[role="menuitem"]');
+      firstItem?.focus();
+    });
+
     const onPointerDown = (e: MouseEvent) => {
       if (dropdownBarRef.current && !dropdownBarRef.current.contains(e.target as Node)) {
         setOpenDesktopGroup(null);
@@ -120,16 +129,33 @@ export function PortalStatusBanners({
     };
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        e.preventDefault();
         setOpenDesktopGroup(null);
+        triggerRefs.current[activeGroup]?.focus();
       }
     };
     document.addEventListener('mousedown', onPointerDown);
     window.addEventListener('keydown', onKeyDown);
     return () => {
+      window.cancelAnimationFrame(rafId);
       document.removeEventListener('mousedown', onPointerDown);
       window.removeEventListener('keydown', onKeyDown);
     };
   }, [openDesktopGroup]);
+
+  const handleMenuKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    const items = Array.from(
+      menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? []
+    );
+    if (items.length === 0) return;
+    const activeEl = document.activeElement as HTMLButtonElement | null;
+    const currentIndex = activeEl ? items.indexOf(activeEl) : -1;
+    const nextIndex = resolveNextMenuIndex(currentIndex, e.key, items.length);
+    if (nextIndex !== null) {
+      e.preventDefault();
+      items[nextIndex]?.focus();
+    }
+  };
 
   return (
     <>
@@ -160,21 +186,21 @@ export function PortalStatusBanners({
               <button
                 type="button"
                 onClick={() => onNavigate('initiatives')}
-                className="min-h-[38px] px-3.5 py-1.5 rounded-lg itsu-btn-growth-gradient font-semibold"
+                className="min-h-[40px] px-3.5 py-1.5 rounded-lg itsu-btn-growth-gradient font-semibold"
               >
                 نافذة المبادرات وبطاقاتي
               </button>
               <button
                 type="button"
                 onClick={() => onNavigate('support')}
-                className="min-h-[38px] px-2.5 py-1.5 rounded-lg itsu-btn-surface-tint font-medium"
+                className="min-h-[40px] px-3 py-1.5 rounded-lg itsu-btn-surface-tint font-medium"
               >
                 الشكاوى
               </button>
               <button
                 type="button"
                 onClick={onAcademicIdSignOut}
-                className="min-h-[38px] px-2 text-[#475569] dark:text-[#CBD5E1] hover:text-[#B91C1C] dark:hover:text-[#FCA5A5] font-medium"
+                className="min-h-[40px] px-2.5 text-[#475569] dark:text-[#CBD5E1] hover:text-[#B91C1C] dark:hover:text-[#FCA5A5] font-medium"
               >
                 خروج الرقم الأكاديمي
               </button>
@@ -218,7 +244,7 @@ export function PortalStatusBanners({
               <button
                 type="button"
                 onClick={() => onNavigate('support')}
-                className="min-h-[40px] px-2 text-[#0369A1] dark:text-[#38BDF8] font-medium hover:underline whitespace-nowrap"
+                className="min-h-[40px] px-2.5 text-[#0369A1] dark:text-[#38BDF8] font-medium hover:underline whitespace-nowrap"
               >
                 الشكاوى والدعم
               </button>
@@ -232,7 +258,7 @@ export function PortalStatusBanners({
           ref={dropdownBarRef}
           className="hidden lg:block relative z-30 bg-gradient-to-l from-[#EEF7FF]/88 via-white/94 to-[#ECFDF5]/88 dark:from-[#0C2138]/95 dark:via-[#0E1C2F]/95 dark:to-[#0A2925]/95 backdrop-blur-sm border-b border-[#D4E3EF] dark:border-[#203959]"
         >
-          <div className="max-w-[1280px] mx-auto px-4 sm:px-8 min-h-[48px] flex items-center justify-between gap-4">
+          <div className="max-w-[1280px] mx-auto px-4 sm:px-8 min-h-[46px] flex items-center justify-between gap-4">
             <div className="flex items-center flex-wrap gap-x-5 gap-y-1">
               {workspaceTabs.length > 0 ? (
                 workspaceTabs.map(({ id, label, Icon, badge }) => {
@@ -257,7 +283,7 @@ export function PortalStatusBanners({
                       />
                       <span>{label}</span>
                       {badge && (
-                        <span className="font-mono-tabular px-1.5 py-0.5 rounded bg-[#0284C7] text-white text-[10px]">
+                        <span className="font-mono-tabular px-1.5 py-0.5 rounded bg-[#0284C7] text-white text-[11px] leading-none">
                           {badge}
                         </span>
                       )}
@@ -290,12 +316,16 @@ export function PortalStatusBanners({
                     return (
                       <div key={group.id} className="relative">
                         <button
+                          ref={(el) => {
+                            triggerRefs.current[group.id] = el;
+                          }}
                           type="button"
+                          aria-haspopup="menu"
                           aria-expanded={isOpen}
                           onClick={() =>
                             setOpenDesktopGroup((prev) => (prev === group.id ? null : group.id))
                           }
-                          className={`min-h-[34px] inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold whitespace-nowrap transition-colors ${
+                          className={`min-h-[38px] inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold whitespace-nowrap transition-colors ${
                             isOpen || containsActive
                               ? 'bg-[#0284C7] text-white border-[#0284C7]'
                               : 'bg-white/85 dark:bg-[#102238] text-[#334155] dark:text-[#CBD5E1] border-[#E2E8F0] dark:border-[#203959] hover:border-[#0284C7] dark:hover:border-[#38BDF8]'
@@ -305,7 +335,7 @@ export function PortalStatusBanners({
                           <span>{group.label}</span>
                           {showBadge && (
                             <span
-                              className={`font-mono-tabular px-1.5 py-0.5 rounded text-[10px] leading-none ${
+                              className={`font-mono-tabular px-1.5 py-0.5 rounded text-[11px] leading-none ${
                                 isOpen || containsActive
                                   ? 'bg-white text-[#0284C7]'
                                   : 'bg-[#0284C7] text-white'
@@ -324,10 +354,13 @@ export function PortalStatusBanners({
 
                         {isOpen && (
                           <div
+                            ref={menuRef}
                             role="menu"
+                            aria-label={group.label}
+                            onKeyDown={handleMenuKeyDown}
                             className="absolute right-0 top-full mt-1.5 w-64 rounded-xl border border-[#CBD5E1] dark:border-[#203959] bg-white dark:bg-[#0E1C2F] shadow-xl p-1.5 space-y-0.5 z-50"
                           >
-                            <div className="px-2.5 py-1 text-[11px] font-semibold text-[#64748B] dark:text-[#94A3B8]">
+                            <div className="px-2.5 py-1 text-xs font-semibold text-[#64748B] dark:text-[#94A3B8]">
                               {group.hint}
                             </div>
                             {group.items.map((tabId) => {
@@ -346,7 +379,7 @@ export function PortalStatusBanners({
                                     onSelectDashboardTool?.(tabId);
                                     setOpenDesktopGroup(null);
                                   }}
-                                  className={`w-full min-h-[38px] flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-right transition-colors ${
+                                  className={`w-full min-h-[40px] flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-right transition-colors ${
                                     isSelected
                                       ? 'bg-[#F0F9FF] dark:bg-[#0C263B] text-[#0369A1] dark:text-[#38BDF8]'
                                       : 'text-[#0F172A] dark:text-[#E2E8F0] hover:bg-[#F8FAFC] dark:hover:bg-[#13263E]'
@@ -360,7 +393,7 @@ export function PortalStatusBanners({
                                     <span className="truncate">{meta.label}</span>
                                   </span>
                                   {showSubBadge && (
-                                    <span className="font-mono-tabular px-1.5 py-0.5 rounded bg-[#0284C7] text-white text-[10px]">
+                                    <span className="font-mono-tabular px-1.5 py-0.5 rounded bg-[#0284C7] text-white text-[11px] leading-none">
                                       {pendingMembershipsCount}
                                     </span>
                                   )}
@@ -384,31 +417,32 @@ export function PortalStatusBanners({
       )}
 
       {((isSignedIn && isApprovedAccess) || hasInitiativeNotifications) && liveToast && (
-        <div role="status" className="max-w-[1280px] mx-auto w-full px-4 sm:px-8 pt-4">
-          <div className="itsu-gradient-bg rounded-lg px-4 py-3 flex items-center justify-between gap-4 text-xs">
+        <div role="status" className="max-w-[1280px] mx-auto w-full px-4 sm:px-8 pt-3.5">
+          <div className="itsu-gradient-bg rounded-lg px-4 py-2.5 flex items-center justify-between gap-3 text-xs">
             <div className="flex items-center gap-2.5 min-w-0">
               <Bell className="w-4 h-4 text-[#10B981] shrink-0" aria-hidden="true" />
               <span className="font-semibold truncate">
                 تنبيه فوري جديد: {liveToast.title}
               </span>
             </div>
-            <div className="flex items-center gap-3 shrink-0">
+            <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => {
                   onOpenNotifications();
                   onDismissLiveToast();
                 }}
-                className="text-[#7DD3FC] hover:underline"
+                className="min-h-[40px] px-2 text-[#7DD3FC] hover:underline font-semibold whitespace-nowrap"
               >
                 عرض التفاصيل
               </button>
               <button
                 type="button"
                 onClick={onDismissLiveToast}
+                className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg hover:bg-white/10"
                 aria-label="إغلاق التنبيه"
               >
-                <X className="w-4 h-4" />
+                <X className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -416,18 +450,23 @@ export function PortalStatusBanners({
       )}
 
       {authNotice && (
-        <div className="max-w-[1280px] mx-auto w-full px-4 sm:px-8 pt-4">
-          <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-lg px-4 py-3 flex items-center justify-between gap-4 text-xs text-[#475569] dark:text-[#CBD5E1]">
+        <div className="max-w-[1280px] mx-auto w-full px-4 sm:px-8 pt-3.5">
+          <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-lg px-4 py-2.5 flex items-center justify-between gap-3 text-xs text-[#475569] dark:text-[#CBD5E1]">
             <span>{authNotice}</span>
-            <button type="button" onClick={onDismissAuthNotice} aria-label="إغلاق">
-              <X className="w-4 h-4" />
+            <button
+              type="button"
+              onClick={onDismissAuthNotice}
+              className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg hover:bg-[#F8FAFC] dark:hover:bg-[#13253E] shrink-0"
+              aria-label="إغلاق إشعار الحساب"
+            >
+              <X className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
         </div>
       )}
 
       {isSignedIn && roleSyncError && (
-        <div role="alert" className="max-w-[1280px] mx-auto w-full px-4 sm:px-8 pt-4">
+        <div role="alert" className="max-w-[1280px] mx-auto w-full px-4 sm:px-8 pt-3.5">
           <div className="bg-[#FEF2F2] dark:bg-[#3A1219] border border-[#FECACA] dark:border-[#7F1D1D] rounded-lg px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-[#991B1B] dark:text-[#FCA5A5]">
             <div className="space-y-0.5 min-w-0">
               <div className="font-bold">تعذر استكمال مزامنة الصلاحيات والإعدادات مع الخادم</div>
@@ -437,7 +476,7 @@ export function PortalStatusBanners({
               type="button"
               disabled={roleSyncRetrying}
               onClick={() => void onRetryRoleSync()}
-              className="px-3.5 py-2 rounded-lg bg-[#991B1B] text-white font-semibold hover:bg-[#7F1D1D] disabled:opacity-50 whitespace-nowrap"
+              className="min-h-[40px] px-3.5 py-2 rounded-lg bg-[#991B1B] text-white font-semibold hover:bg-[#7F1D1D] disabled:opacity-50 whitespace-nowrap"
             >
               {roleSyncRetrying ? 'جارٍ إعادة المزامنة...' : 'إعادة مزامنة الصلاحيات والإعدادات'}
             </button>
