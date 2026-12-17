@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Droplets,
   Eye,
@@ -91,7 +92,7 @@ export function DocumentPreviewModal({
     return () => ro.disconnect();
   }, [isOpen, physicalWidthPx, children]);
 
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === 'undefined') return null;
 
   const fitScale = computeResponsivePreviewScale(viewportWidth, physicalWidthPx, 1.05);
   const activeScale = zoomMode === 'fit' ? fitScale : zoomMode;
@@ -104,9 +105,9 @@ export function DocumentPreviewModal({
     setZoomMode(next);
   };
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-sm flex flex-col print:hidden"
+      className="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-sm flex flex-col overflow-hidden print:hidden"
       role="dialog"
       aria-modal="true"
       aria-label={`معاينة ${title}`}
@@ -285,6 +286,7 @@ export function DocumentPreviewModal({
           </button>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

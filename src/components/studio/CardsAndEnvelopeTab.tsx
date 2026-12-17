@@ -2,11 +2,15 @@ import { Camera, Download, Eye, FileText, Printer } from 'lucide-react';
 import { useRef, useState, type ChangeEvent } from 'react';
 import type { BrandIdentityConfig } from '../../types/itsu';
 import { buildCardSerialQrPayload } from '../../utils/cardVerification';
-import { resolveIssuedYearLabel } from '../../utils/metrics';
 import { downloadCr80CardPng, triggerIsolatedPrint } from '../../utils/printSystem';
 import { useConfirm } from '../ConfirmDialog';
 import { DocumentPreviewModal } from '../DocumentPreviewModal';
-import { ItsuLogo, ItsuMark, QrCodeSvg } from '../ItsuBrand';
+import { ItsuLogo } from '../ItsuBrand';
+import {
+  Cr80ResponsiveCardBox,
+  UnifiedCr80CardBack,
+  UnifiedCr80CardFront,
+} from '../UnifiedCr80Card';
 
 interface CardsAndEnvelopeTabProps {
   brandIdentity?: BrandIdentityConfig;
@@ -50,10 +54,10 @@ export function CardsAndEnvelopeTab({
   const [envelopePreviewOpen, setEnvelopePreviewOpen] = useState(false);
 
   const idCardRef = useRef<HTMLDivElement>(null);
-  const idCardBackRef = useRef<HTMLDivElement>(null);
+  const idCardFrontRef = useRef<HTMLDivElement>(null);
   const dlEnvelopeRef = useRef<HTMLDivElement>(null);
 
-  const spineYear = resolveIssuedYearLabel(idYear);
+  const resolvedQrPayload = idQrData.trim() || buildCardSerialQrPayload(idBadgeCode);
 
   const handlePhotoUpload = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -82,26 +86,28 @@ export function CardsAndEnvelopeTab({
   };
 
   const handleExportCardPng = async (side: 'front' | 'back') => {
-    const qrSvg = idCardBackRef.current?.querySelector('svg[data-qr="1"], svg:last-of-type') as
-      | SVGSVGElement
-      | null;
+    const qrSvg =
+      (idCardFrontRef.current?.querySelector('svg[data-qr="1"]') as SVGSVGElement | null) ?? null;
     const ok = await downloadCr80CardPng({
       side,
       filename: `${unionCode}-CommitteeCard-${idBadgeCode}-${side}`,
       fullName: idHolderName,
       roleTitle: idHolderRole,
-      department: 'اللجان التنفيذية',
-      studentId: idBadgeCode,
+      department: 'اللجان التنفيذية والتخصصية',
+      studentId: `رقم البطاقة: ${idBadgeCode}`,
       cardNumber: idBadgeCode,
-      academicTerm: `عضوية لجان · ${idYear}`,
+      academicTerm: idYear,
       unionName,
+      unionCode,
       universityName,
       email: officialEmail,
+      statusLabel: 'بطاقة تعريف اللجان الرسمية',
       photoDataUrl: idPhotoDataUrl || undefined,
+      qrValue: resolvedQrPayload,
       qrSvgElement: qrSvg,
     });
     if (ok && onFeedback) {
-      onFeedback(`تم تصدير ${side === 'front' ? 'الوجه الأمامي' : 'الوجه الخلفي'} لبطاقة اللجان بدقة 300 DPI.`);
+      onFeedback(`تم تصدير ${side === 'front' ? 'الوجه الأمامي' : 'الوجه الخلفي الموحّد'} لبطاقة اللجان بدقة 300 DPI.`);
     }
   };
 
@@ -118,91 +124,41 @@ export function CardsAndEnvelopeTab({
     triggerIsolatedPrint(dlEnvelopeRef.current, mode);
   };
 
-  const renderCardFront = () => (
-    <div
-      dir="rtl"
-      className="itsu-cr80-print-page itsu-cr80-card-surface itsu-keep-light relative overflow-hidden rounded-xl border border-[#CBD5E1] bg-white w-full max-w-[360px] aspect-[85.6/54] flex"
-    >
-      {/* Compact Multi-Color Gradient Spine */}
-      <div className="w-6 itsu-gradient-bg itsu-hex-grid text-white flex items-center justify-center shrink-0">
-        <span
-          className="font-mono-tabular text-[9px] font-bold tracking-[0.2em] text-[#10B981] whitespace-nowrap"
-          style={{ writingMode: 'vertical-rl' }}
-        >
-          {unionCode} {spineYear}
-        </span>
-      </div>
-
-      <div className="flex-1 min-w-0 p-2.5 sm:p-3 flex flex-col justify-between gap-1.5">
-        <div className="flex items-start justify-between gap-2">
-          <ItsuLogo
-            variant="horizontal"
-            appearance="color"
-            compact
-            brandName={unionName}
-            brandCode={unionCode}
-          />
-          <span className="font-mono-tabular text-[10px] font-bold text-[#0369A1] bg-[#F8FAFC] border border-[#E2E8F0] px-1.5 py-0.5 rounded shrink-0">
-            {idBadgeCode}
-          </span>
-        </div>
-
-        <div className="flex items-end justify-between gap-2.5 pt-2 border-t border-[#E2E8F0]/80">
-          {idPhotoDataUrl ? (
-            <img
-              src={idPhotoDataUrl}
-              alt={idHolderName}
-              className="w-11 h-14 rounded-md object-cover border border-[#CBD5E1] shrink-0"
-            />
-          ) : (
-            <div className="shrink-0 flex flex-col items-center justify-center rounded-md bg-[#EEF4FA] border border-[#BAE6FD] px-2 py-1.5 text-center">
-              <span className="text-[8.5px] font-extrabold text-[#0369A1] leading-tight">بطاقة لجان</span>
-              <span className="font-mono-tabular text-[8px] font-bold text-[#0F172A]">{unionCode}</span>
-            </div>
-          )}
-          <div className="flex-1 min-w-0 space-y-0.5">
-            <div className="font-display text-[13px] font-extrabold text-[#0F172A] truncate">
-              {idHolderName}
-            </div>
-            <div className="text-[10px] font-semibold text-[#0369A1] line-clamp-2 leading-tight">
-              {idHolderRole}
-            </div>
-            <div className="text-[9px] text-[#475569] truncate">
-              {universityName} · {idYear}
-            </div>
-          </div>
-        </div>
-      </div>
+  const renderCardFront = (seedSuffix = 'preview', maxScale = 1.08) => (
+    <div className="itsu-cr80-print-page w-full flex justify-center">
+      <Cr80ResponsiveCardBox maxScale={maxScale}>
+        <UnifiedCr80CardFront
+          fullName={idHolderName}
+          roleTitle={idHolderRole}
+          departmentLine="اللجان التنفيذية والتخصصية"
+          idLine={`رقم البطاقة: ${idBadgeCode}`}
+          cardNumber={idBadgeCode}
+          termLabel={idYear}
+          unionName={unionName}
+          unionCode={unionCode}
+          universityName={universityName}
+          officialEmail={officialEmail}
+          statusLabel="بطاقة تعريف اللجان الرسمية"
+          photoDataUrl={idPhotoDataUrl || undefined}
+          qrValue={resolvedQrPayload}
+          patternSeed={`studio-front-${seedSuffix}`}
+        />
+      </Cr80ResponsiveCardBox>
     </div>
   );
 
-  const renderCardBack = () => (
-    <div
-      dir="rtl"
-      className="itsu-cr80-print-page itsu-cr80-card-surface itsu-gradient-bg itsu-hex-grid relative overflow-hidden rounded-xl border border-[#0F172A] text-white w-full max-w-[360px] aspect-[85.6/54] p-3 flex flex-col justify-between"
-    >
-      <div className="flex items-center justify-between gap-2 border-b border-white/20 pb-1">
-        <div className="flex items-center gap-1.5">
-          <ItsuMark appearance="mono-light" size={20} />
-          <span className="font-display text-[10px] font-bold">بطاقة اللجان · الوجه الخلفي</span>
-        </div>
-        <span className="font-mono-tabular text-[9px] text-[#10B981]">{idBadgeCode}</span>
-      </div>
-      <div className="flex items-center justify-between gap-2.5">
-        <div className="text-[8.5px] text-[#E2E8F0] leading-relaxed space-y-0.5">
-          <div className="font-bold text-white">رمز التحقق من الصفة والعضوية</div>
-          <div>
-            {unionName} · {universityName}
-          </div>
-        </div>
-        <div className="bg-white p-1 rounded-md shrink-0">
-          <QrCodeSvg value={idQrData.trim() || buildCardSerialQrPayload(idBadgeCode)} size={46} />
-        </div>
-      </div>
-      <div className="flex items-center justify-between text-[8px] font-mono-tabular text-[#BAE6FD] border-t border-white/20 pt-1">
-        <span>{idYear}</span>
-        <span dir="ltr">{officialEmail}</span>
-      </div>
+  const renderCardBack = (seedSuffix = 'preview', maxScale = 1.08) => (
+    <div className="itsu-cr80-print-page w-full flex justify-center">
+      <Cr80ResponsiveCardBox maxScale={maxScale}>
+        <UnifiedCr80CardBack
+          unionName={unionName}
+          unionCode={unionCode}
+          universityName={universityName}
+          officialEmail={officialEmail}
+          subtitle="بطاقة تعريف اللجان · التحقق من الأمام"
+          patternSeed={`studio-back-${seedSuffix}`}
+        />
+      </Cr80ResponsiveCardBox>
     </div>
   );
 
@@ -352,12 +308,12 @@ export function CardsAndEnvelopeTab({
           </div>
 
           <div ref={idCardRef} className="itsu-cr80-print-stack flex flex-col items-center gap-3 py-1">
-            {(cardPrintSide === 'both' || cardPrintSide === 'front') && renderCardFront()}
-            {(cardPrintSide === 'both' || cardPrintSide === 'back') && (
-              <div ref={idCardBackRef} className="w-full flex justify-center">
-                {renderCardBack()}
+            {(cardPrintSide === 'both' || cardPrintSide === 'front') && (
+              <div ref={idCardFrontRef} className="w-full flex justify-center">
+                {renderCardFront('live')}
               </div>
             )}
+            {(cardPrintSide === 'both' || cardPrintSide === 'back') && renderCardBack('live')}
           </div>
         </div>
 
@@ -571,9 +527,9 @@ export function CardsAndEnvelopeTab({
         onDownloadPng={() => void handleExportCardPng('front')}
         onPrint={() => triggerIsolatedPrint(idCardRef.current, 'cr80-card')}
       >
-        <div className="flex flex-col items-center gap-4">
-          {(cardPrintSide === 'both' || cardPrintSide === 'front') && renderCardFront()}
-          {(cardPrintSide === 'both' || cardPrintSide === 'back') && renderCardBack()}
+        <div className="flex flex-col items-center gap-4 w-full">
+          {(cardPrintSide === 'both' || cardPrintSide === 'front') && renderCardFront('modal', 1.25)}
+          {(cardPrintSide === 'both' || cardPrintSide === 'back') && renderCardBack('modal', 1.25)}
         </div>
       </DocumentPreviewModal>
 

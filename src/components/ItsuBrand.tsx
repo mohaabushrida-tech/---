@@ -130,6 +130,7 @@ export function ItsuMark({
   return (
     <svg
       id={svgId}
+      data-mark="1"
       width={size}
       height={size}
       viewBox="0 0 64 64"
@@ -365,6 +366,7 @@ export function QrCodeSvg({
 
   return (
     <svg
+      data-qr="1"
       width={size}
       height={size}
       viewBox={`0 0 ${sizeModules} ${sizeModules}`}

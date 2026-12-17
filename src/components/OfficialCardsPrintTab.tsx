@@ -49,8 +49,12 @@ import {
 import { canPrintOfficialCards, getRoleLabel } from '../utils/rbac';
 import { useConfirm } from './ConfirmDialog';
 import { DocumentPreviewModal } from './DocumentPreviewModal';
-import { ItsuLogo, ItsuMark, QrCodeSvg } from './ItsuBrand';
 import { PrinterCalibrationModal } from './PrinterCalibrationModal';
+import {
+  Cr80ResponsiveCardBox,
+  UnifiedCr80CardBack,
+  UnifiedCr80CardFront,
+} from './UnifiedCr80Card';
 
 interface OfficialCardsPrintTabProps {
   userUid: string | null;
@@ -74,6 +78,8 @@ function OfficialFullCardFrontGraphic({
   unionName = 'اتحاد طلبة كلية تقنية المعلومات',
   unionCode = 'ITSU',
   universityName = 'جامعة سبها',
+  officialEmail = 'itsu@fit.sebhau.edu.ly',
+  patternSeed = 'official-front',
 }: {
   member: UserProfile;
   roleTitle: string;
@@ -81,132 +87,50 @@ function OfficialFullCardFrontGraphic({
   unionName?: string;
   unionCode?: string;
   universityName?: string;
+  officialEmail?: string;
+  patternSeed?: string;
 }) {
   return (
-    <div
-      className="itsu-cr80-card-surface relative overflow-hidden rounded-xl border border-[#CBD5E1] bg-white aspect-[85.6/54] w-full max-w-[380px] flex flex-col justify-between"
-      aria-label={`الوجه الأمامي للبطاقة الرسمية ${member.fullName}`}
-    >
-      <div
-        className="pointer-events-none absolute inset-0 itsu-hex-grid-sky opacity-60"
-        aria-hidden="true"
-      />
-
-      {/* Top Official Gradient Stripe */}
-      <div className="relative itsu-gradient-bg itsu-hex-grid px-3 py-2 flex items-center justify-between gap-2 text-white">
-        <ItsuLogo
-          variant="horizontal"
-          appearance="mono-light"
-          compact
-          brandName={unionName}
-          brandCode={unionCode}
-        />
-        <div className="text-left shrink-0">
-          <div className="font-mono-tabular text-[9.5px] font-bold text-[#BAE6FD]">
-            {member.cardNumber}
-          </div>
-          <div className="text-[8.5px] font-semibold text-[#10B981] whitespace-nowrap">
-            عضوية رسمية · {termYearLabel}
-          </div>
-        </div>
-      </div>
-
-      {/* Main Front Content */}
-      <div className="relative flex items-center justify-between gap-3 px-3.5 py-2 flex-1">
-        <div className="flex items-center gap-2.5 min-w-0">
-          {member.photoDataUrl ? (
-            <img
-              src={member.photoDataUrl}
-              alt={`صورة ${member.fullName}`}
-              className="w-14 h-[68px] rounded-md object-cover border border-[#CBD5E1] bg-[#F8FAFC] shrink-0"
-            />
-          ) : (
-            <div className="w-14 h-[68px] rounded-md border border-dashed border-[#CBD5E1] bg-[#F8FAFC] flex items-center justify-center text-[8.5px] text-[#475569] text-center p-1 shrink-0">
-              بدون صورة
-            </div>
-          )}
-
-          <div className="min-w-0 space-y-0.5">
-            <div className="font-display text-[13.5px] leading-tight font-extrabold text-[#0F172A] line-clamp-2">
-              {member.fullName}
-            </div>
-            <div className="text-[10.5px] font-bold text-[#0369A1] truncate">
-              {roleTitle}
-            </div>
-            <div className="text-[10px] text-[#475569] truncate">
-              قسم {member.department}
-            </div>
-            <div className="font-mono-tabular text-[9.5px] text-[#0F172A] font-semibold">
-              القيد: {member.studentId}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Clean Bottom Stripe */}
-      <div className="relative px-3.5 py-1.5 bg-[#F8FAFC] border-t border-[#E2E8F0] flex items-center justify-between text-[8.5px]">
-        <span className="font-semibold text-[#047857] truncate">
-          {unionName} · {universityName}
-        </span>
-        <span className="font-mono-tabular font-bold text-[#0369A1] shrink-0">{member.cardNumber}</span>
-      </div>
-    </div>
+    <UnifiedCr80CardFront
+      fullName={member.fullName}
+      roleTitle={roleTitle}
+      departmentLine={`قسم ${member.department}`}
+      idLine={`القيد: ${member.studentId}`}
+      cardNumber={member.cardNumber}
+      termLabel={`عضوية رسمية · ${termYearLabel}`}
+      unionName={unionName}
+      unionCode={unionCode}
+      universityName={universityName}
+      officialEmail={officialEmail}
+      statusLabel={member.cardDelivered ? 'تم التسليم يداً بيد' : 'بطاقة عضوية رسمية معتمدة'}
+      photoDataUrl={member.photoDataUrl}
+      qrValue={buildCardSerialQrPayload(member.cardNumber)}
+      patternSeed={patternSeed}
+    />
   );
 }
 
 function OfficialFullCardBackGraphic({
-  member,
   unionName = 'اتحاد طلبة كلية تقنية المعلومات',
+  unionCode = 'ITSU',
   universityName = 'جامعة سبها',
   officialEmail = 'itsu@fit.sebhau.edu.ly',
+  patternSeed = 'official-uniform-back',
 }: {
-  member: UserProfile;
   unionName?: string;
+  unionCode?: string;
   universityName?: string;
   officialEmail?: string;
+  patternSeed?: string;
 }) {
   return (
-    <div
-      className="itsu-cr80-card-surface itsu-gradient-bg itsu-hex-grid relative overflow-hidden rounded-xl border border-[#0F172A] text-white p-3.5 aspect-[85.6/54] w-full max-w-[380px] flex flex-col justify-between"
-      aria-label={`الوجه الخلفي للبطاقة الرسمية ${member.fullName}`}
-    >
-      <div className="relative flex items-center justify-between gap-2 border-b border-white/20 pb-1.5">
-        <div className="flex items-center gap-2 min-w-0">
-          <ItsuMark appearance="mono-light" size={24} />
-          <div className="min-w-0">
-            <div className="font-display text-[11px] font-bold truncate">
-              بطاقة التعريف الرسمية · التحقق الرقمي
-            </div>
-            <div className="text-[8.5px] text-[#BAE6FD] truncate">
-              {unionName} · {universityName}
-            </div>
-          </div>
-        </div>
-        <span className="font-mono-tabular text-[9px] font-bold text-[#10B981] shrink-0">
-          ITSU · BACK
-        </span>
-      </div>
-
-      <div className="relative flex items-center justify-between gap-3 py-1.5">
-        <div className="min-w-0 space-y-1 text-[9px] text-[#E2E8F0] leading-relaxed">
-          <div className="font-bold text-white text-[10px]">
-            تُقرأ بالماسح الضوئي للتحقق من سريان العضوية
-          </div>
-          <p>• هذه البطاقة ملك لـ {unionName}.</p>
-          <p>• تُبرز لإثبات الصفة الطلابية والعضوية النشطة في الفعاليات.</p>
-          <p>• يُرجى تسليمها لأمانة الاتحاد في حال العثور عليها.</p>
-        </div>
-
-        <div className="bg-white p-1.5 rounded-lg shrink-0 shadow-xs">
-          <QrCodeSvg value={buildCardSerialQrPayload(member.cardNumber)} size={54} />
-        </div>
-      </div>
-
-      <div className="relative pt-1.5 border-t border-white/20 flex items-center justify-between text-[8.5px] font-mono-tabular">
-        <span className="text-white font-bold">SERIAL: {member.cardNumber}</span>
-        <span className="text-[#BAE6FD]" dir="ltr">{officialEmail}</span>
-      </div>
-    </div>
+    <UnifiedCr80CardBack
+      unionName={unionName}
+      unionCode={unionCode}
+      universityName={universityName}
+      officialEmail={officialEmail}
+      patternSeed={patternSeed}
+    />
   );
 }
 
@@ -248,7 +172,7 @@ export function OfficialCardsPrintTab({
   const [batchVerifyResults, setBatchVerifyResults] = useState<BulkCardVerificationItem[] | null>(null);
   const [batchVerifyFilter, setBatchVerifyFilter] = useState<'all' | 'active' | 'issues'>('all');
   const singleCardPrintRef = useRef<HTMLDivElement>(null);
-  const singleBackWrapperRef = useRef<HTMLDivElement>(null);
+  const singleFrontWrapperRef = useRef<HTMLDivElement>(null);
   const batchCardPrintRef = useRef<HTMLDivElement>(null);
   const batchSheetRef = useRef<HTMLDivElement>(null);
 
@@ -491,17 +415,16 @@ export function OfficialCardsPrintTab({
   };
 
   const handleDownloadCardPng = async (member: UserProfile, side: 'front' | 'back') => {
-    const qrSvgEl = singleBackWrapperRef.current?.querySelector('svg[data-qr="1"], svg:not([data-mark="1"])') as
-      | SVGSVGElement
-      | null;
-    const allSvgs = singleBackWrapperRef.current?.querySelectorAll('svg');
     const resolvedQrSvg =
-      (allSvgs && allSvgs.length > 0 ? (allSvgs[allSvgs.length - 1] as SVGSVGElement) : qrSvgEl) ??
+      (singleFrontWrapperRef.current?.querySelector('svg[data-qr="1"]') as SVGSVGElement | null) ??
       null;
 
     const ok = await downloadCr80CardPng({
       side,
-      filename: `${unionCode}-Card-${member.cardNumber}-${side}`,
+      filename:
+        side === 'front'
+          ? `${unionCode}-Card-${member.cardNumber}-front`
+          : `${unionCode}-Uniform-Card-Back`,
       fullName: member.fullName,
       roleTitle: getRoleLabel(getRoleForUser(member.uid)),
       department: member.department,
@@ -509,14 +432,19 @@ export function OfficialCardsPrintTab({
       cardNumber: member.cardNumber,
       academicTerm: `عضوية رسمية · ${termYearLabel}`,
       unionName,
+      unionCode,
       universityName,
       email: officialEmail,
+      statusLabel: member.cardDelivered ? 'تم التسليم يداً بيد' : 'بطاقة عضوية رسمية معتمدة',
       photoDataUrl: member.photoDataUrl,
+      qrValue: buildCardSerialQrPayload(member.cardNumber),
       qrSvgElement: resolvedQrSvg,
     });
     if (ok) {
       onFeedback(
-        `تم تصدير ${side === 'front' ? 'الوجه الأمامي' : 'الوجه الخلفي'} للبطاقة (${member.cardNumber}) بصيغة PNG عالية الدقة (85.6×54 مم).`
+        side === 'front'
+          ? `تم تصدير الوجه الأمامي للبطاقة (${member.cardNumber}) بدقة 300 DPI مع رمز التحقق QR.`
+          : 'تم تصدير الوجه الخلفي الموحّد لجميع البطاقات بدقة 300 DPI.'
       );
     }
   };
@@ -525,7 +453,7 @@ export function OfficialCardsPrintTab({
     if (membersList.length === 0) return;
     const confirmed = await confirm({
       title: `تصدير صور PNG للدفعة (${membersList.length} بطاقة)`,
-      message: `سيتم تنزيل صور 300 DPI للوجوه الأمامية (${membersList.length} ملف PNG) جاهزة للطابعات.`,
+      message: `سيتم تنزيل صور 300 DPI للوجوه الأمامية (${membersList.length} ملف PNG شاملة لرمز QR) جاهزة للطباعة فوق الخلفيات الموحّدة.`,
       confirmLabel: 'بدء التنزيل',
     });
     if (!confirmed) return;
@@ -541,13 +469,16 @@ export function OfficialCardsPrintTab({
         cardNumber: member.cardNumber,
         academicTerm: `عضوية رسمية · ${termYearLabel}`,
         unionName,
+        unionCode,
         universityName,
         email: officialEmail,
+        statusLabel: member.cardDelivered ? 'تم التسليم يداً بيد' : 'بطاقة عضوية رسمية معتمدة',
         photoDataUrl: member.photoDataUrl,
+        qrValue: buildCardSerialQrPayload(member.cardNumber),
       });
       if (ok) exported += 1;
     }
-    onFeedback(`تم تصدير ${exported} صورة بطاقة بدقة 300 DPI بنجاح.`);
+    onFeedback(`تم تصدير ${exported} صورة بطاقة أمامية بدقة 300 DPI بنجاح.`);
   };
 
   const toggleBatchUid = (uid: string) => {
@@ -955,31 +886,38 @@ export function OfficialCardsPrintTab({
               <div className="space-y-4">
                 <div ref={singleCardPrintRef} className="itsu-cr80-print-stack space-y-3">
                   {(cardSide === 'both' || cardSide === 'front') && (
-                    <div className="itsu-cr80-print-page space-y-1">
-                      <div className="print:hidden text-[11px] font-bold text-[#0369A1] dark:text-[#38BDF8]">
-                        الوجه الأمامي (بيانات العضو)
+                    <div ref={singleFrontWrapperRef} className="itsu-cr80-print-page">
+                      <div className="print:hidden text-[11px] font-bold text-[#0369A1] dark:text-[#38BDF8] mb-1">
+                        الوجه الأمامي (بيانات العضو + رمز QR والتحقق)
                       </div>
-                      <OfficialFullCardFrontGraphic
-                        member={activeSingleMember}
-                        roleTitle={getRoleLabel(getRoleForUser(activeSingleMember.uid))}
-                        termYearLabel={termYearLabel}
-                        unionName={unionName}
-                        unionCode={unionCode}
-                        universityName={universityName}
-                      />
+                      <Cr80ResponsiveCardBox>
+                        <OfficialFullCardFrontGraphic
+                          member={activeSingleMember}
+                          roleTitle={getRoleLabel(getRoleForUser(activeSingleMember.uid))}
+                          termYearLabel={termYearLabel}
+                          unionName={unionName}
+                          unionCode={unionCode}
+                          universityName={universityName}
+                          officialEmail={officialEmail}
+                          patternSeed={`single-f-${activeSingleMember.uid}`}
+                        />
+                      </Cr80ResponsiveCardBox>
                     </div>
                   )}
                   {(cardSide === 'both' || cardSide === 'back') && (
-                    <div ref={singleBackWrapperRef} className="itsu-cr80-print-page space-y-1">
-                      <div className="print:hidden text-[11px] font-bold text-[#047857] dark:text-[#34D399]">
-                        الوجه الخلفي (التحقق QR والبصمة السداسية)
+                    <div className="itsu-cr80-print-page">
+                      <div className="print:hidden text-[11px] font-bold text-[#047857] dark:text-[#34D399] mb-1">
+                        الوجه الخلفي الموحّد (ثابت لجميع البطاقات دون بيانات متغيرة)
                       </div>
-                      <OfficialFullCardBackGraphic
-                        member={activeSingleMember}
-                        unionName={unionName}
-                        universityName={universityName}
-                        officialEmail={officialEmail}
-                      />
+                      <Cr80ResponsiveCardBox>
+                        <OfficialFullCardBackGraphic
+                          unionName={unionName}
+                          unionCode={unionCode}
+                          universityName={universityName}
+                          officialEmail={officialEmail}
+                          patternSeed={`single-b-${activeSingleMember.uid}`}
+                        />
+                      </Cr80ResponsiveCardBox>
                     </div>
                   )}
                 </div>
@@ -1044,7 +982,7 @@ export function OfficialCardsPrintTab({
                     لوحة طباعة الدفعة ({batchMembers.length} عضو · مقاس البطاقة 85.6 × 54 مم)
                   </div>
                   <p className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
-                    تدعم الطابعات البلاستيكية المباشرة (وجهين أوتوماتيك أو قلب يدوي) وأوراق A4 مقسمة بعلامات قص قياسية.
+                    الوجه الخلفي موحّد بالكامل لجميع البطاقات لتسهيل الطباعة المسبقة ومنع أي لخبطة عند تجميع الدفعات.
                   </p>
                 </div>
                 <span className="text-[11px] font-mono-tabular text-[#0369A1] dark:text-[#38BDF8]">
@@ -1063,9 +1001,9 @@ export function OfficialCardsPrintTab({
                     onChange={(e) => setBatchFeedMode(e.target.value as CardPrinterFeedMode)}
                     className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-2.5 py-1.5"
                   >
-                    <option value="auto-duplex">طابعة وجهين أوتوماتيك (أمامي ثم خلفي لكل بطاقة)</option>
-                    <option value="fronts-only">قلب يدوي (الخطوة 1): طباعة جميع الوجوه الأمامية أولاً</option>
-                    <option value="backs-only">قلب يدوي (الخطوة 2): طباعة جميع الوجوه الخلفية</option>
+                    <option value="auto-duplex">طابعة وجهين أوتوماتيك (أمامي ثم خلفي موحّد لكل بطاقة)</option>
+                    <option value="fronts-only">طباعة الوجوه الأمامية فقط (مثالي لبطاقات بخلفيات مطبوعة مسبقاً)</option>
+                    <option value="backs-only">طباعة دفعة من الوجه الخلفي الموحّد فقط</option>
                   </select>
                   {batchFeedMode === 'backs-only' && (
                     <label className="inline-flex items-center gap-2 pt-1 text-[11px] font-medium text-[#0369A1] dark:text-[#38BDF8]">
@@ -1135,13 +1073,16 @@ export function OfficialCardsPrintTab({
                                   unionName={unionName}
                                   unionCode={unionCode}
                                   universityName={universityName}
+                                  officialEmail={officialEmail}
+                                  patternSeed={`a4-f-${page.sheetNumber}-${slotIdx}`}
                                 />
                               ) : (
                                 <OfficialFullCardBackGraphic
-                                  member={slot.item}
                                   unionName={unionName}
+                                  unionCode={unionCode}
                                   universityName={universityName}
                                   officialEmail={officialEmail}
+                                  patternSeed={`a4-b-${page.sheetNumber}-${slotIdx}`}
                                 />
                               )
                             ) : (
@@ -1155,7 +1096,7 @@ export function OfficialCardsPrintTab({
                 </div>
               </div>
 
-              {/* Native CR80 Multi-Page Print Stack obeying Auto-Duplex / Manual Flip */}
+              {/* Native CR80 Multi-Page Print Stack obeying Auto-Duplex / Uniform Back */}
               <div className="hidden" aria-hidden="true">
                 <div ref={batchCardPrintRef} className="itsu-cr80-print-stack">
                   {feedSequence.map((entry, idx) => (
@@ -1171,13 +1112,16 @@ export function OfficialCardsPrintTab({
                           unionName={unionName}
                           unionCode={unionCode}
                           universityName={universityName}
+                          officialEmail={officialEmail}
+                          patternSeed={`batch-f-${entry.item.uid}-${idx}`}
                         />
                       ) : (
                         <OfficialFullCardBackGraphic
-                          member={entry.item}
                           unionName={unionName}
+                          unionCode={unionCode}
                           universityName={universityName}
                           officialEmail={officialEmail}
+                          patternSeed={`batch-b-${idx}`}
                         />
                       )}
                     </div>
@@ -1376,21 +1320,28 @@ export function OfficialCardsPrintTab({
           onDownloadPng={() => void handleDownloadCardPng(activeSingleMember, 'front')}
           onPrint={() => triggerIsolatedPrint(singleCardPrintRef.current, 'cr80-card')}
         >
-          <div className="flex flex-col items-center gap-4">
-            <OfficialFullCardFrontGraphic
-              member={activeSingleMember}
-              roleTitle={getRoleLabel(getRoleForUser(activeSingleMember.uid))}
-              termYearLabel={termYearLabel}
-              unionName={unionName}
-              unionCode={unionCode}
-              universityName={universityName}
-            />
-            <OfficialFullCardBackGraphic
-              member={activeSingleMember}
-              unionName={unionName}
-              universityName={universityName}
-              officialEmail={officialEmail}
-            />
+          <div className="flex flex-col items-center gap-4 w-full">
+            <Cr80ResponsiveCardBox maxScale={1.25}>
+              <OfficialFullCardFrontGraphic
+                member={activeSingleMember}
+                roleTitle={getRoleLabel(getRoleForUser(activeSingleMember.uid))}
+                termYearLabel={termYearLabel}
+                unionName={unionName}
+                unionCode={unionCode}
+                universityName={universityName}
+                officialEmail={officialEmail}
+                patternSeed={`modal-f-${activeSingleMember.uid}`}
+              />
+            </Cr80ResponsiveCardBox>
+            <Cr80ResponsiveCardBox maxScale={1.25}>
+              <OfficialFullCardBackGraphic
+                unionName={unionName}
+                unionCode={unionCode}
+                universityName={universityName}
+                officialEmail={officialEmail}
+                patternSeed={`modal-b-${activeSingleMember.uid}`}
+              />
+            </Cr80ResponsiveCardBox>
           </div>
         </DocumentPreviewModal>
       )}

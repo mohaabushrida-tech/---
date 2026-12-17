@@ -895,6 +895,19 @@ html.dark .itsu-hex-grid-sky {
     page-break-after: auto !important;
   }
 
+  body.itsu-printing-isolated #itsu-print-host .itsu-cr80-scale-stage {
+    width: auto !important;
+    height: auto !important;
+    position: static !important;
+  }
+
+  body.itsu-printing-isolated #itsu-print-host .itsu-cr80-scale-inner {
+    position: static !important;
+    transform: none !important;
+    width: auto !important;
+    height: auto !important;
+  }
+
   body.itsu-printing-isolated #itsu-print-host[data-print-format="cr80-card"] .itsu-cr80-card-surface {
     width: 85.6mm !important;
     height: 54mm !important;
@@ -940,7 +953,7 @@ html.dark .itsu-hex-grid-sky {
     height: 54mm !important;
     max-width: 85.6mm !important;
     aspect-ratio: auto !important;
-    border: 0.4mm solid #64748B !important;
+    border: 0.35mm solid #94A3B8 !important;
     border-radius: 0 !important;
     margin: 0 !important;
     break-inside: avoid !important;

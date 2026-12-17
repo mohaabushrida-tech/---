@@ -2,9 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   PRINT_FORMAT_SPECS,
+  buildAuthenticItsuMarkSvgString,
   buildCardBatchPrintSequence,
   buildDynamicPageStyleCss,
   computeCoverCropRect,
+  computeCr80PreviewScale,
   computeCr80SheetPages,
   computePaperAspectRatio,
   computePrintableContentHeightMm,
@@ -144,3 +146,25 @@ test('computeCr80SheetPages arranges A4 sheets accurately across front-only, pai
   assert.equal(duplex[1].slots[2].item, null);
   assert.equal(duplex[1].slots[3].item, 'M3');
 });
+
+test('buildAuthenticItsuMarkSvgString outputs exact hexagon polygon, network nodes, and chevron geometry', () => {
+  const lightSvg = buildAuthenticItsuMarkSvgString('light', 72);
+  assert.ok(lightSvg.includes('viewBox="0 0 64 64"'));
+  assert.ok(lightSvg.includes('32,4.5 56,18.2 56,45.8 32,59.5 8,45.8 8,18.2'));
+  assert.ok(lightSvg.includes('M11 40.6 L32 22.8 L53 40.6'));
+  assert.ok(!lightSvg.includes('>IT<'));
+
+  const colorSvg = buildAuthenticItsuMarkSvgString('color', 64);
+  assert.ok(colorSvg.includes('#10B981'));
+  assert.ok(colorSvg.includes('#0284C7'));
+});
+
+test('computeCr80PreviewScale downscales CR80 card cleanly for narrow phones and caps desktop zoom', () => {
+  const narrowPhoneScale = computeCr80PreviewScale(280);
+  assert.ok(narrowPhoneScale < 0.9 && narrowPhoneScale > 0.8);
+  assert.ok(Math.round(324 * narrowPhoneScale) <= 280);
+
+  const wideDesktopScale = computeCr80PreviewScale(480);
+  assert.equal(wideDesktopScale, 1.08);
+});
+

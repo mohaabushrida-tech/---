@@ -1,3 +1,6 @@
+import { buildCardSerialQrPayload } from './cardVerification';
+import { generateQrMatrix } from './metrics';
+
 export type PrintFormatId =
   | 'a4-portrait'
   | 'a4-landscape'
@@ -477,6 +480,11 @@ export function triggerIsolatedPrint(
  * Pure scale helper for responsive screen preview on both narrow phones (320-430px)
  * and wide desktop viewports so a physical sheet canvas never causes horizontal blowout.
  */
+export function computeCr80PreviewScale(containerWidthPx: number, maxScale = 1.08): number {
+  if (!Number.isFinite(containerWidthPx) || containerWidthPx <= 0) return 1;
+  return Math.min(maxScale, Math.max(0.55, Math.round((containerWidthPx / 324) * 1000) / 1000));
+}
+
 export function computeResponsivePreviewScale(
   availableWidthPx: number,
   physicalWidthPx: number,
@@ -763,9 +771,12 @@ export interface Cr80CardPngPayload {
   cardNumber: string;
   academicTerm?: string;
   unionName?: string;
+  unionCode?: string;
   universityName?: string;
   email?: string;
+  statusLabel?: string;
   photoDataUrl?: string;
+  qrValue?: string;
   qrSvgElement?: SVGSVGElement | null;
 }
 
@@ -846,42 +857,120 @@ function drawHexLatticeOnCanvas(
   ctx.restore();
 }
 
-function drawItsuMarkOnCanvas(
+export function buildAuthenticItsuMarkSvgString(theme: 'light' | 'color', sizePx: number): string {
+  const isLight = theme === 'light';
+  const primary = '#0F172A';
+  const outerFill = isLight ? primary : '#FFFFFF';
+  const outerStroke = isLight ? '#FFFFFF' : primary;
+  const nodeColor = isLight ? '#FFFFFF' : '#0284C7';
+  const circuitColor = isLight ? '#FFFFFF' : primary;
+  const chevronPrimary = isLight ? '#FFFFFF' : '#10B981';
+  const chevronBevel = isLight ? '#E2E8F0' : '#059669';
+  const chevronHalo = isLight ? primary : '#FFFFFF';
+  const op = isLight ? '0.9' : '0.82';
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${sizePx}" height="${sizePx}" viewBox="0 0 64 64" fill="none">
+    <polygon points="32,4.5 56,18.2 56,45.8 32,59.5 8,45.8 8,18.2" fill="${outerFill}" stroke="${outerStroke}" stroke-width="4.6" stroke-linejoin="round"/>
+    <g stroke="${circuitColor}" stroke-width="1.5" stroke-dasharray="2.4 2.0" stroke-linecap="round" stroke-opacity="${op}">
+      <line x1="32" y1="15.5" x2="20" y2="24.5"/>
+      <line x1="32" y1="15.5" x2="44" y2="24.5"/>
+      <line x1="20" y1="24.5" x2="12.5" y2="41"/>
+      <line x1="44" y1="24.5" x2="51.5" y2="41"/>
+      <line x1="20" y1="24.5" x2="32" y2="46.8"/>
+      <line x1="44" y1="24.5" x2="32" y2="46.8"/>
+      <line x1="32" y1="46.8" x2="14" y2="43.5"/>
+      <line x1="32" y1="46.8" x2="50" y2="43.5"/>
+    </g>
+    <circle cx="32" cy="15.5" r="2.75" fill="${nodeColor}"/>
+    <circle cx="20" cy="24.5" r="2.75" fill="${nodeColor}"/>
+    <circle cx="44" cy="24.5" r="2.75" fill="${nodeColor}"/>
+    <circle cx="32" cy="46.8" r="2.75" fill="${nodeColor}"/>
+    <path d="M11 40.6 L32 22.8 L53 40.6 L53 47.4 L32 30.0 L11 47.4 Z" fill="${chevronHalo}" stroke="${chevronHalo}" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M11 40.6 L32 22.8 L53 40.6 L53 46.6 L32 29.4 L11 46.6 Z" fill="${chevronPrimary}" stroke-linejoin="round"/>
+    ${!isLight ? `<path d="M11 44.3 L32 27.3 L53 44.3 L53 46.8 L32 29.9 L11 46.8 Z" fill="${chevronBevel}"/>` : ''}
+  </svg>`;
+}
+
+async function drawRealItsuMarkOnCanvas(
   ctx: CanvasRenderingContext2D,
   cx: number,
   cy: number,
   radius: number,
   theme: 'light' | 'color'
-): void {
-  ctx.save();
-  ctx.beginPath();
-  for (let i = 0; i < 6; i++) {
-    const angle = (Math.PI / 3) * i - Math.PI / 6;
-    const x = cx + radius * Math.cos(angle);
-    const y = cy + radius * Math.sin(angle);
-    if (i === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
+): Promise<void> {
+  const size = Math.round(radius * 2.2);
+  const svgStr = buildAuthenticItsuMarkSvgString(theme, size);
+  try {
+    const blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    try {
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = () => reject(new Error('ItsuMark SVG rasterize failed'));
+        image.src = url;
+      });
+      ctx.drawImage(img, cx - size / 2, cy - size / 2, size, size);
+      return;
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  } catch {
+    // Pure vector canvas fallback matching hexagon + upward growth chevron
+    const scale = size / 64;
+    ctx.save();
+    ctx.translate(cx - size / 2, cy - size / 2);
+    ctx.scale(scale, scale);
+    ctx.beginPath();
+    ctx.moveTo(32, 4.5);
+    ctx.lineTo(56, 18.2);
+    ctx.lineTo(56, 45.8);
+    ctx.lineTo(32, 59.5);
+    ctx.lineTo(8, 45.8);
+    ctx.lineTo(8, 18.2);
+    ctx.closePath();
+    ctx.fillStyle = theme === 'light' ? '#0F172A' : '#FFFFFF';
+    ctx.fill();
+    ctx.lineWidth = 4.6;
+    ctx.strokeStyle = theme === 'light' ? '#FFFFFF' : '#0F172A';
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(11, 40.6);
+    ctx.lineTo(32, 22.8);
+    ctx.lineTo(53, 40.6);
+    ctx.lineTo(53, 46.6);
+    ctx.lineTo(32, 29.4);
+    ctx.lineTo(11, 46.6);
+    ctx.closePath();
+    ctx.fillStyle = theme === 'light' ? '#FFFFFF' : '#10B981';
+    ctx.fill();
+    ctx.restore();
   }
-  ctx.closePath();
-  ctx.fillStyle = theme === 'light' ? 'rgba(255,255,255,0.14)' : 'rgba(2,132,199,0.12)';
-  ctx.fill();
-  ctx.lineWidth = Math.max(2, radius * 0.08);
-  ctx.strokeStyle = theme === 'light' ? '#FFFFFF' : '#0284C7';
-  ctx.stroke();
+}
 
-  // Inner digital circuit bar + crescent node
-  ctx.beginPath();
-  ctx.arc(cx, cy, radius * 0.42, 0, Math.PI * 2);
-  ctx.strokeStyle = theme === 'light' ? '#10B981' : '#047857';
-  ctx.lineWidth = Math.max(1.8, radius * 0.07);
-  ctx.stroke();
-
-  ctx.fillStyle = theme === 'light' ? '#FFFFFF' : '#0F172A';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.font = `800 ${Math.round(radius * 0.56)}px "JetBrains Mono", monospace`;
-  ctx.fillText('IT', cx, cy + 1);
-  ctx.restore();
+function drawQrCodeDirectOnCanvas(
+  ctx: CanvasRenderingContext2D,
+  payloadText: string,
+  x: number,
+  y: number,
+  size: number
+): void {
+  const matrix = generateQrMatrix(payloadText.trim() || 'ITSU', 21);
+  const modules = matrix.length || 21;
+  const pad = Math.round(size * 0.06);
+  const inner = size - pad * 2;
+  const cell = inner / modules;
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(x, y, size, size);
+  ctx.fillStyle = '#0F172A';
+  matrix.forEach((row, r) => {
+    row.forEach((filled, c) => {
+      if (filled) {
+        ctx.fillRect(x + pad + c * cell, y + pad + r * cell, Math.ceil(cell), Math.ceil(cell));
+      }
+    });
+  });
 }
 
 function fitCanvasSingleLineText(
@@ -938,8 +1027,10 @@ function wrapCanvasTextToWidth(
   return lines;
 }
 
-export async function downloadCr80CardPng(payload: Cr80CardPngPayload): Promise<boolean> {
-  if (typeof document === 'undefined') return false;
+export async function renderCr80CardCanvas(
+  payload: Omit<Cr80CardPngPayload, 'filename'>
+): Promise<HTMLCanvasElement | null> {
+  if (typeof document === 'undefined') return null;
   await waitForCanvasFonts();
 
   const W = 1011; // 85.6 mm @ 300 DPI
@@ -948,61 +1039,68 @@ export async function downloadCr80CardPng(payload: Cr80CardPngPayload): Promise<
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext('2d');
-  if (!ctx) return false;
+  if (!ctx) return null;
+  ctx.direction = 'rtl';
 
   const unionName = payload.unionName?.trim() || 'اتحاد طلبة كلية تقنية المعلومات';
+  const unionCode = payload.unionCode?.trim() || 'ITSU';
   const universityName = payload.universityName?.trim() || 'جامعة سبها';
-  const academicTerm = payload.academicTerm?.trim() || 'عضوية رسمية · 2026 / 2027';
+  const academicTerm = payload.academicTerm?.trim() || '2026 / 2027';
   const email = payload.email?.trim() || 'itsu@fit.sebhau.edu.ly';
+  const statusLabel = payload.statusLabel?.trim() || 'بطاقة عضوية رسمية معتمدة';
 
   if (payload.side === 'front') {
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(0, 0, W, H);
-    drawHexLatticeOnCanvas(ctx, W, H, 'rgba(2, 132, 199, 0.08)');
+    drawHexLatticeOnCanvas(ctx, W, H, 'rgba(2, 132, 199, 0.075)');
 
-    // Top Official Gradient Header Band
-    const grad = ctx.createLinearGradient(0, 0, W, 140);
+    // Top Official Gradient Header Band matching ITSU_CARD_HERO_GRADIENT (150px ~ 48/204 * 638)
+    const headerH = 150;
+    const grad = ctx.createLinearGradient(0, 0, W, headerH);
     grad.addColorStop(0, '#0F172A');
-    grad.addColorStop(0.55, '#0369A1');
+    grad.addColorStop(0.36, '#0C3051');
+    grad.addColorStop(0.72, '#0369A1');
     grad.addColorStop(1, '#047857');
     ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, W, 140);
+    ctx.fillRect(0, 0, W, headerH);
     ctx.save();
     ctx.beginPath();
-    ctx.rect(0, 0, W, 140);
+    ctx.rect(0, 0, W, headerH);
     ctx.clip();
-    drawHexLatticeOnCanvas(ctx, W, 140, 'rgba(255, 255, 255, 0.14)');
+    drawHexLatticeOnCanvas(ctx, W, headerH, 'rgba(255, 255, 255, 0.14)');
     ctx.restore();
 
-    // Emblem mark + dynamic Header text
-    drawItsuMarkOnCanvas(ctx, W - 70, 70, 34, 'light');
+    // Real ItsuMark Vector Emblem + Header Text
+    await drawRealItsuMarkOnCanvas(ctx, W - 70, 75, 36, 'light');
 
     ctx.fillStyle = '#FFFFFF';
     ctx.textAlign = 'right';
     ctx.textBaseline = 'alphabetic';
-    const fittedUnion = fitCanvasSingleLineText(ctx, unionName, 540, 28, 20, 'bold', 'Cairo, sans-serif');
+    const fittedUnion = fitCanvasSingleLineText(ctx, unionName, 540, 29, 20, '800', 'Cairo, sans-serif');
     ctx.font = fittedUnion.font;
-    ctx.fillText(fittedUnion.text, W - 122, 64);
+    ctx.fillText(fittedUnion.text, W - 126, 68);
 
     ctx.fillStyle = '#BAE6FD';
-    ctx.font = '600 19px "IBM Plex Sans Arabic", sans-serif';
-    ctx.fillText(universityName, W - 122, 102);
+    ctx.font = '600 20px "IBM Plex Sans Arabic", sans-serif';
+    ctx.fillText(`${universityName} · ${unionCode}`, W - 126, 108);
 
+    ctx.direction = 'ltr';
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#34D399';
-    ctx.font = 'bold 19px "IBM Plex Sans Arabic", sans-serif';
-    ctx.fillText(academicTerm, 38, 60);
-    ctx.fillStyle = '#E2E8F0';
-    ctx.font = 'bold 21px "JetBrains Mono", monospace';
-    ctx.fillText(payload.cardNumber, 38, 98);
+    ctx.fillStyle = '#6EE7B7';
+    ctx.font = 'bold 20px "IBM Plex Sans Arabic", sans-serif';
+    ctx.fillText(academicTerm, 34, 62);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '800 24px "JetBrains Mono", monospace';
+    ctx.fillText(payload.cardNumber, 34, 102);
+    ctx.direction = 'rtl';
 
-    // Member Photo Frame (Right side for RTL, safe 2.5mm margin from right edge)
-    const photoX = W - 214;
-    const photoY = 178;
-    const photoW = 166;
-    const photoH = 212;
-    ctx.fillStyle = '#F8FAFC';
-    ctx.strokeStyle = '#CBD5E1';
+    // 1. Right Column: Photo Frame (48x62 scaled by 3.12 => 150x194px)
+    const photoX = W - 186;
+    const photoY = 210;
+    const photoW = 150;
+    const photoH = 194;
+    ctx.fillStyle = '#F0F9FF';
+    ctx.strokeStyle = '#BAE6FD';
     ctx.lineWidth = 3;
     ctx.fillRect(photoX, photoY, photoW, photoH);
     ctx.strokeRect(photoX, photoY, photoW, photoH);
@@ -1023,27 +1121,60 @@ export async function downloadCr80CardPng(payload: Cr80CardPngPayload): Promise<
         ctx.drawImage(photoImg, crop.sx, crop.sy, crop.sw, crop.sh, photoX, photoY, photoW, photoH);
         ctx.restore();
       } catch {
-        ctx.fillStyle = '#475569';
+        await drawRealItsuMarkOnCanvas(ctx, photoX + photoW / 2, photoY + photoH / 2 - 16, 28, 'color');
+        ctx.fillStyle = '#0369A1';
         ctx.textAlign = 'center';
-        ctx.font = '20px "IBM Plex Sans Arabic", sans-serif';
-        ctx.fillText('بدون صورة', photoX + photoW / 2, photoY + photoH / 2);
+        ctx.font = 'bold 18px "IBM Plex Sans Arabic", sans-serif';
+        ctx.fillText('صورة العضو', photoX + photoW / 2, photoY + photoH - 28);
       }
     } else {
-      ctx.fillStyle = '#64748B';
+      await drawRealItsuMarkOnCanvas(ctx, photoX + photoW / 2, photoY + photoH / 2 - 16, 28, 'color');
+      ctx.fillStyle = '#0369A1';
       ctx.textAlign = 'center';
-      ctx.font = '19px "IBM Plex Sans Arabic", sans-serif';
-      ctx.fillText('بدون صورة', photoX + photoW / 2, photoY + photoH / 2);
+      ctx.font = 'bold 18px "IBM Plex Sans Arabic", sans-serif';
+      ctx.fillText('صورة العضو', photoX + photoW / 2, photoY + photoH - 28);
     }
 
-    // Member Text Info (constrained strictly to infoWidth so it never clips left edge)
-    const infoRight = photoX - 30;
-    const infoMaxW = infoRight - 36;
+    // 2. Left Column: QR Verification Box + Card Serial (Moved to Front Face!)
+    const qrBoxSize = 186;
+    const qrBoxX = 34;
+    const qrBoxY = 200;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.strokeStyle = '#BAE6FD';
+    ctx.lineWidth = 3;
+    ctx.fillRect(qrBoxX, qrBoxY, qrBoxSize, qrBoxSize);
+    ctx.strokeRect(qrBoxX, qrBoxY, qrBoxSize, qrBoxSize);
+
+    const resolvedQrPayload =
+      payload.qrValue?.trim() || buildCardSerialQrPayload(payload.cardNumber || 'ITSU-2026');
+    if (payload.qrSvgElement) {
+      const qrImg = await rasterizeSvgToImage(payload.qrSvgElement, qrBoxSize - 20);
+      if (qrImg) {
+        ctx.drawImage(qrImg, qrBoxX + 10, qrBoxY + 10, qrBoxSize - 20, qrBoxSize - 20);
+      } else {
+        drawQrCodeDirectOnCanvas(ctx, resolvedQrPayload, qrBoxX + 8, qrBoxY + 8, qrBoxSize - 16);
+      }
+    } else {
+      drawQrCodeDirectOnCanvas(ctx, resolvedQrPayload, qrBoxX + 8, qrBoxY + 8, qrBoxSize - 16);
+    }
+
+    ctx.direction = 'ltr';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#0369A1';
+    ctx.font = '800 20px "JetBrains Mono", monospace';
+    ctx.fillText(payload.cardNumber, qrBoxX + qrBoxSize / 2, qrBoxY + qrBoxSize + 30);
+    ctx.direction = 'rtl';
+
+    // 3. Center Column: Member Variable Details (strictly bounded between photo and QR)
+    const infoRight = photoX - 28;
+    const infoLeft = qrBoxX + qrBoxSize + 24;
+    const infoMaxW = infoRight - infoLeft;
     ctx.textAlign = 'right';
 
     ctx.fillStyle = '#0F172A';
-    const fittedName = fitCanvasSingleLineText(ctx, payload.fullName, infoMaxW, 38, 26, '800', 'Cairo, sans-serif');
+    const fittedName = fitCanvasSingleLineText(ctx, payload.fullName, infoMaxW, 36, 24, '800', 'Cairo, sans-serif');
     ctx.font = fittedName.font;
-    ctx.fillText(fittedName.text, infoRight, 230);
+    ctx.fillText(fittedName.text, infoRight, 248);
 
     ctx.fillStyle = '#0369A1';
     const fittedRole = fitCanvasSingleLineText(
@@ -1056,146 +1187,162 @@ export async function downloadCr80CardPng(payload: Cr80CardPngPayload): Promise<
       '"IBM Plex Sans Arabic", sans-serif'
     );
     ctx.font = fittedRole.font;
-    ctx.fillText(fittedRole.text, infoRight, 282);
+    ctx.fillText(fittedRole.text, infoRight, 300);
 
     ctx.fillStyle = '#475569';
+    const deptText =
+      payload.department.startsWith('قسم') || payload.department.includes('اللجان')
+        ? payload.department
+        : `قسم ${payload.department}`;
     const fittedDept = fitCanvasSingleLineText(
       ctx,
-      `قسم ${payload.department}`,
+      deptText,
       infoMaxW,
-      22,
+      23,
       17,
       '600',
       '"IBM Plex Sans Arabic", sans-serif'
     );
     ctx.font = fittedDept.font;
-    ctx.fillText(fittedDept.text, infoRight, 328);
+    ctx.fillText(fittedDept.text, infoRight, 346);
 
     ctx.fillStyle = '#0F172A';
-    ctx.font = '600 22px "JetBrains Mono", monospace';
-    ctx.fillText(`القيد الجامعي: ${payload.studentId}`, infoRight, 378);
+    const idText = payload.studentId.includes(':') ? payload.studentId : `القيد: ${payload.studentId}`;
+    const fittedId = fitCanvasSingleLineText(
+      ctx,
+      idText,
+      infoMaxW,
+      22,
+      17,
+      '700',
+      '"JetBrains Mono", "IBM Plex Sans Arabic", sans-serif'
+    );
+    ctx.font = fittedId.font;
+    ctx.fillText(fittedId.text, infoRight, 396);
 
-    // Bottom Strip
-    ctx.fillStyle = '#F8FAFC';
-    ctx.fillRect(0, H - 78, W, 78);
-    ctx.fillStyle = '#E2E8F0';
-    ctx.fillRect(0, H - 78, W, 2);
+    // Bottom Gradient Footer Strip (68px)
+    const footerH = 68;
+    const fGrad = ctx.createLinearGradient(0, H - footerH, W, H - footerH);
+    fGrad.addColorStop(0, '#047857');
+    fGrad.addColorStop(0.48, '#0369A1');
+    fGrad.addColorStop(1, '#0F172A');
+    ctx.fillStyle = fGrad;
+    ctx.fillRect(0, H - footerH, W, footerH);
 
     ctx.textAlign = 'right';
-    ctx.fillStyle = '#047857';
-    const bottomBrandText = `${unionName} · ${universityName}`;
-    const fittedBottom = fitCanvasSingleLineText(
-      ctx,
-      bottomBrandText,
-      640,
-      19,
-      14,
-      '700',
-      '"IBM Plex Sans Arabic", sans-serif'
-    );
-    ctx.font = fittedBottom.font;
-    ctx.fillText(fittedBottom.text, W - 38, H - 30);
+    ctx.fillStyle = '#D1FAE5';
+    ctx.font = 'bold 21px "IBM Plex Sans Arabic", sans-serif';
+    ctx.fillText(statusLabel, W - 34, H - 26);
 
+    ctx.direction = 'ltr';
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#0369A1';
-    ctx.font = '700 20px "JetBrains Mono", monospace';
-    ctx.fillText(payload.cardNumber, 38, H - 30);
+    ctx.fillStyle = '#E0F2FE';
+    ctx.font = '600 20px "JetBrains Mono", monospace';
+    ctx.fillText(email, 34, H - 26);
+    ctx.direction = 'rtl';
   } else {
-    // BACK FACE: Official Multi-Color Gradient + Hexagonal Lattice + Emblem + High-Contrast QR
+    // 100% UNIFORM INSTITUTIONAL BACK FACE (Zero per-member data or QR)
     const grad = ctx.createLinearGradient(0, 0, W, H);
     grad.addColorStop(0, '#0F172A');
-    grad.addColorStop(0.45, '#0C3051');
-    grad.addColorStop(0.78, '#0369A1');
+    grad.addColorStop(0.34, '#0C3051');
+    grad.addColorStop(0.72, '#0369A1');
     grad.addColorStop(1, '#047857');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, W, H);
-    drawHexLatticeOnCanvas(ctx, W, H, 'rgba(255, 255, 255, 0.14)');
+    drawHexLatticeOnCanvas(ctx, W, H, 'rgba(255, 255, 255, 0.13)');
 
-    drawItsuMarkOnCanvas(ctx, W - 68, 72, 30, 'light');
+    // Corner watermark emblem
+    ctx.save();
+    ctx.globalAlpha = 0.09;
+    await drawRealItsuMarkOnCanvas(ctx, 110, H - 100, 128, 'light');
+    ctx.restore();
+
+    await drawRealItsuMarkOnCanvas(ctx, W - 66, 70, 34, 'light');
 
     ctx.textAlign = 'right';
     ctx.fillStyle = '#FFFFFF';
-    ctx.font = 'bold 26px Cairo, sans-serif';
-    ctx.fillText('بطاقة التعريف الرسمية · التحقق الرقمي', W - 116, 68);
+    const fittedBackUnion = fitCanvasSingleLineText(ctx, unionName, 620, 29, 21, '800', 'Cairo, sans-serif');
+    ctx.font = fittedBackUnion.font;
+    ctx.fillText(fittedBackUnion.text, W - 118, 66);
+
     ctx.fillStyle = '#BAE6FD';
-    const fittedSub = fitCanvasSingleLineText(
-      ctx,
-      `${unionName} · ${universityName}`,
-      600,
-      18,
-      14,
-      '600',
-      '"IBM Plex Sans Arabic", sans-serif'
-    );
-    ctx.font = fittedSub.font;
-    ctx.fillText(fittedSub.text, W - 116, 102);
+    ctx.font = '600 19px "IBM Plex Sans Arabic", sans-serif';
+    ctx.fillText(`${universityName} · الهوية المؤسسية المعتمدة · التحقق من الأمام`, W - 118, 102);
 
+    ctx.direction = 'ltr';
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#34D399';
+    ctx.fillStyle = 'rgba(255,255,255,0.12)';
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.lineWidth = 2;
+    ctx.fillRect(36, 42, 116, 46);
+    ctx.strokeRect(36, 42, 116, 46);
+    ctx.fillStyle = '#6EE7B7';
     ctx.font = 'bold 21px "JetBrains Mono", monospace';
-    ctx.fillText('ITSU · BACK', 44, 72);
+    ctx.textAlign = 'center';
+    ctx.fillText(unionCode, 94, 72);
+    ctx.direction = 'rtl';
 
-    // QR Code white card on left side
-    const qrBoxSize = 232;
-    const qrBoxX = 52;
-    const qrBoxY = 178;
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(qrBoxX, qrBoxY, qrBoxSize, qrBoxSize);
+    // Divider line under header
+    ctx.fillStyle = 'rgba(255,255,255,0.2)';
+    ctx.fillRect(36, 134, W - 72, 2);
 
-    if (payload.qrSvgElement) {
-      const qrImg = await rasterizeSvgToImage(payload.qrSvgElement, qrBoxSize - 24);
-      if (qrImg) {
-        ctx.drawImage(qrImg, qrBoxX + 12, qrBoxY + 12, qrBoxSize - 24, qrBoxSize - 24);
-      }
-    }
+    // Translucent Institutional Guidelines Panel
+    const boxX = 36;
+    const boxY = 172;
+    const boxW = W - 72;
+    const boxH = 342;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+    ctx.lineWidth = 2;
+    ctx.fillRect(boxX, boxY, boxW, boxH);
+    ctx.strokeRect(boxX, boxY, boxW, boxH);
 
-    // Verification copy on right side cleanly bounded so it never touches QR box
-    const textRight = W - 46;
-    const copyMaxWidth = textRight - (qrBoxX + qrBoxSize + 28);
+    const textRight = boxX + boxW - 32;
     ctx.textAlign = 'right';
-    ctx.fillStyle = '#FFFFFF';
-    const titleFit = fitCanvasSingleLineText(
-      ctx,
-      'تُقرأ بالماسح الضوئي للتحقق من سريان العضوية',
-      copyMaxWidth,
-      25,
-      18,
-      'bold',
-      'Cairo, sans-serif'
-    );
-    ctx.font = titleFit.font;
-    ctx.fillText(titleFit.text, textRight, 230);
+    ctx.fillStyle = '#6EE7B7';
+    ctx.font = '800 25px Cairo, sans-serif';
+    ctx.fillText('ضوابط وتعليمات البطاقة الرسمية الموحّدة', textRight, boxY + 52);
 
-    ctx.fillStyle = '#E2E8F0';
-    ctx.font = '500 20px "IBM Plex Sans Arabic", sans-serif';
-    const bulletLines = [
-      `• هذه البطاقة ملك لـ ${unionName}.`,
-      '• تُستخدم لإثبات الهوية الطلابية والمشاركة في الفعاليات.',
-      '• يُرجى تسليمها لأمانة الاتحاد عند العثور عليها.',
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '500 21px "IBM Plex Sans Arabic", sans-serif';
+    const bullets = [
+      `• هذه البطاقة وثيقة رسمية مملوكة لـ ${unionName}.`,
+      '• تُبرز لإثبات الصفة الطلابية وحضور الفعاليات والمجالس الرسمية.',
+      '• للتحقق الفوري من الصلاحية يُمسح رمز QR المطبوع على الوجه الأمامي.',
     ];
-    let yCursor = 286;
-    bulletLines.forEach((line) => {
-      const wrapped = wrapCanvasTextToWidth(ctx, line, copyMaxWidth, 2);
+    let yCursor = boxY + 114;
+    bullets.forEach((line) => {
+      const wrapped = wrapCanvasTextToWidth(ctx, line, boxW - 64, 2);
       wrapped.forEach((wLine) => {
         ctx.fillText(wLine, textRight, yCursor);
-        yCursor += 34;
+        yCursor += 42;
       });
+      yCursor += 8;
     });
 
-    // Footer bar
-    ctx.fillStyle = 'rgba(255,255,255,0.22)';
-    ctx.fillRect(44, H - 94, W - 88, 2);
+    // Uniform Footer
+    ctx.fillStyle = 'rgba(255,255,255,0.2)';
+    ctx.fillRect(36, H - 84, W - 72, 2);
 
     ctx.textAlign = 'right';
-    ctx.fillStyle = '#FFFFFF';
-    ctx.font = 'bold 22px "JetBrains Mono", monospace';
-    ctx.fillText(`SERIAL: ${payload.cardNumber}`, W - 44, H - 42);
-
-    ctx.textAlign = 'left';
     ctx.fillStyle = '#BAE6FD';
+    ctx.font = '600 19px "IBM Plex Sans Arabic", sans-serif';
+    ctx.fillText('يُرجى تسليمها لأمانة الاتحاد عند العثور عليها', W - 36, H - 34);
+
+    ctx.direction = 'ltr';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#FFFFFF';
     ctx.font = '600 20px "JetBrains Mono", monospace';
-    ctx.fillText(email, 44, H - 42);
+    ctx.fillText(email, 36, H - 34);
+    ctx.direction = 'rtl';
   }
+
+  return canvas;
+}
+
+export async function downloadCr80CardPng(payload: Cr80CardPngPayload): Promise<boolean> {
+  const canvas = await renderCr80CardCanvas(payload);
+  if (!canvas) return false;
 
   const pngBlob = await new Promise<Blob | null>((resolve) =>
     canvas.toBlob((b) => resolve(b), 'image/png')
@@ -1269,7 +1416,7 @@ export async function downloadCertificatePng(payload: CertificatePngPayload): Pr
   ctx.strokeRect(52, 52, W - 104, H - 104);
 
   // Header
-  drawItsuMarkOnCanvas(ctx, W - 124, 138, 42, 'color');
+  await drawRealItsuMarkOnCanvas(ctx, W - 124, 138, 42, 'color');
   ctx.textAlign = 'right';
   ctx.fillStyle = '#0F172A';
   ctx.font = '800 30px Cairo, sans-serif';
@@ -1393,87 +1540,25 @@ export interface DigitalCardPngPayload {
   cardNumber: string;
   deliveryLabel: string;
   unionTitle: string;
+  studentId?: string;
+  photoDataUrl?: string;
   qrSvgElement?: SVGSVGElement | null;
 }
 
 export async function downloadDigitalMembershipPng(payload: DigitalCardPngPayload): Promise<boolean> {
-  if (typeof document === 'undefined') return false;
-  await waitForCanvasFonts();
-
-  const W = 1011;
-  const H = 638;
-  const canvas = document.createElement('canvas');
-  canvas.width = W;
-  canvas.height = H;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return false;
-
-  const grad = ctx.createLinearGradient(0, 0, W, H);
-  grad.addColorStop(0, '#0F172A');
-  grad.addColorStop(0.5, '#0C3051');
-  grad.addColorStop(1, '#047857');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, W, H);
-  drawHexLatticeOnCanvas(ctx, W, H, 'rgba(255, 255, 255, 0.1)');
-
-  drawItsuMarkOnCanvas(ctx, W - 68, 68, 28, 'light');
-  ctx.textAlign = 'right';
-  ctx.fillStyle = '#E2E8F0';
-  ctx.font = '700 22px "IBM Plex Sans Arabic", sans-serif';
-  ctx.fillText(payload.unionTitle, W - 114, 76);
-
-  ctx.textAlign = 'left';
-  ctx.fillStyle = '#6EE7B7';
-  ctx.font = '700 21px "IBM Plex Sans Arabic", sans-serif';
-  ctx.fillText('عضوية مفعّلة', 44, 76);
-
-  ctx.fillStyle = 'rgba(255,255,255,0.2)';
-  ctx.fillRect(44, 114, W - 88, 2);
-
-  ctx.textAlign = 'right';
-  ctx.fillStyle = '#FFFFFF';
-  const nameFit = fitCanvasSingleLineText(ctx, payload.fullName, W - 100, 42, 28, '800', 'Cairo, sans-serif');
-  ctx.font = nameFit.font;
-  ctx.fillText(nameFit.text, W - 48, 206);
-
-  ctx.fillStyle = '#BAE6FD';
-  ctx.font = '600 23px "JetBrains Mono", monospace';
-  ctx.fillText(payload.usernameLine, W - 48, 254);
-
-  ctx.fillStyle = '#E2E8F0';
-  const deptFit = fitCanvasSingleLineText(ctx, payload.departmentLine, W - 100, 23, 17, '500', '"IBM Plex Sans Arabic", sans-serif');
-  ctx.font = deptFit.font;
-  ctx.fillText(deptFit.text, W - 48, 300);
-
-  ctx.fillStyle = 'rgba(255,255,255,0.2)';
-  ctx.fillRect(44, 370, W - 88, 2);
-
-  if (payload.qrSvgElement) {
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(48, 404, 184, 184);
-    const qrImg = await rasterizeSvgToImage(payload.qrSvgElement, 164);
-    if (qrImg) ctx.drawImage(qrImg, 58, 414, 164, 164);
-  }
-
-  ctx.textAlign = 'right';
-  ctx.fillStyle = '#CBD5E1';
-  ctx.font = '500 20px "IBM Plex Sans Arabic", sans-serif';
-  ctx.fillText('رمز البطاقة المعتمد', W - 48, 434);
-  ctx.fillStyle = '#FFFFFF';
-  ctx.font = '800 30px "JetBrains Mono", monospace';
-  ctx.fillText(payload.cardNumber, W - 48, 476);
-
-  ctx.fillStyle = '#A7F3D0';
-  ctx.font = '700 22px "IBM Plex Sans Arabic", sans-serif';
-  ctx.fillText(payload.deliveryLabel, W - 48, 540);
-
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob((b) => resolve(b), 'image/png'));
-  if (!blob) return false;
-  triggerDownloadBlob(
-    payload.filename.endsWith('.png') ? payload.filename : `${payload.filename}.png`,
-    blob
-  );
-  return true;
+  return downloadCr80CardPng({
+    side: 'front',
+    filename: payload.filename,
+    fullName: payload.fullName,
+    roleTitle: payload.usernameLine,
+    department: payload.departmentLine,
+    studentId: payload.studentId || payload.cardNumber,
+    cardNumber: payload.cardNumber,
+    unionName: payload.unionTitle,
+    statusLabel: payload.deliveryLabel,
+    photoDataUrl: payload.photoDataUrl,
+    qrSvgElement: payload.qrSvgElement,
+  });
 }
 
 export interface EventPassPngPayload {
@@ -1511,7 +1596,7 @@ export async function downloadEventPassPng(payload: EventPassPngPayload): Promis
   ctx.fillStyle = headerGrad;
   ctx.fillRect(14, 14, W - 28, 108);
 
-  drawItsuMarkOnCanvas(ctx, W - 70, 68, 28, 'light');
+  await drawRealItsuMarkOnCanvas(ctx, W - 70, 68, 28, 'light');
   ctx.textAlign = 'right';
   ctx.fillStyle = '#FFFFFF';
   const titleFit = fitCanvasSingleLineText(ctx, payload.eventTitle, W - 150, 26, 18, '800', 'Cairo, sans-serif');
