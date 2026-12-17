@@ -383,10 +383,16 @@ function remapClonedSvgIds(rootEl: HTMLElement): void {
   });
 }
 
+export interface IsolatedPrintOptions {
+  inkSaver?: boolean;
+  timeoutMs?: number;
+}
+
 export function triggerIsolatedPrint(
   sourceElement: HTMLElement | null,
   format: PrintFormatId,
-  custom?: CustomPrintDimensions
+  custom?: CustomPrintDimensions,
+  options?: IsolatedPrintOptions
 ): boolean {
   if (typeof document === 'undefined' || typeof window === 'undefined' || !sourceElement) {
     return false;
@@ -407,6 +413,7 @@ export function triggerIsolatedPrint(
   host.id = PRINT_HOST_ID;
   host.setAttribute('data-print-format', format);
   host.setAttribute('data-paper-dimensions', resolved.dimensionsLabel);
+  host.setAttribute('data-ink-saver', options?.inkSaver ? 'true' : 'false');
   host.style.setProperty('--itsu-print-width-mm', `${resolved.widthMm}mm`);
   host.style.setProperty('--itsu-print-height-mm', `${resolved.heightMm}mm`);
   host.style.setProperty('--itsu-print-margin-mm', `${resolved.marginMm}mm`);
@@ -418,6 +425,8 @@ export function triggerIsolatedPrint(
   clone.classList.remove('hidden', 'print:hidden');
   clone.querySelectorAll('.print\\:hidden').forEach((node) => node.remove());
   clone.style.maxHeight = 'none';
+  clone.style.transform = 'none';
+  clone.style.width = '';
   if (
     !clone.classList.contains('itsu-cr80-card-surface') &&
     !clone.querySelector('.itsu-cr80-card-surface')
@@ -455,13 +464,168 @@ export function triggerIsolatedPrint(
   };
 
   window.addEventListener('afterprint', cleanup);
-  window.setTimeout(cleanup, 60000);
+  window.setTimeout(cleanup, Math.max(60000, options?.timeoutMs ?? 300000));
 
   window.requestAnimationFrame(() => {
     window.print();
   });
 
   return true;
+}
+
+/**
+ * Pure scale helper for responsive screen preview on both narrow phones (320-430px)
+ * and wide desktop viewports so a physical sheet canvas never causes horizontal blowout.
+ */
+export function computeResponsivePreviewScale(
+  availableWidthPx: number,
+  physicalWidthPx: number,
+  maxDesktopScale = 1.0
+): number {
+  if (!Number.isFinite(availableWidthPx) || !Number.isFinite(physicalWidthPx) || physicalWidthPx <= 0) {
+    return 1;
+  }
+  if (availableWidthPx <= 0) return 0.4;
+  const fitRatio = availableWidthPx / physicalWidthPx;
+  return Math.min(maxDesktopScale, Math.max(0.22, Math.round(fitRatio * 1000) / 1000));
+}
+
+/**
+ * Computes source crop rectangle matching CSS `object-fit: cover` so portrait photos
+ * of any aspect ratio never appear squished or stretched on Canvas exports.
+ */
+export function computeCoverCropRect(
+  srcWidth: number,
+  srcHeight: number,
+  dstWidth: number,
+  dstHeight: number
+): { sx: number; sy: number; sw: number; sh: number } {
+  if (srcWidth <= 0 || srcHeight <= 0 || dstWidth <= 0 || dstHeight <= 0) {
+    return { sx: 0, sy: 0, sw: Math.max(1, srcWidth), sh: Math.max(1, srcHeight) };
+  }
+  const srcRatio = srcWidth / srcHeight;
+  const dstRatio = dstWidth / dstHeight;
+
+  if (srcRatio > dstRatio) {
+    // Source is wider -> crop horizontally centered
+    const sw = srcHeight * dstRatio;
+    const sx = (srcWidth - sw) / 2;
+    return { sx, sy: 0, sw, sh: srcHeight };
+  }
+  // Source is taller -> crop vertically biased slightly toward top (faces)
+  const sh = srcWidth / dstRatio;
+  const sy = (srcHeight - sh) * 0.25;
+  return { sx: 0, sy, sw: srcWidth, sh };
+}
+
+export type CardPrinterFeedMode = 'auto-duplex' | 'fronts-only' | 'backs-only';
+
+export interface CardBatchFaceItem<T> {
+  item: T;
+  face: 'front' | 'back';
+  index: number;
+}
+
+/**
+ * Orders CR80 card faces for either Auto-Duplex PVC printers (F1, B1, F2, B2...)
+ * or Single-Sided Manual Flip PVC printers (all Fronts 1..N, then all Backs either 1..N or N..1).
+ */
+export function buildCardBatchPrintSequence<T>(
+  items: readonly T[],
+  mode: CardPrinterFeedMode,
+  reverseBackOrder = false
+): CardBatchFaceItem<T>[] {
+  if (items.length === 0) return [];
+  if (mode === 'fronts-only') {
+    return items.map((item, index) => ({ item, face: 'front', index }));
+  }
+  if (mode === 'backs-only') {
+    const ordered = reverseBackOrder ? [...items].reverse() : [...items];
+    return ordered.map((item, index) => ({ item, face: 'back', index }));
+  }
+  const result: CardBatchFaceItem<T>[] = [];
+  items.forEach((item, index) => {
+    result.push({ item, face: 'front', index });
+    result.push({ item, face: 'back', index });
+  });
+  return result;
+}
+
+export type Cr80SheetLayoutMode = 'front-only' | 'paired-side-by-side' | 'duplex-mirror';
+
+export interface Cr80SheetSlot<T> {
+  item: T | null;
+  face: 'front' | 'back';
+}
+
+export interface Cr80SheetPage<T> {
+  sheetNumber: number;
+  totalSheets: number;
+  sheetKind: 'fronts' | 'backs' | 'paired';
+  columns: 2;
+  slots: Cr80SheetSlot<T>[];
+}
+
+/**
+ * Arranges CR80 cards into exact A4 2-column × 4-row cutting sheets (8 slots per A4 page).
+ * In `duplex-mirror` mode, emits a Fronts sheet followed by a mirrored Backs sheet
+ * (left/right columns swapped on each row) so 2-sided A4 printing aligns Fronts & Backs identically.
+ */
+export function computeCr80SheetPages<T>(
+  items: readonly T[],
+  layoutMode: Cr80SheetLayoutMode
+): Cr80SheetPage<T>[] {
+  if (items.length === 0) return [];
+
+  const rawSheets: Omit<Cr80SheetPage<T>, 'sheetNumber' | 'totalSheets'>[] = [];
+
+  if (layoutMode === 'paired-side-by-side') {
+    // 4 members per A4 sheet = 8 faces (each row: Front + Back for the same member)
+    const perSheet = 4;
+    for (let i = 0; i < items.length; i += perSheet) {
+      const slice = items.slice(i, i + perSheet);
+      const slots: Cr80SheetSlot<T>[] = [];
+      slice.forEach((item) => {
+        slots.push({ item, face: 'front' });
+        slots.push({ item, face: 'back' });
+      });
+      rawSheets.push({ sheetKind: 'paired', columns: 2, slots });
+    }
+  } else if (layoutMode === 'front-only') {
+    const perSheet = 8;
+    for (let i = 0; i < items.length; i += perSheet) {
+      const slice = items.slice(i, i + perSheet);
+      rawSheets.push({
+        sheetKind: 'fronts',
+        columns: 2,
+        slots: slice.map((item) => ({ item, face: 'front' })),
+      });
+    }
+  } else {
+    // duplex-mirror: Front sheet (col A, col B) + Back sheet (col B, col A per row)
+    const perSheet = 8;
+    for (let i = 0; i < items.length; i += perSheet) {
+      const slice = items.slice(i, i + perSheet);
+      const frontSlots: Cr80SheetSlot<T>[] = slice.map((item) => ({ item, face: 'front' }));
+      const backSlots: Cr80SheetSlot<T>[] = [];
+      for (let r = 0; r < slice.length; r += 2) {
+        const rightCell = slice[r] ?? null;
+        const leftCell = slice[r + 1] ?? null;
+        // Mirror horizontally across the vertical fold axis for RTL A4 duplex alignment
+        backSlots.push({ item: leftCell, face: 'back' });
+        backSlots.push({ item: rightCell, face: 'back' });
+      }
+      rawSheets.push({ sheetKind: 'fronts', columns: 2, slots: frontSlots });
+      rawSheets.push({ sheetKind: 'backs', columns: 2, slots: backSlots });
+    }
+  }
+
+  const totalSheets = rawSheets.length;
+  return rawSheets.map((sheet, idx) => ({
+    ...sheet,
+    sheetNumber: idx + 1,
+    totalSheets,
+  }));
 }
 
 export function wrapSvgTextLines(
@@ -605,6 +769,18 @@ export interface Cr80CardPngPayload {
   qrSvgElement?: SVGSVGElement | null;
 }
 
+async function waitForCanvasFonts(): Promise<void> {
+  if (typeof document === 'undefined' || !('fonts' in document)) return;
+  try {
+    await Promise.race([
+      document.fonts.ready,
+      new Promise<void>((resolve) => window.setTimeout(resolve, 450)),
+    ]);
+  } catch {
+    // Continue gracefully
+  }
+}
+
 async function rasterizeSvgToImage(svgEl: SVGSVGElement, size: number): Promise<HTMLImageElement | null> {
   try {
     const clone = svgEl.cloneNode(true) as SVGSVGElement;
@@ -627,6 +803,16 @@ async function rasterizeSvgToImage(svgEl: SVGSVGElement, size: number): Promise<
   } catch {
     return null;
   }
+}
+
+async function loadImageFromUrl(src: string): Promise<HTMLImageElement> {
+  return new Promise<HTMLImageElement>((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('Image load failed'));
+    img.src = src;
+  });
 }
 
 function drawHexLatticeOnCanvas(
@@ -660,8 +846,102 @@ function drawHexLatticeOnCanvas(
   ctx.restore();
 }
 
+function drawItsuMarkOnCanvas(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  radius: number,
+  theme: 'light' | 'color'
+): void {
+  ctx.save();
+  ctx.beginPath();
+  for (let i = 0; i < 6; i++) {
+    const angle = (Math.PI / 3) * i - Math.PI / 6;
+    const x = cx + radius * Math.cos(angle);
+    const y = cy + radius * Math.sin(angle);
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  ctx.fillStyle = theme === 'light' ? 'rgba(255,255,255,0.14)' : 'rgba(2,132,199,0.12)';
+  ctx.fill();
+  ctx.lineWidth = Math.max(2, radius * 0.08);
+  ctx.strokeStyle = theme === 'light' ? '#FFFFFF' : '#0284C7';
+  ctx.stroke();
+
+  // Inner digital circuit bar + crescent node
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius * 0.42, 0, Math.PI * 2);
+  ctx.strokeStyle = theme === 'light' ? '#10B981' : '#047857';
+  ctx.lineWidth = Math.max(1.8, radius * 0.07);
+  ctx.stroke();
+
+  ctx.fillStyle = theme === 'light' ? '#FFFFFF' : '#0F172A';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = `800 ${Math.round(radius * 0.56)}px "JetBrains Mono", monospace`;
+  ctx.fillText('IT', cx, cy + 1);
+  ctx.restore();
+}
+
+function fitCanvasSingleLineText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number,
+  startFontSize: number,
+  minFontSize: number,
+  fontWeight: string,
+  fontFamily: string
+): { font: string; text: string } {
+  const clean = text.trim();
+  for (let size = startFontSize; size >= minFontSize; size -= 2) {
+    const font = `${fontWeight} ${size}px ${fontFamily}`;
+    ctx.font = font;
+    if (ctx.measureText(clean).width <= maxWidth) {
+      return { font, text: clean };
+    }
+  }
+  const minFont = `${fontWeight} ${minFontSize}px ${fontFamily}`;
+  ctx.font = minFont;
+  let truncated = clean;
+  while (truncated.length > 3 && ctx.measureText(`${truncated}…`).width > maxWidth) {
+    truncated = truncated.slice(0, -1).trimEnd();
+  }
+  return { font: minFont, text: truncated === clean ? clean : `${truncated}…` };
+}
+
+function wrapCanvasTextToWidth(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number,
+  maxLines: number
+): string[] {
+  const words = text.replace(/\s+/g, ' ').trim().split(' ');
+  const lines: string[] = [];
+  let current = '';
+
+  for (const word of words) {
+    const candidate = current ? `${current} ${word}` : word;
+    if (ctx.measureText(candidate).width <= maxWidth) {
+      current = candidate;
+    } else {
+      if (current) lines.push(current);
+      if (lines.length >= maxLines) {
+        return lines;
+      }
+      current = word;
+    }
+  }
+  if (current && lines.length < maxLines) {
+    lines.push(current);
+  }
+  return lines;
+}
+
 export async function downloadCr80CardPng(payload: Cr80CardPngPayload): Promise<boolean> {
   if (typeof document === 'undefined') return false;
+  await waitForCanvasFonts();
+
   const W = 1011; // 85.6 mm @ 300 DPI
   const H = 638;  // 54.0 mm @ 300 DPI
   const canvas = document.createElement('canvas');
@@ -681,41 +961,46 @@ export async function downloadCr80CardPng(payload: Cr80CardPngPayload): Promise<
     drawHexLatticeOnCanvas(ctx, W, H, 'rgba(2, 132, 199, 0.08)');
 
     // Top Official Gradient Header Band
-    const grad = ctx.createLinearGradient(0, 0, W, 138);
+    const grad = ctx.createLinearGradient(0, 0, W, 140);
     grad.addColorStop(0, '#0F172A');
     grad.addColorStop(0.55, '#0369A1');
     grad.addColorStop(1, '#047857');
     ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, W, 136);
+    ctx.fillRect(0, 0, W, 140);
     ctx.save();
     ctx.beginPath();
-    ctx.rect(0, 0, W, 136);
+    ctx.rect(0, 0, W, 140);
     ctx.clip();
-    drawHexLatticeOnCanvas(ctx, W, 136, 'rgba(255, 255, 255, 0.14)');
+    drawHexLatticeOnCanvas(ctx, W, 140, 'rgba(255, 255, 255, 0.14)');
     ctx.restore();
 
-    // Header text (RTL right-aligned & LTR serial badge on left)
+    // Emblem mark + dynamic Header text
+    drawItsuMarkOnCanvas(ctx, W - 70, 70, 34, 'light');
+
     ctx.fillStyle = '#FFFFFF';
     ctx.textAlign = 'right';
-    ctx.font = 'bold 30px Cairo, sans-serif';
-    ctx.fillText(unionName, W - 40, 62);
+    ctx.textBaseline = 'alphabetic';
+    const fittedUnion = fitCanvasSingleLineText(ctx, unionName, 540, 28, 20, 'bold', 'Cairo, sans-serif');
+    ctx.font = fittedUnion.font;
+    ctx.fillText(fittedUnion.text, W - 122, 64);
+
     ctx.fillStyle = '#BAE6FD';
-    ctx.font = '600 20px "IBM Plex Sans Arabic", sans-serif';
-    ctx.fillText(universityName, W - 40, 98);
+    ctx.font = '600 19px "IBM Plex Sans Arabic", sans-serif';
+    ctx.fillText(universityName, W - 122, 102);
 
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#10B981';
-    ctx.font = 'bold 20px "IBM Plex Sans Arabic", sans-serif';
-    ctx.fillText(academicTerm, 40, 60);
+    ctx.fillStyle = '#34D399';
+    ctx.font = 'bold 19px "IBM Plex Sans Arabic", sans-serif';
+    ctx.fillText(academicTerm, 38, 60);
     ctx.fillStyle = '#E2E8F0';
-    ctx.font = 'bold 22px "JetBrains Mono", monospace';
-    ctx.fillText(payload.cardNumber, 40, 98);
+    ctx.font = 'bold 21px "JetBrains Mono", monospace';
+    ctx.fillText(payload.cardNumber, 38, 98);
 
-    // Member Photo Frame (Right side for RTL)
-    const photoX = W - 210;
-    const photoY = 176;
+    // Member Photo Frame (Right side for RTL, safe 2.5mm margin from right edge)
+    const photoX = W - 214;
+    const photoY = 178;
     const photoW = 166;
-    const photoH = 210;
+    const photoH = 212;
     ctx.fillStyle = '#F8FAFC';
     ctx.strokeStyle = '#CBD5E1';
     ctx.lineWidth = 3;
@@ -724,18 +1009,18 @@ export async function downloadCr80CardPng(payload: Cr80CardPngPayload): Promise<
 
     if (payload.photoDataUrl) {
       try {
-        const photoImg = await new Promise<HTMLImageElement>((resolve, reject) => {
-          const img = new Image();
-          img.crossOrigin = 'anonymous';
-          img.onload = () => resolve(img);
-          img.onerror = () => reject(new Error('Photo load failed'));
-          img.src = payload.photoDataUrl!;
-        });
+        const photoImg = await loadImageFromUrl(payload.photoDataUrl);
+        const crop = computeCoverCropRect(
+          photoImg.naturalWidth || photoImg.width,
+          photoImg.naturalHeight || photoImg.height,
+          photoW,
+          photoH
+        );
         ctx.save();
         ctx.beginPath();
         ctx.rect(photoX, photoY, photoW, photoH);
         ctx.clip();
-        ctx.drawImage(photoImg, photoX, photoY, photoW, photoH);
+        ctx.drawImage(photoImg, crop.sx, crop.sy, crop.sw, crop.sh, photoX, photoY, photoW, photoH);
         ctx.restore();
       } catch {
         ctx.fillStyle = '#475569';
@@ -743,26 +1028,52 @@ export async function downloadCr80CardPng(payload: Cr80CardPngPayload): Promise<
         ctx.font = '20px "IBM Plex Sans Arabic", sans-serif';
         ctx.fillText('بدون صورة', photoX + photoW / 2, photoY + photoH / 2);
       }
+    } else {
+      ctx.fillStyle = '#64748B';
+      ctx.textAlign = 'center';
+      ctx.font = '19px "IBM Plex Sans Arabic", sans-serif';
+      ctx.fillText('بدون صورة', photoX + photoW / 2, photoY + photoH / 2);
     }
 
-    // Member Text Info (to left of photo, RTL aligned)
-    const infoRight = photoX - 34;
+    // Member Text Info (constrained strictly to infoWidth so it never clips left edge)
+    const infoRight = photoX - 30;
+    const infoMaxW = infoRight - 36;
     ctx.textAlign = 'right';
+
     ctx.fillStyle = '#0F172A';
-    ctx.font = '800 38px Cairo, sans-serif';
-    ctx.fillText(payload.fullName, infoRight, 232);
+    const fittedName = fitCanvasSingleLineText(ctx, payload.fullName, infoMaxW, 38, 26, '800', 'Cairo, sans-serif');
+    ctx.font = fittedName.font;
+    ctx.fillText(fittedName.text, infoRight, 230);
 
     ctx.fillStyle = '#0369A1';
-    ctx.font = '700 26px "IBM Plex Sans Arabic", sans-serif';
-    ctx.fillText(payload.roleTitle, infoRight, 286);
+    const fittedRole = fitCanvasSingleLineText(
+      ctx,
+      payload.roleTitle,
+      infoMaxW,
+      25,
+      18,
+      '700',
+      '"IBM Plex Sans Arabic", sans-serif'
+    );
+    ctx.font = fittedRole.font;
+    ctx.fillText(fittedRole.text, infoRight, 282);
 
     ctx.fillStyle = '#475569';
-    ctx.font = '600 23px "IBM Plex Sans Arabic", sans-serif';
-    ctx.fillText(`قسم ${payload.department}`, infoRight, 332);
+    const fittedDept = fitCanvasSingleLineText(
+      ctx,
+      `قسم ${payload.department}`,
+      infoMaxW,
+      22,
+      17,
+      '600',
+      '"IBM Plex Sans Arabic", sans-serif'
+    );
+    ctx.font = fittedDept.font;
+    ctx.fillText(fittedDept.text, infoRight, 328);
 
     ctx.fillStyle = '#0F172A';
     ctx.font = '600 22px "JetBrains Mono", monospace';
-    ctx.fillText(`القيد الجامعي: ${payload.studentId}`, infoRight, 382);
+    ctx.fillText(`القيد الجامعي: ${payload.studentId}`, infoRight, 378);
 
     // Bottom Strip
     ctx.fillStyle = '#F8FAFC';
@@ -772,15 +1083,25 @@ export async function downloadCr80CardPng(payload: Cr80CardPngPayload): Promise<
 
     ctx.textAlign = 'right';
     ctx.fillStyle = '#047857';
-    ctx.font = '700 20px "IBM Plex Sans Arabic", sans-serif';
-    ctx.fillText('بطاقة عضوية معتمدة · الجهة الأمامية', W - 40, H - 30);
+    const bottomBrandText = `${unionName} · ${universityName}`;
+    const fittedBottom = fitCanvasSingleLineText(
+      ctx,
+      bottomBrandText,
+      640,
+      19,
+      14,
+      '700',
+      '"IBM Plex Sans Arabic", sans-serif'
+    );
+    ctx.font = fittedBottom.font;
+    ctx.fillText(fittedBottom.text, W - 38, H - 30);
 
     ctx.textAlign = 'left';
     ctx.fillStyle = '#0369A1';
     ctx.font = '700 20px "JetBrains Mono", monospace';
-    ctx.fillText(payload.cardNumber, 40, H - 30);
+    ctx.fillText(payload.cardNumber, 38, H - 30);
   } else {
-    // BACK FACE: Official Multi-Color Gradient + Hexagonal Lattice + High-Contrast QR
+    // BACK FACE: Official Multi-Color Gradient + Hexagonal Lattice + Emblem + High-Contrast QR
     const grad = ctx.createLinearGradient(0, 0, W, H);
     grad.addColorStop(0, '#0F172A');
     grad.addColorStop(0.45, '#0C3051');
@@ -790,23 +1111,33 @@ export async function downloadCr80CardPng(payload: Cr80CardPngPayload): Promise<
     ctx.fillRect(0, 0, W, H);
     drawHexLatticeOnCanvas(ctx, W, H, 'rgba(255, 255, 255, 0.14)');
 
-    // Header bar
+    drawItsuMarkOnCanvas(ctx, W - 68, 72, 30, 'light');
+
     ctx.textAlign = 'right';
     ctx.fillStyle = '#FFFFFF';
-    ctx.font = 'bold 28px Cairo, sans-serif';
-    ctx.fillText('بطاقة التعريف الرسمية · التحقق الرقمي', W - 44, 68);
+    ctx.font = 'bold 26px Cairo, sans-serif';
+    ctx.fillText('بطاقة التعريف الرسمية · التحقق الرقمي', W - 116, 68);
     ctx.fillStyle = '#BAE6FD';
-    ctx.font = '600 19px "IBM Plex Sans Arabic", sans-serif';
-    ctx.fillText(`${unionName} · ${universityName}`, W - 44, 102);
+    const fittedSub = fitCanvasSingleLineText(
+      ctx,
+      `${unionName} · ${universityName}`,
+      600,
+      18,
+      14,
+      '600',
+      '"IBM Plex Sans Arabic", sans-serif'
+    );
+    ctx.font = fittedSub.font;
+    ctx.fillText(fittedSub.text, W - 116, 102);
 
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#10B981';
-    ctx.font = 'bold 22px "JetBrains Mono", monospace';
+    ctx.fillStyle = '#34D399';
+    ctx.font = 'bold 21px "JetBrains Mono", monospace';
     ctx.fillText('ITSU · BACK', 44, 72);
 
     // QR Code white card on left side
     const qrBoxSize = 232;
-    const qrBoxX = 56;
+    const qrBoxX = 52;
     const qrBoxY = 178;
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(qrBoxX, qrBoxY, qrBoxSize, qrBoxSize);
@@ -818,18 +1149,38 @@ export async function downloadCr80CardPng(payload: Cr80CardPngPayload): Promise<
       }
     }
 
-    // Verification copy on right side
-    const textRight = W - 48;
+    // Verification copy on right side cleanly bounded so it never touches QR box
+    const textRight = W - 46;
+    const copyMaxWidth = textRight - (qrBoxX + qrBoxSize + 28);
     ctx.textAlign = 'right';
     ctx.fillStyle = '#FFFFFF';
-    ctx.font = 'bold 26px Cairo, sans-serif';
-    ctx.fillText('تُقرأ بالماسح الضوئي للتحقق من سريان العضوية', textRight, 234);
+    const titleFit = fitCanvasSingleLineText(
+      ctx,
+      'تُقرأ بالماسح الضوئي للتحقق من سريان العضوية',
+      copyMaxWidth,
+      25,
+      18,
+      'bold',
+      'Cairo, sans-serif'
+    );
+    ctx.font = titleFit.font;
+    ctx.fillText(titleFit.text, textRight, 230);
 
     ctx.fillStyle = '#E2E8F0';
-    ctx.font = '500 21px "IBM Plex Sans Arabic", sans-serif';
-    ctx.fillText('• هذه البطاقة ملك لاتحاد طلبة كلية تقنية المعلومات.', textRight, 294);
-    ctx.fillText('• تُستخدم لإثبات الهوية الطلابية والمشاركة في الفعاليات.', textRight, 338);
-    ctx.fillText('• يُرجى تسليمها لأمانة الاتحاد عند العثور عليها.', textRight, 382);
+    ctx.font = '500 20px "IBM Plex Sans Arabic", sans-serif';
+    const bulletLines = [
+      `• هذه البطاقة ملك لـ ${unionName}.`,
+      '• تُستخدم لإثبات الهوية الطلابية والمشاركة في الفعاليات.',
+      '• يُرجى تسليمها لأمانة الاتحاد عند العثور عليها.',
+    ];
+    let yCursor = 286;
+    bulletLines.forEach((line) => {
+      const wrapped = wrapCanvasTextToWidth(ctx, line, copyMaxWidth, 2);
+      wrapped.forEach((wLine) => {
+        ctx.fillText(wLine, textRight, yCursor);
+        yCursor += 34;
+      });
+    });
 
     // Footer bar
     ctx.fillStyle = 'rgba(255,255,255,0.22)';
@@ -853,6 +1204,354 @@ export async function downloadCr80CardPng(payload: Cr80CardPngPayload): Promise<
   triggerDownloadBlob(
     payload.filename.endsWith('.png') ? payload.filename : `${payload.filename}.png`,
     pngBlob
+  );
+  return true;
+}
+
+export interface CertificatePngPayload {
+  filename: string;
+  orientation: 'landscape' | 'portrait';
+  styleVariant: 'classic' | 'modern' | 'minimal';
+  unionName: string;
+  unionCode: string;
+  institution: string;
+  university: string;
+  recipientName: string;
+  roleReason: string;
+  eventTitle: string;
+  committeeName: string;
+  presidentName?: string;
+  secondSignerTitle: string;
+  dateLabel: string;
+  certCode: string;
+  qrSvgElement?: SVGSVGElement | null;
+}
+
+export async function downloadCertificatePng(payload: CertificatePngPayload): Promise<boolean> {
+  if (typeof document === 'undefined') return false;
+  await waitForCanvasFonts();
+
+  const isLandscape = payload.orientation === 'landscape';
+  const W = isLandscape ? 1754 : 1240; // Crisp 150 DPI A4 PNG
+  const H = isLandscape ? 1240 : 1754;
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return false;
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, W, H);
+
+  if (payload.styleVariant === 'modern') {
+    drawHexLatticeOnCanvas(ctx, W, H, 'rgba(2, 132, 199, 0.06)');
+    const topBar = ctx.createLinearGradient(0, 0, W, 0);
+    topBar.addColorStop(0, '#0F172A');
+    topBar.addColorStop(0.5, '#0284C7');
+    topBar.addColorStop(1, '#047857');
+    ctx.fillStyle = topBar;
+    ctx.fillRect(36, 36, W - 72, 14);
+  }
+
+  // Outer Frame
+  ctx.strokeStyle =
+    payload.styleVariant === 'classic'
+      ? '#0F172A'
+      : payload.styleVariant === 'modern'
+        ? '#0284C7'
+        : '#475569';
+  ctx.lineWidth = payload.styleVariant === 'minimal' ? 4 : 8;
+  ctx.strokeRect(36, 36, W - 72, H - 72);
+
+  ctx.strokeStyle =
+    payload.styleVariant === 'classic' ? '#B45309' : 'rgba(2, 132, 199, 0.35)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(52, 52, W - 104, H - 104);
+
+  // Header
+  drawItsuMarkOnCanvas(ctx, W - 124, 138, 42, 'color');
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#0F172A';
+  ctx.font = '800 30px Cairo, sans-serif';
+  ctx.fillText(payload.unionName, W - 186, 130);
+  ctx.fillStyle = '#0369A1';
+  ctx.font = '600 22px "IBM Plex Sans Arabic", sans-serif';
+  ctx.fillText(`${payload.institution} · ${payload.university}`, W - 186, 168);
+
+  // QR & Code on left
+  if (payload.qrSvgElement) {
+    const qrImg = await rasterizeSvgToImage(payload.qrSvgElement, 96);
+    if (qrImg) ctx.drawImage(qrImg, 90, 92, 96, 96);
+  }
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#0369A1';
+  ctx.font = 'bold 20px "JetBrains Mono", monospace';
+  ctx.fillText(payload.certCode, 200, 132);
+  ctx.fillStyle = '#475569';
+  ctx.font = '600 19px "IBM Plex Sans Arabic", sans-serif';
+  ctx.fillText(payload.dateLabel, 200, 164);
+
+  ctx.fillStyle = '#CBD5E1';
+  ctx.fillRect(88, 224, W - 176, 2);
+
+  // Center Body
+  const centerX = W / 2;
+  const centerY = H * 0.5;
+  ctx.textAlign = 'center';
+
+  ctx.fillStyle = '#0369A1';
+  ctx.font = '700 22px "IBM Plex Sans Arabic", sans-serif';
+  ctx.fillText(`${payload.university} · ${payload.institution}`, centerX, centerY - (isLandscape ? 210 : 280));
+
+  ctx.fillStyle = '#0F172A';
+  ctx.font = `800 ${isLandscape ? 58 : 64}px Cairo, sans-serif`;
+  ctx.fillText('شهادة شكر وتقدير', centerX, centerY - (isLandscape ? 135 : 190));
+
+  ctx.fillStyle = payload.styleVariant === 'classic' ? '#B45309' : '#0284C7';
+  ctx.fillRect(centerX - 90, centerY - (isLandscape ? 102 : 148), 180, 6);
+
+  ctx.fillStyle = '#475569';
+  ctx.font = '600 27px "IBM Plex Sans Arabic", sans-serif';
+  ctx.fillText(`يتقدم ${payload.unionName} بخالص الشكر والتقدير إلى:`, centerX, centerY - (isLandscape ? 42 : 74));
+
+  // Auto-fit Recipient Name
+  const nameFit = fitCanvasSingleLineText(
+    ctx,
+    payload.recipientName,
+    W - 240,
+    isLandscape ? 66 : 62,
+    38,
+    '800',
+    'Cairo, sans-serif'
+  );
+  ctx.fillStyle = '#0F172A';
+  ctx.font = nameFit.font;
+  ctx.fillText(nameFit.text, centerX, centerY + (isLandscape ? 48 : 34));
+
+  ctx.fillStyle = 'rgba(2, 132, 199, 0.35)';
+  ctx.fillRect(centerX - 280, centerY + (isLandscape ? 72 : 62), 560, 3);
+
+  // Reason + Event multi-line wrap
+  const reasonFull = `${payload.roleReason} ضمن فعاليات «${payload.eventTitle}»، متمنين له دوام التوفيق والتميز الأكاديمي.`;
+  ctx.fillStyle = '#1E293B';
+  ctx.font = '500 27px "IBM Plex Sans Arabic", sans-serif';
+  const wrappedReason = wrapCanvasTextToWidth(ctx, reasonFull, W - 260, 4);
+  let yReason = centerY + (isLandscape ? 130 : 134);
+  wrappedReason.forEach((line) => {
+    ctx.fillText(line, centerX, yReason);
+    yReason += 44;
+  });
+
+  if (payload.committeeName) {
+    ctx.fillStyle = '#047857';
+    ctx.font = '700 22px "IBM Plex Sans Arabic", sans-serif';
+    ctx.fillText(`الجهة الموصية بالإصدار: ${payload.committeeName}`, centerX, yReason + 28);
+  }
+
+  // Footer Signatures
+  const footerY = H - 180;
+  ctx.fillStyle = '#E2E8F0';
+  ctx.fillRect(88, footerY - 36, W - 176, 2);
+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#0F172A';
+  ctx.font = '700 23px "IBM Plex Sans Arabic", sans-serif';
+  ctx.fillText('رئيس اتحاد الطلبة', W - 104, footerY);
+  if (payload.presidentName?.trim()) {
+    ctx.fillStyle = '#475569';
+    ctx.font = '500 20px "IBM Plex Sans Arabic", sans-serif';
+    ctx.fillText(payload.presidentName, W - 104, footerY + 34);
+  }
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#64748B';
+  ctx.font = '600 18px "JetBrains Mono", monospace';
+  ctx.fillText(payload.university, centerX, footerY + 46);
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#0F172A';
+  ctx.font = '700 23px "IBM Plex Sans Arabic", sans-serif';
+  ctx.fillText(payload.secondSignerTitle, 104, footerY);
+  ctx.fillStyle = '#475569';
+  ctx.font = '500 20px "IBM Plex Sans Arabic", sans-serif';
+  ctx.fillText(payload.dateLabel, 104, footerY + 34);
+
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob((b) => resolve(b), 'image/png'));
+  if (!blob) return false;
+  triggerDownloadBlob(
+    payload.filename.endsWith('.png') ? payload.filename : `${payload.filename}.png`,
+    blob
+  );
+  return true;
+}
+
+export interface DigitalCardPngPayload {
+  filename: string;
+  fullName: string;
+  usernameLine: string;
+  departmentLine: string;
+  cardNumber: string;
+  deliveryLabel: string;
+  unionTitle: string;
+  qrSvgElement?: SVGSVGElement | null;
+}
+
+export async function downloadDigitalMembershipPng(payload: DigitalCardPngPayload): Promise<boolean> {
+  if (typeof document === 'undefined') return false;
+  await waitForCanvasFonts();
+
+  const W = 1011;
+  const H = 638;
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return false;
+
+  const grad = ctx.createLinearGradient(0, 0, W, H);
+  grad.addColorStop(0, '#0F172A');
+  grad.addColorStop(0.5, '#0C3051');
+  grad.addColorStop(1, '#047857');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+  drawHexLatticeOnCanvas(ctx, W, H, 'rgba(255, 255, 255, 0.1)');
+
+  drawItsuMarkOnCanvas(ctx, W - 68, 68, 28, 'light');
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#E2E8F0';
+  ctx.font = '700 22px "IBM Plex Sans Arabic", sans-serif';
+  ctx.fillText(payload.unionTitle, W - 114, 76);
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#6EE7B7';
+  ctx.font = '700 21px "IBM Plex Sans Arabic", sans-serif';
+  ctx.fillText('عضوية مفعّلة', 44, 76);
+
+  ctx.fillStyle = 'rgba(255,255,255,0.2)';
+  ctx.fillRect(44, 114, W - 88, 2);
+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#FFFFFF';
+  const nameFit = fitCanvasSingleLineText(ctx, payload.fullName, W - 100, 42, 28, '800', 'Cairo, sans-serif');
+  ctx.font = nameFit.font;
+  ctx.fillText(nameFit.text, W - 48, 206);
+
+  ctx.fillStyle = '#BAE6FD';
+  ctx.font = '600 23px "JetBrains Mono", monospace';
+  ctx.fillText(payload.usernameLine, W - 48, 254);
+
+  ctx.fillStyle = '#E2E8F0';
+  const deptFit = fitCanvasSingleLineText(ctx, payload.departmentLine, W - 100, 23, 17, '500', '"IBM Plex Sans Arabic", sans-serif');
+  ctx.font = deptFit.font;
+  ctx.fillText(deptFit.text, W - 48, 300);
+
+  ctx.fillStyle = 'rgba(255,255,255,0.2)';
+  ctx.fillRect(44, 370, W - 88, 2);
+
+  if (payload.qrSvgElement) {
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(48, 404, 184, 184);
+    const qrImg = await rasterizeSvgToImage(payload.qrSvgElement, 164);
+    if (qrImg) ctx.drawImage(qrImg, 58, 414, 164, 164);
+  }
+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#CBD5E1';
+  ctx.font = '500 20px "IBM Plex Sans Arabic", sans-serif';
+  ctx.fillText('رمز البطاقة المعتمد', W - 48, 434);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '800 30px "JetBrains Mono", monospace';
+  ctx.fillText(payload.cardNumber, W - 48, 476);
+
+  ctx.fillStyle = '#A7F3D0';
+  ctx.font = '700 22px "IBM Plex Sans Arabic", sans-serif';
+  ctx.fillText(payload.deliveryLabel, W - 48, 540);
+
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob((b) => resolve(b), 'image/png'));
+  if (!blob) return false;
+  triggerDownloadBlob(
+    payload.filename.endsWith('.png') ? payload.filename : `${payload.filename}.png`,
+    blob
+  );
+  return true;
+}
+
+export interface EventPassPngPayload {
+  filename: string;
+  eventTitle: string;
+  dateLabel: string;
+  studentName: string;
+  studentId: string;
+  department: string;
+  passCode: string;
+  qrSvgElement?: SVGSVGElement | null;
+}
+
+export async function downloadEventPassPng(payload: EventPassPngPayload): Promise<boolean> {
+  if (typeof document === 'undefined') return false;
+  await waitForCanvasFonts();
+
+  const W = 900;
+  const H = 480;
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return false;
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = '#0284C7';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(14, 14, W - 28, H - 28);
+
+  const headerGrad = ctx.createLinearGradient(0, 0, W, 110);
+  headerGrad.addColorStop(0, '#0F172A');
+  headerGrad.addColorStop(1, '#0284C7');
+  ctx.fillStyle = headerGrad;
+  ctx.fillRect(14, 14, W - 28, 108);
+
+  drawItsuMarkOnCanvas(ctx, W - 70, 68, 28, 'light');
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#FFFFFF';
+  const titleFit = fitCanvasSingleLineText(ctx, payload.eventTitle, W - 150, 26, 18, '800', 'Cairo, sans-serif');
+  ctx.font = titleFit.font;
+  ctx.fillText(titleFit.text, W - 114, 62);
+  ctx.fillStyle = '#BAE6FD';
+  ctx.font = '600 18px "IBM Plex Sans Arabic", sans-serif';
+  ctx.fillText(`تصريح حضور فعالية · ${payload.dateLabel}`, W - 114, 96);
+
+  if (payload.qrSvgElement) {
+    ctx.fillStyle = '#F8FAFC';
+    ctx.strokeStyle = '#CBD5E1';
+    ctx.lineWidth = 2;
+    ctx.fillRect(46, 160, 240, 240);
+    ctx.strokeRect(46, 160, 240, 240);
+    const qrImg = await rasterizeSvgToImage(payload.qrSvgElement, 212);
+    if (qrImg) ctx.drawImage(qrImg, 60, 174, 212, 212);
+  }
+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#0F172A';
+  const nameFit = fitCanvasSingleLineText(ctx, payload.studentName, W - 360, 34, 22, '800', 'Cairo, sans-serif');
+  ctx.font = nameFit.font;
+  ctx.fillText(nameFit.text, W - 48, 214);
+
+  ctx.fillStyle = '#475569';
+  ctx.font = '600 22px "IBM Plex Sans Arabic", sans-serif';
+  ctx.fillText(`القسم: ${payload.department}`, W - 48, 266);
+  ctx.fillStyle = '#0F172A';
+  ctx.font = '700 22px "JetBrains Mono", monospace';
+  ctx.fillText(`القيد الجامعي: ${payload.studentId}`, W - 48, 314);
+  ctx.fillStyle = '#047857';
+  ctx.font = '800 24px "JetBrains Mono", monospace';
+  ctx.fillText(`PASS: ${payload.passCode}`, W - 48, 372);
+
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob((b) => resolve(b), 'image/png'));
+  if (!blob) return false;
+  triggerDownloadBlob(
+    payload.filename.endsWith('.png') ? payload.filename : `${payload.filename}.png`,
+    blob
   );
   return true;
 }

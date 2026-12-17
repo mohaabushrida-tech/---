@@ -1,8 +1,18 @@
-import { Maximize2, Printer, RotateCcw, SlidersHorizontal } from 'lucide-react';
-import type { ReactNode } from 'react';
+import {
+  AlertTriangle,
+  Droplets,
+  Eye,
+  Maximize2,
+  Printer,
+  RotateCcw,
+  Ruler,
+  SlidersHorizontal,
+} from 'lucide-react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
   OFFICIAL_PAPER_FORMATS,
   PRINT_FORMAT_SPECS,
+  computeResponsivePreviewScale,
   resolvePrintSettings,
   type CustomPrintDimensions,
   type PrintFormatId,
@@ -21,6 +31,10 @@ interface TemplatePrintToolbarProps {
   printButtonLabel?: string;
   compact?: boolean;
   showOrientationQuickSwitch?: boolean;
+  inkSaver?: boolean;
+  onToggleInkSaver?: (next: boolean) => void;
+  onOpenFullPreview?: () => void;
+  onOpenCalibration?: () => void;
 }
 
 export function TemplatePrintToolbar({
@@ -31,6 +45,10 @@ export function TemplatePrintToolbar({
   printButtonLabel,
   compact = false,
   showOrientationQuickSwitch = false,
+  inkSaver = false,
+  onToggleInkSaver,
+  onOpenFullPreview,
+  onOpenCalibration,
 }: TemplatePrintToolbarProps) {
   const resolved = resolvePrintSettings(value.format, value.custom);
   const spec = PRINT_FORMAT_SPECS[value.format];
@@ -105,6 +123,35 @@ export function TemplatePrintToolbar({
               </button>
             </div>
           )}
+
+          {onToggleInkSaver && (
+            <button
+              type="button"
+              onClick={() => onToggleInkSaver(!inkSaver)}
+              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold transition-colors ${
+                inkSaver
+                  ? 'bg-[#047857] border-[#047857] text-white'
+                  : 'border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0E1C2F] text-[#475569] dark:text-[#CBD5E1]'
+              }`}
+              title="طباعة موفرة للحبر بالأبيض والأسود الواضح"
+            >
+              <Droplets className="w-3 h-3" aria-hidden="true" />
+              <span>توفير الحبر</span>
+            </button>
+          )}
+
+          {onOpenCalibration && (
+            <button
+              type="button"
+              onClick={onOpenCalibration}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0E1C2F] text-[11px] font-semibold text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]"
+              title="فحص دقة الطابعة بالمسطرة (100 مم)"
+            >
+              <Ruler className="w-3 h-3" aria-hidden="true" />
+              <span>معايرة</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={handleReset}
@@ -114,6 +161,18 @@ export function TemplatePrintToolbar({
             <RotateCcw className="w-3 h-3" aria-hidden="true" />
             <span>افتراضي</span>
           </button>
+
+          {onOpenFullPreview && (
+            <button
+              type="button"
+              onClick={onOpenFullPreview}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#047857] hover:bg-[#059669] text-white text-[11px] font-semibold"
+            >
+              <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>معاينة كاملة</span>
+            </button>
+          )}
+
           {onPrint && (
             <button
               type="button"
@@ -260,66 +319,174 @@ export function TemplatePrintToolbar({
 interface DocumentDimensionFrameProps {
   paperState: PaperPresetState;
   pageCount?: number;
+  inkSaver?: boolean;
+  onOpenFullPreview?: () => void;
+  onAutoReduceScale?: () => void;
   children: ReactNode;
 }
 
 export function DocumentDimensionFrame({
   paperState,
   pageCount,
+  inkSaver = false,
+  onOpenFullPreview,
+  onAutoReduceScale,
   children,
 }: DocumentDimensionFrameProps) {
+  const outerContainerRef = useRef<HTMLDivElement | null>(null);
+  const innerSheetRef = useRef<HTMLDivElement | null>(null);
+  const [containerWidth, setContainerWidth] = useState(660);
+  const [unscaledHeight, setUnscaledHeight] = useState(900);
+  const [overflowPages, setOverflowPages] = useState<number[]>([]);
+
   const resolved = resolvePrintSettings(paperState.format, paperState.custom);
   const isPortrait = resolved.heightMm > resolved.widthMm;
-  // Lock proportional preview width so A4 Portrait (210x297) and A4 Landscape (297x210) match true paper geometry
-  const maxPreviewWidthPx = isPortrait
-    ? Math.min(660, Math.max(380, Math.round((resolved.widthMm / 210) * 600)))
+  const targetMaxDesktopPx = isPortrait
+    ? Math.min(680, Math.max(380, Math.round((resolved.widthMm / 210) * 600)))
     : Math.min(920, Math.max(460, Math.round((resolved.widthMm / 210) * 600)));
+
   const contentWidthMm = Math.max(40, resolved.widthMm - resolved.marginMm * 2);
   const contentHeightMm = Math.max(60, resolved.heightMm - resolved.marginMm * 2);
   const physicalPrintableWidthPx = Math.round(contentWidthMm * 3.779527559);
-  const previewZoom = Math.min(1.25, Math.max(0.45, maxPreviewWidthPx / Math.max(1, physicalPrintableWidthPx)));
   const previewMinHeightPx = Math.round(
     physicalPrintableWidthPx * (contentHeightMm / Math.max(1, contentWidthMm))
   );
   const previewPaddingPx = Math.round(14 + resolved.marginMm * 1.15);
 
+  const effectiveAvailWidth = Math.min(containerWidth, targetMaxDesktopPx);
+  const previewScale = computeResponsivePreviewScale(
+    effectiveAvailWidth,
+    physicalPrintableWidthPx,
+    1.15
+  );
+
+  useLayoutEffect(() => {
+    const outerEl = outerContainerRef.current;
+    const innerEl = innerSheetRef.current;
+    if (!outerEl || !innerEl) return;
+
+    const updateMetrics = () => {
+      const w = outerEl.clientWidth;
+      if (w > 0) setContainerWidth(w);
+      const h = innerEl.scrollHeight || innerEl.offsetHeight;
+      if (h > 0) setUnscaledHeight(h);
+
+      // Real DOM overflow check across fixed page bodies
+      const bodies = innerEl.querySelectorAll<HTMLElement>('[data-overflow-check="1"]');
+      const nextOverflow: number[] = [];
+      bodies.forEach((bodyEl, idx) => {
+        if (bodyEl.scrollHeight > bodyEl.clientHeight + 6) {
+          const pNum = Number(bodyEl.dataset.pageNum) || idx + 1;
+          nextOverflow.push(pNum);
+        }
+      });
+      setOverflowPages((prev) => {
+        if (prev.length === nextOverflow.length && prev.every((v, i) => v === nextOverflow[i])) {
+          return prev;
+        }
+        return nextOverflow;
+      });
+    };
+
+    updateMetrics();
+    const ro = new ResizeObserver(updateMetrics);
+    ro.observe(outerEl);
+    ro.observe(innerEl);
+    return () => ro.disconnect();
+  }, [physicalPrintableWidthPx, resolved.scalePercent, children]);
+
+  const scaledWidth = Math.round(physicalPrintableWidthPx * previewScale);
+  const scaledHeight = Math.round(unscaledHeight * previewScale);
+
   return (
-    <div className="space-y-2">
-      <div className="print:hidden flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-[#0F172A] text-white text-[11px]">
-        <div className="flex items-center gap-2">
-          <Maximize2 className="w-3.5 h-3.5 text-[#38BDF8]" aria-hidden="true" />
-          <span className="font-semibold">{resolved.paperName}</span>
+    <div className="space-y-2.5 min-w-0">
+      <div className="print:hidden flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#0F172A] text-white text-[11px]">
+        <div className="flex items-center gap-2 min-w-0">
+          <Maximize2 className="w-3.5 h-3.5 text-[#38BDF8] shrink-0" aria-hidden="true" />
+          <span className="font-semibold truncate">{resolved.paperName}</span>
           {typeof pageCount === 'number' && pageCount > 0 && (
-            <span className="font-mono-tabular text-[#38BDF8]">
-              · {pageCount === 1 ? 'صفحة واحدة (قالب ثابت)' : `${pageCount} صفحات بقالب ثابت`}
+            <span className="tabular-nums font-bold text-[#38BDF8] shrink-0">
+              · {pageCount === 1 ? 'صفحة واحدة' : pageCount === 2 ? 'صفحتان' : `${pageCount} صفحات ثابتة`}
             </span>
           )}
         </div>
-        <div className="flex items-center gap-3 font-mono-tabular text-[#CBD5E1]">
-          <span>{resolved.dimensionsLabel}</span>
-          <span>هامش {resolved.marginMm} مم</span>
+        <div className="flex flex-wrap items-center gap-2.5 tabular-nums text-[#CBD5E1]">
+          <span className="font-mono-tabular" dir="ltr">{resolved.dimensionsLabel}</span>
+          <span className="hidden sm:inline">هامش {resolved.marginMm} مم</span>
           <span>مقياس {resolved.scalePercent}%</span>
-          <span className="text-[#10B981]">ملء كامل الصفحة 100%</span>
+          <span className="text-[#10B981] font-semibold">عرض {Math.round(previewScale * 100)}%</span>
+          {onOpenFullPreview && (
+            <button
+              type="button"
+              onClick={onOpenFullPreview}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#0284C7] hover:bg-[#0369A1] text-white font-sans font-bold text-[10.5px]"
+            >
+              <Eye className="w-3 h-3" aria-hidden="true" />
+              <span>تكبير المعاينة</span>
+            </button>
+          )}
         </div>
       </div>
+
+      {overflowPages.length > 0 && (
+        <div
+          role="alert"
+          className="print:hidden flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200 text-xs"
+        >
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+            <span>
+              تنبيه: المحتوى في الصفحة ({overflowPages.join('، ')}) أطول قليلاً من الحدود الثابتة وقد ينقص سطر في الطباعة.
+            </span>
+          </div>
+          {onAutoReduceScale && (
+            <button
+              type="button"
+              onClick={onAutoReduceScale}
+              className="px-2.5 py-1 rounded-md bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold shrink-0"
+            >
+              ملاءمة تلقائية (-5% مقياس)
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Responsive transform scaler: never breaks CSS media queries or overflows phones */}
       <div
-        className="mx-auto max-w-full overflow-x-auto transition-all duration-200"
-        style={{ maxWidth: `${maxPreviewWidthPx}px` }}
+        ref={outerContainerRef}
+        className="w-full flex justify-center overflow-hidden"
+        data-testid="document-preview-viewport"
       >
         <div
-          className="itsu-preview-scaler transition-all duration-200"
+          className="relative shrink-0"
+          dir="ltr"
           style={{
-            width: `${physicalPrintableWidthPx}px`,
-            zoom: previewZoom,
-            ['--itsu-preview-pad' as string]: `${previewPaddingPx}px`,
-            ['--itsu-preview-min-h' as string]: `${previewMinHeightPx}px`,
-            ['--itsu-page-aspect' as string]: `${resolved.widthMm} / ${resolved.heightMm}`,
-            ['--itsu-body-scale' as string]: `${resolved.scalePercent}%`,
+            width: `${scaledWidth}px`,
+            height: `${scaledHeight}px`,
           }}
         >
-          {children}
+          <div
+            ref={innerSheetRef}
+            dir="rtl"
+            className={`itsu-preview-scaler ${inkSaver ? 'itsu-ink-saver-preview' : ''}`}
+            style={{
+              width: `${physicalPrintableWidthPx}px`,
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              transform: `scale(${previewScale})`,
+              transformOrigin: 'top left',
+              ['--itsu-preview-pad' as string]: `${previewPaddingPx}px`,
+              ['--itsu-preview-min-h' as string]: `${previewMinHeightPx}px`,
+              ['--itsu-page-aspect' as string]: `${resolved.widthMm} / ${resolved.heightMm}`,
+              ['--itsu-body-scale' as string]: `${resolved.scalePercent}%`,
+            }}
+          >
+            {children}
+          </div>
         </div>
       </div>
     </div>
   );
 }
+

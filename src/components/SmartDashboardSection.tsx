@@ -435,6 +435,7 @@ export function SmartDashboardSection({
             allRoles={allRoles}
             lostCardRequests={lostCardRequests}
             activeTermLabel={unionSettings.activeTermLabel}
+            brandIdentity={unionSettings.brandIdentity}
             onFeedback={setStatusFeedback}
           />
         )}

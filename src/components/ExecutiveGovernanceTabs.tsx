@@ -1,5 +1,6 @@
 import {
   ClipboardList,
+  Droplets,
   ExternalLink,
   Plus,
   Printer,
@@ -39,12 +40,13 @@ import {
 import type { MonthlyPerformanceReport } from '../utils/metrics';
 import { paginateTableRows } from '../utils/documentPagination';
 import { formatFirestoreUiError } from '../utils/errorMessages';
-import { triggerIsolatedPrint } from '../utils/printSystem';
+import { PRINT_FORMAT_SPECS, triggerIsolatedPrint } from '../utils/printSystem';
 import { hasMinRole } from '../utils/rbac';
 import { budgetEntrySchema, getFirstZodErrorMessage } from '../utils/schemas';
 import { useConfirm } from './ConfirmDialog';
 import { DocumentPagesStack, FixedDocumentSheet } from './FixedDocumentSheet';
 import { ItsuLogo } from './ItsuBrand';
+import { DocumentDimensionFrame, type PaperPresetState } from './TemplatePrintToolbar';
 
 interface BudgetLedgerPanelProps {
   budgetEntries: BudgetEntry[];
@@ -728,7 +730,21 @@ export function PrintableExecutiveReportButton({
   presidentName,
 }: PrintableExecutiveReportButtonProps) {
   const [open, setOpen] = useState(false);
+  const [inkSaver, setInkSaver] = useState(false);
   const deanReportRef = useRef<HTMLDivElement>(null);
+
+  const paperState: PaperPresetState = useMemo(
+    () => ({
+      format: 'a4-portrait',
+      custom: {
+        widthMm: PRINT_FORMAT_SPECS['a4-portrait'].widthMm,
+        heightMm: PRINT_FORMAT_SPECS['a4-portrait'].heightMm,
+        marginMm: PRINT_FORMAT_SPECS['a4-portrait'].defaultMarginMm,
+        scalePercent: 100,
+      },
+    }),
+    []
+  );
 
   const budgetSummary = useMemo(
     () => calculateBudgetLedger(budgetEntries, committees),
@@ -742,6 +758,7 @@ export function PrintableExecutiveReportButton({
   const resolvedUnionCode = brand?.unionCode?.trim() || 'ITSU';
   const resolvedInstitution = brand?.institutionLabel?.trim() || 'كلية تقنية المعلومات';
   const resolvedUniversity = brand?.universityLabel?.trim() || 'جامعة سبها';
+  void presidentName;
 
   return (
     <>
@@ -756,22 +773,37 @@ export function PrintableExecutiveReportButton({
 
       {open && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/60 backdrop-blur-xs overflow-y-auto"
+          className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-[#0F172A]/60 backdrop-blur-xs overflow-y-auto"
           role="dialog"
           aria-modal="true"
           aria-labelledby="dean-report-title"
         >
           <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
-            <div className="px-6 py-4 border-b border-[#E2E8F0] dark:border-[#203959] flex items-center justify-between gap-3 bg-[#F8FAFC] dark:bg-[#102238] print:hidden">
-              <h2 id="dean-report-title" className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+            <div className="px-4 sm:px-6 py-4 border-b border-[#E2E8F0] dark:border-[#203959] flex flex-wrap items-center justify-between gap-3 bg-[#F8FAFC] dark:bg-[#102238] print:hidden">
+              <h2 id="dean-report-title" className="font-display text-sm sm:text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                 معاينة التقرير التنفيذي المعتمد لعمادة الكلية (A4)
               </h2>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
+                  onClick={() => setInkSaver((prev) => !prev)}
+                  aria-pressed={inkSaver}
+                  className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-semibold transition-colors ${
+                    inkSaver
+                      ? 'bg-[#047857] text-white border-[#047857]'
+                      : 'border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0E1C2F] text-[#475569] dark:text-[#CBD5E1]'
+                  }`}
+                >
+                  <Droplets className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>توفير الحبر</span>
+                </button>
+                <button
+                  type="button"
                   onClick={() => {
                     if (deanReportRef.current) {
-                      triggerIsolatedPrint(deanReportRef.current, 'a4-portrait');
+                      triggerIsolatedPrint(deanReportRef.current, 'a4-portrait', paperState.custom, {
+                        inkSaver,
+                      });
                     }
                   }}
                   className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#047857] text-white text-xs font-semibold hover:bg-[#065F46]"
@@ -790,9 +822,11 @@ export function PrintableExecutiveReportButton({
               </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-6 sm:p-10 bg-[#F1F5F9] dark:bg-[#07111F] space-y-6">
+            <div className="flex-1 overflow-y-auto p-3 sm:p-8 bg-[#F1F5F9] dark:bg-[#07111F] space-y-6">
               {(() => {
-                const reportPages = paginateTableRows(report.committeeRows, 6, 12);
+                const reportPages = paginateTableRows(report.committeeRows, 6, 12, {
+                  lastPageReserveRows: 2,
+                });
                 const reportHeader = (
                   <div className="flex items-start justify-between gap-4 border-b border-[#E2E8F0] pb-3.5">
                     <ItsuLogo
@@ -803,7 +837,7 @@ export function PrintableExecutiveReportButton({
                       brandCode={resolvedUnionCode}
                       committeeSubtitle={`${resolvedUniversity} · تقرير العمادة التنفيذي`}
                     />
-                    <div className="text-left text-xs space-y-0.5 text-[#475569]">
+                    <div className="text-left text-xs space-y-0.5 text-[#475569] shrink-0">
                       <div className="font-bold text-[#0F172A]">مكتب رئاسة {resolvedUnionName} · {resolvedUniversity}</div>
                       <div>الفصل الدراسي: {activeTerm}</div>
                       <div className="font-mono-tabular">
@@ -815,144 +849,153 @@ export function PrintableExecutiveReportButton({
 
                 return (
                   <div className="max-w-3xl mx-auto">
-                    <DocumentPagesStack stackRef={deanReportRef}>
-                      {reportPages.map((page) => (
-                        <FixedDocumentSheet
-                          key={page.pageNumber}
-                          pageNumber={page.pageNumber}
-                          totalPages={page.totalPages}
-                          bottomLeftText={`${resolvedUnionName} · تقرير العمادة (${activeTerm})`}
-                          bottomRightText={new Date().toISOString().slice(0, 10)}
-                          header={reportHeader}
-                          footer={
-                            page.isLastPage ? (
-                              <div className="grid grid-cols-2 gap-4 pt-3 border-t border-[#E2E8F0] text-xs">
-                                <div className="space-y-1">
-                                  <div className="font-bold text-[#0F172A]">توقيع رئيس اتحاد الطلبة</div>
-                                  <div className="text-[#475569]">{resolvedUnionName}</div>
-                                  <div className="h-8 border-b border-dashed border-[#CBD5E1] w-48" />
+                    <DocumentDimensionFrame
+                      paperState={paperState}
+                      pageCount={reportPages.length}
+                      inkSaver={inkSaver}
+                    >
+                      <DocumentPagesStack stackRef={deanReportRef}>
+                        {reportPages.map((page) => (
+                          <FixedDocumentSheet
+                            key={page.pageNumber}
+                            paperState={paperState}
+                            pageNumber={page.pageNumber}
+                            totalPages={page.totalPages}
+                            inkSaver={inkSaver}
+                            showSealSlot
+                            bottomLeftText={`${resolvedUnionName} · تقرير العمادة (${activeTerm})`}
+                            bottomRightText={new Date().toISOString().slice(0, 10)}
+                            header={reportHeader}
+                            footer={
+                              page.isLastPage ? (
+                                <div className="grid grid-cols-2 gap-4 pt-3 border-t border-[#E2E8F0] text-xs">
+                                  <div className="space-y-1">
+                                    <div className="font-bold text-[#0F172A]">توقيع رئيس اتحاد الطلبة</div>
+                                    <div className="text-[#475569]">{resolvedUnionName}</div>
+                                    <div className="h-8 border-b border-dashed border-[#CBD5E1] w-48" />
+                                  </div>
+                                  <div className="h-12" aria-hidden="true" />
                                 </div>
-                                <div className="h-12" aria-hidden="true" />
-                              </div>
-                            ) : undefined
-                          }
-                        >
-                          <div className="space-y-4">
-                            {page.isFirstPage ? (
-                              <>
-                                <div className="space-y-1">
-                                  <h3 className="font-display text-lg font-extrabold text-[#0F172A]">
-                                    ملخص الأداء التنفيذي والمالي المرفوع لعمادة {resolvedInstitution} — {resolvedUniversity}
-                                  </h3>
-                                  <p className="text-xs text-[#475569]">
-                                    معتمد من: <strong className="text-[#0F172A]">رئاسة اتحاد الطلبة</strong>
-                                  </p>
-                                </div>
+                              ) : undefined
+                            }
+                          >
+                            <div className="space-y-4">
+                              {page.isFirstPage ? (
+                                <>
+                                  <div className="space-y-1">
+                                    <h3 className="font-display text-lg font-extrabold text-[#0F172A]">
+                                      ملخص الأداء التنفيذي والمالي المرفوع لعمادة {resolvedInstitution} — {resolvedUniversity}
+                                    </h3>
+                                    <p className="text-xs text-[#475569]">
+                                      معتمد من: <strong className="text-[#0F172A]">رئاسة اتحاد الطلبة</strong>
+                                    </p>
+                                  </div>
 
-                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-                                  <div className="p-3 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0]">
-                                    <div className="text-[#475569]">نسبة الإنجاز الكلية</div>
-                                    <div className="font-mono-tabular text-lg font-extrabold text-[#0F172A] mt-0.5">
-                                      {report.activityAndCompletionRate}%
+                                  <div className="grid grid-cols-4 gap-2.5 text-xs">
+                                    <div className="p-3 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0]">
+                                      <div className="text-[#475569]">نسبة الإنجاز الكلية</div>
+                                      <div className="font-mono-tabular text-lg font-extrabold text-[#0F172A] mt-0.5">
+                                        {report.activityAndCompletionRate}%
+                                      </div>
+                                    </div>
+                                    <div className="p-3 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0]">
+                                      <div className="text-[#475569]">المستفيدون من الأنشطة</div>
+                                      <div className="font-mono-tabular text-lg font-extrabold text-[#0F172A] mt-0.5">
+                                        {report.totalBeneficiaries} طالب
+                                      </div>
+                                    </div>
+                                    <div className="p-3 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0]">
+                                      <div className="text-[#475569]">الأعضاء المعتمدون</div>
+                                      <div className="font-mono-tabular text-lg font-extrabold text-[#047857] mt-0.5">
+                                        {activeMembersCount} (معلق: {pendingMembers})
+                                      </div>
+                                    </div>
+                                    <div className="p-3 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0]">
+                                      <div className="text-[#475569]">الشكاوى المفتوحة</div>
+                                      <div className="font-mono-tabular text-lg font-extrabold text-[#0369A1] mt-0.5">
+                                        {openSupportCount}
+                                      </div>
                                     </div>
                                   </div>
-                                  <div className="p-3 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0]">
-                                    <div className="text-[#475569]">المستفيدون من الأنشطة</div>
-                                    <div className="font-mono-tabular text-lg font-extrabold text-[#0F172A] mt-0.5">
-                                      {report.totalBeneficiaries} طالب
-                                    </div>
-                                  </div>
-                                  <div className="p-3 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0]">
-                                    <div className="text-[#475569]">الأعضاء المعتمدون</div>
-                                    <div className="font-mono-tabular text-lg font-extrabold text-[#047857] mt-0.5">
-                                      {activeMembersCount} (معلق: {pendingMembers})
-                                    </div>
-                                  </div>
-                                  <div className="p-3 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0]">
-                                    <div className="text-[#475569]">الشكاوى المفتوحة</div>
-                                    <div className="font-mono-tabular text-lg font-extrabold text-[#0369A1] mt-0.5">
-                                      {openSupportCount}
-                                    </div>
-                                  </div>
+                                </>
+                              ) : (
+                                <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg px-3.5 py-2 text-xs font-semibold text-[#0369A1]">
+                                  تابع التقرير التنفيذي لعمادة {resolvedInstitution} ({activeTerm})
                                 </div>
-                              </>
-                            ) : (
-                              <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg px-3.5 py-2 text-xs font-semibold text-[#0369A1]">
-                                تابع التقرير التنفيذي لعمادة {resolvedInstitution} ({activeTerm})
-                              </div>
-                            )}
+                              )}
 
-                            <div className="space-y-1.5">
-                              <h4 className="font-display text-sm font-bold text-[#0F172A]">
-                                1. إنجاز اللجان التنفيذية ({activeTerm}) {!page.isFirstPage ? '(تابع)' : ''}
-                              </h4>
-                              <table className="w-full text-right text-xs border border-[#E2E8F0] border-collapse">
-                                <thead className="bg-[#0F172A] text-white">
-                                  <tr>
-                                    <th className="py-2 px-3">اللجنة</th>
-                                    <th className="py-2 px-3">الهدف</th>
-                                    <th className="py-2 px-3">المهام المكتملة</th>
-                                    <th className="py-2 px-3">الفعاليات</th>
-                                    <th className="py-2 px-3">الإنجاز</th>
-                                  </tr>
-                                </thead>
-                                <tbody className="divide-y divide-[#E2E8F0]">
-                                  {page.rows.map((row) => (
-                                    <tr key={row.committeeId}>
-                                      <td className="py-1.5 px-3 font-semibold">{row.committeeName}</td>
-                                      <td className="py-1.5 px-3 font-mono-tabular">{row.plannedGoal}</td>
-                                      <td className="py-1.5 px-3 font-mono-tabular">{row.completedTasks}</td>
-                                      <td className="py-1.5 px-3 font-mono-tabular">{row.eventsCount}</td>
-                                      <td className="py-1.5 px-3 font-mono-tabular font-bold">
-                                        {row.completionRate}%
-                                      </td>
+                              <div className="space-y-1.5">
+                                <h4 className="font-display text-sm font-bold text-[#0F172A]">
+                                  1. إنجاز اللجان التنفيذية ({activeTerm}) {!page.isFirstPage ? '(تابع)' : ''}
+                                </h4>
+                                <table className="w-full text-right text-xs border border-[#E2E8F0] border-collapse">
+                                  <thead className="bg-[#0F172A] text-white">
+                                    <tr>
+                                      <th className="py-2 px-3">اللجنة</th>
+                                      <th className="py-2 px-3">الهدف</th>
+                                      <th className="py-2 px-3">المهام المكتملة</th>
+                                      <th className="py-2 px-3">الفعاليات</th>
+                                      <th className="py-2 px-3">الإنجاز</th>
                                     </tr>
-                                  ))}
-                                </tbody>
-                              </table>
-                            </div>
-
-                            {page.isLastPage && (
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs pt-2 border-t border-[#E2E8F0]">
-                                <div className="space-y-1">
-                                  <h4 className="font-display text-sm font-bold text-[#0F172A]">
-                                    2. الموقف المالي الإجمالي
-                                  </h4>
-                                  <div>
-                                    المخصصات المعتمدة:{' '}
-                                    <strong className="font-mono-tabular">{budgetSummary.totalAllocated.toFixed(2)} د.ل</strong>
-                                  </div>
-                                  <div>
-                                    المصروفات المنفذة:{' '}
-                                    <strong className="font-mono-tabular">{budgetSummary.totalSpent.toFixed(2)} د.ل</strong>
-                                  </div>
-                                  <div>
-                                    الرصيد المتبقي:{' '}
-                                    <strong className="font-mono-tabular">{budgetSummary.totalRemaining.toFixed(2)} د.ل</strong>
-                                  </div>
-                                </div>
-                                <div className="space-y-1">
-                                  <h4 className="font-display text-sm font-bold text-[#0F172A]">
-                                    3. المبادرات والرضا الطلابي
-                                  </h4>
-                                  <div>
-                                    المبادرات المنشورة:{' '}
-                                    <strong className="font-mono-tabular">{initiatives.length}</strong> (مفتوحة:{' '}
-                                    {initiatives.filter((i) => i.status === 'open').length})
-                                  </div>
-                                  <div>
-                                    متوسط رضا الطلبة:{' '}
-                                    <strong className="font-mono-tabular" dir="ltr">
-                                      {report.averageSatisfactionScore} / 5 ({report.satisfactionPercentage}%)
-                                    </strong>
-                                  </div>
-                                </div>
+                                  </thead>
+                                  <tbody className="divide-y divide-[#E2E8F0]">
+                                    {page.rows.map((row) => (
+                                      <tr key={row.committeeId}>
+                                        <td className="py-1.5 px-3 font-semibold">{row.committeeName}</td>
+                                        <td className="py-1.5 px-3 font-mono-tabular">{row.plannedGoal}</td>
+                                        <td className="py-1.5 px-3 font-mono-tabular">{row.completedTasks}</td>
+                                        <td className="py-1.5 px-3 font-mono-tabular">{row.eventsCount}</td>
+                                        <td className="py-1.5 px-3 font-mono-tabular font-bold">
+                                          {row.completionRate}%
+                                        </td>
+                                      </tr>
+                                    ))}
+                                  </tbody>
+                                </table>
                               </div>
-                            )}
-                          </div>
-                        </FixedDocumentSheet>
-                      ))}
-                    </DocumentPagesStack>
+
+                              {page.isLastPage && (
+                                <div className="grid grid-cols-2 gap-4 text-xs pt-2 border-t border-[#E2E8F0]">
+                                  <div className="space-y-1">
+                                    <h4 className="font-display text-sm font-bold text-[#0F172A]">
+                                      2. الموقف المالي الإجمالي
+                                    </h4>
+                                    <div>
+                                      المخصصات المعتمدة:{' '}
+                                      <strong className="font-mono-tabular">{budgetSummary.totalAllocated.toFixed(2)} د.ل</strong>
+                                    </div>
+                                    <div>
+                                      المصروفات المنفذة:{' '}
+                                      <strong className="font-mono-tabular">{budgetSummary.totalSpent.toFixed(2)} د.ل</strong>
+                                    </div>
+                                    <div>
+                                      الرصيد المتبقي:{' '}
+                                      <strong className="font-mono-tabular">{budgetSummary.totalRemaining.toFixed(2)} د.ل</strong>
+                                    </div>
+                                  </div>
+                                  <div className="space-y-1">
+                                    <h4 className="font-display text-sm font-bold text-[#0F172A]">
+                                      3. المبادرات والرضا الطلابي
+                                    </h4>
+                                    <div>
+                                      المبادرات المنشورة:{' '}
+                                      <strong className="font-mono-tabular">{initiatives.length}</strong> (مفتوحة:{' '}
+                                      {initiatives.filter((i) => i.status === 'open').length})
+                                    </div>
+                                    <div>
+                                      متوسط رضا الطلبة:{' '}
+                                      <strong className="font-mono-tabular" dir="ltr">
+                                        {report.averageSatisfactionScore} / 5 ({report.satisfactionPercentage}%)
+                                      </strong>
+                                    </div>
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          </FixedDocumentSheet>
+                        ))}
+                      </DocumentPagesStack>
+                    </DocumentDimensionFrame>
                   </div>
                 );
               })()}

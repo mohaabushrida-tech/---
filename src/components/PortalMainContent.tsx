@@ -428,6 +428,7 @@ export function PortalMainContent() {
                   userCommitteeId={userCommitteeId}
                   grantedPermissions={grantedPermissions}
                   committees={committees}
+                  events={events}
                   archiveDocs={archiveDocs}
                   unionSettings={unionSettings}
                   departments={departments}

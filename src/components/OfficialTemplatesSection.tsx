@@ -3,16 +3,22 @@ import {
   CalendarCheck,
   ClipboardList,
   Clock3,
+  Droplets,
+  Eye,
   FileCheck2,
   FileText,
   Lock,
+  Printer,
   QrCode,
+  RotateCcw,
+  Ruler,
   ShieldCheck,
+  Stamp,
   UserCheck,
   Wallet,
   X,
 } from 'lucide-react';
-import { Suspense, useEffect, useRef, useState, type FormEvent } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { SEED_UNION_SETTINGS } from '../data/seedData';
 import { SectionLoadingSkeleton } from './SectionLoadingSkeleton';
 import {
@@ -44,6 +50,12 @@ import {
   resolvePrintSettings,
   triggerIsolatedPrint,
 } from '../utils/printSystem';
+import {
+  clearTemplateDraft,
+  loadTemplateDraft,
+  saveTemplateDraft,
+} from '../utils/templateDrafts';
+import { PrinterCalibrationModal } from './PrinterCalibrationModal';
 import { SectionVisualBanner } from './SectionVisualBanner';
 import {
   canAccessCommitteeTemplates,
@@ -99,6 +111,7 @@ export function OfficialTemplatesSection({
   userCommitteeId = null,
   grantedPermissions,
   committees,
+  events = [],
   archiveDocs,
   unionSettings = SEED_UNION_SETTINGS,
   allUsers = [],
@@ -157,91 +170,145 @@ export function OfficialTemplatesSection({
   const [qdPaper, setQdPaper] = useState<PaperPresetState>(() => makeDefaultPaper('a4-portrait'));
   const [archivePaper, setArchivePaper] = useState<PaperPresetState>(() => makeDefaultPaper('a4-portrait'));
 
-  // 1. Letterhead A4 State
-  const [lhRef, setLhRef] = useState('ITSU-IT-2026/022');
-  const [lhDate, setLhDate] = useState(() =>
-    new Date().toLocaleDateString('ar-LY', { year: 'numeric', month: 'long', day: 'numeric' })
-  );
-  const [lhCommittee, setLhCommittee] = useState('المكتب التنفيذي والرئاسة');
-  const [lhRecipient, setLhRecipient] = useState('السيد / عميد كلية تقنية المعلومات المحترم');
-  const [lhSubject, setLhSubject] = useState('طلب اعتماد خطة الأنشطة العلمية والتقنية');
-  const [lhBody, setLhBody] = useState(
-    'تحية طيبة وبعد،\n\nيتشرف اتحاد طلبة كلية تقنية المعلومات بإحالة مقترح جدول الورش التدريبية والندوات العلمية للفصل الدراسي الحالي، راجين من سيادتكم التكرم بالاطلاع والموافقة على حجز القاعات والمعامل الموضحة بالخطة المرفقة.'
+  const [inkSaver, setInkSaver] = useState(false);
+  const [watermarkText, setWatermarkText] = useState('');
+  const [showSealSlot, setShowSealSlot] = useState(true);
+  const [mobileViewMode, setMobileViewMode] = useState<'edit' | 'preview'>('edit');
+  const [fullPreviewOpen, setFullPreviewOpen] = useState(false);
+  const [calibrationOpen, setCalibrationOpen] = useState(false);
+
+  const todayFormatted = new Date().toLocaleDateString('ar-LY', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  });
+
+  // 1. Letterhead A4 State (auto-saved draft)
+  const defaultLhDraft = {
+    lhRef: 'ITSU-IT-2026/022',
+    lhDate: todayFormatted,
+    lhCommittee: 'المكتب التنفيذي والرئاسة',
+    lhRecipient: 'السيد / عميد كلية تقنية المعلومات المحترم',
+    lhSubject: 'طلب اعتماد خطة الأنشطة العلمية والتقنية',
+    lhBody:
+      'تحية طيبة وبعد،\n\nيتشرف اتحاد طلبة كلية تقنية المعلومات بإحالة مقترح جدول الورش التدريبية والندوات العلمية للفصل الدراسي الحالي، راجين من سيادتكم التكرم بالاطلاع والموافقة على حجز القاعات والمعامل الموضحة بالخطة المرفقة.',
+    lhAttachments: '',
+    lhCcList: '',
+    lhClosing: 'وتفضلوا بقبول فائق الاحترام والتقدير،',
+  };
+  const initialLhDraft = loadTemplateDraft('letterhead', defaultLhDraft);
+  const [lhRef, setLhRef] = useState(initialLhDraft.lhRef);
+  const [lhDate, setLhDate] = useState(initialLhDraft.lhDate);
+  const [lhCommittee, setLhCommittee] = useState(initialLhDraft.lhCommittee);
+  const [lhRecipient, setLhRecipient] = useState(initialLhDraft.lhRecipient);
+  const [lhSubject, setLhSubject] = useState(initialLhDraft.lhSubject);
+  const [lhBody, setLhBody] = useState(initialLhDraft.lhBody);
+  const [lhAttachments, setLhAttachments] = useState(initialLhDraft.lhAttachments);
+  const [lhCcList, setLhCcList] = useState(initialLhDraft.lhCcList);
+  const [lhClosing, setLhClosing] = useState(initialLhDraft.lhClosing);
+
+  // 3. Official Meeting Minutes A4 State (auto-saved draft)
+  const defaultMinDraft = {
+    minRef: 'ITSU-MIN-2026/004',
+    minDate: todayFormatted,
+    minTime: '11:00 صباحاً – 12:30 ظهراً',
+    minLocation: 'مقر اتحاد الطلبة · كلية تقنية المعلومات',
+    minTitle: 'الاجتماع التنسيقي الدوري للجان الاتحاد',
+    minChair: presidentName,
+    minSecretary: 'أمين سر الاتحاد',
+    minAttendees:
+      '• رئيس اتحاد الطلبة\n• رؤساء اللجان التخصصية (التقنية، العلمية، الإعلامية، الأنشطة، العلاقات العامة)\n• منسق شؤون الطلبة بالكلية',
+    minDecisions:
+      '1. اعتماد الجدول الزمني للمبادرات والدورات التدريبية بالرقم الأكاديمي.\n2. تفعيل التوثيق السريع لكل نشاط خلال 24 ساعة من تنفيذه.\n3. تخصيص قاعات المعامل بالتنسيق مع عمادة الكلية.',
+    minNextActions:
+      '• نشر مواعيد الورش في بوابة الفعاليات قبل 5 أيام على الأقل.\n• رفع تقرير المتابعة الأسبوعي عبر لوحة القيادة.',
+  };
+  const initialMinDraft = loadTemplateDraft('minutes', defaultMinDraft);
+  const [minRef, setMinRef] = useState(initialMinDraft.minRef);
+  const [minDate, setMinDate] = useState(initialMinDraft.minDate);
+  const [minTime, setMinTime] = useState(initialMinDraft.minTime);
+  const [minLocation, setMinLocation] = useState(initialMinDraft.minLocation);
+  const [minTitle, setMinTitle] = useState(initialMinDraft.minTitle);
+  const [minChair, setMinChair] = useState(initialMinDraft.minChair);
+  const [minChairEdited, setMinChairEdited] = useState(initialMinDraft.minChair !== presidentName);
+  const [minSecretary, setMinSecretary] = useState(initialMinDraft.minSecretary);
+  const [minAttendees, setMinAttendees] = useState(initialMinDraft.minAttendees);
+  const [minDecisions, setMinDecisions] = useState(initialMinDraft.minDecisions);
+  const [minNextActions, setMinNextActions] = useState(initialMinDraft.minNextActions);
+
+  // 4. Activity Budget / Advance Request A4 State (auto-saved draft)
+  const defaultBgCommittee =
+    committees.find((c) => c.isActive !== false)?.name ?? 'اللجنة التقنية';
+  const defaultBgDraft = {
+    bgRef: 'ITSU-FIN-2026/011',
+    bgDate: todayFormatted,
+    bgCommittee: defaultBgCommittee,
+    bgActivityTitle: 'تنظيم معسكر أساسيات الأمن السيبراني',
+    bgJustification:
+      'تغطية مستلزمات الطباعة الإرشادية وضيافة المدربين والمشاركين وتجهيز شهادات التقدير المعتمدة للطلبة.',
+    bgItems: [
+      { id: 'bg-1', label: 'طباعة شهادات تقدير ومطويات تعريفية (A4)', quantity: 40, unitPrice: 4 },
+      { id: 'bg-2', label: 'ضيافة ومياه للمشاركين والمدربين', quantity: 2, unitPrice: 65 },
+      { id: 'bg-3', label: 'مستلزمات قرطاسية وبطاقات تعريف', quantity: 1, unitPrice: 55 },
+    ] as BudgetTemplateItem[],
+  };
+  const initialBgDraft = loadTemplateDraft('budget_request', defaultBgDraft);
+  const [bgRef, setBgRef] = useState(initialBgDraft.bgRef);
+  const [bgDate, setBgDate] = useState(initialBgDraft.bgDate);
+  const [bgCommittee, setBgCommittee] = useState(initialBgDraft.bgCommittee);
+  const [bgActivityTitle, setBgActivityTitle] = useState(initialBgDraft.bgActivityTitle);
+  const [bgJustification, setBgJustification] = useState(initialBgDraft.bgJustification);
+  const [bgItems, setBgItems] = useState<BudgetTemplateItem[]>(
+    Array.isArray(initialBgDraft.bgItems) && initialBgDraft.bgItems.length > 0
+      ? initialBgDraft.bgItems
+      : defaultBgDraft.bgItems
   );
 
-  // 3. Official Meeting Minutes A4 State
-  const [minRef, setMinRef] = useState('ITSU-MIN-2026/004');
-  const [minDate, setMinDate] = useState(() =>
-    new Date().toLocaleDateString('ar-LY', { year: 'numeric', month: 'long', day: 'numeric' })
-  );
-  const [minTime, setMinTime] = useState('11:00 صباحاً – 12:30 ظهراً');
-  const [minLocation, setMinLocation] = useState('مقر اتحاد الطلبة · كلية تقنية المعلومات');
-  const [minTitle, setMinTitle] = useState('الاجتماع التنسيقي الدوري للجان الاتحاد');
-  const [minChair, setMinChair] = useState(presidentName);
-  const [minChairEdited, setMinChairEdited] = useState(false);
-  const [minSecretary, setMinSecretary] = useState('أمين سر الاتحاد');
-  const [minAttendees, setMinAttendees] = useState(
-    '• رئيس اتحاد الطلبة\n• رؤساء اللجان التخصصية (التقنية، العلمية، الإعلامية، الأنشطة، العلاقات العامة)\n• منسق شؤون الطلبة بالكلية'
-  );
-  const [minDecisions, setMinDecisions] = useState(
-    '1. اعتماد الجدول الزمني للمبادرات والدورات التدريبية بالرقم الأكاديمي.\n2. تفعيل التوثيق السريع لكل نشاط خلال 24 ساعة من تنفيذه.\n3. تخصيص قاعات المعامل بالتنسيق مع عمادة الكلية.'
-  );
-  const [minNextActions, setMinNextActions] = useState(
-    '• نشر مواعيد الورش في بوابة الفعاليات قبل 5 أيام على الأقل.\n• رفع تقرير المتابعة الأسبوعي عبر لوحة القيادة.'
-  );
+  // 5. Administrative Decision / Assignment Order State (auto-saved draft)
+  const defaultDecDraft = {
+    decRef: 'ITSU-DEC-2026/009',
+    decDate: todayFormatted,
+    decNumber: 'قرار إداري رقم (09) لسنة 2026',
+    decTitle: 'تشكيل وتكليف فريق التغطية والتوثيق الرقمي للاتحاد',
+    decPreamble:
+      'بعد الاطلاع على النظام الأساسي لاتحاد طلبة الكلية، وعلى مخرجات اجتماع المكتب التنفيذي الدوري، وبناءً على ما تقتضيه مصلحة العمل الطلابي، تقرر الآتي:',
+    decArticles:
+      'المادة الأولى: يُكلّف فريق التغطية والتوثيق الرقمي بمتابعة وتوثيق كافة الفعاليات والندوات العلمية المعتمدة.\nالمادة الثانية: تلتزم اللجان المختصة بموافاة الفريق بجدول الأنشطة قبل موعدها بـ 72 ساعة على الأقل.\nالمادة الثالثة: يُعمل بهذا القرار من تاريخ صدوره ويُبلّغ للجهات ذات العلاقة للتنفيذ.',
+    decAssignee: 'اللجنة الإعلامية واللجنة التقنية',
+  };
+  const initialDecDraft = loadTemplateDraft('decision', defaultDecDraft);
+  const [decRef, setDecRef] = useState(initialDecDraft.decRef);
+  const [decDate, setDecDate] = useState(initialDecDraft.decDate);
+  const [decNumber, setDecNumber] = useState(initialDecDraft.decNumber);
+  const [decTitle, setDecTitle] = useState(initialDecDraft.decTitle);
+  const [decPreamble, setDecPreamble] = useState(initialDecDraft.decPreamble);
+  const [decArticles, setDecArticles] = useState(initialDecDraft.decArticles);
+  const [decAssignee, setDecAssignee] = useState(initialDecDraft.decAssignee);
 
-  // 4. Activity Budget / Advance Request A4 State
-  const [bgRef, setBgRef] = useState('ITSU-FIN-2026/011');
-  const [bgDate, setBgDate] = useState(() =>
-    new Date().toLocaleDateString('ar-LY', { year: 'numeric', month: 'long', day: 'numeric' })
-  );
-  const [bgCommittee, setBgCommittee] = useState(
-    committees.find((c) => c.isActive !== false)?.name ?? 'اللجنة التقنية'
-  );
-  const [bgActivityTitle, setBgActivityTitle] = useState('تنظيم معسكر أساسيات الأمن السيبراني');
-  const [bgJustification, setBgJustification] = useState(
-    'تغطية مستلزمات الطباعة الإرشادية وضيافة المدربين والمشاركين وتجهيز شهادات التقدير المعتمدة للطلبة.'
-  );
-  const [bgItems, setBgItems] = useState<BudgetTemplateItem[]>([
-    { id: 'bg-1', label: 'طباعة شهادات تقدير ومطويات تعريفية (A4)', quantity: 40, unitPrice: 4 },
-    { id: 'bg-2', label: 'ضيافة ومياه للمشاركين والمدربين', quantity: 2, unitPrice: 65 },
-    { id: 'bg-3', label: 'مستلزمات قرطاسية وبطاقات تعريف', quantity: 1, unitPrice: 55 },
-  ]);
-
-  // 5. Administrative Decision / Assignment Order State
-  const [decRef, setDecRef] = useState('ITSU-DEC-2026/009');
-  const [decDate, setDecDate] = useState(() =>
-    new Date().toLocaleDateString('ar-LY', { year: 'numeric', month: 'long', day: 'numeric' })
-  );
-  const [decNumber, setDecNumber] = useState('قرار إداري رقم (09) لسنة 2026');
-  const [decTitle, setDecTitle] = useState('تشكيل وتكليف فريق التغطية والتوثيق الرقمي للاتحاد');
-  const [decPreamble, setDecPreamble] = useState(
-    'بعد الاطلاع على النظام الأساسي لاتحاد طلبة الكلية، وعلى مخرجات اجتماع المكتب التنفيذي الدوري، وبناءً على ما تقتضيه مصلحة العمل الطلابي، تقرر الآتي:'
-  );
-  const [decArticles, setDecArticles] = useState(
-    'المادة الأولى: يُكلّف فريق التغطية والتوثيق الرقمي بمتابعة وتوثيق كافة الفعاليات والندوات العلمية المعتمدة.\nالمادة الثانية: تلتزم اللجان المختصة بموافاة الفريق بجدول الأنشطة قبل موعدها بـ 72 ساعة على الأقل.\nالمادة الثالثة: يُعمل بهذا القرار من تاريخ صدوره ويُبلّغ للجهات ذات العلاقة للتنفيذ.'
-  );
-  const [decAssignee, setDecAssignee] = useState('اللجنة الإعلامية واللجنة التقنية');
-
-  // 6. Official Event Invitation / Circular State
-  const [invBadge, setInvBadge] = useState('دعوة رسمية معتمدة');
-  const [invTitle, setInvTitle] = useState('ملتقى مشاريع التخرج والابتكار الطلابي 2026');
-  const [invTarget, setInvTarget] = useState('السادة أعضاء هيئة التدريس وطلبة الكلية المحترمون');
-  const [invDateLine, setInvDateLine] = useState('الخميس الموافق 18 ديسمبر 2026 · الساعة 10:30 صباحاً');
-  const [invVenue, setInvVenue] = useState('المدرج الرئيسي — مبنى الكلية · جامعة سبها');
-  const [invDetails, setInvDetails] = useState(
-    'يتضمن الملتقى عرضاً لأبرز المشاريع التطبيقية، جلسة حوارية حول فرص التدريب الميداني، وتكريم الفرق البحثية المتميزة.'
-  );
-  const [invOrganizers, setInvOrganizers] = useState(
-    () => scopedCommitteeName || 'اللجنة العلمية بالتعاون مع لجنة الأنشطة الطلابية'
-  );
+  // 6. Official Event Invitation / Circular State (auto-saved draft)
+  const defaultInvDraft = {
+    invBadge: 'دعوة رسمية معتمدة',
+    invTitle: 'ملتقى مشاريع التخرج والابتكار الطلابي 2026',
+    invTarget: 'السادة أعضاء هيئة التدريس وطلبة الكلية المحترمون',
+    invDateLine: 'الخميس الموافق 18 ديسمبر 2026 · الساعة 10:30 صباحاً',
+    invVenue: 'المدرج الرئيسي — مبنى الكلية · جامعة سبها',
+    invDetails:
+      'يتضمن الملتقى عرضاً لأبرز المشاريع التطبيقية، جلسة حوارية حول فرص التدريب الميداني، وتكريم الفرق البحثية المتميزة.',
+    invOrganizers: scopedCommitteeName || 'اللجنة العلمية بالتعاون مع لجنة الأنشطة الطلابية',
+  };
+  const initialInvDraft = loadTemplateDraft('invitation', defaultInvDraft);
+  const [invBadge, setInvBadge] = useState(initialInvDraft.invBadge);
+  const [invTitle, setInvTitle] = useState(initialInvDraft.invTitle);
+  const [invTarget, setInvTarget] = useState(initialInvDraft.invTarget);
+  const [invDateLine, setInvDateLine] = useState(initialInvDraft.invDateLine);
+  const [invVenue, setInvVenue] = useState(initialInvDraft.invVenue);
+  const [invDetails, setInvDetails] = useState(initialInvDraft.invDetails);
+  const [invOrganizers, setInvOrganizers] = useState(initialInvDraft.invOrganizers);
 
   // 7. Field Attendance & Participation Roster State
   const [attRef, setAttRef] = useState('ITSU-ATT-2026/014');
   const [attTitle, setAttTitle] = useState('كشف الحضور الرسمي — ورشة تطوير الويب والذكاء الاصطناعي');
-  const [attDate, setAttDate] = useState(() =>
-    new Date().toLocaleDateString('ar-LY', { year: 'numeric', month: 'long', day: 'numeric' })
-  );
+  const [attDate, setAttDate] = useState(todayFormatted);
   const [attSupervisor, setAttSupervisor] = useState(
     () => (scopedCommitteeName ? `رئيس / منسق ${scopedCommitteeName}` : 'منسق الورشة / أمين اللجنة التقنية')
   );
@@ -252,25 +319,109 @@ export function OfficialTemplatesSection({
   attRowsRef.current = attRows;
   attIsSampleRef.current = attIsSample;
 
-  // 8. 3-Minute Quick Event Doc State
-  const [qdRef, setQdRef] = useState(`ITSU-EVT-2026/00${archiveDocs.length + 1}`);
-  const [qdRefEdited, setQdRefEdited] = useState(false);
-  const [qdTitle, setQdTitle] = useState('');
-  const [qdCommittee, setQdCommittee] = useState(
-    () =>
-      scopedCommitteeName ??
-      committees.find((c) => c.isActive)?.name ??
-      'لجنة الأنشطة والفعاليات الطلابية'
-  );
-  const [qdDate, setQdDate] = useState(() =>
-    new Date().toLocaleDateString('ar-LY', { year: 'numeric', month: 'long', day: 'numeric' })
-  );
-  const [qdAttendance, setQdAttendance] = useState('65');
-  const [qdRating, setQdRating] = useState('4.8');
-  const [qdPlanNotes, setQdPlanNotes] = useState('');
+  // 8. 3-Minute Quick Event Doc State (auto-saved draft)
+  const defaultQdCommittee =
+    scopedCommitteeName ??
+    committees.find((c) => c.isActive)?.name ??
+    'لجنة الأنشطة والفعاليات الطلابية';
+  const defaultQdDraft = {
+    qdRef: `ITSU-EVT-2026/${String(archiveDocs.length + 1).padStart(3, '0')}`,
+    qdTitle: '',
+    qdCommittee: defaultQdCommittee,
+    qdDate: todayFormatted,
+    qdAttendance: '65',
+    qdRating: '4.8',
+    qdPlanNotes: '',
+  };
+  const initialQdDraft = loadTemplateDraft('quick_doc', defaultQdDraft);
+  const [qdRef, setQdRef] = useState(initialQdDraft.qdRef);
+  const [qdRefEdited, setQdRefEdited] = useState(initialQdDraft.qdRef !== defaultQdDraft.qdRef);
+  const [qdTitle, setQdTitle] = useState(initialQdDraft.qdTitle);
+  const [qdCommittee, setQdCommittee] = useState(initialQdDraft.qdCommittee);
+  const [qdDate, setQdDate] = useState(initialQdDraft.qdDate);
+  const [qdAttendance, setQdAttendance] = useState(initialQdDraft.qdAttendance);
+  const [qdRating, setQdRating] = useState(initialQdDraft.qdRating);
+  const [qdPlanNotes, setQdPlanNotes] = useState(initialQdDraft.qdPlanNotes);
 
   // Archive Modal & Preview
   const [previewDoc, setPreviewDoc] = useState<ArchiveDocument | null>(null);
+
+  // Auto-save drafts to localStorage
+  useEffect(() => {
+    saveTemplateDraft('letterhead', {
+      lhRef,
+      lhDate,
+      lhCommittee,
+      lhRecipient,
+      lhSubject,
+      lhBody,
+      lhAttachments,
+      lhCcList,
+      lhClosing,
+    });
+  }, [lhRef, lhDate, lhCommittee, lhRecipient, lhSubject, lhBody, lhAttachments, lhCcList, lhClosing]);
+
+  useEffect(() => {
+    saveTemplateDraft('minutes', {
+      minRef,
+      minDate,
+      minTime,
+      minLocation,
+      minTitle,
+      minChair,
+      minSecretary,
+      minAttendees,
+      minDecisions,
+      minNextActions,
+    });
+  }, [minRef, minDate, minTime, minLocation, minTitle, minChair, minSecretary, minAttendees, minDecisions, minNextActions]);
+
+  useEffect(() => {
+    saveTemplateDraft('budget_request', {
+      bgRef,
+      bgDate,
+      bgCommittee,
+      bgActivityTitle,
+      bgJustification,
+      bgItems,
+    });
+  }, [bgRef, bgDate, bgCommittee, bgActivityTitle, bgJustification, bgItems]);
+
+  useEffect(() => {
+    saveTemplateDraft('decision', {
+      decRef,
+      decDate,
+      decNumber,
+      decTitle,
+      decPreamble,
+      decArticles,
+      decAssignee,
+    });
+  }, [decRef, decDate, decNumber, decTitle, decPreamble, decArticles, decAssignee]);
+
+  useEffect(() => {
+    saveTemplateDraft('invitation', {
+      invBadge,
+      invTitle,
+      invTarget,
+      invDateLine,
+      invVenue,
+      invDetails,
+      invOrganizers,
+    });
+  }, [invBadge, invTitle, invTarget, invDateLine, invVenue, invDetails, invOrganizers]);
+
+  useEffect(() => {
+    saveTemplateDraft('quick_doc', {
+      qdRef,
+      qdTitle,
+      qdCommittee,
+      qdDate,
+      qdAttendance,
+      qdRating,
+      qdPlanNotes,
+    });
+  }, [qdRef, qdTitle, qdCommittee, qdDate, qdAttendance, qdRating, qdPlanNotes]);
 
   // Keep activeTab always aligned with user permissions
   useEffect(() => {
@@ -666,23 +817,132 @@ export function OfficialTemplatesSection({
     setFeedback(`تم تصدير كشف الحضور (${attRows.length} مشارك) إلى ملف CSV بنجاح.`);
   };
 
-  const handlePrintOfficialTemplate = async (
-    label: string,
-    element: HTMLElement | null,
-    paper: PaperPresetState
-  ) => {
-    if (!element) {
-      setErrorMsg('تعذر تجهيز القالب للطباعة حالياً.');
-      return;
+  const handlePrintOfficialTemplate = useCallback(
+    async (
+      label: string,
+      element: HTMLElement | null,
+      paper: PaperPresetState
+    ) => {
+      if (!element) {
+        setErrorMsg('تعذر تجهيز القالب للطباعة حالياً.');
+        return;
+      }
+      const resolved = resolvePrintSettings(paper.format, paper.custom);
+      const confirmed = await confirm({
+        title: `تأكيد الطباعة (${resolved.shortName})`,
+        message: `سيتم طباعة «${label}» على ${resolved.paperName} بمقاس ${resolved.dimensionsLabel} وهامش ${resolved.marginMm} مم ومقياس ${resolved.scalePercent}%${inkSaver ? ' (بوضع توفير الحبر)' : ''}.`,
+        confirmLabel: `طباعة ${resolved.shortName}`,
+      });
+      if (!confirmed) return;
+      triggerIsolatedPrint(element, paper.format, paper.custom, { inkSaver });
+    },
+    [confirm, inkSaver]
+  );
+
+  // Intercept Ctrl+P / Cmd+P on templates section to print active fixed sheet cleanly
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p') {
+        const map: Partial<Record<OfficialTab, { label: string; el: HTMLElement | null; paper: PaperPresetState }>> = {
+          letterhead: { label: `المراسلة الرسمية (${lhRef})`, el: letterheadRef.current, paper: lhPaper },
+          minutes: { label: `محضر اجتماع (${minRef})`, el: minutesRef.current, paper: minPaper },
+          decision: { label: `${decNumber} (${decRef})`, el: decisionRef.current, paper: decPaper },
+          budget_request: { label: `طلب اعتماد ميزانية (${bgRef})`, el: budgetRef.current, paper: bgPaper },
+          invitation: { label: `بطاقة الدعوة (${invTitle})`, el: invitationRef.current, paper: invPaper },
+          attendance: { label: `كشف الحضور (${attRef})`, el: attendanceRef.current, paper: attPaper },
+          quick_doc: { label: `بطاقة توثيق فعالية (${qdRef})`, el: quickDocRef.current, paper: qdPaper },
+        };
+        const activeTarget = previewDoc
+          ? { label: previewDoc.refNumber, el: archivePreviewRef.current, paper: archivePaper }
+          : map[activeTab];
+        if (activeTarget?.el) {
+          e.preventDefault();
+          void handlePrintOfficialTemplate(activeTarget.label, activeTarget.el, activeTarget.paper);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [
+    activeTab,
+    previewDoc,
+    archivePaper,
+    lhRef,
+    lhPaper,
+    minRef,
+    minPaper,
+    decNumber,
+    decRef,
+    decPaper,
+    bgRef,
+    bgPaper,
+    invTitle,
+    invPaper,
+    attRef,
+    attPaper,
+    qdRef,
+    qdPaper,
+    handlePrintOfficialTemplate,
+  ]);
+
+  const handleResetDraft = (tab: OfficialTab) => {
+    clearTemplateDraft(tab);
+    if (tab === 'letterhead') {
+      setLhRef(defaultLhDraft.lhRef);
+      setLhDate(defaultLhDraft.lhDate);
+      setLhCommittee(defaultLhDraft.lhCommittee);
+      setLhRecipient(defaultLhDraft.lhRecipient);
+      setLhSubject(defaultLhDraft.lhSubject);
+      setLhBody(defaultLhDraft.lhBody);
+      setLhAttachments('');
+      setLhCcList('');
+      setLhClosing(defaultLhDraft.lhClosing);
+    } else if (tab === 'minutes') {
+      setMinRef(defaultMinDraft.minRef);
+      setMinDate(defaultMinDraft.minDate);
+      setMinTime(defaultMinDraft.minTime);
+      setMinLocation(defaultMinDraft.minLocation);
+      setMinTitle(defaultMinDraft.minTitle);
+      setMinChair(presidentName);
+      setMinChairEdited(false);
+      setMinSecretary(defaultMinDraft.minSecretary);
+      setMinAttendees(defaultMinDraft.minAttendees);
+      setMinDecisions(defaultMinDraft.minDecisions);
+      setMinNextActions(defaultMinDraft.minNextActions);
+    } else if (tab === 'decision') {
+      setDecRef(defaultDecDraft.decRef);
+      setDecDate(defaultDecDraft.decDate);
+      setDecNumber(defaultDecDraft.decNumber);
+      setDecTitle(defaultDecDraft.decTitle);
+      setDecAssignee(defaultDecDraft.decAssignee);
+      setDecPreamble(defaultDecDraft.decPreamble);
+      setDecArticles(defaultDecDraft.decArticles);
+    } else if (tab === 'budget_request') {
+      setBgRef(defaultBgDraft.bgRef);
+      setBgDate(defaultBgDraft.bgDate);
+      setBgCommittee(defaultBgDraft.bgCommittee);
+      setBgActivityTitle(defaultBgDraft.bgActivityTitle);
+      setBgJustification(defaultBgDraft.bgJustification);
+      setBgItems(defaultBgDraft.bgItems);
+    } else if (tab === 'invitation') {
+      setInvBadge(defaultInvDraft.invBadge);
+      setInvOrganizers(defaultInvDraft.invOrganizers);
+      setInvTarget(defaultInvDraft.invTarget);
+      setInvTitle(defaultInvDraft.invTitle);
+      setInvDateLine(defaultInvDraft.invDateLine);
+      setInvVenue(defaultInvDraft.invVenue);
+      setInvDetails(defaultInvDraft.invDetails);
+    } else if (tab === 'quick_doc') {
+      setQdRef(defaultQdDraft.qdRef);
+      setQdRefEdited(false);
+      setQdTitle('');
+      setQdCommittee(defaultQdDraft.qdCommittee);
+      setQdDate(defaultQdDraft.qdDate);
+      setQdAttendance('65');
+      setQdRating('4.8');
+      setQdPlanNotes('');
     }
-    const resolved = resolvePrintSettings(paper.format, paper.custom);
-    const confirmed = await confirm({
-      title: `تأكيد الطباعة (${resolved.shortName})`,
-      message: `سيتم طباعة «${label}» على ${resolved.paperName} بمقاس ${resolved.dimensionsLabel} وهامش ${resolved.marginMm} مم ومقياس ${resolved.scalePercent}%.`,
-      confirmLabel: `طباعة ${resolved.shortName}`,
-    });
-    if (!confirmed) return;
-    triggerIsolatedPrint(element, paper.format, paper.custom);
+    setFeedback('تم استعادة النص الافتراضي للقالب ومسح المسودة المحلية.');
   };
 
   const handleAddBudgetRow = () => {
@@ -959,6 +1219,139 @@ export function OfficialTemplatesSection({
         </div>
       )}
 
+      {activeTab !== 'archive' && (
+        <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-3.5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {/* Mobile Edit / Preview Mode Toggle (< lg screens) */}
+            <div className="flex lg:hidden items-center gap-1.5 w-full sm:w-auto">
+              <button
+                type="button"
+                onClick={() => setMobileViewMode('edit')}
+                aria-pressed={mobileViewMode === 'edit'}
+                className={`flex-1 sm:flex-initial px-3 py-2 rounded-lg text-xs font-bold border ${
+                  mobileViewMode === 'edit'
+                    ? 'bg-[#0284C7] text-white border-[#0284C7]'
+                    : 'bg-[#F8FAFC] dark:bg-[#102238] text-[#475569] dark:text-[#CBD5E1] border-[#CBD5E1] dark:border-[#334155]'
+                }`}
+              >
+                تحرير البيانات
+              </button>
+              <button
+                type="button"
+                onClick={() => setMobileViewMode('preview')}
+                aria-pressed={mobileViewMode === 'preview'}
+                className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold border ${
+                  mobileViewMode === 'preview'
+                    ? 'bg-[#047857] text-white border-[#047857]'
+                    : 'bg-[#F8FAFC] dark:bg-[#102238] text-[#475569] dark:text-[#CBD5E1] border-[#CBD5E1] dark:border-[#334155]'
+                }`}
+              >
+                <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>معاينة الورقة</span>
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <button
+                type="button"
+                onClick={() => setShowSealSlot((prev) => !prev)}
+                aria-pressed={showSealSlot}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] font-bold transition-colors ${
+                  showSealSlot
+                    ? 'bg-[#0284C7] text-white border-[#0284C7]'
+                    : 'bg-[#F8FAFC] dark:bg-[#102238] text-[#475569] dark:text-[#CBD5E1] border-[#CBD5E1] dark:border-[#334155]'
+                }`}
+              >
+                <Stamp className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>ختم الاعتماد</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setInkSaver((prev) => !prev)}
+                aria-pressed={inkSaver}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] font-bold transition-colors ${
+                  inkSaver
+                    ? 'bg-[#047857] text-white border-[#047857]'
+                    : 'bg-[#F8FAFC] dark:bg-[#102238] text-[#475569] dark:text-[#CBD5E1] border-[#CBD5E1] dark:border-[#334155]'
+                }`}
+              >
+                <Droplets className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>توفير الحبر</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setCalibrationOpen(true)}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-[#F8FAFC] dark:bg-[#102238] text-[11px] font-semibold text-[#475569] dark:text-[#CBD5E1] hover:border-[#0284C7]"
+              >
+                <Ruler className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>معايرة الطابعة</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setFullPreviewOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#047857] hover:bg-[#059669] text-white text-[11px] font-bold"
+              >
+                <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>معاينة كاملة بملء الشاشة</span>
+              </button>
+
+              {activeTab !== 'attendance' && (
+                <button
+                  type="button"
+                  onClick={() => handleResetDraft(activeTab)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#FECACA] dark:border-[#7F1D1D] text-[11px] font-semibold text-[#B91C1C] dark:text-[#FCA5A5] hover:bg-[#FEF2F2] dark:hover:bg-[#3A161D]"
+                  title="حذف المسودة المحفوظة واستعادة النص الافتراضي"
+                >
+                  <RotateCcw className="w-3 h-3" aria-hidden="true" />
+                  <span>استعادة النص الافتراضي</span>
+                </button>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+              <span className="font-semibold text-[#475569] dark:text-[#CBD5E1]">علامة مائية:</span>
+              {(['', 'مسودة للمراجعة', 'سري للغاية', 'نسخة معتمدة'] as const).map((wm) => (
+                <button
+                  key={wm || 'none'}
+                  type="button"
+                  onClick={() => setWatermarkText(wm)}
+                  aria-pressed={watermarkText === wm}
+                  className={`px-2 py-1 rounded-md border font-semibold transition-colors ${
+                    watermarkText === wm
+                      ? 'bg-[#0F172A] dark:bg-[#0284C7] text-white border-transparent'
+                      : 'bg-[#F8FAFC] dark:bg-[#102238] text-[#475569] dark:text-[#CBD5E1] border-[#CBD5E1] dark:border-[#334155]'
+                  }`}
+                >
+                  {wm || 'بدون'}
+                </button>
+              ))}
+              <input
+                type="text"
+                value={watermarkText}
+                aria-label="نص العلامة المائية المخصص"
+                onChange={(e) => setWatermarkText(e.target.value)}
+                placeholder="مخصصة..."
+                className="w-24 rounded-md border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-2 py-1 text-[11px]"
+              />
+            </div>
+          </div>
+          <div className="text-[11px] text-[#64748B] dark:text-[#94A3B8] flex flex-wrap items-center justify-between gap-2">
+            <span>تُحفظ المسودات تلقائياً في جهازك أثناء الكتابة · اختصار الطباعة السريع Ctrl+P</span>
+            <button
+              type="button"
+              onClick={() => setMobileViewMode('preview')}
+              className="lg:hidden inline-flex items-center gap-1 text-[#0284C7] font-bold"
+            >
+              <Printer className="w-3 h-3" aria-hidden="true" />
+              <span>انتقل إلى معاينة الورقة</span>
+            </button>
+          </div>
+        </div>
+      )}
+
       <Suspense fallback={<TemplatesTabFallback />}>
         {SOVEREIGN_TABS.has(activeTab) && (
           <SovereignDocsTabs
@@ -968,6 +1361,14 @@ export function OfficialTemplatesSection({
             docQrPayload={docQrPayload}
             brand={brandMeta}
             committees={committees}
+            inkSaver={inkSaver}
+            onToggleInkSaver={setInkSaver}
+            watermarkText={watermarkText}
+            showSealSlot={showSealSlot}
+            mobileViewMode={mobileViewMode}
+            fullPreviewOpen={fullPreviewOpen}
+            setFullPreviewOpen={setFullPreviewOpen}
+            onOpenCalibration={() => setCalibrationOpen(true)}
             onPrintTemplate={handlePrintOfficialTemplate}
             letterheadRef={letterheadRef}
             lhPaper={lhPaper}
@@ -984,6 +1385,12 @@ export function OfficialTemplatesSection({
             setLhSubject={setLhSubject}
             lhBody={lhBody}
             setLhBody={setLhBody}
+            lhAttachments={lhAttachments}
+            setLhAttachments={setLhAttachments}
+            lhCcList={lhCcList}
+            setLhCcList={setLhCcList}
+            lhClosing={lhClosing}
+            setLhClosing={setLhClosing}
             minutesRef={minutesRef}
             minPaper={minPaper}
             setMinPaper={setMinPaper}
@@ -1059,6 +1466,15 @@ export function OfficialTemplatesSection({
             docQrPayload={docQrPayload}
             brand={brandMeta}
             committees={committees}
+            events={events}
+            inkSaver={inkSaver}
+            onToggleInkSaver={setInkSaver}
+            watermarkText={watermarkText}
+            showSealSlot={showSealSlot}
+            mobileViewMode={mobileViewMode}
+            fullPreviewOpen={fullPreviewOpen}
+            setFullPreviewOpen={setFullPreviewOpen}
+            onOpenCalibration={() => setCalibrationOpen(true)}
             onPrintTemplate={handlePrintOfficialTemplate}
             invitationRef={invitationRef}
             invPaper={invPaper}
@@ -1132,11 +1548,19 @@ export function OfficialTemplatesSection({
             archivePaper={archivePaper}
             setArchivePaper={setArchivePaper}
             brand={brandMeta}
+            inkSaver={inkSaver}
+            onToggleInkSaver={setInkSaver}
+            onOpenCalibration={() => setCalibrationOpen(true)}
             onNavigateTab={setActiveTab}
             onPrintTemplate={handlePrintOfficialTemplate}
           />
         )}
       </Suspense>
+
+      <PrinterCalibrationModal
+        isOpen={calibrationOpen}
+        onClose={() => setCalibrationOpen(false)}
+      />
     </div>
   );
 }

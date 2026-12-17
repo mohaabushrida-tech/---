@@ -1,7 +1,8 @@
 import { Archive, FileText, X } from 'lucide-react';
-import type { RefObject } from 'react';
+import { useState, type RefObject } from 'react';
 import type { ArchiveDocument } from '../../types/itsu';
 import { computePageLayoutBudget, paginateTextBody } from '../../utils/documentPagination';
+import { DocumentPreviewModal } from '../DocumentPreviewModal';
 import { EmptyState } from '../EmptyState';
 import { DocumentPagesStack, FixedDocumentSheet } from '../FixedDocumentSheet';
 import { ItsuLogo, QrCodeSvg } from '../ItsuBrand';
@@ -22,6 +23,9 @@ interface OfficialArchiveTabProps {
   archivePaper: PaperPresetState;
   setArchivePaper: (v: PaperPresetState) => void;
   brand: TemplateBrandMeta;
+  inkSaver?: boolean;
+  onToggleInkSaver?: (next: boolean) => void;
+  onOpenCalibration?: () => void;
   onNavigateTab: (tab: OfficialTab) => void;
   onPrintTemplate: (label: string, element: HTMLElement | null, paper: PaperPresetState) => Promise<void>;
 }
@@ -36,12 +40,101 @@ export function OfficialArchiveTab({
   archivePaper,
   setArchivePaper,
   brand,
+  inkSaver = false,
+  onToggleInkSaver,
+  onOpenCalibration,
   onNavigateTab,
   onPrintTemplate,
 }: OfficialArchiveTabProps) {
+  const [fullPreviewOpen, setFullPreviewOpen] = useState(false);
+
   if (!canOfficialDocs) {
     return null;
   }
+
+  const budget = computePageLayoutBudget(archivePaper.format, archivePaper.custom, {
+    hasFirstPageIntroCard: true,
+  });
+  const archivePages = previewDoc
+    ? paginateTextBody(
+        previewDoc.summary,
+        budget.maxCharsPerLine,
+        budget.firstPageTextLines,
+        budget.followingPageTextLines
+      )
+    : [];
+
+  const renderArchiveSheets = (attachRef?: RefObject<HTMLDivElement | null>) =>
+    previewDoc ? (
+      <DocumentPagesStack stackRef={attachRef}>
+        {archivePages.map((page) => (
+          <FixedDocumentSheet
+            key={page.pageNumber}
+            paperState={archivePaper}
+            pageNumber={page.pageNumber}
+            totalPages={page.totalPages}
+            inkSaver={inkSaver}
+            bottomLeftText={`أمانة اتحاد الطلبة · ${brand.resolvedInstitution} (${brand.resolvedUnionCode})`}
+            bottomRightText={previewDoc.refNumber}
+            header={
+              <div className="flex items-start justify-between border-b-2 border-[#0284C7] pb-4">
+                <ItsuLogo
+                  variant="horizontal"
+                  theme="dark"
+                  brandName={brand.resolvedUnionName}
+                  institutionSubtitle={brand.resolvedInstitution}
+                  brandCode={brand.resolvedUnionCode}
+                  committeeSubtitle={previewDoc.committeeName}
+                />
+                <div className="flex items-center gap-3 text-left shrink-0">
+                  <div className="text-xs text-[#475569] space-y-0.5">
+                    <div className="font-mono-tabular font-semibold text-[#0F172A]">
+                      {previewDoc.refNumber}
+                    </div>
+                    <div>{previewDoc.dateLabel}</div>
+                  </div>
+                  <QrCodeSvg value={`ITSU-ARC:${previewDoc.refNumber}`} size={44} />
+                </div>
+              </div>
+            }
+            footer={
+              page.isLastPage ? (
+                <div className="grid grid-cols-2 items-end gap-4 pt-4 border-t border-[#E2E8F0]">
+                  <div className="text-xs text-[#475569] space-y-1">
+                    <div className="font-bold text-[#0F172A]">أمانة اتحاد الطلبة</div>
+                    <div>
+                      {brand.resolvedInstitution} ({brand.resolvedUnionCode}) · {brand.resolvedUniversity}
+                    </div>
+                  </div>
+                  <div className="h-12" aria-hidden="true" />
+                </div>
+              ) : undefined
+            }
+          >
+            <div className="space-y-3">
+              {page.isFirstPage ? (
+                <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-3.5">
+                  <div className="text-xs text-[#0369A1] font-semibold mb-1">
+                    {previewDoc.docType} · {previewDoc.committeeName}
+                  </div>
+                  <h3 id="official-doc-preview-title" className="font-display text-lg font-bold text-[#0F172A]">
+                    الموضوع: {previewDoc.title}
+                  </h3>
+                </div>
+              ) : (
+                <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg px-3.5 py-2 text-xs font-semibold text-[#0369A1] flex items-center justify-between gap-2">
+                  <span>تابع: {previewDoc.title}</span>
+                  <span className="font-mono-tabular text-[#475569]">{previewDoc.refNumber}</span>
+                </div>
+              )}
+              <p className="whitespace-pre-line text-sm text-[#0F172A] leading-loose">
+                {page.content}
+              </p>
+            </div>
+          </FixedDocumentSheet>
+        ))}
+      </DocumentPagesStack>
+    ) : null;
 
   return (
     <>
@@ -105,88 +198,24 @@ export function OfficialArchiveTab({
           aria-labelledby="official-doc-preview-title"
         >
           <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl max-w-3xl w-full p-5 sm:p-7 space-y-5 shadow-xl max-h-[92vh] overflow-y-auto">
-            {(() => {
-              const budget = computePageLayoutBudget(archivePaper.format, archivePaper.custom, {
-                hasFirstPageIntroCard: true,
-              });
-              const archivePages = paginateTextBody(
-                previewDoc.summary,
-                budget.maxCharsPerLine,
-                budget.firstPageTextLines,
-                budget.followingPageTextLines
-              );
-              return (
-                <DocumentDimensionFrame paperState={archivePaper} pageCount={archivePages.length}>
-                  <DocumentPagesStack stackRef={archivePreviewRef}>
-                    {archivePages.map((page) => (
-                      <FixedDocumentSheet
-                        key={page.pageNumber}
-                        paperState={archivePaper}
-                        pageNumber={page.pageNumber}
-                        totalPages={page.totalPages}
-                        bottomLeftText={`أمانة اتحاد الطلبة · ${brand.resolvedInstitution} (${brand.resolvedUnionCode})`}
-                        bottomRightText={previewDoc.refNumber}
-                        header={
-                          <div className="flex items-start justify-between border-b-2 border-[#0284C7] pb-4">
-                            <ItsuLogo
-                              variant="horizontal"
-                              theme="dark"
-                              brandName={brand.resolvedUnionName}
-                              institutionSubtitle={brand.resolvedInstitution}
-                              brandCode={brand.resolvedUnionCode}
-                              committeeSubtitle={previewDoc.committeeName}
-                            />
-                            <div className="flex items-center gap-3 text-left">
-                              <div className="text-xs text-[#475569] space-y-0.5">
-                                <div className="font-mono-tabular font-semibold text-[#0F172A]">
-                                  {previewDoc.refNumber}
-                                </div>
-                                <div>{previewDoc.dateLabel}</div>
-                              </div>
-                              <QrCodeSvg value={`ITSU-ARC:${previewDoc.refNumber}`} size={44} />
-                            </div>
-                          </div>
-                        }
-                        footer={
-                          page.isLastPage ? (
-                            <div className="grid grid-cols-2 items-end gap-4 pt-4 border-t border-[#E2E8F0]">
-                              <div className="text-xs text-[#475569] space-y-1">
-                                <div className="font-bold text-[#0F172A]">أمانة اتحاد الطلبة</div>
-                                <div>
-                                  {brand.resolvedInstitution} ({brand.resolvedUnionCode}) · {brand.resolvedUniversity}
-                                </div>
-                              </div>
-                              <div className="h-12" aria-hidden="true" />
-                            </div>
-                          ) : undefined
-                        }
-                      >
-                        <div className="space-y-3">
-                          <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-3.5">
-                            <div className="text-xs text-[#0369A1] font-semibold mb-1">
-                              {previewDoc.docType} · {previewDoc.committeeName}
-                              {!page.isFirstPage ? ' (تابع)' : ''}
-                            </div>
-                            <h3 id="official-doc-preview-title" className="font-display text-base sm:text-lg font-bold text-[#0F172A]">
-                              الموضوع: {previewDoc.title}
-                            </h3>
-                          </div>
-                          <p className="whitespace-pre-line text-sm text-[#0F172A] leading-loose">
-                            {page.content}
-                          </p>
-                        </div>
-                      </FixedDocumentSheet>
-                    ))}
-                  </DocumentPagesStack>
-                </DocumentDimensionFrame>
-              );
-            })()}
+            <DocumentDimensionFrame
+              paperState={archivePaper}
+              pageCount={archivePages.length}
+              inkSaver={inkSaver}
+              onOpenFullPreview={() => setFullPreviewOpen(true)}
+            >
+              {renderArchiveSheets(archivePreviewRef)}
+            </DocumentDimensionFrame>
 
             <div className="print:hidden space-y-3 pt-4 border-t border-[#E2E8F0] dark:border-[#203959]">
               <TemplatePrintToolbar
                 value={archivePaper}
                 defaultFormat="a4-portrait"
                 compact
+                inkSaver={inkSaver}
+                onToggleInkSaver={onToggleInkSaver}
+                onOpenFullPreview={() => setFullPreviewOpen(true)}
+                onOpenCalibration={onOpenCalibration}
                 onChange={setArchivePaper}
                 onPrint={() =>
                   void onPrintTemplate(
@@ -199,7 +228,10 @@ export function OfficialArchiveTab({
               <div className="flex justify-end">
                 <button
                   type="button"
-                  onClick={() => setPreviewDoc(null)}
+                  onClick={() => {
+                    setFullPreviewOpen(false);
+                    setPreviewDoc(null);
+                  }}
                   className="inline-flex items-center gap-1 px-4 py-2 rounded-lg border border-[#E2E8F0] dark:border-[#203959] bg-white dark:bg-[#102238] text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] hover:bg-[#F8FAFC] dark:hover:bg-[#13253E]"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
@@ -209,6 +241,27 @@ export function OfficialArchiveTab({
             </div>
           </div>
         </div>
+      )}
+
+      {previewDoc && (
+        <DocumentPreviewModal
+          isOpen={fullPreviewOpen}
+          onClose={() => setFullPreviewOpen(false)}
+          title={`الوثيقة المؤرشفة (${previewDoc.refNumber})`}
+          paperState={archivePaper}
+          pageCount={archivePages.length}
+          inkSaver={inkSaver}
+          onToggleInkSaver={onToggleInkSaver}
+          onPrint={() =>
+            void onPrintTemplate(
+              `الوثيقة المؤرشفة (${previewDoc.refNumber})`,
+              archivePreviewRef.current,
+              archivePaper
+            )
+          }
+        >
+          {renderArchiveSheets()}
+        </DocumentPreviewModal>
       )}
     </>
   );

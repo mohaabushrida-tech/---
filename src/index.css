@@ -608,7 +608,7 @@
   }
 
   .font-mono-tabular {
-    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+    font-family: "JetBrains Mono", "IBM Plex Sans Arabic", system-ui, sans-serif;
     font-variant-numeric: tabular-nums;
   }
 
@@ -726,6 +726,69 @@ html.dark .itsu-hex-grid-sky {
   }
 }
 
+.itsu-ink-saver-preview {
+  filter: grayscale(1) contrast(1.08);
+}
+
+.itsu-cr80-a4-sheet-page {
+  width: 190mm;
+  min-height: 277mm;
+  box-sizing: border-box;
+  margin: 0 auto;
+  padding: 6mm 4mm;
+  background: #FFFFFF;
+}
+
+.itsu-cr80-a4-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 85.6mm);
+  gap: 5.5mm 7mm;
+  justify-content: center;
+  align-content: start;
+}
+
+.itsu-cr80-crop-slot {
+  position: relative;
+  width: 85.6mm;
+  height: 54mm;
+  box-sizing: border-box;
+}
+
+.itsu-crop-mark {
+  position: absolute;
+  width: 3.2mm;
+  height: 3.2mm;
+  pointer-events: none;
+}
+
+.itsu-crop-mark.tl {
+  top: -1.8mm;
+  left: -1.8mm;
+  border-top: 0.45mm solid #334155;
+  border-left: 0.45mm solid #334155;
+}
+
+.itsu-crop-mark.tr {
+  top: -1.8mm;
+  right: -1.8mm;
+  border-top: 0.45mm solid #334155;
+  border-right: 0.45mm solid #334155;
+}
+
+.itsu-crop-mark.bl {
+  bottom: -1.8mm;
+  left: -1.8mm;
+  border-bottom: 0.45mm solid #334155;
+  border-left: 0.45mm solid #334155;
+}
+
+.itsu-crop-mark.br {
+  bottom: -1.8mm;
+  right: -1.8mm;
+  border-bottom: 0.45mm solid #334155;
+  border-right: 0.45mm solid #334155;
+}
+
 @page itsuLandscape {
   size: A4 landscape;
   margin: 12mm;
@@ -772,6 +835,15 @@ html.dark .itsu-hex-grid-sky {
     margin: 0 !important;
     padding: 0 !important;
     background: #FFFFFF !important;
+  }
+
+  body.itsu-printing-isolated #itsu-print-host[data-ink-saver="true"] {
+    filter: grayscale(1) contrast(1.1) !important;
+  }
+
+  body.itsu-printing-isolated #itsu-print-host[data-ink-saver="true"] * {
+    color: #0F172A !important;
+    border-color: #334155 !important;
   }
 
   body.itsu-printing-isolated #itsu-print-host .print\:hidden {
@@ -841,7 +913,26 @@ html.dark .itsu-hex-grid-sky {
   body.itsu-printing-isolated #itsu-print-host[data-print-format="cr80-sheet"] {
     display: block !important;
     width: 100% !important;
-    padding: 4mm !important;
+    padding: 0 !important;
+  }
+
+  body.itsu-printing-isolated #itsu-print-host[data-print-format="cr80-sheet"] .itsu-cr80-a4-sheet-page {
+    width: 190mm !important;
+    height: 276mm !important;
+    min-height: 0 !important;
+    margin: 0 auto !important;
+    padding: 4mm 2mm !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    break-after: page !important;
+    page-break-after: always !important;
+  }
+
+  body.itsu-printing-isolated #itsu-print-host[data-print-format="cr80-sheet"] .itsu-cr80-a4-sheet-page:last-child {
+    break-after: auto !important;
+    page-break-after: auto !important;
   }
 
   body.itsu-printing-isolated #itsu-print-host[data-print-format="cr80-sheet"] .itsu-cr80-card-surface {
@@ -849,8 +940,9 @@ html.dark .itsu-hex-grid-sky {
     height: 54mm !important;
     max-width: 85.6mm !important;
     aspect-ratio: auto !important;
-    border: 1px dashed #64748B !important;
-    margin: 0 auto !important;
+    border: 0.4mm solid #64748B !important;
+    border-radius: 0 !important;
+    margin: 0 !important;
     break-inside: avoid !important;
     page-break-inside: avoid !important;
   }
@@ -862,8 +954,20 @@ html.dark .itsu-hex-grid-sky {
     border-radius: 0 !important;
   }
 
+  body.itsu-printing-isolated #itsu-print-host[data-print-format="a4-landscape"] .itsu-dl-envelope-sheet {
+    width: 220mm !important;
+    height: 110mm !important;
+    min-height: 110mm !important;
+    max-width: 220mm !important;
+    margin: 25mm auto 0 auto !important;
+    border: 1.5px solid #0F172A !important;
+    border-radius: 8px !important;
+    padding: 8mm 10mm !important;
+    box-shadow: none !important;
+  }
+
   body.itsu-printing-isolated #itsu-print-host[data-print-format="a4-portrait"] > *:not(.itsu-certificate-sheet):not(.itsu-keep-print-frame):not(.itsu-fixed-page),
-  body.itsu-printing-isolated #itsu-print-host[data-print-format="a4-landscape"] > *:not(.itsu-certificate-sheet):not(.itsu-keep-print-frame):not(.itsu-fixed-page),
+  body.itsu-printing-isolated #itsu-print-host[data-print-format="a4-landscape"] > *:not(.itsu-certificate-sheet):not(.itsu-keep-print-frame):not(.itsu-fixed-page):not(.itsu-dl-envelope-sheet),
   body.itsu-printing-isolated #itsu-print-host[data-print-format="a5-portrait"] > *:not(.itsu-certificate-sheet):not(.itsu-keep-print-frame):not(.itsu-fixed-page),
   body.itsu-printing-isolated #itsu-print-host[data-print-format="a5-landscape"] > *:not(.itsu-certificate-sheet):not(.itsu-keep-print-frame):not(.itsu-fixed-page),
   body.itsu-printing-isolated #itsu-print-host[data-print-format="a3-portrait"] > *:not(.itsu-certificate-sheet):not(.itsu-keep-print-frame):not(.itsu-fixed-page),
@@ -880,6 +984,8 @@ html.dark .itsu-hex-grid-sky {
 
   body.itsu-printing-isolated #itsu-print-host .itsu-preview-scaler {
     zoom: 1 !important;
+    transform: none !important;
+    position: static !important;
     width: 100% !important;
   }
 
@@ -956,6 +1062,12 @@ html.dark .itsu-hex-grid-sky {
     box-shadow: none !important;
     break-inside: avoid !important;
     page-break-inside: avoid !important;
+    break-after: page !important;
+    page-break-after: always !important;
+  }
+
+  body.itsu-printing-isolated #itsu-print-host .itsu-certificate-sheet:last-child,
+  body.itsu-printing-isolated #itsu-print-host .itsu-certificate-sheet[data-is-last-page="true"] {
     break-after: auto !important;
     page-break-after: auto !important;
   }
@@ -976,7 +1088,15 @@ html.dark .itsu-hex-grid-sky {
   body:not(.itsu-printing-isolated) .itsu-printable-landscape,
   body:not(.itsu-printing-isolated) .itsu-printable-landscape *,
   body:not(.itsu-printing-isolated) .itsu-printable-sheet,
-  body:not(.itsu-printing-isolated) .itsu-printable-sheet * {
+  body:not(.itsu-printing-isolated) .itsu-printable-sheet *,
+  body:not(.itsu-printing-isolated) .itsu-print-pages-stack,
+  body:not(.itsu-printing-isolated) .itsu-print-pages-stack *,
+  body:not(.itsu-printing-isolated) .itsu-fixed-page,
+  body:not(.itsu-printing-isolated) .itsu-fixed-page *,
+  body:not(.itsu-printing-isolated) .itsu-certificate-sheet,
+  body:not(.itsu-printing-isolated) .itsu-certificate-sheet *,
+  body:not(.itsu-printing-isolated) .itsu-cr80-card-surface,
+  body:not(.itsu-printing-isolated) .itsu-cr80-card-surface * {
     visibility: visible;
   }
 
@@ -988,7 +1108,8 @@ html.dark .itsu-hex-grid-sky {
   }
 
   body:not(.itsu-printing-isolated) .itsu-printable-a4,
-  body:not(.itsu-printing-isolated) .itsu-printable-landscape {
+  body:not(.itsu-printing-isolated) .itsu-printable-landscape,
+  body:not(.itsu-printing-isolated) .itsu-print-pages-stack {
     position: absolute;
     top: 0;
     right: 0;

@@ -15,6 +15,7 @@ import {
 } from '../utils/printSystem';
 import { useConfirm } from './ConfirmDialog';
 import { SectionLoadingSkeleton } from './SectionLoadingSkeleton';
+import type { BrandIdentityConfig } from '../types/itsu';
 import { BrandReferenceTab } from './studio/BrandReferenceTab';
 
 const CardsAndEnvelopeTab = lazyWithRetry(() =>
@@ -32,6 +33,8 @@ const SocialAndSlidesStudio = lazyWithRetry(() =>
 
 interface DigitalAndSignageStudioProps {
   presidentName?: string;
+  brandIdentity?: BrandIdentityConfig;
+  activeTermLabel?: string;
   onlyIdentityTools?: boolean;
   isPresident?: boolean;
   onFeedback?: (msg: string) => void;
@@ -41,6 +44,8 @@ type StudioSubView = 'brand_ref' | 'cards_envelope' | 'social_slides' | 'signage
 
 export function DigitalAndSignageStudio({
   presidentName = 'رئيس اتحاد الطلبة',
+  brandIdentity,
+  activeTermLabel,
   onlyIdentityTools = false,
   isPresident = false,
   onFeedback,
@@ -104,7 +109,7 @@ export function DigitalAndSignageStudio({
       <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-5 space-y-4">
         <div className="space-y-1">
           <div className="text-xs font-semibold text-[#0369A1] dark:text-[#38BDF8]">
-            استوديو الهوية والمقاسات المعتمدة · جامعة سبها
+            استوديو الهوية والمقاسات المعتمدة · {brandIdentity?.universityLabel || 'جامعة سبها'}
           </div>
           <h2 className="font-display text-xl font-extrabold text-[#0F172A] dark:text-[#F1F5F9]">
             {isPresident
@@ -160,7 +165,13 @@ export function DigitalAndSignageStudio({
         }
       >
         {/* 2. ID Card (CR80 85.6x54mm) + DL Envelope (220x110mm) */}
-        {subView === 'cards_envelope' && <CardsAndEnvelopeTab />}
+        {subView === 'cards_envelope' && (
+          <CardsAndEnvelopeTab
+            brandIdentity={brandIdentity}
+            activeTermLabel={activeTermLabel}
+            onFeedback={notify}
+          />
+        )}
 
         {/* 3. Redesigned Social Media & Multi-Slide Presentation Studio */}
         {subView === 'social_slides' && (

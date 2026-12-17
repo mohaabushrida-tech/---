@@ -1,9 +1,12 @@
-import { Clock3, Mail, ShieldAlert } from 'lucide-react';
+import { Clock3, Download, Eye, Mail, Printer, ShieldAlert } from 'lucide-react';
+import { useRef, useState } from 'react';
 import type { EmailNotificationRecord, UserProfile, UserRole } from '../../types/itsu';
 import { buildCardSerialQrPayload } from '../../utils/cardVerification';
 import { getEmailDeliveryStatusLabel } from '../../utils/emailNotifications';
+import { downloadDigitalMembershipPng, triggerIsolatedPrint } from '../../utils/printSystem';
 import { getRoleLabel } from '../../utils/rbac';
 import { CommitteeMarker } from '../CommitteeMarker';
+import { DocumentPreviewModal } from '../DocumentPreviewModal';
 import { ItsuMark, QrCodeSvg } from '../ItsuBrand';
 
 interface MembershipCardPreviewColumnProps {
@@ -29,6 +32,30 @@ export function MembershipCardPreviewColumn({
   draftCommitteeInterest,
   emailNotifications,
 }: MembershipCardPreviewColumnProps) {
+  const digitalCardRef = useRef<HTMLDivElement | null>(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
+
+  const handleDownloadDigitalPng = async () => {
+    if (!userProfile) return;
+    const qrSvg = digitalCardRef.current?.querySelector('svg[data-qr="1"], svg:last-of-type') as
+      | SVGSVGElement
+      | null;
+    const allSvgs = digitalCardRef.current?.querySelectorAll('svg');
+    const resolvedQr =
+      (allSvgs && allSvgs.length > 0 ? (allSvgs[allSvgs.length - 1] as SVGSVGElement) : qrSvg) ?? null;
+
+    await downloadDigitalMembershipPng({
+      filename: `ITSU-Digital-Card-${userProfile.cardNumber}`,
+      fullName: userProfile.fullName,
+      usernameLine: `@${userProfile.username || 'member'} · ${getRoleLabel(userRole)}`,
+      departmentLine: `قسم ${userProfile.department}${userProfile.committeeInterest ? ` · ${userProfile.committeeInterest}` : ''}`,
+      cardNumber: userProfile.cardNumber,
+      deliveryLabel: userProfile.cardDelivered ? 'تم التسليم يداً بيد' : 'بانتظار التسليم يداً بيد',
+      unionTitle: 'اتحاد طلبة كلية تقنية المعلومات · ITSU',
+      qrSvgElement: resolvedQr,
+    });
+  };
+
   return (
     <section className="lg:col-span-5 itsu-card-sovereign border rounded-xl p-6 space-y-4">
       <div className="flex items-center justify-between">
@@ -40,7 +67,8 @@ export function MembershipCardPreviewColumn({
       {isApprovedMember && userProfile ? (
         <div className="print:hidden space-y-3">
           <div
-            className="relative overflow-hidden rounded-xl border border-white/15 itsu-gradient-bg p-5 space-y-4"
+            ref={digitalCardRef}
+            className="itsu-cr80-card-surface relative overflow-hidden rounded-xl border border-white/15 itsu-gradient-bg p-5 space-y-4"
             aria-label="البطاقة الإلكترونية للعضو"
           >
             <div
@@ -104,6 +132,66 @@ export function MembershipCardPreviewColumn({
               </div>
             </div>
           </div>
+
+          {/* Export, Full Preview & Print Actions */}
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void handleDownloadDigitalPng()}
+              className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-[#047857] hover:bg-[#059669] text-white text-xs font-semibold"
+            >
+              <Download className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>حفظ PNG</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setPreviewOpen(true)}
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#102238] text-[#0F172A] dark:text-[#F1F5F9] text-xs font-semibold"
+            >
+              <Eye className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
+              <span>معاينة</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => triggerIsolatedPrint(digitalCardRef.current, 'cr80-card')}
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-[#0F172A] dark:bg-[#0284C7] text-white text-xs font-semibold"
+            >
+              <Printer className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>طباعة</span>
+            </button>
+          </div>
+
+          <DocumentPreviewModal
+            isOpen={previewOpen}
+            onClose={() => setPreviewOpen(false)}
+            title={`البطاقة الإلكترونية — ${userProfile.fullName}`}
+            paperState={{ format: 'cr80-card', custom: { widthMm: 85.6, heightMm: 54, marginMm: 0, scalePercent: 100 } }}
+            onDownloadPng={() => void handleDownloadDigitalPng()}
+            onPrint={() => triggerIsolatedPrint(digitalCardRef.current, 'cr80-card')}
+          >
+            <div className="itsu-cr80-card-surface relative overflow-hidden rounded-xl border border-white/15 itsu-gradient-bg p-6 space-y-5 text-white">
+              <div className="flex items-center justify-between gap-2 text-sm border-b border-white/20 pb-3">
+                <span className="font-bold">اتحاد طلبة كلية تقنية المعلومات · ITSU</span>
+                <span className="font-semibold text-[#6EE7B7]">عضوية مفعّلة</span>
+              </div>
+              <div className="space-y-1.5">
+                <div className="font-display text-xl font-extrabold">{userProfile.fullName}</div>
+                <div className="font-mono-tabular text-xs text-sky-200" dir="ltr">
+                  @{userProfile.username || 'member'} · {getRoleLabel(userRole)}
+                </div>
+                <div className="text-xs text-slate-200">قسم {userProfile.department}</div>
+              </div>
+              <div className="pt-3 border-t border-white/20 flex items-center justify-between">
+                <div>
+                  <div className="text-xs text-slate-300">رمز البطاقة</div>
+                  <div className="font-mono-tabular text-base font-bold">{userProfile.cardNumber}</div>
+                </div>
+                <div className="bg-white p-1.5 rounded-lg">
+                  <QrCodeSvg value={buildCardSerialQrPayload(userProfile.cardNumber || '')} size={74} />
+                </div>
+              </div>
+            </div>
+          </DocumentPreviewModal>
 
           {userProfile.committeeInterest && (
             <div className="flex items-center justify-between text-xs px-1">

@@ -1,8 +1,9 @@
-import { CheckCircle2, Copy, QrCode, Search, X } from 'lucide-react';
-import { useEffect, useState, type FormEvent } from 'react';
+import { CheckCircle2, Copy, Download, Printer, QrCode, Search, X } from 'lucide-react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { lookupEventGuestPass, registerEventGuestPass } from '../../services/itsuService';
 import type { AcademicEvent, DepartmentName, EventGuestPass } from '../../types/itsu';
 import { formatFirestoreUiError } from '../../utils/errorMessages';
+import { downloadEventPassPng, triggerIsolatedPrint } from '../../utils/printSystem';
 import { buildEventPassQrPayload } from '../../utils/qrAttendance';
 import { eventGuestPassSchema, getFirstZodErrorMessage } from '../../utils/schemas';
 import { QrCodeSvg } from '../ItsuBrand';
@@ -29,6 +30,7 @@ export function EventGuestPassModal({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [issuedPass, setIssuedPass] = useState<EventGuestPass | null>(null);
   const [alreadyExisted, setAlreadyExisted] = useState(false);
+  const passCardRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!event) return;
@@ -166,7 +168,10 @@ export function EventGuestPassModal({
               </span>
             </div>
 
-            <div className="p-4 sm:p-5 rounded-xl bg-[#F8FAFC] dark:bg-[#102238] border border-[#CBD5E1] dark:border-[#244166] flex flex-col sm:flex-row items-center gap-4">
+            <div
+              ref={passCardRef}
+              className="itsu-keep-light p-4 sm:p-5 rounded-xl bg-[#F8FAFC] dark:bg-[#102238] border border-[#CBD5E1] dark:border-[#244166] flex flex-col sm:flex-row items-center gap-4"
+            >
               <QrCodeSvg
                 value={buildEventPassQrPayload(issuedPass.id, issuedPass.studentId)}
                 size={112}
@@ -184,7 +189,7 @@ export function EventGuestPassModal({
                 <div className="text-[#475569] dark:text-[#CBD5E1]">
                   القسم: <strong className="text-[#0F172A] dark:text-[#F1F5F9]">{issuedPass.department}</strong>
                 </div>
-                <div className="pt-1 flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                <div className="pt-1 flex flex-wrap items-center justify-center sm:justify-start gap-2 print:hidden">
                   <span
                     dir="ltr"
                     className="px-2.5 py-1 rounded-md bg-[#0F172A] dark:bg-[#162C46] text-white font-mono-tabular text-[11px] font-bold"
@@ -198,6 +203,34 @@ export function EventGuestPassModal({
                   >
                     <Copy className="w-3 h-3" aria-hidden="true" />
                     <span>نسخ الرمز</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const qrSvg = passCardRef.current?.querySelector('svg') as SVGSVGElement | null;
+                      await downloadEventPassPng({
+                        filename: `ITSU-Pass-${issuedPass.passCode}`,
+                        eventTitle: event.title,
+                        dateLabel: event.dateLabel,
+                        studentName: issuedPass.studentName,
+                        studentId: issuedPass.studentId,
+                        department: issuedPass.department,
+                        passCode: issuedPass.passCode,
+                        qrSvgElement: qrSvg,
+                      });
+                    }}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#047857] text-white text-[11px] font-semibold"
+                  >
+                    <Download className="w-3 h-3" aria-hidden="true" />
+                    <span>حفظ PNG</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => triggerIsolatedPrint(passCardRef.current, 'a5-landscape')}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#0F172A] text-white text-[11px] font-semibold"
+                  >
+                    <Printer className="w-3 h-3" aria-hidden="true" />
+                    <span>طباعة</span>
                   </button>
                 </div>
               </div>

@@ -338,12 +338,16 @@ export function paginateSections(
 
 /**
  * Paginates table rows cleanly across pages while tracking the 0-based `startIndex`
- * and keeping a final page reserve if requested so signatures/totals fit cleanly on the last page.
+ * and reserving rows on the final page when needed so totals & 3-column signatures
+ * never collide or clip at the bottom of the last fixed page.
  */
 export function paginateTableRows<T>(
   rows: readonly T[],
   firstPageCapacity: number,
-  followingPageCapacity: number
+  followingPageCapacity: number,
+  options?: {
+    lastPageReserveRows?: number;
+  }
 ): TablePageSlice<T>[] {
   if (rows.length === 0) {
     return [
@@ -358,17 +362,29 @@ export function paginateTableRows<T>(
     ];
   }
 
+  const reserve = Math.max(0, options?.lastPageReserveRows ?? 0);
   const chunks: { startIndex: number; rows: T[] }[] = [];
   let cursor = 0;
 
   while (cursor < rows.length) {
-    const cap = Math.max(
-      1,
-      chunks.length === 0 ? firstPageCapacity : followingPageCapacity
-    );
-    const slice = rows.slice(cursor, cursor + cap);
+    const isFirst = chunks.length === 0;
+    const baseCap = Math.max(1, isFirst ? firstPageCapacity : followingPageCapacity);
+    const remaining = rows.length - cursor;
+
+    // On a potential final chunk, ensure room remains for totals/signatures if reserve > 0
+    const safeLastCap = reserve > 0 ? Math.max(1, baseCap - reserve) : baseCap;
+    let take: number;
+    if (remaining <= safeLastCap) {
+      take = remaining;
+    } else if (remaining <= baseCap && reserve > 0) {
+      take = safeLastCap;
+    } else {
+      take = Math.min(baseCap, remaining);
+    }
+
+    const slice = rows.slice(cursor, cursor + take);
     chunks.push({ startIndex: cursor, rows: slice });
-    cursor += cap;
+    cursor += take;
   }
 
   const totalPages = chunks.length;
@@ -380,4 +396,39 @@ export function paginateTableRows<T>(
     startIndex: chunk.startIndex,
     rows: chunk.rows,
   }));
+}
+
+/**
+ * Splits any heterogeneous list (committees, departments, task forces) into fixed chunks per page
+ * without silently slicing off overflow items.
+ */
+export function paginateListChunks<T>(items: readonly T[], itemsPerPage: number): T[][] {
+  if (items.length === 0) return [[]];
+  const cap = Math.max(1, itemsPerPage);
+  const pages: T[][] = [];
+  for (let i = 0; i < items.length; i += cap) {
+    pages.push(items.slice(i, i + cap));
+  }
+  return pages;
+}
+
+/**
+ * Quick real-time line & page estimator for editor textareas so authors see how many
+ * fixed pages their draft will produce while typing.
+ */
+export function estimateTextPaginationStats(
+  text: string,
+  maxCharsPerLine: number,
+  firstPageMaxLines: number,
+  followingPageMaxLines: number
+): { lineCount: number; pageCount: number; lastPageFillPercent: number } {
+  const lines = expandTextToDisplayLines(text, maxCharsPerLine);
+  const pages = paginateTextBody(text, maxCharsPerLine, firstPageMaxLines, followingPageMaxLines);
+  const lastPageLines = pages.length > 0 ? expandTextToDisplayLines(pages[pages.length - 1].content, maxCharsPerLine).length : 0;
+  const lastCap = Math.max(1, pages.length <= 1 ? firstPageMaxLines : followingPageMaxLines);
+  return {
+    lineCount: lines.length,
+    pageCount: pages.length,
+    lastPageFillPercent: Math.min(100, Math.round((lastPageLines / lastCap) * 100)),
+  };
 }

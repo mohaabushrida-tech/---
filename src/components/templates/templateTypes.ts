@@ -1,4 +1,5 @@
 import type {
+  AcademicEvent,
   ArchiveDocument,
   Committee,
   Initiative,
@@ -23,6 +24,7 @@ export interface OfficialTemplatesSectionProps {
   userCommitteeId?: string | null;
   grantedPermissions: PermissionKey[];
   committees: Committee[];
+  events?: AcademicEvent[];
   archiveDocs: ArchiveDocument[];
   unionSettings?: UnionSettings;
   departments?: string[];

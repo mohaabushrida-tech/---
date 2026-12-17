@@ -2,13 +2,18 @@ import {
   Award,
   CheckCircle2,
   Copy,
+  Download,
+  Eye,
+  FileImage,
   Lock,
   MonitorPlay,
   Palette,
+  Printer,
   QrCode,
   ShieldCheck,
   Shirt,
   Signpost,
+  Users,
   X,
 } from 'lucide-react';
 import { Suspense, useEffect, useRef, useState } from 'react';
@@ -27,6 +32,7 @@ import type {
   UnionSettings,
   UserRole,
 } from '../types/itsu';
+import { parseBatchCertificateRecipients } from '../utils/batchCertificates';
 import {
   buildCardVerificationQrUrl,
   OFFICIAL_PORTAL_URL,
@@ -36,14 +42,19 @@ import { lazyWithRetry } from '../utils/lazyWithRetry';
 import { certificateIssueSchema, getFirstZodErrorMessage } from '../utils/schemas';
 import {
   PRINT_FORMAT_SPECS,
+  downloadCertificatePng,
   resolvePrintSettings,
+  triggerDownloadBlob,
   triggerIsolatedPrint,
   type CustomPrintDimensions,
   type PrintFormatId,
 } from '../utils/printSystem';
 import { hasPermission } from '../utils/rbac';
 import { useConfirm } from './ConfirmDialog';
+import { DocumentPreviewModal } from './DocumentPreviewModal';
+import { DocumentPagesStack } from './FixedDocumentSheet';
 import { ItsuLogo, QrCodeSvg } from './ItsuBrand';
+import { PrinterCalibrationModal } from './PrinterCalibrationModal';
 import { SectionVisualBanner } from './SectionVisualBanner';
 import {
   DocumentDimensionFrame,
@@ -103,7 +114,7 @@ const MEDIA_STUDIO_CATEGORIES: {
   {
     id: 'certificates',
     label: 'شهادات الشكر والتكريم',
-    description: 'تصميم وطباعة شهادات التقدير المعتمدة بمقاس A4 أفقياً',
+    description: 'تصميم وطباعة وتصدير شهادات التقدير الفردية والجماعية (أفقي / عمودي)',
     Icon: Award,
   },
   {
@@ -214,6 +225,16 @@ export function MediaStudioSection({
   const [issuingCert, setIssuingCert] = useState(false);
   const [recentCertificates, setRecentCertificates] = useState<CertificateVerification[]>([]);
   const [loadingCerts, setLoadingCerts] = useState(false);
+  const [certMode, setCertMode] = useState<'single' | 'batch'>('single');
+  const [certStyle, setCertStyle] = useState<'classic' | 'modern' | 'minimal'>('classic');
+  const [batchRecipientsText, setBatchRecipientsText] = useState(
+    'أحمد محمد علي | رئيس فريق التنظيم\nسارة خالد المنصوري | مسؤولة التوثيق الإعلامي\nخالد سالم إبراهيم | متطوع متميز'
+  );
+  const [certInkSaver, setCertInkSaver] = useState(false);
+  const [certPreviewOpen, setCertPreviewOpen] = useState(false);
+  const [certCalibrationOpen, setCertCalibrationOpen] = useState(false);
+  const [certMobileView, setCertMobileView] = useState<'edit' | 'preview'>('edit');
+  const [exportingCertPng, setExportingCertPng] = useState(false);
 
   useEffect(() => {
     if (!hasPermanentStudioAccess || activeTab !== 'certificates') return;
@@ -316,20 +337,116 @@ export function MediaStudioSection({
     }
   };
 
+  const batchRecipients =
+    certMode === 'batch' ? parseBatchCertificateRecipients(batchRecipientsText) : [];
+
   const handlePrintCertificate = async () => {
     setErrorMsg(null);
     if (!certificateRef.current) {
       setErrorMsg('تعذر تجهيز قالب الشهادة للطباعة حالياً.');
       return;
     }
+    if (certMode === 'batch' && batchRecipients.length === 0) {
+      setErrorMsg('أدخل اسم مكرم واحد على الأقل في قائمة الشهادات الجماعية قبل الطباعة.');
+      return;
+    }
     const resolved = resolvePrintSettings(certPaper.format, certPaper.custom);
+    const countLabel =
+      certMode === 'batch'
+        ? `${batchRecipients.length} شهادات جماعية`
+        : `شهادة «${certRecipient}»`;
     const confirmed = await confirm({
-      title: `تأكيد طباعة شهادة الشكر (${resolved.shortName})`,
-      message: `سيتم طباعة شهادة «${certRecipient}» على ${resolved.paperName} بمقاس ${resolved.dimensionsLabel} وهامش ${resolved.marginMm} مم.`,
+      title: `تأكيد طباعة الشهادة (${resolved.shortName})`,
+      message: `سيتم طباعة ${countLabel} على ${resolved.paperName} بمقاس ${resolved.dimensionsLabel} وهامش ${resolved.marginMm} مم${certInkSaver ? ' (بوضع توفير الحبر)' : ''}.`,
       confirmLabel: `طباعة ${resolved.shortName}`,
     });
     if (!confirmed) return;
-    triggerIsolatedPrint(certificateRef.current, certPaper.format, certPaper.custom);
+    triggerIsolatedPrint(certificateRef.current, certPaper.format, certPaper.custom, {
+      inkSaver: certInkSaver,
+    });
+  };
+
+  const handleDownloadCertificatePng = async () => {
+    setErrorMsg(null);
+    setExportingCertPng(true);
+    try {
+      const resolved = resolvePrintSettings(certPaper.format, certPaper.custom);
+      const qrSvgEl =
+        certificateRef.current?.querySelector<SVGSVGElement>('.itsu-cert-qr-wrap svg') ?? null;
+      const safeFileName = `certificate-${(issuedCertCode || certRecipient || 'ITSU')
+        .replace(/[^\u0600-\u06FFa-zA-Z0-9_-]+/g, '-')
+        .slice(0, 48)}`;
+      const ok = await downloadCertificatePng({
+        filename: safeFileName,
+        orientation: resolved.orientation,
+        styleVariant: certStyle,
+        unionName: resolvedUnionName,
+        unionCode: resolvedUnionCode,
+        institution: resolvedInstitution,
+        university: resolvedUniversity,
+        recipientName: certRecipient,
+        roleReason: certRole,
+        eventTitle: certEvent,
+        committeeName: certCommitteeName,
+        presidentName: certPresidentName,
+        secondSignerTitle: certCommitteeHead,
+        dateLabel: certDate,
+        certCode: issuedCertCode || `CERT · ${resolvedUnionCode} · 2026`,
+        qrSvgElement: qrSvgEl,
+      });
+      if (ok) {
+        setFeedback('تم تحميل الشهادة بصيغة صورة عالية الدقة (PNG) بنجاح.');
+      } else {
+        setErrorMsg('تعذر إنشاء صورة الشهادة في هذا المتصفح.');
+      }
+    } finally {
+      setExportingCertPng(false);
+    }
+  };
+
+  const handleDownloadCertificateSvg = () => {
+    setErrorMsg(null);
+    const resolved = resolvePrintSettings(certPaper.format, certPaper.custom);
+    const isPortrait = resolved.orientation === 'portrait';
+    const W = isPortrait ? 1240 : 1754;
+    const H = isPortrait ? 1754 : 1240;
+    const escapeXml = (s: string) =>
+      s
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    const borderHex =
+      certStyle === 'classic' ? '#0F172A' : certStyle === 'modern' ? '#0284C7' : '#334155';
+    const accentHex = certStyle === 'classic' ? '#B45309' : '#0284C7';
+    const svgMarkup = `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" dir="rtl">
+  <rect width="${W}" height="${H}" fill="#FFFFFF"/>
+  <rect x="34" y="34" width="${W - 68}" height="${H - 68}" fill="none" stroke="${borderHex}" stroke-width="${certStyle === 'minimal' ? 4 : 8}" rx="12"/>
+  <rect x="52" y="52" width="${W - 104}" height="${H - 104}" fill="none" stroke="${accentHex}" stroke-opacity="0.45" stroke-width="2" rx="8"/>
+  <text x="${W - 100}" y="128" text-anchor="start" font-family="Cairo, sans-serif" font-size="30" font-weight="800" fill="#0F172A">${escapeXml(resolvedUnionName)}</text>
+  <text x="${W - 100}" y="166" text-anchor="start" font-family="IBM Plex Sans Arabic, sans-serif" font-size="22" font-weight="600" fill="#0369A1">${escapeXml(resolvedInstitution)} · ${escapeXml(resolvedUniversity)}</text>
+  <text x="100" y="128" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="20" font-weight="700" fill="#0369A1">${escapeXml(issuedCertCode || `CERT-${resolvedUnionCode}-2026`)}</text>
+  <text x="100" y="164" text-anchor="end" font-family="IBM Plex Sans Arabic, sans-serif" font-size="19" fill="#475569">${escapeXml(certDate)}</text>
+  <line x1="90" y1="215" x2="${W - 90}" y2="215" stroke="#CBD5E1" stroke-width="2"/>
+  <text x="${W / 2}" y="${H * 0.34}" text-anchor="middle" font-family="Cairo, sans-serif" font-size="56" font-weight="800" fill="#0F172A">شهادة شكر وتقدير</text>
+  <rect x="${W / 2 - 90}" y="${H * 0.365}" width="180" height="5" rx="2.5" fill="${accentHex}"/>
+  <text x="${W / 2}" y="${H * 0.44}" text-anchor="middle" font-family="IBM Plex Sans Arabic, sans-serif" font-size="26" fill="#475569">يتقدم ${escapeXml(resolvedUnionName)} بخالص الشكر والتقدير إلى:</text>
+  <text x="${W / 2}" y="${H * 0.54}" text-anchor="middle" font-family="Cairo, sans-serif" font-size="${certRecipient.length > 32 ? 44 : 62}" font-weight="800" fill="#0F172A">${escapeXml(certRecipient)}</text>
+  <text x="${W / 2}" y="${H * 0.63}" text-anchor="middle" font-family="IBM Plex Sans Arabic, sans-serif" font-size="26" fill="#1E293B">${escapeXml(certRole)} — ${escapeXml(certEvent)}</text>
+  <text x="${W / 2}" y="${H * 0.70}" text-anchor="middle" font-family="IBM Plex Sans Arabic, sans-serif" font-size="22" font-weight="700" fill="#047857">${escapeXml(certCommitteeName ? `الجهة الموصية بالإصدار: ${certCommitteeName}` : '')}</text>
+  <line x1="90" y1="${H - 200}" x2="${W - 90}" y2="${H - 200}" stroke="#E2E8F0" stroke-width="2"/>
+  <text x="${W - 110}" y="${H - 145}" text-anchor="start" font-family="IBM Plex Sans Arabic, sans-serif" font-size="22" font-weight="700" fill="#0F172A">رئيس اتحاد الطلبة</text>
+  <text x="${W - 110}" y="${H - 112}" text-anchor="start" font-family="IBM Plex Sans Arabic, sans-serif" font-size="19" fill="#475569">${escapeXml(certPresidentName.trim())}</text>
+  <text x="110" y="${H - 145}" text-anchor="end" font-family="IBM Plex Sans Arabic, sans-serif" font-size="22" font-weight="700" fill="#0F172A">${escapeXml(certCommitteeHead)}</text>
+  <text x="110" y="${H - 112}" text-anchor="end" font-family="IBM Plex Sans Arabic, sans-serif" font-size="19" fill="#475569">${escapeXml(certDate)}</text>
+</svg>`;
+    const blob = new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' });
+    const safeFileName = `certificate-${(issuedCertCode || certRecipient || 'ITSU')
+      .replace(/[^\u0600-\u06FFa-zA-Z0-9_-]+/g, '-')
+      .slice(0, 48)}.svg`;
+    triggerDownloadBlob(safeFileName, blob);
+    setFeedback('تم تصدير الشهادة كملف فيكتور (SVG) عالي الدقة بنجاح.');
   };
 
   const handleStudioPrintElement = async (
@@ -522,27 +639,112 @@ export function MediaStudioSection({
             </div>
           </div>
 
+          {/* Mobile Edit / Preview Switcher + Mode Tabs */}
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setCertMode('single')}
+                aria-pressed={certMode === 'single'}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors ${
+                  certMode === 'single'
+                    ? 'bg-[#0F172A] dark:bg-[#0284C7] text-white border-transparent'
+                    : 'bg-[#F8FAFC] dark:bg-[#102238] text-[#475569] dark:text-[#CBD5E1] border-[#CBD5E1] dark:border-[#334155]'
+                }`}
+              >
+                <Award className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>شهادة فردية</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setCertMode('batch')}
+                aria-pressed={certMode === 'batch'}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors ${
+                  certMode === 'batch'
+                    ? 'bg-[#047857] text-white border-transparent'
+                    : 'bg-[#F8FAFC] dark:bg-[#102238] text-[#475569] dark:text-[#CBD5E1] border-[#CBD5E1] dark:border-[#334155]'
+                }`}
+              >
+                <Users className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>إصدار وطباعة جماعية ({parseBatchCertificateRecipients(batchRecipientsText).length})</span>
+              </button>
+            </div>
+
+            <div className="flex lg:hidden items-center gap-1.5 w-full sm:w-auto">
+              <button
+                type="button"
+                onClick={() => setCertMobileView('edit')}
+                aria-pressed={certMobileView === 'edit'}
+                className={`flex-1 sm:flex-initial px-3 py-2 rounded-lg text-xs font-bold border ${
+                  certMobileView === 'edit'
+                    ? 'bg-[#0284C7] text-white border-[#0284C7]'
+                    : 'bg-[#F8FAFC] dark:bg-[#102238] text-[#475569] dark:text-[#CBD5E1] border-[#CBD5E1] dark:border-[#334155]'
+                }`}
+              >
+                تحرير البيانات
+              </button>
+              <button
+                type="button"
+                onClick={() => setCertMobileView('preview')}
+                aria-pressed={certMobileView === 'preview'}
+                className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold border ${
+                  certMobileView === 'preview'
+                    ? 'bg-[#047857] text-white border-[#047857]'
+                    : 'bg-[#F8FAFC] dark:bg-[#102238] text-[#475569] dark:text-[#CBD5E1] border-[#CBD5E1] dark:border-[#334155]'
+                }`}
+              >
+                <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>معاينة الشهادة</span>
+              </button>
+            </div>
+          </div>
+
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            <div className="lg:col-span-4 bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-6 space-y-4">
+            <div className={`${certMobileView === 'preview' ? 'hidden lg:block' : 'block'} lg:col-span-4 bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-6 space-y-4`}>
               <h2 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9] pb-3 border-b border-[#E2E8F0] dark:border-[#203959]">
-                بيانات الشهادة التقديرية
+                {certMode === 'batch' ? 'إصدار شهادات جماعية (دفعة واحدة)' : 'بيانات الشهادة التقديرية'}
               </h2>
 
-              <div>
-                <label htmlFor="media-cert-name" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5">
-                  اسم المكرم / المشارك
-                </label>
-                <input
-                  id="media-cert-name"
-                  type="text"
-                  value={certRecipient}
-                  onChange={(e) => setCertRecipient(e.target.value)}
-                  className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
-                />
-              </div>
+              {certMode === 'single' ? (
+                <div>
+                  <label htmlFor="media-cert-name" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5">
+                    اسم المكرم / المشارك
+                  </label>
+                  <input
+                    id="media-cert-name"
+                    type="text"
+                    value={certRecipient}
+                    onChange={(e) => setCertRecipient(e.target.value)}
+                    className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-sm focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                  />
+                </div>
+              ) : (
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <label htmlFor="media-cert-batch" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                      قائمة المكرمين (اسم في كل سطر أو الاسم | الصفة)
+                    </label>
+                    <span className="text-[11px] font-mono-tabular font-bold text-[#047857] dark:text-[#34D399]">
+                      {batchRecipients.length} شهادة
+                    </span>
+                  </div>
+                  <textarea
+                    id="media-cert-batch"
+                    rows={5}
+                    value={batchRecipientsText}
+                    onChange={(e) => setBatchRecipientsText(e.target.value)}
+                    placeholder={'أحمد محمد علي | متحدث رئيسي\nسارة خالد المنصوري | مسؤولة التنظيم'}
+                    className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs leading-relaxed focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                  />
+                  <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">
+                    تُنشأ صفحة مستقلة مقفلة الأبعاد لكل اسم تلقائياً للطباعة أو التصدير كملف PDF واحد.
+                  </p>
+                </div>
+              )}
+
               <div>
                 <label htmlFor="media-cert-role" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5">
-                  سبب التكريم / الصفة
+                  {certMode === 'batch' ? 'سبب التكريم الافتراضي (للمشاركين)' : 'سبب التكريم / الصفة'}
                 </label>
                 <input
                   id="media-cert-role"
@@ -632,21 +834,53 @@ export function MediaStudioSection({
                 />
               </div>
 
-              <button
-                type="button"
-                disabled={issuingCert}
-                onClick={() => void handleIssueCertificateCloud()}
-                className="w-full min-h-[42px] inline-flex items-center justify-center gap-2 rounded-lg bg-[#047857] hover:bg-[#065F46] text-white text-xs font-bold transition-colors disabled:opacity-50"
-              >
-                <ShieldCheck className="w-4 h-4" aria-hidden="true" />
-                <span>
-                  {issuingCert
-                    ? 'جارٍ تسجيل وتوثيق الشهادة...'
-                    : 'اعتماد وتوثيق الشهادة برقم تحقق QR'}
-                </span>
-              </button>
+              {/* Style Selector */}
+              <div className="space-y-1.5">
+                <div className="text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                  نمط تصميم الشهادة
+                </div>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {(
+                    [
+                      { id: 'classic', label: 'كلاسيكي ملكي' },
+                      { id: 'modern', label: 'عصري تقني' },
+                      { id: 'minimal', label: 'بسيط رسمي' },
+                    ] as const
+                  ).map((st) => (
+                    <button
+                      key={st.id}
+                      type="button"
+                      onClick={() => setCertStyle(st.id)}
+                      aria-pressed={certStyle === st.id}
+                      className={`px-2 py-2 rounded-lg border text-[11px] font-bold transition-colors ${
+                        certStyle === st.id
+                          ? 'bg-[#0284C7] text-white border-[#0284C7]'
+                          : 'bg-[#F8FAFC] dark:bg-[#102238] text-[#475569] dark:text-[#CBD5E1] border-[#CBD5E1] dark:border-[#334155]'
+                      }`}
+                    >
+                      {st.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
 
-              {issuedCertCode && (
+              {certMode === 'single' && (
+                <button
+                  type="button"
+                  disabled={issuingCert}
+                  onClick={() => void handleIssueCertificateCloud()}
+                  className="w-full min-h-[42px] inline-flex items-center justify-center gap-2 rounded-lg bg-[#047857] hover:bg-[#065F46] text-white text-xs font-bold transition-colors disabled:opacity-50"
+                >
+                  <ShieldCheck className="w-4 h-4" aria-hidden="true" />
+                  <span>
+                    {issuingCert
+                      ? 'جارٍ تسجيل وتوثيق الشهادة...'
+                      : 'اعتماد وتوثيق الشهادة برقم تحقق QR'}
+                  </span>
+                </button>
+              )}
+
+              {issuedCertCode && certMode === 'single' && (
                 <div className="rounded-lg border border-[#A7F3D0] dark:border-[#155E4B] bg-[#ECFDF5] dark:bg-[#0B2922] p-3 text-xs space-y-1.5">
                   <div className="flex items-center justify-between gap-2 font-bold text-[#047857] dark:text-[#34D399]">
                     <span className="inline-flex items-center gap-1">
@@ -669,6 +903,7 @@ export function MediaStudioSection({
                   </button>
                 </div>
               )}
+
               <div className="rounded-lg border border-[#BAE6FD] dark:border-[#1E496D] bg-[#F0F9FF] dark:bg-[#0C263B] p-3 space-y-2">
                 <div className="text-[11px] font-bold text-[#0369A1] dark:text-[#38BDF8]">
                   اتجاه الشهادة وملء الورقة (100% من الصفحة)
@@ -701,142 +936,311 @@ export function MediaStudioSection({
                 </div>
               </div>
 
+              {certMode === 'single' && (
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    disabled={exportingCertPng}
+                    onClick={() => void handleDownloadCertificatePng()}
+                    className="min-h-[38px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-[#047857] bg-[#ECFDF5] dark:bg-[#0B2922] text-[#047857] dark:text-[#34D399] text-xs font-bold hover:bg-[#D1FAE5] disabled:opacity-50"
+                  >
+                    <FileImage className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>{exportingCertPng ? 'جارٍ التصدير...' : 'تنزيل صورة PNG'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDownloadCertificateSvg}
+                    className="min-h-[38px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#102238] text-[#0F172A] dark:text-[#F1F5F9] text-xs font-bold hover:border-[#0284C7]"
+                  >
+                    <Download className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
+                    <span>تنزيل ملف SVG</span>
+                  </button>
+                </div>
+              )}
+
               <TemplatePrintToolbar
                 value={certPaper}
                 defaultFormat="a4-landscape"
                 compact
                 showOrientationQuickSwitch
+                inkSaver={certInkSaver}
+                onToggleInkSaver={setCertInkSaver}
+                onOpenCalibration={() => setCertCalibrationOpen(true)}
+                onOpenFullPreview={() => setCertPreviewOpen(true)}
                 onChange={setCertPaper}
+                printButtonLabel={
+                  certMode === 'batch'
+                    ? `طباعة الدفعة (${batchRecipients.length})`
+                    : undefined
+                }
                 onPrint={() => void handlePrintCertificate()}
               />
             </div>
 
-            <div className="lg:col-span-8">
-              <DocumentDimensionFrame paperState={certPaper} pageCount={1}>
-                {(() => {
-                  const resolvedCert = resolvePrintSettings(certPaper.format, certPaper.custom);
-                  const isPortraitCert = resolvedCert.orientation === 'portrait';
-                  return (
-                    <div
-                      ref={certificateRef}
-                      data-testid="certificate-sheet"
-                      data-orientation={resolvedCert.orientation}
-                      className="itsu-certificate-sheet itsu-keep-light relative overflow-hidden bg-white border-4 border-double border-[#0F172A] rounded-xl text-center flex flex-col justify-between gap-4"
-                      style={{
-                        aspectRatio: `${resolvedCert.widthMm} / ${resolvedCert.heightMm}`,
-                        padding: isPortraitCert ? 'clamp(22px, 4vw, 38px)' : 'clamp(18px, 3vw, 32px)',
-                      }}
-                    >
-                      <div
-                        className="pointer-events-none absolute top-0 left-0 w-36 h-36 itsu-dot-grid-sky opacity-70"
-                        aria-hidden="true"
-                      />
-                      <div
-                        className="pointer-events-none absolute bottom-0 right-0 w-36 h-36 itsu-dot-grid-dark opacity-50"
-                        aria-hidden="true"
-                      />
-                      <div
-                        className="pointer-events-none absolute inset-3 rounded-lg border border-[#0284C7]/20"
-                        aria-hidden="true"
-                      />
+            <div className={`${certMobileView === 'edit' ? 'hidden lg:block' : 'block'} lg:col-span-8 space-y-3`}>
+              {(() => {
+                const resolvedCert = resolvePrintSettings(certPaper.format, certPaper.custom);
+                const isPortraitCert = resolvedCert.orientation === 'portrait';
+                const sheetsToRender =
+                  certMode === 'batch'
+                    ? batchRecipients.length > 0
+                      ? batchRecipients.map((rec, idx) => ({
+                          key: rec.id,
+                          name: rec.recipientName,
+                          role: rec.customRole || certRole,
+                          code: `CERT-${resolvedUnionCode}-${String(idx + 1).padStart(3, '0')}`,
+                          qr: `ITSU-CERT:${certDate}:${rec.recipientName}`,
+                        }))
+                      : [
+                          {
+                            key: 'empty-batch',
+                            name: 'أضف أسماء المكرمين في القائمة',
+                            role: certRole,
+                            code: `CERT · ${resolvedUnionCode} · 2026`,
+                            qr: autoCertQrPayload,
+                          },
+                        ]
+                    : [
+                        {
+                          key: 'single-cert',
+                          name: certRecipient,
+                          role: certRole,
+                          code: issuedCertCode || `CERT · ${resolvedUnionCode} · 2026`,
+                          qr: certQrPayload || autoCertQrPayload,
+                        },
+                      ];
 
-                      <div
-                        className={`relative z-10 border-b-2 border-[#0284C7]/40 pb-4 flex ${
-                          isPortraitCert
-                            ? 'flex-col items-center gap-3'
-                            : 'items-center justify-between gap-4'
-                        }`}
-                      >
-                        <ItsuLogo
-                          variant="horizontal"
-                          theme="dark"
-                          compact={isPortraitCert}
-                          brandName={resolvedUnionName}
-                          institutionSubtitle={resolvedInstitution}
-                          brandCode={resolvedUnionCode}
-                        />
+                const renderCertificateSheets = (attachRef: boolean) => (
+                  <DocumentPagesStack stackRef={attachRef ? certificateRef : undefined}>
+                    {sheetsToRender.map((item) => {
+                      const nameLength = item.name.trim().length;
+                      const recipientSizeClass =
+                        nameLength > 34
+                          ? 'text-2xl mt-1'
+                          : nameLength > 24
+                            ? 'text-3xl mt-1'
+                            : 'text-4xl mt-1';
+                      const outerFrameClass =
+                        certStyle === 'classic'
+                          ? 'border-4 border-double border-[#0F172A]'
+                          : certStyle === 'modern'
+                            ? 'border-4 border-[#0284C7]'
+                            : 'border-2 border-[#334155]';
+                      const innerFrameColor =
+                        certStyle === 'classic'
+                          ? 'border-[#B45309]/45'
+                          : certStyle === 'modern'
+                            ? 'border-[#0284C7]/25'
+                            : 'border-[#CBD5E1]';
+                      return (
                         <div
-                          className={`flex items-center gap-3 ${
-                            isPortraitCert ? 'w-full justify-between pt-1 border-t border-[#E2E8F0]' : ''
+                          key={item.key}
+                          data-testid="certificate-sheet"
+                          data-orientation={resolvedCert.orientation}
+                          className={`itsu-certificate-sheet itsu-keep-light relative overflow-hidden bg-white ${outerFrameClass} rounded-xl text-center flex flex-col justify-between gap-4 ${
+                            certInkSaver ? 'itsu-ink-saver-preview' : ''
                           }`}
+                          style={{
+                            aspectRatio: `${resolvedCert.widthMm} / ${resolvedCert.heightMm}`,
+                            padding: isPortraitCert ? '34px' : '28px',
+                          }}
                         >
-                          <div className="text-right sm:text-left text-xs font-mono-tabular text-[#0369A1]">
-                            <div className="font-bold">
-                              {issuedCertCode || `CERT · ${resolvedUnionCode} · 2026`}
-                            </div>
-                            <div className="text-[11px] text-[#475569]">{certDate}</div>
-                          </div>
-                          <QrCodeSvg value={certQrPayload || autoCertQrPayload} size={46} />
-                        </div>
-                      </div>
-
-                      <div
-                        className={`itsu-certificate-body relative z-10 my-auto flex flex-col items-center justify-center ${
-                          isPortraitCert ? 'space-y-5 py-6 px-3' : 'space-y-3 py-3 px-4'
-                        }`}
-                      >
-                        <div className="text-xs font-bold tracking-widest text-[#0369A1] uppercase">
-                          {resolvedUniversity} · {resolvedInstitution}
-                        </div>
-                        <h3
-                          className={`font-display font-extrabold text-[#0F172A] ${
-                            isPortraitCert ? 'text-2xl sm:text-3xl' : 'text-xl sm:text-2xl'
-                          }`}
-                        >
-                          شهادة شكر وتقدير
-                        </h3>
-                        <div className="w-20 h-1 rounded-full bg-[#0284C7]" aria-hidden="true" />
-                        <p className="text-sm text-[#475569]">
-                          يتقدم <strong className="text-[#0F172A]">{resolvedUnionName}</strong> بخالص
-                          الشكر والتقدير إلى:
-                        </p>
-                        <div
-                          className={`font-display font-extrabold text-[#0F172A] border-b-2 border-[#0284C7]/35 pb-2 px-6 ${
-                            isPortraitCert ? 'text-3xl sm:text-4xl mt-1' : 'text-3xl sm:text-4xl'
-                          }`}
-                        >
-                          {certRecipient}
-                        </div>
-                        <p
-                          className={`text-[#0F172A] mx-auto leading-relaxed ${
-                            isPortraitCert ? 'text-base max-w-md pt-2' : 'text-sm sm:text-base max-w-xl'
-                          }`}
-                        >
-                          {certRole} ضمن فعاليات <strong>{certEvent}</strong>، متمنين له دوام التوفيق
-                          والتميز الأكاديمي.
-                        </p>
-                        {certCommitteeName && (
-                          <div className="text-xs font-semibold text-[#047857] bg-[#ECFDF5] border border-[#A7F3D0] rounded-lg px-3.5 py-1">
-                            الجهة الموصية بالإصدار: {certCommitteeName}
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="relative z-10 grid grid-cols-3 items-end gap-4 pt-4 border-t border-[#E2E8F0] text-xs">
-                        <div className="text-right space-y-1">
-                          <div className="font-bold text-[#0F172A]">رئيس اتحاد الطلبة</div>
-                          {certPresidentName.trim() && (
-                            <div className="text-[#475569]">{certPresidentName}</div>
+                          {certStyle === 'modern' && (
+                            <div
+                              className="pointer-events-none absolute top-0 inset-x-0 h-2 bg-gradient-to-r from-[#0F172A] via-[#0284C7] to-[#047857]"
+                              aria-hidden="true"
+                            />
                           )}
-                          <div className="h-8 border-b border-dashed border-[#CBD5E1] w-32 sm:w-36" />
-                        </div>
+                          {certStyle !== 'minimal' && (
+                            <>
+                              <div
+                                className="pointer-events-none absolute top-0 left-0 w-36 h-36 itsu-dot-grid-sky opacity-65"
+                                aria-hidden="true"
+                              />
+                              <div
+                                className="pointer-events-none absolute bottom-0 right-0 w-36 h-36 itsu-dot-grid-dark opacity-45"
+                                aria-hidden="true"
+                              />
+                            </>
+                          )}
+                          <div
+                            className={`pointer-events-none absolute inset-3 rounded-lg border ${innerFrameColor}`}
+                            aria-hidden="true"
+                          />
 
-                        <div className="text-center text-[10px] font-mono-tabular text-[#64748B] pb-1">
-                          {resolvedUniversity}
-                        </div>
+                          <div
+                            className={`relative z-10 border-b-2 ${
+                              certStyle === 'classic' ? 'border-[#B45309]/45' : 'border-[#0284C7]/40'
+                            } pb-4 flex ${
+                              isPortraitCert
+                                ? 'flex-col items-center gap-3'
+                                : 'items-center justify-between gap-4'
+                            }`}
+                          >
+                            <ItsuLogo
+                              variant="horizontal"
+                              theme="dark"
+                              compact={isPortraitCert}
+                              brandName={resolvedUnionName}
+                              institutionSubtitle={resolvedInstitution}
+                              brandCode={resolvedUnionCode}
+                            />
+                            <div
+                              className={`flex items-center gap-3 ${
+                                isPortraitCert ? 'w-full justify-between pt-1 border-t border-[#E2E8F0]' : ''
+                              }`}
+                            >
+                              <div className="text-left text-xs font-mono-tabular text-[#0369A1]">
+                                <div className="font-bold">{item.code}</div>
+                                <div className="text-[11px] text-[#475569]">{certDate}</div>
+                              </div>
+                              <div className="itsu-cert-qr-wrap">
+                                <QrCodeSvg value={item.qr} size={46} />
+                              </div>
+                            </div>
+                          </div>
 
-                        <div className="text-left space-y-1">
-                          <div className="font-bold text-[#0F172A]">{certCommitteeHead}</div>
-                          <div className="text-[#475569]">{certDate}</div>
-                          <div className="h-8 border-b border-dashed border-[#CBD5E1] w-32 sm:w-36 mr-auto" />
+                          <div
+                            className={`itsu-certificate-body relative z-10 my-auto flex flex-col items-center justify-center ${
+                              isPortraitCert ? 'space-y-5 py-6 px-3' : 'space-y-3 py-3 px-4'
+                            }`}
+                          >
+                            <div className="text-xs font-bold tracking-widest text-[#0369A1] uppercase">
+                              {resolvedUniversity} · {resolvedInstitution}
+                            </div>
+                            <h3
+                              className={`font-display font-extrabold text-[#0F172A] ${
+                                isPortraitCert ? 'text-3xl' : 'text-2xl'
+                              }`}
+                            >
+                              شهادة شكر وتقدير
+                            </h3>
+                            <div
+                              className={`w-20 h-1 rounded-full ${
+                                certStyle === 'classic' ? 'bg-[#B45309]' : 'bg-[#0284C7]'
+                              }`}
+                              aria-hidden="true"
+                            />
+                            <p className="text-sm text-[#475569]">
+                              يتقدم <strong className="text-[#0F172A]">{resolvedUnionName}</strong> بخالص
+                              الشكر والتقدير إلى:
+                            </p>
+                            <div
+                              className={`font-display font-extrabold text-[#0F172A] border-b-2 border-[#0284C7]/35 pb-2 px-6 ${recipientSizeClass}`}
+                            >
+                              {item.name}
+                            </div>
+                            <p
+                              className={`text-[#0F172A] mx-auto leading-relaxed ${
+                                isPortraitCert ? 'text-base max-w-md pt-2' : 'text-base max-w-xl'
+                              }`}
+                            >
+                              {item.role} ضمن فعاليات <strong>{certEvent}</strong>، متمنين له دوام التوفيق
+                              والتميز الأكاديمي.
+                            </p>
+                            {certCommitteeName && (
+                              <div className="text-xs font-semibold text-[#047857] bg-[#ECFDF5] border border-[#A7F3D0] rounded-lg px-3.5 py-1">
+                                الجهة الموصية بالإصدار: {certCommitteeName}
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="relative z-10 grid grid-cols-3 items-end gap-4 pt-4 border-t border-[#E2E8F0] text-xs">
+                            <div className="text-right space-y-1">
+                              <div className="font-bold text-[#0F172A]">رئيس اتحاد الطلبة</div>
+                              {certPresidentName.trim() && (
+                                <div className="text-[#475569]">{certPresidentName}</div>
+                              )}
+                              <div className="h-8 border-b border-dashed border-[#CBD5E1] w-36" />
+                            </div>
+
+                            <div className="text-center text-[10px] font-mono-tabular text-[#64748B] pb-1">
+                              {resolvedUniversity}
+                            </div>
+
+                            <div className="text-left space-y-1">
+                              <div className="font-bold text-[#0F172A]">{certCommitteeHead}</div>
+                              <div className="text-[#475569]">{certDate}</div>
+                              <div className="h-8 border-b border-dashed border-[#CBD5E1] w-36 mr-auto" />
+                            </div>
+                          </div>
                         </div>
-                      </div>
-                    </div>
-                  );
-                })()}
-              </DocumentDimensionFrame>
+                      );
+                    })}
+                  </DocumentPagesStack>
+                );
+
+                return (
+                  <>
+                    <DocumentDimensionFrame
+                      paperState={certPaper}
+                      pageCount={sheetsToRender.length}
+                      inkSaver={certInkSaver}
+                      onOpenFullPreview={() => setCertPreviewOpen(true)}
+                      onAutoReduceScale={() =>
+                        setCertPaper((prev) => ({
+                          ...prev,
+                          custom: {
+                            ...prev.custom,
+                            scalePercent: Math.max(70, (prev.custom.scalePercent ?? 100) - 5),
+                          },
+                        }))
+                      }
+                    >
+                      {renderCertificateSheets(true)}
+                    </DocumentDimensionFrame>
+
+                    <DocumentPreviewModal
+                      isOpen={certPreviewOpen}
+                      onClose={() => setCertPreviewOpen(false)}
+                      title={
+                        certMode === 'batch'
+                          ? `شهادات شكر جماعية (${sheetsToRender.length})`
+                          : `شهادة شكر وتقدير — ${certRecipient}`
+                      }
+                      paperState={certPaper}
+                      pageCount={sheetsToRender.length}
+                      inkSaver={certInkSaver}
+                      onToggleInkSaver={setCertInkSaver}
+                      onDownloadPng={
+                        certMode === 'single' ? () => void handleDownloadCertificatePng() : undefined
+                      }
+                      pngButtonLabel="تنزيل PNG"
+                      onPrint={() => void handlePrintCertificate()}
+                    >
+                      {renderCertificateSheets(false)}
+                    </DocumentPreviewModal>
+                  </>
+                );
+              })()}
+
+              {certMobileView === 'preview' && (
+                <div className="lg:hidden flex items-center gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setCertPreviewOpen(true)}
+                    className="flex-1 min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#047857] text-white text-xs font-bold"
+                  >
+                    <Eye className="w-4 h-4" aria-hidden="true" />
+                    <span>فتح المعاينة بملء الشاشة</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handlePrintCertificate()}
+                    className="flex-1 min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0F172A] text-white text-xs font-bold"
+                  >
+                    <Printer className="w-4 h-4" aria-hidden="true" />
+                    <span>طباعة / PDF</span>
+                  </button>
+                </div>
+              )}
             </div>
           </div>
+
+          <PrinterCalibrationModal
+            isOpen={certCalibrationOpen}
+            onClose={() => setCertCalibrationOpen(false)}
+          />
 
           {hasPermanentStudioAccess && (
             <section className="itsu-surface-card border rounded-xl p-5 space-y-3">
@@ -948,6 +1352,8 @@ export function MediaStudioSection({
           <DigitalAndSignageStudio
             presidentName={presidentName}
             isPresident={isPresident}
+            brandIdentity={brandIdentity}
+            activeTermLabel={unionSettings.activeTermLabel}
             onFeedback={(msg) => setFeedback(msg)}
             onlyIdentityTools
           />

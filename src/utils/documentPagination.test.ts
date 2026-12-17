@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   computePageLayoutBudget,
+  estimateTextPaginationStats,
   expandTextToDisplayLines,
+  paginateListChunks,
   paginateSections,
   paginateTableRows,
   paginateTextBody,
@@ -101,6 +103,31 @@ test('paginateTableRows handles empty rows and multi-page rosters with continuou
   assert.equal(pages[2].startIndex, 32);
   assert.equal(pages[2].rows.length, 8);
   assert.equal(pages[2].isLastPage, true);
+});
+
+test('paginateTableRows reserves rows on the final page when lastPageReserveRows is specified', () => {
+  const rows = Array.from({ length: 14 }, (_, idx) => ({ id: idx + 1 }));
+  // First page can hold 14 rows without reserve, so reserving 2 forces spillover to page 2 for totals/signatures
+  const reservedPages = paginateTableRows(rows, 14, 18, { lastPageReserveRows: 2 });
+  assert.equal(reservedPages.length, 2);
+  assert.equal(reservedPages[0].rows.length, 12);
+  assert.equal(reservedPages[1].rows.length, 2);
+  assert.equal(reservedPages[1].startIndex, 12);
+});
+
+test('paginateListChunks and estimateTextPaginationStats split items and estimate page count accurately', () => {
+  const chunks = paginateListChunks(['a', 'b', 'c', 'd', 'e'], 2);
+  assert.deepEqual(chunks, [['a', 'b'], ['c', 'd'], ['e']]);
+
+  const stats = estimateTextPaginationStats(
+    Array.from({ length: 24 }, (_, i) => `سطر رقم ${i + 1} للتجربة المستمرة.`).join('\n'),
+    50,
+    10,
+    14
+  );
+  assert.ok(stats.pageCount >= 2);
+  assert.ok(stats.lineCount >= 24);
+  assert.ok(stats.lastPageFillPercent > 0 && stats.lastPageFillPercent <= 100);
 });
 
 test('expandTextToDisplayLines wraps very long unbroken strings safely', () => {

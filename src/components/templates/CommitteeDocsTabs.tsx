@@ -1,14 +1,16 @@
-import { Archive, Download, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { Archive, CalendarCheck2, Download, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { Suspense, type FormEvent, type RefObject } from 'react';
-import type { Committee } from '../../types/itsu';
+import type { AcademicEvent, Committee } from '../../types/itsu';
 import type { AttendanceSheetRow } from '../../utils/attendanceSheet';
 import {
   computePageLayoutBudget,
+  estimateTextPaginationStats,
   paginateTableRows,
   paginateTextBody,
 } from '../../utils/documentPagination';
 import { lazyWithRetry } from '../../utils/lazyWithRetry';
 import { CommitteeMarker } from '../CommitteeMarker';
+import { DocumentPreviewModal } from '../DocumentPreviewModal';
 import { DocumentPagesStack, FixedDocumentSheet } from '../FixedDocumentSheet';
 import { ItsuLogo, QrCodeSvg } from '../ItsuBrand';
 import type { QrScanOutcome } from '../QrAttendanceScanner';
@@ -31,6 +33,15 @@ interface CommitteeDocsTabsProps {
   docQrPayload: string;
   brand: TemplateBrandMeta;
   committees: Committee[];
+  events?: AcademicEvent[];
+  inkSaver: boolean;
+  onToggleInkSaver: (next: boolean) => void;
+  watermarkText: string;
+  showSealSlot: boolean;
+  mobileViewMode: 'edit' | 'preview';
+  fullPreviewOpen: boolean;
+  setFullPreviewOpen: (open: boolean) => void;
+  onOpenCalibration: () => void;
   onPrintTemplate: (label: string, element: HTMLElement | null, paper: PaperPresetState) => Promise<void>;
   // Invitation
   invitationRef: RefObject<HTMLDivElement | null>;
@@ -103,6 +114,15 @@ export function CommitteeDocsTabs({
   docQrPayload,
   brand,
   committees,
+  events = [],
+  inkSaver,
+  onToggleInkSaver,
+  watermarkText,
+  showSealSlot,
+  mobileViewMode,
+  fullPreviewOpen,
+  setFullPreviewOpen,
+  onOpenCalibration,
   onPrintTemplate,
   invitationRef,
   invPaper,
@@ -164,18 +184,35 @@ export function CommitteeDocsTabs({
     return null;
   }
 
+  const reducePaperScale = (paper: PaperPresetState, setPaper: (v: PaperPresetState) => void) => {
+    setPaper({
+      ...paper,
+      custom: {
+        ...paper.custom,
+        scalePercent: Math.max(70, (paper.custom.scalePercent ?? 100) - 5),
+      },
+    });
+  };
+
   // Paginated Event Invitation
   const invBudget = computePageLayoutBudget(invPaper.format, invPaper.custom, {
     hasFirstPageIntroCard: true,
   });
+  const invFirstLines = Math.max(4, invBudget.firstPageTextLines - 4);
+  const invStats = estimateTextPaginationStats(
+    invDetails,
+    invBudget.maxCharsPerLine,
+    invFirstLines,
+    invBudget.followingPageTextLines
+  );
   const invPages = paginateTextBody(
     invDetails,
     invBudget.maxCharsPerLine,
-    Math.max(4, invBudget.firstPageTextLines - 4),
+    invFirstLines,
     invBudget.followingPageTextLines
   );
 
-  // Paginated Attendance Roster (repeated table header & footer per sheet)
+  // Paginated Attendance Roster (repeated table header & footer per sheet + reserved space for sign-off)
   const attBudget = computePageLayoutBudget(attPaper.format, attPaper.custom, {
     hasFirstPageIntroCard: false,
     compactRows: true,
@@ -183,7 +220,8 @@ export function CommitteeDocsTabs({
   const attPages = paginateTableRows(
     attRows,
     attBudget.firstPageTableRows,
-    attBudget.followingPageTableRows
+    attBudget.followingPageTableRows,
+    { lastPageReserveRows: 2 }
   );
 
   // Paginated 3-Minute Quick Event Doc
@@ -193,22 +231,375 @@ export function CommitteeDocsTabs({
   const qdNotesSource =
     qdPlanNotes.trim() ||
     'أبرز محاور التنفيذ، المخرجات العلمية، ونتائج التقييم تُعرض هنا جاهزة للاعتماد والطباعة.';
+  const qdFirstLines = Math.max(5, qdBudget.firstPageTextLines - 4);
+  const qdStats = estimateTextPaginationStats(
+    qdNotesSource,
+    qdBudget.maxCharsPerLine,
+    qdFirstLines,
+    qdBudget.followingPageTextLines
+  );
   const qdPages = paginateTextBody(
     qdNotesSource,
     qdBudget.maxCharsPerLine,
-    Math.max(5, qdBudget.firstPageTextLines - 4),
+    qdFirstLines,
     qdBudget.followingPageTextLines
   );
+
+  const handleApplyEventToInvitation = (eventId: string) => {
+    const ev = events.find((item) => item.id === eventId);
+    if (!ev) return;
+    setInvTitle(ev.title);
+    setInvDateLine(ev.dateLabel);
+    setInvVenue(ev.location || invVenue);
+    setInvOrganizers(ev.committeeName || invOrganizers);
+    if (ev.description?.trim()) {
+      setInvDetails(ev.description.trim());
+    }
+  };
+
+  const handleApplyEventToAttendance = (eventId: string) => {
+    const ev = events.find((item) => item.id === eventId);
+    if (!ev) return;
+    setAttTitle(ev.title);
+    setAttDate(ev.dateLabel);
+    if (ev.committeeName) {
+      setAttSupervisor(`منسق ${ev.committeeName}`);
+    }
+  };
+
+  const handleApplyEventToQuickDoc = (eventId: string) => {
+    const ev = events.find((item) => item.id === eventId);
+    if (!ev) return;
+    setQdTitle(ev.title);
+    setQdDate(ev.dateLabel);
+    if (ev.committeeName) setQdCommittee(ev.committeeName);
+    if (ev.description?.trim()) setQdPlanNotes(ev.description.trim());
+  };
+
+  const renderInvitationSheets = (attachRef?: RefObject<HTMLDivElement | null>) => (
+    <DocumentPagesStack stackRef={attachRef}>
+      {invPages.map((page) => (
+        <FixedDocumentSheet
+          key={page.pageNumber}
+          paperState={invPaper}
+          pageNumber={page.pageNumber}
+          totalPages={page.totalPages}
+          variant="framed"
+          watermarkText={watermarkText}
+          showSealSlot={showSealSlot}
+          inkSaver={inkSaver}
+          bottomLeftText={`${brand.resolvedUnionName} · ${invOrganizers}`}
+          bottomRightText={brand.resolvedUniversity}
+          header={
+            <div className="flex items-center justify-between border-b-2 border-[#0284C7] pb-3.5">
+              <ItsuLogo
+                variant="horizontal"
+                theme="dark"
+                brandName={brand.resolvedUnionName}
+                institutionSubtitle={brand.resolvedInstitution}
+                brandCode={brand.resolvedUnionCode}
+                committeeSubtitle={invOrganizers}
+              />
+              <span className="px-3 py-1 rounded bg-[#047857] text-white text-[11px] font-bold shrink-0">
+                {invBadge}
+              </span>
+            </div>
+          }
+          footer={
+            page.isLastPage ? (
+              <div className="flex items-center justify-between gap-4 pt-3 border-t border-[#E2E8F0]">
+                <div className="text-xs text-[#475569] space-y-0.5">
+                  <div className="font-bold text-[#0F172A]">{brand.resolvedUnionName}</div>
+                  <div>{brand.resolvedUniversity} · {invOrganizers}</div>
+                </div>
+                <div className="flex items-center gap-2.5 shrink-0">
+                  <div className="text-[10px] text-[#64748B] text-left">
+                    <div className="font-semibold text-[#0F172A]">تأكيد الحضور</div>
+                    <div>امسح الرمز ضوئياً</div>
+                  </div>
+                  <QrCodeSvg value={docQrPayload} size={44} />
+                </div>
+              </div>
+            ) : undefined
+          }
+        >
+          <div className="space-y-3">
+            {page.isFirstPage ? (
+              <>
+                <div className="space-y-1.5 pt-1">
+                  <div className="text-xs font-semibold text-[#0369A1]">{invTarget}</div>
+                  <h3 className="font-display text-2xl font-extrabold text-[#0F172A] leading-snug">
+                    {invTitle}
+                  </h3>
+                </div>
+                <p className="whitespace-pre-line text-sm text-[#334155] leading-relaxed">
+                  {page.content}
+                </p>
+                <div className="grid grid-cols-2 gap-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-3.5 text-xs">
+                  <div>
+                    <div className="font-bold text-[#0F172A] mb-0.5">التاريخ والتوقيت</div>
+                    <div className="text-[#475569]">{invDateLine}</div>
+                  </div>
+                  <div>
+                    <div className="font-bold text-[#0F172A] mb-0.5">القاعة والموقع</div>
+                    <div className="text-[#475569]">{invVenue}</div>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg px-3.5 py-2 text-xs font-semibold text-[#0369A1]">
+                  تابع تفاصيل الدعوة: {invTitle}
+                </div>
+                <p className="whitespace-pre-line text-sm text-[#334155] leading-relaxed">
+                  {page.content}
+                </p>
+              </>
+            )}
+          </div>
+        </FixedDocumentSheet>
+      ))}
+    </DocumentPagesStack>
+  );
+
+  const renderAttendanceSheets = (attachRef?: RefObject<HTMLDivElement | null>) => (
+    <DocumentPagesStack stackRef={attachRef}>
+      {attPages.map((page) => (
+        <FixedDocumentSheet
+          key={page.pageNumber}
+          paperState={attPaper}
+          pageNumber={page.pageNumber}
+          totalPages={page.totalPages}
+          watermarkText={watermarkText}
+          showSealSlot={showSealSlot}
+          inkSaver={inkSaver}
+          bottomLeftText={`${brand.resolvedUnionName} · كشف الحضور الرسمي`}
+          bottomRightText={attRef}
+          header={
+            <div className="flex items-start justify-between border-b-2 border-[#0284C7] pb-3.5">
+              <ItsuLogo
+                variant="horizontal"
+                theme="dark"
+                brandName={brand.resolvedUnionName}
+                institutionSubtitle={brand.resolvedInstitution}
+                brandCode={brand.resolvedUnionCode}
+                committeeSubtitle="كشف الحضور الرسمي"
+              />
+              <div className="flex items-center gap-3 text-left text-xs text-[#475569] shrink-0">
+                <div>
+                  <div className="font-mono-tabular font-bold text-[#0F172A]">{attRef}</div>
+                  <div>{attDate}</div>
+                </div>
+                <QrCodeSvg value={docQrPayload} size={42} />
+              </div>
+            </div>
+          }
+          footer={
+            page.isLastPage ? (
+              <div className="grid grid-cols-2 items-end gap-4 pt-3 border-t border-[#E2E8F0] text-xs">
+                <div className="space-y-1">
+                  <div className="font-bold text-[#0F172A]">اعتماد {attSupervisor}</div>
+                  <div className="h-7 border-b border-dashed border-[#CBD5E1] w-44" />
+                </div>
+                <div className="h-10" aria-hidden="true" />
+              </div>
+            ) : undefined
+          }
+        >
+          <div className="space-y-3">
+            <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-display text-sm font-extrabold text-[#0F172A]">
+                {attTitle}
+                {!page.isFirstPage ? ' (تابع)' : ''}
+              </h3>
+              <div className="flex items-center gap-2.5 text-[11px]">
+                <span className="font-mono-tabular text-[#475569]">
+                  الإجمالي: <strong className="text-[#0F172A]">{attRows.length}</strong>
+                </span>
+                <span className="text-[#CBD5E1]" aria-hidden="true">·</span>
+                <span className="text-[#0369A1] font-semibold">الإشراف: {attSupervisor}</span>
+              </div>
+            </div>
+
+            <div className="border border-[#E2E8F0] rounded-lg overflow-hidden">
+              <table className="w-full text-right text-xs border-collapse">
+                <thead className="bg-[#0F172A] text-white">
+                  <tr>
+                    <th className="py-2 px-2 font-semibold w-8">#</th>
+                    <th className="py-2 px-2.5 font-semibold">الاسم الكامل</th>
+                    <th className="py-2 px-2.5 font-semibold">الرقم الجامعي</th>
+                    <th className="py-2 px-2.5 font-semibold">الصفة / اللجنة</th>
+                    <th className="py-2 px-2.5 font-semibold">الحالة</th>
+                    <th className="py-2 px-2.5 font-semibold w-24">التوقيع</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E2E8F0]">
+                  {page.rows.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="py-8 px-4 text-center text-xs text-[#64748B]">
+                        لا توجد أسماء مسجلة بعد — مرّر بطاقات QR أمام الكاميرا لتعبئة الجدول تلقائياً.
+                      </td>
+                    </tr>
+                  ) : (
+                    page.rows.map((row, idx) => (
+                      <tr key={row.id}>
+                        <td className="py-2 px-2 font-mono-tabular text-[#475569]">
+                          {page.startIndex + idx + 1}
+                        </td>
+                        <td className="py-2 px-2.5 font-semibold text-[#0F172A]">{row.name}</td>
+                        <td className="py-2 px-2.5 font-mono-tabular text-[#475569]">{row.academicId}</td>
+                        <td className="py-2 px-2.5 text-[#475569]">{row.unit}</td>
+                        <td className="py-2 px-2.5 font-semibold text-[#047857]">
+                          {row.status}
+                          {row.scannedAt ? (
+                            <span className="block text-[10px] font-mono-tabular font-normal text-[#64748B]">
+                              {row.scannedAt}
+                            </span>
+                          ) : null}
+                        </td>
+                        <td className="py-2 px-2.5 border-r border-[#E2E8F0]" />
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </FixedDocumentSheet>
+      ))}
+    </DocumentPagesStack>
+  );
+
+  const renderQuickDocSheets = (attachRef?: RefObject<HTMLDivElement | null>) => (
+    <DocumentPagesStack stackRef={attachRef}>
+      {qdPages.map((page) => (
+        <FixedDocumentSheet
+          key={page.pageNumber}
+          paperState={qdPaper}
+          pageNumber={page.pageNumber}
+          totalPages={page.totalPages}
+          watermarkText={watermarkText}
+          showSealSlot={showSealSlot}
+          inkSaver={inkSaver}
+          bottomLeftText={`${brand.resolvedUnionName} · ${qdCommittee}`}
+          bottomRightText={qdRef}
+          header={
+            <div className="flex items-start justify-between border-b-2 border-[#0284C7] pb-3.5">
+              <ItsuLogo
+                variant="horizontal"
+                theme="dark"
+                brandName={brand.resolvedUnionName}
+                institutionSubtitle={brand.resolvedInstitution}
+                brandCode={brand.resolvedUnionCode}
+                committeeSubtitle="توثيق فعالية — نموذج الـ 3 دقائق"
+              />
+              <div className="flex items-center gap-3 text-left shrink-0">
+                <div className="text-xs text-[#475569] space-y-0.5">
+                  <div className="font-mono-tabular font-bold text-[#0F172A]">{qdRef}</div>
+                  <div>{qdDate}</div>
+                </div>
+                <QrCodeSvg value={docQrPayload || `ITSU-EVT:${qdRef}:${qdDate}`} size={44} />
+              </div>
+            </div>
+          }
+          footer={
+            page.isLastPage ? (
+              <div className="grid grid-cols-2 items-end gap-4 pt-4 border-t border-[#E2E8F0] text-xs">
+                <div className="space-y-1">
+                  <div className="font-bold text-[#0F172A]">توقيع منسق / رئيس اللجنة</div>
+                  <div className="text-[#475569]">{qdCommittee}</div>
+                  <div className="h-8 border-b border-dashed border-[#CBD5E1] w-48" />
+                </div>
+                <div className="h-12" aria-hidden="true" />
+              </div>
+            ) : undefined
+          }
+        >
+          <div className="space-y-3">
+            {page.isFirstPage ? (
+              <>
+                <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-3.5 space-y-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <CommitteeMarker committeeName={qdCommittee} compact />
+                    <span className="text-xs font-semibold text-[#047857]">{qdDate}</span>
+                  </div>
+                  <h3 className="font-display text-lg font-extrabold text-[#0F172A]">
+                    {qdTitle.trim() || 'عنوان الفعالية / الورشة التدريبية'}
+                  </h3>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 text-xs">
+                  <div className="p-3 rounded-lg border border-[#E2E8F0] bg-white">
+                    <div className="text-[#475569] mb-1">عدد الحضور الرقمي الموثق</div>
+                    <div className="font-mono-tabular text-lg font-extrabold text-[#0F172A]">
+                      {qdAttendance || '0'} طالب وطالبة
+                    </div>
+                  </div>
+                  <div className="p-3 rounded-lg border border-[#E2E8F0] bg-white">
+                    <div className="text-[#475569] mb-1">متوسط رضا وتقييم المشاركين</div>
+                    <div className="font-mono-tabular text-lg font-extrabold text-[#047857]">
+                      {qdRating || '—'} / 5
+                    </div>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg px-3.5 py-2 text-xs font-semibold text-[#0369A1]">
+                تابع ملخص توثيق فعالية: {qdTitle.trim() || 'الفعالية'}
+              </div>
+            )}
+
+            <div className="space-y-1.5">
+              <div className="text-xs font-bold text-[#0369A1]">
+                ملخص التنفيذ والمخرجات {!page.isFirstPage ? '(تابع)' : ''}
+              </div>
+              <div className="rounded-lg border border-[#E2E8F0] bg-white p-3.5 text-[13.5px] text-[#1E293B] whitespace-pre-line leading-loose">
+                {page.content}
+              </div>
+            </div>
+          </div>
+        </FixedDocumentSheet>
+      ))}
+    </DocumentPagesStack>
+  );
+
+  const editPaneClass = mobileViewMode === 'preview' ? 'hidden lg:block' : 'block';
+  const previewPaneClass = mobileViewMode === 'edit' ? 'hidden lg:block' : 'block';
 
   return (
     <>
       {/* TAB 3C: Event Invitation / Official Circular */}
       {activeTab === 'invitation' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          <div className="lg:col-span-5 bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-6 space-y-4">
+          <div className={`lg:col-span-5 ${editPaneClass} bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-6 space-y-4`}>
             <h2 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9] pb-3 border-b border-[#E2E8F0] dark:border-[#203959]">
               بطاقة دعوة وتعميم فعالية رسمية
             </h2>
+
+            {events.length > 0 && (
+              <div className="rounded-lg border border-[#BAE6FD] dark:border-[#0284C7]/40 bg-[#F0F9FF] dark:bg-[#0C4A6E]/25 p-3 space-y-1.5">
+                <label htmlFor="inv-prefill-event" className="flex items-center gap-1.5 text-[11px] font-bold text-[#0369A1] dark:text-[#38BDF8]">
+                  <CalendarCheck2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>تعبئة سريعة من فعالية مسجلة</span>
+                </label>
+                <select
+                  id="inv-prefill-event"
+                  defaultValue=""
+                  onChange={(e) => {
+                    if (e.target.value) handleApplyEventToInvitation(e.target.value);
+                  }}
+                  className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-2.5 py-1.5 text-xs"
+                >
+                  <option value="">اختر فعالية لتعبئة الحقول تلقائياً...</option>
+                  {events.map((ev) => (
+                    <option key={ev.id} value={ev.id}>
+                      {ev.title} ({ev.dateLabel})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label htmlFor="inv-badge" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
@@ -284,12 +675,17 @@ export function CommitteeDocsTabs({
               />
             </div>
             <div>
-              <label htmlFor="inv-details" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
-                محاور الفعالية ومحتوى الدعوة
-              </label>
+              <div className="flex items-center justify-between gap-2 mb-1">
+                <label htmlFor="inv-details" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0]">
+                  محاور الفعالية ومحتوى الدعوة
+                </label>
+                <span className="font-mono-tabular text-[10.5px] font-semibold text-[#0369A1] dark:text-[#38BDF8]">
+                  ~{invStats.lineCount} سطر · {invStats.pageCount === 1 ? 'صفحة واحدة' : `${invStats.pageCount} صفحات`}
+                </span>
+              </div>
               <textarea
                 id="inv-details"
-                rows={3}
+                rows={4}
                 value={invDetails}
                 onChange={(e) => setInvDetails(e.target.value)}
                 className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs"
@@ -300,6 +696,10 @@ export function CommitteeDocsTabs({
               value={invPaper}
               defaultFormat="a5-portrait"
               compact
+              inkSaver={inkSaver}
+              onToggleInkSaver={onToggleInkSaver}
+              onOpenFullPreview={() => setFullPreviewOpen(true)}
+              onOpenCalibration={onOpenCalibration}
               onChange={setInvPaper}
               onPrint={() =>
                 void onPrintTemplate(
@@ -311,88 +711,15 @@ export function CommitteeDocsTabs({
             />
           </div>
 
-          <div className="lg:col-span-7">
-            <DocumentDimensionFrame paperState={invPaper} pageCount={invPages.length}>
-              <DocumentPagesStack stackRef={invitationRef}>
-                {invPages.map((page) => (
-                  <FixedDocumentSheet
-                    key={page.pageNumber}
-                    paperState={invPaper}
-                    pageNumber={page.pageNumber}
-                    totalPages={page.totalPages}
-                    variant="framed"
-                    bottomLeftText={`${brand.resolvedUnionName} · ${invOrganizers}`}
-                    bottomRightText={brand.resolvedUniversity}
-                    header={
-                      <div className="flex items-center justify-between border-b-2 border-[#0284C7] pb-3.5">
-                        <ItsuLogo
-                          variant="horizontal"
-                          theme="dark"
-                          brandName={brand.resolvedUnionName}
-                          institutionSubtitle={brand.resolvedInstitution}
-                          brandCode={brand.resolvedUnionCode}
-                          committeeSubtitle={invOrganizers}
-                        />
-                        <span className="px-3 py-1 rounded bg-[#047857] text-white text-[11px] font-bold shrink-0">
-                          {invBadge}
-                        </span>
-                      </div>
-                    }
-                    footer={
-                      page.isLastPage ? (
-                        <div className="flex items-center justify-between gap-4 pt-3 border-t border-[#E2E8F0]">
-                          <div className="text-xs text-[#475569] space-y-0.5">
-                            <div className="font-bold text-[#0F172A]">{brand.resolvedUnionName}</div>
-                            <div>{brand.resolvedUniversity} · {invOrganizers}</div>
-                          </div>
-                          <div className="flex items-center gap-2.5">
-                            <div className="text-[10px] text-[#64748B] text-left">
-                              <div className="font-semibold text-[#0F172A]">تأكيد الحضور</div>
-                              <div>امسح الرمز ضوئياً</div>
-                            </div>
-                            <QrCodeSvg value={docQrPayload} size={44} />
-                          </div>
-                        </div>
-                      ) : undefined
-                    }
-                  >
-                    <div className="space-y-3">
-                      {page.isFirstPage ? (
-                        <>
-                          <div className="space-y-1.5 pt-1">
-                            <div className="text-xs font-semibold text-[#0369A1]">{invTarget}</div>
-                            <h3 className="font-display text-xl sm:text-2xl font-extrabold text-[#0F172A] leading-snug">
-                              {invTitle}
-                            </h3>
-                          </div>
-                          <p className="whitespace-pre-line text-sm text-[#334155] leading-relaxed">
-                            {page.content}
-                          </p>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-3.5 text-xs">
-                            <div>
-                              <div className="font-bold text-[#0F172A] mb-0.5">التاريخ والتوقيت</div>
-                              <div className="text-[#475569]">{invDateLine}</div>
-                            </div>
-                            <div>
-                              <div className="font-bold text-[#0F172A] mb-0.5">القاعة والموقع</div>
-                              <div className="text-[#475569]">{invVenue}</div>
-                            </div>
-                          </div>
-                        </>
-                      ) : (
-                        <>
-                          <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg px-3.5 py-2 text-xs font-semibold text-[#0369A1]">
-                            تابع تفاصيل الدعوة: {invTitle}
-                          </div>
-                          <p className="whitespace-pre-line text-sm text-[#334155] leading-relaxed">
-                            {page.content}
-                          </p>
-                        </>
-                      )}
-                    </div>
-                  </FixedDocumentSheet>
-                ))}
-              </DocumentPagesStack>
+          <div className={`lg:col-span-7 ${previewPaneClass}`}>
+            <DocumentDimensionFrame
+              paperState={invPaper}
+              pageCount={invPages.length}
+              inkSaver={inkSaver}
+              onOpenFullPreview={() => setFullPreviewOpen(true)}
+              onAutoReduceScale={() => reducePaperScale(invPaper, setInvPaper)}
+            >
+              {renderInvitationSheets(invitationRef)}
             </DocumentDimensionFrame>
           </div>
         </div>
@@ -401,10 +728,34 @@ export function CommitteeDocsTabs({
       {/* TAB 3D: Signable Official Attendance & Participation Sheet */}
       {activeTab === 'attendance' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          <div className="lg:col-span-5 bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-6 space-y-4">
+          <div className={`lg:col-span-5 ${editPaneClass} bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-6 space-y-4`}>
             <h2 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9] pb-3 border-b border-[#E2E8F0] dark:border-[#203959]">
               إعداد كشف الحضور وتوثيق المشاركين بالكاميرا
             </h2>
+
+            {events.length > 0 && (
+              <div className="rounded-lg border border-[#BAE6FD] dark:border-[#0284C7]/40 bg-[#F0F9FF] dark:bg-[#0C4A6E]/25 p-3 space-y-1.5">
+                <label htmlFor="att-prefill-event" className="flex items-center gap-1.5 text-[11px] font-bold text-[#0369A1] dark:text-[#38BDF8]">
+                  <CalendarCheck2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>تعبئة سريعة من فعالية مسجلة</span>
+                </label>
+                <select
+                  id="att-prefill-event"
+                  defaultValue=""
+                  onChange={(e) => {
+                    if (e.target.value) handleApplyEventToAttendance(e.target.value);
+                  }}
+                  className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-2.5 py-1.5 text-xs"
+                >
+                  <option value="">اختر فعالية لربط الكشف بها...</option>
+                  {events.map((ev) => (
+                    <option key={ev.id} value={ev.id}>
+                      {ev.title} ({ev.dateLabel})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
 
             <Suspense
               fallback={
@@ -587,6 +938,10 @@ export function CommitteeDocsTabs({
               value={attPaper}
               defaultFormat="a4-portrait"
               compact
+              inkSaver={inkSaver}
+              onToggleInkSaver={onToggleInkSaver}
+              onOpenFullPreview={() => setFullPreviewOpen(true)}
+              onOpenCalibration={onOpenCalibration}
               onChange={setAttPaper}
               onPrint={() =>
                 void onPrintTemplate(
@@ -598,110 +953,15 @@ export function CommitteeDocsTabs({
             />
           </div>
 
-          <div className="lg:col-span-7">
-            <DocumentDimensionFrame paperState={attPaper} pageCount={attPages.length}>
-              <DocumentPagesStack stackRef={attendanceRef}>
-                {attPages.map((page) => (
-                  <FixedDocumentSheet
-                    key={page.pageNumber}
-                    paperState={attPaper}
-                    pageNumber={page.pageNumber}
-                    totalPages={page.totalPages}
-                    bottomLeftText={`${brand.resolvedUnionName} · كشف الحضور الرسمي`}
-                    bottomRightText={attRef}
-                    header={
-                      <div className="flex items-start justify-between border-b-2 border-[#0284C7] pb-3.5">
-                        <ItsuLogo
-                          variant="horizontal"
-                          theme="dark"
-                          brandName={brand.resolvedUnionName}
-                          institutionSubtitle={brand.resolvedInstitution}
-                          brandCode={brand.resolvedUnionCode}
-                          committeeSubtitle="كشف الحضور الرسمي"
-                        />
-                        <div className="flex items-center gap-3 text-left text-xs text-[#475569]">
-                          <div>
-                            <div className="font-mono-tabular font-bold text-[#0F172A]">{attRef}</div>
-                            <div>{attDate}</div>
-                          </div>
-                          <QrCodeSvg value={docQrPayload} size={42} />
-                        </div>
-                      </div>
-                    }
-                    footer={
-                      page.isLastPage ? (
-                        <div className="grid grid-cols-2 items-end gap-4 pt-3 border-t border-[#E2E8F0] text-xs">
-                          <div className="space-y-1">
-                            <div className="font-bold text-[#0F172A]">اعتماد {attSupervisor}</div>
-                            <div className="h-7 border-b border-dashed border-[#CBD5E1] w-44" />
-                          </div>
-                          <div className="h-10" aria-hidden="true" />
-                        </div>
-                      ) : undefined
-                    }
-                  >
-                    <div className="space-y-3">
-                      <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
-                        <h3 className="font-display text-sm font-extrabold text-[#0F172A]">
-                          {attTitle}
-                          {!page.isFirstPage ? ' (تابع)' : ''}
-                        </h3>
-                        <div className="flex items-center gap-2.5 text-[11px]">
-                          <span className="font-mono-tabular text-[#475569]">
-                            الإجمالي: <strong className="text-[#0F172A]">{attRows.length}</strong>
-                          </span>
-                          <span className="text-[#CBD5E1]" aria-hidden="true">·</span>
-                          <span className="text-[#0369A1] font-semibold">الإشراف: {attSupervisor}</span>
-                        </div>
-                      </div>
-
-                      <div className="overflow-x-auto border border-[#E2E8F0] rounded-lg">
-                        <table className="w-full text-right text-xs border-collapse">
-                          <thead className="bg-[#0F172A] text-white">
-                            <tr>
-                              <th className="py-2 px-2 font-semibold w-8">#</th>
-                              <th className="py-2 px-2.5 font-semibold">الاسم الكامل</th>
-                              <th className="py-2 px-2.5 font-semibold">الرقم الجامعي</th>
-                              <th className="py-2 px-2.5 font-semibold">الصفة / اللجنة</th>
-                              <th className="py-2 px-2.5 font-semibold">الحالة</th>
-                              <th className="py-2 px-2.5 font-semibold w-24">التوقيع</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-[#E2E8F0]">
-                            {page.rows.length === 0 ? (
-                              <tr>
-                                <td colSpan={6} className="py-8 px-4 text-center text-xs text-[#64748B]">
-                                  لا توجد أسماء مسجلة بعد — مرّر بطاقات QR أمام الكاميرا لتعبئة الجدول تلقائياً.
-                                </td>
-                              </tr>
-                            ) : (
-                              page.rows.map((row, idx) => (
-                                <tr key={row.id}>
-                                  <td className="py-2 px-2 font-mono-tabular text-[#475569]">
-                                    {page.startIndex + idx + 1}
-                                  </td>
-                                  <td className="py-2 px-2.5 font-semibold text-[#0F172A]">{row.name}</td>
-                                  <td className="py-2 px-2.5 font-mono-tabular text-[#475569]">{row.academicId}</td>
-                                  <td className="py-2 px-2.5 text-[#475569]">{row.unit}</td>
-                                  <td className="py-2 px-2.5 font-semibold text-[#047857]">
-                                    {row.status}
-                                    {row.scannedAt ? (
-                                      <span className="block text-[10px] font-mono-tabular font-normal text-[#64748B]">
-                                        {row.scannedAt}
-                                      </span>
-                                    ) : null}
-                                  </td>
-                                  <td className="py-2 px-2.5 border-r border-[#E2E8F0]" />
-                                </tr>
-                              ))
-                            )}
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-                  </FixedDocumentSheet>
-                ))}
-              </DocumentPagesStack>
+          <div className={`lg:col-span-7 ${previewPaneClass}`}>
+            <DocumentDimensionFrame
+              paperState={attPaper}
+              pageCount={attPages.length}
+              inkSaver={inkSaver}
+              onOpenFullPreview={() => setFullPreviewOpen(true)}
+              onAutoReduceScale={() => reducePaperScale(attPaper, setAttPaper)}
+            >
+              {renderAttendanceSheets(attendanceRef)}
             </DocumentDimensionFrame>
           </div>
         </div>
@@ -710,7 +970,7 @@ export function CommitteeDocsTabs({
       {/* TAB 7: 3-Minute Rapid Event Documentation */}
       {activeTab === 'quick_doc' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          <section className="lg:col-span-5 bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-6">
+          <section className={`lg:col-span-5 ${editPaneClass} bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-6`}>
             <form onSubmit={onQuickDocSubmit} className="space-y-4">
               <div className="border-b border-[#E2E8F0] dark:border-[#203959] pb-3">
                 <h2 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
@@ -720,6 +980,30 @@ export function CommitteeDocsTabs({
                   توثيق فوري بعد انتهاء النشاط يتضمن عدد الحضور وملخص الخطة للطباعة A4 أو الحفظ السحابي.
                 </p>
               </div>
+
+              {events.length > 0 && (
+                <div className="rounded-lg border border-[#BAE6FD] dark:border-[#0284C7]/40 bg-[#F0F9FF] dark:bg-[#0C4A6E]/25 p-3 space-y-1.5">
+                  <label htmlFor="qd-prefill-event" className="flex items-center gap-1.5 text-[11px] font-bold text-[#0369A1] dark:text-[#38BDF8]">
+                    <CalendarCheck2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>استيراد بيانات فعالية مسجلة</span>
+                  </label>
+                  <select
+                    id="qd-prefill-event"
+                    defaultValue=""
+                    onChange={(e) => {
+                      if (e.target.value) handleApplyEventToQuickDoc(e.target.value);
+                    }}
+                    className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-2.5 py-1.5 text-xs"
+                  >
+                    <option value="">اختر فعالية لتعبئة التوثيق تلقائياً...</option>
+                    {events.map((ev) => (
+                      <option key={ev.id} value={ev.id}>
+                        {ev.title} ({ev.dateLabel})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="sm:col-span-2">
@@ -802,12 +1086,17 @@ export function CommitteeDocsTabs({
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <label htmlFor="qd-notes" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0] mb-1">
-                    ملخص بطاقة الخطة والتنفيذ
-                  </label>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <label htmlFor="qd-notes" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0]">
+                      ملخص بطاقة الخطة والتنفيذ
+                    </label>
+                    <span className="font-mono-tabular text-[10.5px] font-semibold text-[#0369A1] dark:text-[#38BDF8]">
+                      ~{qdStats.lineCount} سطر · {qdStats.pageCount === 1 ? 'صفحة واحدة' : `${qdStats.pageCount} صفحات`}
+                    </span>
+                  </div>
                   <textarea
                     id="qd-notes"
-                    rows={4}
+                    rows={5}
                     value={qdPlanNotes}
                     onChange={(e) => setQdPlanNotes(e.target.value)}
                     placeholder="أبرز المخرجات، التوصيات، والمشاركون الرئيسيون..."
@@ -835,6 +1124,10 @@ export function CommitteeDocsTabs({
                 value={qdPaper}
                 defaultFormat="a4-portrait"
                 compact
+                inkSaver={inkSaver}
+                onToggleInkSaver={onToggleInkSaver}
+                onOpenFullPreview={() => setFullPreviewOpen(true)}
+                onOpenCalibration={onOpenCalibration}
                 onChange={setQdPaper}
                 onPrint={() =>
                   void onPrintTemplate(
@@ -847,98 +1140,70 @@ export function CommitteeDocsTabs({
             </form>
           </section>
 
-          <div className="lg:col-span-7">
-            <DocumentDimensionFrame paperState={qdPaper} pageCount={qdPages.length}>
-              <DocumentPagesStack stackRef={quickDocRef}>
-                {qdPages.map((page) => (
-                  <FixedDocumentSheet
-                    key={page.pageNumber}
-                    paperState={qdPaper}
-                    pageNumber={page.pageNumber}
-                    totalPages={page.totalPages}
-                    bottomLeftText={`${brand.resolvedUnionName} · ${qdCommittee}`}
-                    bottomRightText={qdRef}
-                    header={
-                      <div className="flex items-start justify-between border-b-2 border-[#0284C7] pb-3.5">
-                        <ItsuLogo
-                          variant="horizontal"
-                          theme="dark"
-                          brandName={brand.resolvedUnionName}
-                          institutionSubtitle={brand.resolvedInstitution}
-                          brandCode={brand.resolvedUnionCode}
-                          committeeSubtitle="توثيق فعالية — نموذج الـ 3 دقائق"
-                        />
-                        <div className="flex items-center gap-3 text-left">
-                          <div className="text-xs text-[#475569] space-y-0.5">
-                            <div className="font-mono-tabular font-bold text-[#0F172A]">{qdRef}</div>
-                            <div>{qdDate}</div>
-                          </div>
-                          <QrCodeSvg value={docQrPayload || `ITSU-EVT:${qdRef}:${qdDate}`} size={44} />
-                        </div>
-                      </div>
-                    }
-                    footer={
-                      page.isLastPage ? (
-                        <div className="grid grid-cols-2 items-end gap-4 pt-4 border-t border-[#E2E8F0] text-xs">
-                          <div className="space-y-1">
-                            <div className="font-bold text-[#0F172A]">توقيع منسق / رئيس اللجنة</div>
-                            <div className="text-[#475569]">{qdCommittee}</div>
-                            <div className="h-8 border-b border-dashed border-[#CBD5E1] w-48" />
-                          </div>
-                          <div className="h-12" aria-hidden="true" />
-                        </div>
-                      ) : undefined
-                    }
-                  >
-                    <div className="space-y-3">
-                      {page.isFirstPage ? (
-                        <>
-                          <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-3.5 space-y-1.5">
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <CommitteeMarker committeeName={qdCommittee} compact />
-                              <span className="text-xs font-semibold text-[#047857]">{qdDate}</span>
-                            </div>
-                            <h3 className="font-display text-lg font-extrabold text-[#0F172A]">
-                              {qdTitle.trim() || 'عنوان الفعالية / الورشة التدريبية'}
-                            </h3>
-                          </div>
-
-                          <div className="grid grid-cols-2 gap-3 text-xs">
-                            <div className="p-3 rounded-lg border border-[#E2E8F0] bg-white">
-                              <div className="text-[#475569] mb-1">عدد الحضور الرقمي الموثق</div>
-                              <div className="font-mono-tabular text-lg font-extrabold text-[#0F172A]">
-                                {qdAttendance || '0'} طالب وطالبة
-                              </div>
-                            </div>
-                            <div className="p-3 rounded-lg border border-[#E2E8F0] bg-white">
-                              <div className="text-[#475569] mb-1">متوسط رضا وتقييم المشاركين</div>
-                              <div className="font-mono-tabular text-lg font-extrabold text-[#047857]">
-                                {qdRating || '—'} / 5
-                              </div>
-                            </div>
-                          </div>
-                        </>
-                      ) : (
-                        <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg px-3.5 py-2 text-xs font-semibold text-[#0369A1]">
-                          تابع ملخص توثيق فعالية: {qdTitle.trim() || 'الفعالية'}
-                        </div>
-                      )}
-
-                      <div className="space-y-1.5">
-                        <div className="text-xs font-bold text-[#0369A1]">
-                          ملخص التنفيذ والمخرجات {!page.isFirstPage ? '(تابع)' : ''}
-                        </div>
-                        <div className="rounded-lg border border-[#E2E8F0] bg-white p-3.5 text-[13.5px] text-[#1E293B] whitespace-pre-line leading-loose">
-                          {page.content}
-                        </div>
-                      </div>
-                    </div>
-                  </FixedDocumentSheet>
-                ))}
-              </DocumentPagesStack>
+          <div className={`lg:col-span-7 ${previewPaneClass}`}>
+            <DocumentDimensionFrame
+              paperState={qdPaper}
+              pageCount={qdPages.length}
+              inkSaver={inkSaver}
+              onOpenFullPreview={() => setFullPreviewOpen(true)}
+              onAutoReduceScale={() => reducePaperScale(qdPaper, setQdPaper)}
+            >
+              {renderQuickDocSheets(quickDocRef)}
             </DocumentDimensionFrame>
           </div>
         </div>
+      )}
+
+      {/* Fullscreen distortion-free preview modals for Committee Tabs */}
+      {activeTab === 'invitation' && (
+        <DocumentPreviewModal
+          isOpen={fullPreviewOpen}
+          onClose={() => setFullPreviewOpen(false)}
+          title={`بطاقة الدعوة (${invTitle})`}
+          paperState={invPaper}
+          pageCount={invPages.length}
+          inkSaver={inkSaver}
+          onToggleInkSaver={onToggleInkSaver}
+          onPrint={() =>
+            void onPrintTemplate(`بطاقة الدعوة (${invTitle})`, invitationRef.current, invPaper)
+          }
+        >
+          {renderInvitationSheets()}
+        </DocumentPreviewModal>
+      )}
+
+      {activeTab === 'attendance' && (
+        <DocumentPreviewModal
+          isOpen={fullPreviewOpen}
+          onClose={() => setFullPreviewOpen(false)}
+          title={`كشف الحضور الرسمي (${attRef})`}
+          paperState={attPaper}
+          pageCount={attPages.length}
+          inkSaver={inkSaver}
+          onToggleInkSaver={onToggleInkSaver}
+          onPrint={() =>
+            void onPrintTemplate(`كشف الحضور (${attRef})`, attendanceRef.current, attPaper)
+          }
+        >
+          {renderAttendanceSheets()}
+        </DocumentPreviewModal>
+      )}
+
+      {activeTab === 'quick_doc' && (
+        <DocumentPreviewModal
+          isOpen={fullPreviewOpen}
+          onClose={() => setFullPreviewOpen(false)}
+          title={`توثيق فعالية (${qdRef})`}
+          paperState={qdPaper}
+          pageCount={qdPages.length}
+          inkSaver={inkSaver}
+          onToggleInkSaver={onToggleInkSaver}
+          onPrint={() =>
+            void onPrintTemplate(`بطاقة توثيق فعالية (${qdRef})`, quickDocRef.current, qdPaper)
+          }
+        >
+          {renderQuickDocSheets()}
+        </DocumentPreviewModal>
       )}
     </>
   );
