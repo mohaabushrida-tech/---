@@ -96,21 +96,32 @@ function ItsuPortalApp() {
     }));
   }, []);
 
-  const navigateToSection = useCallback((section: NavSection, guideTab?: GuideSectionTab) => {
-    setActiveSection(section);
-    setDeepLink((prev) => ({
-      section,
-      guideTab: section === 'guide' ? guideTab : undefined,
-      verifyCardCode: section === 'guide' && guideTab === 'verifier' ? prev.verifyCardCode : undefined,
-    }));
-    if (typeof window !== 'undefined') {
-      const nextUrl = buildPortalSectionUrl(window.location.href, section, guideTab);
-      const currentRelative = `${window.location.pathname}${window.location.search}${window.location.hash}`;
-      if (nextUrl !== currentRelative) {
-        window.history.pushState({ section, guideTab }, '', nextUrl);
+  const navigateToSection = useCallback(
+    (section: NavSection, guideTab?: GuideSectionTab, verifyCardCode?: string) => {
+      setActiveSection(section);
+      setDeepLink((prev) => ({
+        section,
+        guideTab: section === 'guide' ? guideTab : undefined,
+        verifyCardCode:
+          section === 'guide' && guideTab === 'verifier'
+            ? (verifyCardCode ?? prev.verifyCardCode)
+            : undefined,
+      }));
+      if (typeof window !== 'undefined') {
+        let nextUrl = buildPortalSectionUrl(window.location.href, section, guideTab);
+        if (section === 'guide' && guideTab === 'verifier' && verifyCardCode) {
+          const parsed = new URL(nextUrl, window.location.origin);
+          parsed.searchParams.set('verify', verifyCardCode);
+          nextUrl = `${parsed.pathname}${parsed.search}${parsed.hash}`;
+        }
+        const currentRelative = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+        if (nextUrl !== currentRelative) {
+          window.history.pushState({ section, guideTab, verifyCardCode }, '', nextUrl);
+        }
       }
-    }
-  }, []);
+    },
+    []
+  );
 
   const resetSlicesRef = useRef<() => void>(() => {});
   const hadAuthBeforeRef = useRef(false);

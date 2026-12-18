@@ -257,9 +257,11 @@ export function PortalMainContent() {
                 )}
                 preselectedCommitteeName={preselectedCommitteeName}
                 activeTermLabel={unionSettings.activeTermLabel}
+                brandIdentity={brandIdentity}
                 tasks={tasks}
                 events={events}
                 initiatives={initiatives}
+                onVerifyCard={(cardNumber) => onNavigate('guide', 'verifier', cardNumber)}
                 onClearPreselectedCommittee={() => onSelectPreselectedCommittee(null)}
                 onRequireAuth={() => onOpenAuthModal()}
               />

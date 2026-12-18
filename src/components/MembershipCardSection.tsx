@@ -10,6 +10,7 @@ import {
 } from '../services/itsuService';
 import type {
   AcademicEvent,
+  BrandIdentityConfig,
   Committee,
   CouncilTask,
   DepartmentName,
@@ -63,9 +64,11 @@ interface MembershipCardSectionProps {
   emailNotifications?: EmailNotificationRecord[];
   preselectedCommitteeName?: string | null;
   activeTermLabel?: string;
+  brandIdentity?: BrandIdentityConfig;
   tasks?: CouncilTask[];
   events?: AcademicEvent[];
   initiatives?: Initiative[];
+  onVerifyCard?: (cardNumber: string) => void;
   onClearPreselectedCommittee?: () => void;
   onRequireAuth: () => void;
 }
@@ -89,9 +92,11 @@ export function MembershipCardSection({
   emailNotifications = [],
   preselectedCommitteeName = null,
   activeTermLabel,
+  brandIdentity,
   tasks = [],
   events = [],
   initiatives = [],
+  onVerifyCard,
   onClearPreselectedCommittee,
   onRequireAuth,
 }: MembershipCardSectionProps) {
@@ -816,7 +821,10 @@ export function MembershipCardSection({
           draftSemester={semester}
           draftStudentId={studentId}
           draftCommitteeInterest={committeeInterest}
+          activeTermLabel={activeTermLabel}
+          brandIdentity={brandIdentity}
           emailNotifications={emailNotifications}
+          onVerifyCard={onVerifyCard}
         />
       </div>
     </div>

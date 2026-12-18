@@ -91,7 +91,7 @@ export interface PortalContextValue {
   authModalOpen: boolean;
   authInitialTab?: 'member' | 'academic' | 'new_initiative' | 'support_tracker' | 'emergency';
   notificationsOpen: boolean;
-  onNavigate: (section: NavSection, guideTab?: GuideSectionTab) => void;
+  onNavigate: (section: NavSection, guideTab?: GuideSectionTab, verifyCardCode?: string) => void;
   onSelectPreselectedCommittee: (committeeName: string | null) => void;
   onOpenAuthModal: (
     tab?: 'member' | 'academic' | 'new_initiative' | 'support_tracker' | 'emergency'
