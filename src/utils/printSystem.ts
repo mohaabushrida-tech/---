@@ -1533,7 +1533,6 @@ export async function downloadCertificatePng(payload: CertificatePngPayload): Pr
 }
 
 export interface DigitalCardPngPayload {
-  side?: 'front' | 'back';
   filename: string;
   fullName: string;
   usernameLine: string;
@@ -1618,11 +1617,7 @@ export async function renderDigitalMembershipCardCanvas(
 
   // Top Sky -> Emerald / Semantic Ribbon
   const ribbonGrad = ctx.createLinearGradient(0, 0, W, 0);
-  if (payload.side === 'back') {
-    ribbonGrad.addColorStop(0, '#047857');
-    ribbonGrad.addColorStop(0.6, '#0284C7');
-    ribbonGrad.addColorStop(1, '#0F172A');
-  } else if (statusVariant === 'pending') {
+  if (statusVariant === 'pending') {
     ribbonGrad.addColorStop(0, '#0284C7');
     ribbonGrad.addColorStop(1, '#F59E0B');
   } else if (statusVariant === 'rejected') {
@@ -1642,21 +1637,19 @@ export async function renderDigitalMembershipCardCanvas(
   const pad = 56;
 
   // Slim top status bar matching DigitalMembershipCard header
-  if (payload.side !== 'back') {
-    ctx.textAlign = 'right';
-    ctx.fillStyle = statusColorHex;
-    ctx.font = 'bold 22px "IBM Plex Sans Arabic", sans-serif';
-    ctx.fillText(statusShortLabel, W - pad, 62);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = statusColorHex;
+  ctx.font = 'bold 22px "IBM Plex Sans Arabic", sans-serif';
+  ctx.fillText(statusShortLabel, W - pad, 62);
 
-    ctx.direction = 'ltr';
-    ctx.textAlign = 'left';
-    ctx.fillStyle = '#94A3B8';
-    ctx.font = '600 20px "JetBrains Mono", monospace';
-    ctx.fillText(`${unionCode} · ${termLabel}`, pad, 62);
-    ctx.direction = 'rtl';
-  }
+  ctx.direction = 'ltr';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#94A3B8';
+  ctx.font = '600 20px "JetBrains Mono", monospace';
+  ctx.fillText(`${unionCode} · ${termLabel}`, pad, 62);
+  ctx.direction = 'rtl';
 
-  const lockupTop = payload.side === 'back' ? 62 : 92;
+  const lockupTop = 92;
 
   // Header Logo Housing
   drawRoundedRectPath(ctx, W - pad - 86, lockupTop, 86, 86, 20);
@@ -1671,8 +1664,8 @@ export async function renderDigitalMembershipCardCanvas(
   ctx.fillStyle = '#FFFFFF';
   const headerUnion = fitCanvasSingleLineText(
     ctx,
-    payload.side === 'back' ? 'ضوابط البطاقة الإلكترونية' : unionName,
-    payload.side === 'back' ? 500 : 620,
+    unionName,
+    620,
     29,
     22,
     '800',
@@ -1685,68 +1678,15 @@ export async function renderDigitalMembershipCardCanvas(
   ctx.font = '600 21px "IBM Plex Sans Arabic", sans-serif';
   ctx.fillText(`${institutionName} · ${universityName}`, W - pad - 110, lockupTop + 72);
 
-  if (payload.side === 'back') {
-    ctx.direction = 'ltr';
-    ctx.textAlign = 'left';
-    ctx.fillStyle = '#6EE7B7';
-    ctx.font = 'bold 24px "JetBrains Mono", monospace';
-    ctx.fillText(unionCode, pad, lockupTop + 50);
-    ctx.direction = 'rtl';
-  }
-
   // Header divider
   ctx.fillStyle = 'rgba(255,255,255,0.14)';
   ctx.fillRect(pad, 206, W - pad * 2, 2);
 
-  if (payload.side === 'back') {
-    ctx.textAlign = 'right';
-    ctx.fillStyle = '#6EE7B7';
-    ctx.font = '800 30px Cairo, sans-serif';
-    ctx.fillText('صلاحيات وإرشادات الاستخدام', W - pad, 266);
-
-    ctx.fillStyle = '#CBD5E1';
-    ctx.font = '500 26px "IBM Plex Sans Arabic", sans-serif';
-    const bullets = [
-      `• تُعتمد هذه البطاقة الإلكترونية لإثبات العضوية وتسجيل الحضور في فعاليات ومجالس ${unionName}.`,
-      '• النسخة البلاستيكية الرسمية تُطبع بمكتب الاتحاد وتُسلّم يداً بيد وفق السجل المعتمد.',
-      '• عند تغيير البيانات الأكاديمية أو فقدان البطاقة الورقية يُقدّم الطلب من البوابة مباشرة.',
-    ];
-    let yCursor = 344;
-    bullets.forEach((line) => {
-      const wrapped = wrapCanvasTextToWidth(ctx, line, W - pad * 2 - 20, 4);
-      wrapped.forEach((wLine) => {
-        ctx.fillText(wLine, W - pad, yCursor);
-        yCursor += 48;
-      });
-      yCursor += 26;
-    });
-
-    ctx.fillStyle = 'rgba(255,255,255,0.14)';
-    ctx.fillRect(pad, 860, W - pad * 2, 2);
-
-    ctx.textAlign = 'right';
-    ctx.fillStyle = '#94A3B8';
-    ctx.font = '600 22px "IBM Plex Sans Arabic", sans-serif';
-    ctx.fillText('العام الجامعي', W - pad, 926);
-    ctx.fillStyle = '#FFFFFF';
-    ctx.font = '700 28px "JetBrains Mono", monospace';
-    ctx.fillText(termLabel, W - pad, 974);
-
-    ctx.direction = 'ltr';
-    ctx.textAlign = 'left';
-    ctx.fillStyle = '#94A3B8';
-    ctx.font = '600 22px "IBM Plex Sans Arabic", sans-serif';
-    ctx.fillText('رقم العضوية المرجعي', pad, 926);
-    ctx.fillStyle = '#6EE7B7';
-    ctx.font = '700 28px "JetBrains Mono", monospace';
-    ctx.fillText(payload.cardNumber || 'ITSU', pad, 974);
-    ctx.direction = 'rtl';
-  } else {
-    // Portrait Box (Right side)
-    const photoW = 180;
-    const photoH = 224;
-    const photoX = W - pad - photoW;
-    const photoY = 236;
+  // Portrait Box (Right side)
+  const photoW = 180;
+  const photoH = 224;
+  const photoX = W - pad - photoW;
+  const photoY = 236;
 
     drawRoundedRectPath(ctx, photoX, photoY, photoW, photoH, 24);
     ctx.fillStyle = 'rgba(255,255,255,0.06)';
@@ -1886,12 +1826,11 @@ export async function renderDigitalMembershipCardCanvas(
       qrTextMaxW,
       3
     );
-    let qy = 974;
-    noteLines.forEach((line) => {
-      ctx.fillText(line, qrTextRight, qy);
-      qy += 36;
-    });
-  }
+  let qy = 974;
+  noteLines.forEach((line) => {
+    ctx.fillText(line, qrTextRight, qy);
+    qy += 36;
+  });
 
   // Footer
   ctx.fillStyle = 'rgba(255,255,255,0.12)';
