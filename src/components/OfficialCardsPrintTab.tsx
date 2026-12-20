@@ -303,6 +303,8 @@ export function OfficialCardsPrintTab({
         requestId: req.id,
         reviewerUid: userUid,
         reviewNote: lostNotes[req.id],
+        applicantUid: req.applicantUid,
+        holderName: req.applicantName,
       });
       onFeedback(`تم رفض طلب البطاقة البديلة للعضو ${req.applicantName}.`);
     } catch (err) {

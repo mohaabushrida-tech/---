@@ -128,6 +128,45 @@ function buildSectionGradient(
         darkSoftBorder: '#1E466C',
         surfaceCardClass: 'itsu-card-news',
       };
+    case 'resources':
+      return {
+        headerVariant: 'editorial_tint',
+        bannerGradient: `linear-gradient(${modeAngle}, #0F172A 0%, #0E7490 48%, #047857 100%)`,
+        editorialGradient: `linear-gradient(${modeAngle}, #E0F2FE 0%, #F0F9FF 50%, #ECFDF5 100%)`,
+        darkEditorialGradient: `linear-gradient(${modeAngle}, #0B253A 0%, #0E1F34 50%, #092B24 100%)`,
+        badgeGradient: 'linear-gradient(135deg, #0369A1 0%, #059669 100%)',
+        accentBar: 'linear-gradient(90deg, #0369A1 0%, #0D9488 52%, #059669 100%)',
+        softSurface: '#EDF7FE',
+        softBorder: '#BAE6FD',
+        darkSoftBorder: '#1E466C',
+        surfaceCardClass: 'itsu-card-news',
+      };
+    case 'calendar':
+      return {
+        headerVariant: 'editorial_tint',
+        bannerGradient: `linear-gradient(${modeAngle}, #0F172A 0%, #0284C7 52%, #0F766E 100%)`,
+        editorialGradient: `linear-gradient(${modeAngle}, #E0F2FE 0%, #F0F9FF 50%, #F0FDFA 100%)`,
+        darkEditorialGradient: `linear-gradient(${modeAngle}, #0B253A 0%, #0E1F34 50%, #0A2B2A 100%)`,
+        badgeGradient: 'linear-gradient(135deg, #0284C7 0%, #0F766E 100%)',
+        accentBar: 'linear-gradient(90deg, #0284C7 0%, #0D9488 55%, #059669 100%)',
+        softSurface: '#EDF7FE',
+        softBorder: '#BAE6FD',
+        darkSoftBorder: '#1E466C',
+        surfaceCardClass: 'itsu-card-news',
+      };
+    case 'showcase':
+      return {
+        headerVariant: 'showcase_gradient',
+        bannerGradient: `linear-gradient(${modeAngle}, #0F172A 0%, #0C4A6E 48%, #047857 100%)`,
+        editorialGradient: `linear-gradient(${modeAngle}, #E6EFFA 0%, #F0F9FF 50%, #ECFDF5 100%)`,
+        darkEditorialGradient: `linear-gradient(${modeAngle}, #0F2038 0%, #0E1F34 50%, #092B24 100%)`,
+        badgeGradient: 'linear-gradient(135deg, #0F172A 0%, #047857 100%)',
+        accentBar: 'linear-gradient(90deg, #0F172A 0%, #0284C7 52%, #059669 100%)',
+        softSurface: '#EEF5FC',
+        softBorder: '#C7D7E8',
+        darkSoftBorder: '#244166',
+        surfaceCardClass: 'itsu-card-sovereign',
+      };
     case 'tasks':
       return {
         headerVariant: 'compact_workspace',
@@ -310,6 +349,33 @@ const SECTION_COPY: Record<
     buttonMood: 'theme',
     buttonGradientClass: 'itsu-btn-theme-gradient',
     kickerTextClass: 'text-[#0369A1] dark:text-[#38BDF8]',
+  },
+  resources: {
+    kicker: 'المكتبة الأكاديمية المفتوحة · ITSU',
+    title: 'مكتبة المصادر والمقررات',
+    subtitle: 'ملخصات، شروحات، ومراجع دراسية منتقاة من اللجنة الأكاديمية لجميع طلبة الكلية.',
+    moodLabel: 'طابع المكتبة المعرفية',
+    buttonMood: 'growth',
+    buttonGradientClass: 'itsu-btn-growth-gradient',
+    kickerTextClass: 'text-[#0369A1] dark:text-[#38BDF8]',
+  },
+  calendar: {
+    kicker: 'الجدول الموحّد للاتحاد · ITSU',
+    title: 'التقويم الموحّد للفصل الدراسي',
+    subtitle: 'استعرض مواعيد الفعاليات والدورات والمبادرات ومواعيد تسليم المهام في شاشة واحدة لتفادي التعارض.',
+    moodLabel: 'طابع التنظيم الزمني',
+    buttonMood: 'theme',
+    buttonGradientClass: 'itsu-btn-theme-gradient',
+    kickerTextClass: 'text-[#0369A1] dark:text-[#38BDF8]',
+  },
+  showcase: {
+    kicker: 'الشفافية والتوثيق الفصلي · ITSU',
+    title: 'حصاد الفصل الدراسي وإنجازات الاتحاد',
+    subtitle: 'ملخص رسمي موثّق للفعاليات، المبادرات، المشاريع التقنية، والمصادر العلمية المنشورة لطلبة الكلية.',
+    moodLabel: 'طابع التقرير الرسمي',
+    buttonMood: 'sovereign',
+    buttonGradientClass: 'itsu-btn-sovereign-gradient',
+    kickerTextClass: 'text-[#BAE6FD]',
   },
   tasks: {
     kicker: 'التنسيق والمتابعة التنفيذية · ITSU',

@@ -15,6 +15,7 @@ import {
 import type {
   ActivitySession,
   Committee,
+  CouncilTask,
   Initiative,
   InitiativeApplication,
   InitiativeApplicationStatus,
@@ -23,10 +24,14 @@ import type {
   InitiativeFormField,
   InitiativePass,
   InitiativeStatus,
+  MediaStudioPrefill,
+  MediaStudioTab,
   MemberDirectoryEntry,
+  NewsDraftPrefill,
   NotificationItem,
   RoleAssignment,
   TaskForce,
+  TaskPrefill,
   UserProfile,
   UserRole,
 } from '../types/itsu';
@@ -46,6 +51,7 @@ import {
   validateInitiativeInput,
 } from '../utils/rbac';
 import { ActivityComparisonGuide } from './ActivityComparisonGuide';
+import { LinkedActivityTasksPanel } from './activities/LinkedActivityTasksPanel';
 import { TeamTaskDistributionModal } from './activities/TeamTaskDistributionModal';
 import { useConfirm } from './ConfirmDialog';
 import { type ActivityTeamCandidate } from './events/EventEditorModal';
@@ -92,6 +98,11 @@ interface InitiativesSectionProps {
   onLoadMoreInitiatives?: () => void;
   onLoadMoreApplications?: () => void;
   focusedInitiativeId?: string;
+  tasks?: CouncilTask[];
+  onOpenTask?: (taskId: string) => void;
+  onOpenActivityTask?: (prefill: TaskPrefill) => void;
+  onOpenNewsDraft?: (prefill: NewsDraftPrefill) => void;
+  onSelectMediaStudioTab?: (tab: MediaStudioTab, prefill?: MediaStudioPrefill) => void;
   onRequireAuth: () => void;
 }
 
@@ -127,6 +138,11 @@ export function InitiativesSection({
   onLoadMoreInitiatives,
   onLoadMoreApplications,
   focusedInitiativeId,
+  tasks = [],
+  onOpenTask,
+  onOpenActivityTask,
+  onOpenNewsDraft,
+  onSelectMediaStudioTab,
   onRequireAuth,
 }: InitiativesSectionProps) {
   const confirm = useConfirm();
@@ -1066,78 +1082,122 @@ export function InitiativesSection({
       )}
 
       {activeTab === 'manage' && canManage && (
-        <InitiativeManageTab
-          adminError={adminError}
-          adminSuccess={adminSuccess}
-          canCreateOrDelete={canCreateOrDelete}
-          editingInitiative={editingInitiative}
-          resetBuilderForm={resetBuilderForm}
-          newTitle={newTitle}
-          setNewTitle={setNewTitle}
-          newCategory={newCategory}
-          setNewCategory={setNewCategory}
-          newCommitteeId={newCommitteeId}
-          setNewCommitteeId={setNewCommitteeId}
-          scopedCommitteeId={scopedCommitteeId}
-          committees={committees}
-          taskForces={taskForces}
-          teamCandidates={teamCandidates}
-          newDateLabel={newDateLabel}
-          setNewDateLabel={setNewDateLabel}
-          newLocation={newLocation}
-          setNewLocation={setNewLocation}
-          newCapacity={newCapacity}
-          setNewCapacity={setNewCapacity}
-          newEditStatus={newEditStatus}
-          setNewEditStatus={setNewEditStatus}
-          newDesc={newDesc}
-          setNewDesc={setNewDesc}
-          newFields={newFields}
-          setNewFields={setNewFields}
-          newSessions={newSessions}
-          setNewSessions={setNewSessions}
-          newDirectorUid={newDirectorUid}
-          setNewDirectorUid={setNewDirectorUid}
-          newOrganizerUids={newOrganizerUids}
-          setNewOrganizerUids={setNewOrganizerUids}
-          newTaskForceId={newTaskForceId}
-          setNewTaskForceId={setNewTaskForceId}
-          draftFieldLabel={draftFieldLabel}
-          setDraftFieldLabel={setDraftFieldLabel}
-          draftFieldType={draftFieldType}
-          setDraftFieldType={setDraftFieldType}
-          draftFieldOptions={draftFieldOptions}
-          setDraftFieldOptions={setDraftFieldOptions}
-          draftFieldRequired={draftFieldRequired}
-          setDraftFieldRequired={setDraftFieldRequired}
-          onAddBuilderField={handleAddBuilderField}
-          onSaveInitiative={handleSaveInitiative}
-          submitting={submitting}
-          manageableInitiatives={manageableInitiatives}
-          initiatives={initiatives}
-          allApplications={allApplications}
-          getLiveAcceptedCount={getLiveAcceptedCount}
-          onStartEditInitiative={startEditInitiative}
-          onUpdateInitiativeStatus={(ini, st) => void handleUpdateInitiativeStatus(ini, st)}
-          onDeleteInitiative={(ini) => void handleDeleteInitiativeAction(ini)}
-          canDeleteInitiative={canDeleteInitiative}
-          filteredApplications={filteredApplications}
-          appSearchQuery={appSearchQuery}
-          setAppSearchQuery={setAppSearchQuery}
-          appInitiativeFilter={appInitiativeFilter}
-          setAppInitiativeFilter={setAppInitiativeFilter}
-          appStatusFilter={appStatusFilter}
-          setAppStatusFilter={setAppStatusFilter}
-          selectedSessionId={selectedSessionId}
-          onSelectSessionId={setSelectedSessionId}
-          onAddInlineSession={handleAddInlineSession}
-          onQrAttendanceScan={handleQrInitiativeAttendanceScan}
-          onReviewApplication={(app, st) => void handleReviewApplication(app, st)}
-          onToggleAttendance={(app, sessId) => void handleToggleAttendance(app, sessId)}
-          onDeleteApplication={(app) => void handleDeleteApplication(app)}
-          qrOnlyInitiativeIds={qrOnlyInitiativeIds}
-          onDistributeTasks={(ini) => setDistributeTargetInitiative(ini)}
-        />
+        <div className="space-y-5">
+          {manageableInitiatives.length > 0 && (
+            <div className="rounded-xl border border-[#CBD5E1] dark:border-[#244166] bg-white dark:bg-[#0D1E35] p-4 space-y-3">
+              <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                ربط المبادرات بالمهام والشهادات والتقارير
+              </h3>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                {manageableInitiatives.map((ini) => {
+                  const acceptedParticipants = allApplications
+                    .filter((app) => app.initiativeId === ini.id && app.status === 'active')
+                    .map((app) => app.applicantName.trim())
+                    .filter(Boolean);
+                  return (
+                    <div
+                      key={`link-${ini.id}`}
+                      className="rounded-lg border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F8FAFC] dark:bg-[#0B192C] p-3"
+                    >
+                      <div className="text-xs font-bold text-[#0F172A] dark:text-[#E2E8F0]">
+                        {ini.title}
+                      </div>
+                      <LinkedActivityTasksPanel
+                        kind="initiative"
+                        activityId={ini.id}
+                        activityTitle={ini.title}
+                        activitySummary={ini.description}
+                        activityDateLabel={ini.dateLabel}
+                        committeeId={ini.committeeId}
+                        committeeName={ini.committeeName}
+                        participantLines={acceptedParticipants}
+                        tasks={tasks}
+                        canManage
+                        onOpenTask={onOpenTask}
+                        onOpenActivityTask={onOpenActivityTask}
+                        onOpenNewsDraft={onOpenNewsDraft}
+                        onSelectMediaStudioTab={onSelectMediaStudioTab}
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          <InitiativeManageTab
+            adminError={adminError}
+            adminSuccess={adminSuccess}
+            canCreateOrDelete={canCreateOrDelete}
+            editingInitiative={editingInitiative}
+            resetBuilderForm={resetBuilderForm}
+            newTitle={newTitle}
+            setNewTitle={setNewTitle}
+            newCategory={newCategory}
+            setNewCategory={setNewCategory}
+            newCommitteeId={newCommitteeId}
+            setNewCommitteeId={setNewCommitteeId}
+            scopedCommitteeId={scopedCommitteeId}
+            committees={committees}
+            taskForces={taskForces}
+            teamCandidates={teamCandidates}
+            newDateLabel={newDateLabel}
+            setNewDateLabel={setNewDateLabel}
+            newLocation={newLocation}
+            setNewLocation={setNewLocation}
+            newCapacity={newCapacity}
+            setNewCapacity={setNewCapacity}
+            newEditStatus={newEditStatus}
+            setNewEditStatus={setNewEditStatus}
+            newDesc={newDesc}
+            setNewDesc={setNewDesc}
+            newFields={newFields}
+            setNewFields={setNewFields}
+            newSessions={newSessions}
+            setNewSessions={setNewSessions}
+            newDirectorUid={newDirectorUid}
+            setNewDirectorUid={setNewDirectorUid}
+            newOrganizerUids={newOrganizerUids}
+            setNewOrganizerUids={setNewOrganizerUids}
+            newTaskForceId={newTaskForceId}
+            setNewTaskForceId={setNewTaskForceId}
+            draftFieldLabel={draftFieldLabel}
+            setDraftFieldLabel={setDraftFieldLabel}
+            draftFieldType={draftFieldType}
+            setDraftFieldType={setDraftFieldType}
+            draftFieldOptions={draftFieldOptions}
+            setDraftFieldOptions={setDraftFieldOptions}
+            draftFieldRequired={draftFieldRequired}
+            setDraftFieldRequired={setDraftFieldRequired}
+            onAddBuilderField={handleAddBuilderField}
+            onSaveInitiative={handleSaveInitiative}
+            submitting={submitting}
+            manageableInitiatives={manageableInitiatives}
+            initiatives={initiatives}
+            allApplications={allApplications}
+            getLiveAcceptedCount={getLiveAcceptedCount}
+            onStartEditInitiative={startEditInitiative}
+            onUpdateInitiativeStatus={(ini, st) => void handleUpdateInitiativeStatus(ini, st)}
+            onDeleteInitiative={(ini) => void handleDeleteInitiativeAction(ini)}
+            canDeleteInitiative={canDeleteInitiative}
+            filteredApplications={filteredApplications}
+            appSearchQuery={appSearchQuery}
+            setAppSearchQuery={setAppSearchQuery}
+            appInitiativeFilter={appInitiativeFilter}
+            setAppInitiativeFilter={setAppInitiativeFilter}
+            appStatusFilter={appStatusFilter}
+            setAppStatusFilter={setAppStatusFilter}
+            selectedSessionId={selectedSessionId}
+            onSelectSessionId={setSelectedSessionId}
+            onAddInlineSession={handleAddInlineSession}
+            onQrAttendanceScan={handleQrInitiativeAttendanceScan}
+            onReviewApplication={(app, st) => void handleReviewApplication(app, st)}
+            onToggleAttendance={(app, sessId) => void handleToggleAttendance(app, sessId)}
+            onDeleteApplication={(app) => void handleDeleteApplication(app)}
+            qrOnlyInitiativeIds={qrOnlyInitiativeIds}
+            onDistributeTasks={(ini) => setDistributeTargetInitiative(ini)}
+          />
+        </div>
       )}
 
       {((activeTab === 'catalog' && hasMoreInitiatives && onLoadMoreInitiatives) ||

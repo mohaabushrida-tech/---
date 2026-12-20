@@ -146,11 +146,15 @@ export function DashboardRbacSafetyTab({
     if (!confirmed) return;
 
     try {
+      const targetCommitteeName = resolvedCommitteeId
+        ? committees.find((c) => c.id === resolvedCommitteeId)?.name
+        : undefined;
       await assignUserRoleAndPermissions({
         targetUid: targetUser.uid,
         targetName: targetUser.fullName,
         targetDepartment: targetUser.department,
         targetCommitteeInterest: targetUser.committeeInterest,
+        targetCommitteeName,
         targetMembershipStatus: targetUser.membershipStatus,
         role: nextRole,
         grantedPermissions: nextPermissions,

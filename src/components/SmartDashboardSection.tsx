@@ -5,7 +5,7 @@ import {
   ClipboardList,
   CreditCard,
   FileSpreadsheet,
-  Paintbrush,
+  Inbox,
   Shield,
   Wallet,
   X,
@@ -23,12 +23,14 @@ import type {
   LostCardRequest,
   MediaPhoto,
   MemberDirectoryEntry,
+  NavSection,
   NewsPost,
   NotificationTargetAudience,
   PermissionKey,
   ProfileChangeRequest,
   RoleAssignment,
   SafetyValveGovernance,
+  SupportTicket,
   TaskForce,
   UnionSettings,
   UserProfile,
@@ -36,6 +38,7 @@ import type {
 } from '../types/itsu';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
 import type { MonthlyPerformanceReport } from '../utils/metrics';
+import { buildAdminInboxSummary } from '../utils/notificationEvents';
 import {
   canParticipateInSafetyValveVote,
   DASHBOARD_TAB_META,
@@ -51,9 +54,6 @@ const AuditLogsPanel = lazyWithRetry(() =>
 const BudgetLedgerPanel = lazyWithRetry(() =>
   import('./ExecutiveGovernanceTabs').then((m) => ({ default: m.BudgetLedgerPanel }))
 );
-const HomeCustomizerPanel = lazyWithRetry(() =>
-  import('./HomeCustomizerPanel').then((m) => ({ default: m.HomeCustomizerPanel }))
-);
 const MembershipApprovalsTab = lazyWithRetry(() =>
   import('./MembershipApprovalsTab').then((m) => ({ default: m.MembershipApprovalsTab }))
 );
@@ -68,6 +68,9 @@ const DashboardAnalyticsTab = lazyWithRetry(() =>
 );
 const DashboardBroadcastTab = lazyWithRetry(() =>
   import('./dashboard/DashboardBroadcastTab').then((m) => ({ default: m.DashboardBroadcastTab }))
+);
+const DashboardInboxTab = lazyWithRetry(() =>
+  import('./dashboard/DashboardInboxTab').then((m) => ({ default: m.DashboardInboxTab }))
 );
 const DashboardRbacSafetyTab = lazyWithRetry(() =>
   import('./dashboard/DashboardRbacSafetyTab').then((m) => ({ default: m.DashboardRbacSafetyTab }))
@@ -98,6 +101,7 @@ interface SmartDashboardSectionProps {
   auditLogs?: AuditLogEntry[];
   budgetEntries?: BudgetEntry[];
   openSupportCount?: number;
+  supportTickets?: SupportTicket[];
   initiatives: Initiative[];
   unionSettings: UnionSettings;
   safetyValveGovernance: SafetyValveGovernance | null;
@@ -116,6 +120,8 @@ interface SmartDashboardSectionProps {
   hasMoreUsers?: boolean;
   onLoadMoreUsers?: () => void;
   onRequireAuth: () => void;
+  onNavigateSection?: (section: NavSection) => void;
+  onSelectSubTab?: (tab: DashboardSubTab) => void;
 }
 
 export function SmartDashboardSection({
@@ -134,6 +140,7 @@ export function SmartDashboardSection({
   auditLogs = [],
   budgetEntries = [],
   openSupportCount = 0,
+  supportTickets = [],
   initiatives,
   unionSettings,
   safetyValveGovernance,
@@ -152,6 +159,8 @@ export function SmartDashboardSection({
   hasMoreUsers = false,
   onLoadMoreUsers,
   onRequireAuth,
+  onNavigateSection,
+  onSelectSubTab,
 }: SmartDashboardSectionProps) {
   const [statusFeedback, setStatusFeedback] = useState<string | null>(null);
   const [broadcastPrefill, setBroadcastPrefill] = useState<{
@@ -185,13 +194,69 @@ export function SmartDashboardSection({
     userUid && safetyValveEval.electors.some((e) => e.uid === userUid)
   );
 
+  const inboxItems = useMemo(
+    () =>
+      buildAdminInboxSummary({
+        userRole,
+        grantedPermissions,
+        allUsers,
+        supportTickets,
+        lostCardRequests,
+        profileChangeRequests,
+        tasks,
+      }),
+    [
+      userRole,
+      grantedPermissions,
+      allUsers,
+      supportTickets,
+      lostCardRequests,
+      profileChangeRequests,
+      tasks,
+    ]
+  );
+
+  const pendingInboxTotal = useMemo(
+    () => inboxItems.reduce((sum, item) => sum + item.count, 0),
+    [inboxItems]
+  );
+  const pendingMembershipsCount = useMemo(
+    () =>
+      inboxItems
+        .filter((i) => i.kind === 'pending_memberships' || i.kind === 'profile_changes')
+        .reduce((sum, i) => sum + i.count, 0),
+    [inboxItems]
+  );
+  const pendingCardsCount = useMemo(
+    () =>
+      inboxItems
+        .filter((i) => i.kind === 'lost_cards' || i.kind === 'undelivered_cards')
+        .reduce((sum, i) => sum + i.count, 0),
+    [inboxItems]
+  );
+
   const allSubTabs: {
     id: DashboardSubTab;
     label: string;
     description: string;
     icon: typeof BarChart3;
     visible: boolean;
+    badge?: number;
   }[] = [
+    {
+      id: 'inbox',
+      label: DASHBOARD_TAB_META.inbox.label,
+      description: DASHBOARD_TAB_META.inbox.description,
+      icon: Inbox,
+      badge: pendingInboxTotal,
+      visible: isDashboardSubTabVisible({
+        tab: 'inbox',
+        role: userRole,
+        grantedPermissions,
+        safetyValveAllowed: safetyValveEval.allowed,
+        isElectorListed,
+      }),
+    },
     {
       id: 'analytics',
       label: DASHBOARD_TAB_META.analytics.label,
@@ -236,6 +301,7 @@ export function SmartDashboardSection({
       label: DASHBOARD_TAB_META.memberships.label,
       description: DASHBOARD_TAB_META.memberships.description,
       icon: CheckCircle2,
+      badge: pendingMembershipsCount,
       visible: isDashboardSubTabVisible({
         tab: 'memberships',
         role: userRole,
@@ -262,21 +328,9 @@ export function SmartDashboardSection({
       label: DASHBOARD_TAB_META.cards_print.label,
       description: DASHBOARD_TAB_META.cards_print.description,
       icon: CreditCard,
+      badge: pendingCardsCount,
       visible: isDashboardSubTabVisible({
         tab: 'cards_print',
-        role: userRole,
-        grantedPermissions,
-        safetyValveAllowed: safetyValveEval.allowed,
-        isElectorListed,
-      }),
-    },
-    {
-      id: 'appearance',
-      label: DASHBOARD_TAB_META.appearance.label,
-      description: DASHBOARD_TAB_META.appearance.description,
-      icon: Paintbrush,
-      visible: isDashboardSubTabVisible({
-        tab: 'appearance',
         role: userRole,
         grantedPermissions,
         safetyValveAllowed: safetyValveEval.allowed,
@@ -312,39 +366,39 @@ export function SmartDashboardSection({
   ];
 
   const subTabs = allSubTabs.filter((t) => t.visible);
-  const subTab = activeSubTab ?? subTabs[0]?.id ?? 'analytics';
+  const subTab = activeSubTab ?? subTabs[0]?.id ?? 'inbox';
   const resolvedSubTab: DashboardSubTab = subTabs.some((t) => t.id === subTab)
     ? subTab
-    : subTabs[0]?.id ?? 'analytics';
+    : subTabs[0]?.id ?? 'inbox';
   const activeTabItem =
     subTabs.find((t) => t.id === resolvedSubTab) ?? subTabs[0];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {activeTabItem && (
-        <header className="itsu-surface-card border rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <header className="itsu-surface-card border rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3.5 min-w-0">
-            <span className="w-11 h-11 rounded-xl bg-[#E8F4FE] dark:bg-[#0C2A44] text-[#0369A1] dark:text-[#38BDF8] flex items-center justify-center shrink-0">
+            <span className="w-10 h-10 rounded-lg bg-[#E8F4FE] dark:bg-[#0C2A44] text-[#0369A1] dark:text-[#38BDF8] flex items-center justify-center shrink-0">
               <activeTabItem.icon className="w-5 h-5" aria-hidden="true" />
             </span>
-            <div className="space-y-1 min-w-0">
-              <div className="text-[11px] font-bold text-[#0369A1] dark:text-[#38BDF8]">
-                {DASHBOARD_TAB_META[resolvedSubTab].group === 'reports'
-                  ? 'المتابعة والتقارير'
-                  : DASHBOARD_TAB_META[resolvedSubTab].group === 'operations'
-                    ? 'الأعضاء والمظهر والتنبيهات'
-                    : 'الإدارة العليا'}
+            <div className="space-y-0.5 min-w-0">
+              <div className="text-[11px] font-semibold text-[#0369A1] dark:text-[#38BDF8]">
+                {DASHBOARD_TAB_META[resolvedSubTab].group === 'operations'
+                  ? 'العمل اليومي'
+                  : DASHBOARD_TAB_META[resolvedSubTab].group === 'reports'
+                    ? 'المتابعة والتقارير'
+                    : 'الإعدادات المتقدمة'}
               </div>
-              <h1 className="font-display text-xl sm:text-2xl font-extrabold text-[#0F172A] dark:text-[#F1F5F9]">
+              <h1 className="font-display text-lg sm:text-xl font-extrabold text-[#0F172A] dark:text-[#F1F5F9]">
                 {activeTabItem.label}
               </h1>
-              <p className="text-xs sm:text-sm text-[#475569] dark:text-[#CBD5E1]">
+              <p className="text-xs text-[#64748B] dark:text-[#CBD5E1]">
                 {activeTabItem.description}
               </p>
             </div>
           </div>
-          <div className="text-xs text-[#0F172A] dark:text-[#F1F5F9] shrink-0 itsu-panel-tinted border rounded-lg px-3.5 py-2 self-start sm:self-center">
-            الصلاحية: <strong className="text-[#0369A1] dark:text-[#38BDF8]">{getRoleLabel(userRole)}</strong>
+          <div className="text-xs text-[#475569] dark:text-[#CBD5E1] shrink-0 self-start sm:self-center">
+            الصلاحية: <strong className="text-[#0F172A] dark:text-[#F1F5F9]">{getRoleLabel(userRole)}</strong>
           </div>
         </header>
       )}
@@ -362,6 +416,15 @@ export function SmartDashboardSection({
       )}
 
       <Suspense fallback={<DashboardTabFallback />}>
+        {resolvedSubTab === 'inbox' && (
+          <DashboardInboxTab
+            items={inboxItems}
+            availableTabs={subTabs.map((t) => t.id)}
+            onNavigateSection={(section) => onNavigateSection?.(section)}
+            onSelectSubTab={(tab) => onSelectSubTab?.(tab)}
+          />
+        )}
+
         {resolvedSubTab === 'analytics' && (
           <DashboardAnalyticsTab
             report={report}
@@ -437,15 +500,6 @@ export function SmartDashboardSection({
             activeTermLabel={unionSettings.activeTermLabel}
             brandIdentity={unionSettings.brandIdentity}
             onFeedback={setStatusFeedback}
-          />
-        )}
-
-        {resolvedSubTab === 'appearance' && (
-          <HomeCustomizerPanel
-            unionSettings={unionSettings}
-            mediaPhotos={mediaPhotos}
-            userUid={userUid}
-            onFeedback={(msg) => setStatusFeedback(msg)}
           />
         )}
 

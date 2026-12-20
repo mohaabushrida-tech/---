@@ -24,9 +24,19 @@ const ConfidentialSupportSection = lazyWithRetry(() =>
     default: m.ConfidentialSupportSection,
   }))
 );
-const MediaGalleryAdminSection = lazyWithRetry(() =>
-  import('./MediaGalleryAdminSection').then((m) => ({
-    default: m.MediaGalleryAdminSection,
+const AcademicResourcesSection = lazyWithRetry(() =>
+  import('./AcademicResourcesSection').then((m) => ({
+    default: m.AcademicResourcesSection,
+  }))
+);
+const UnifiedCalendarSection = lazyWithRetry(() =>
+  import('./UnifiedCalendarSection').then((m) => ({
+    default: m.UnifiedCalendarSection,
+  }))
+);
+const SemesterShowcaseSection = lazyWithRetry(() =>
+  import('./SemesterShowcaseSection').then((m) => ({
+    default: m.SemesterShowcaseSection,
   }))
 );
 const MediaStudioSection = lazyWithRetry(() =>
@@ -119,6 +129,9 @@ export function PortalMainContent() {
     academicSessionPasses,
     preselectedCommitteeName,
     mediaStudioTab,
+    mediaStudioPrefill,
+    newsDraftPrefill,
+    taskPrefill,
     resolvedDashboardSubTab,
     broadcastPrefillCommitteeId,
     authModalOpen,
@@ -133,11 +146,19 @@ export function PortalMainContent() {
     onAcademicIdSignOut,
     onRefreshAcademicPasses,
     onRefreshEventRsvpState,
+    onSelectMediaStudioTab,
+    onClearMediaStudioPrefill,
+    onOpenNewsDraft,
+    onClearNewsDraftPrefill,
+    onOpenActivityTask,
+    onClearTaskPrefill,
     onSelectDashboardSubTab,
     onOpenCommitteeBroadcast,
     onClearBroadcastPrefill,
     onCloseNotifications,
     onMarkAllRead,
+    onMarkOneRead,
+    onOpenNotification,
     hasMoreNews,
     hasMoreEvents,
     hasMoreInitiatives,
@@ -203,6 +224,8 @@ export function PortalMainContent() {
                 userRole={userRole}
                 userCommitteeId={userCommitteeId}
                 focusedPostId={deepLink.postId}
+                draftPrefill={newsDraftPrefill}
+                onClearDraftPrefill={onClearNewsDraftPrefill}
                 hasMoreNews={hasMoreNews}
                 onLoadMoreNews={onLoadMoreNews}
                 onRequireAuth={() => onOpenAuthModal()}
@@ -221,6 +244,41 @@ export function PortalMainContent() {
                 initiatives={initiatives}
                 initialTab={deepLink.guideTab}
                 initialVerifyCode={deepLink.verifyCardCode}
+                onNavigate={onNavigate}
+              />
+            )}
+
+            {activeSection === 'resources' && visibleSections.includes('resources') && (
+              <AcademicResourcesSection
+                departments={departments}
+                committees={activeCommittees}
+                userUid={authUser?.uid ?? null}
+                userName={userProfile?.fullName ?? authUser?.displayName ?? null}
+                userRole={userRole}
+                userCommitteeId={userCommitteeId}
+                onNavigate={onNavigate}
+                onRequireAuth={() => onOpenAuthModal()}
+              />
+            )}
+
+            {activeSection === 'calendar' && visibleSections.includes('calendar') && (
+              <UnifiedCalendarSection
+                events={events}
+                initiatives={initiatives}
+                tasks={tasks}
+                isApprovedMember={isApprovedAccess}
+                onNavigate={onNavigate}
+                onOpenTask={onOpenTask}
+              />
+            )}
+
+            {activeSection === 'showcase' && visibleSections.includes('showcase') && (
+              <SemesterShowcaseSection
+                activeTermLabel={unionSettings.activeTermLabel}
+                events={events}
+                initiatives={initiatives}
+                newsPosts={newsPosts}
+                committees={activeCommittees}
                 onNavigate={onNavigate}
               />
             )}
@@ -282,8 +340,12 @@ export function PortalMainContent() {
                 userCommitteeId={userCommitteeId}
                 userProfile={userProfile}
                 initialCommitteeId={deepLink.committeeId}
+                activeTermLabel={unionSettings.activeTermLabel}
                 onNavigate={onNavigate}
                 onOpenTask={onOpenTask}
+                onOpenActivityTask={onOpenActivityTask}
+                onOpenNewsDraft={onOpenNewsDraft}
+                onSelectMediaStudioTab={onSelectMediaStudioTab}
                 onRequireAuth={() => onOpenAuthModal()}
               />
             )}
@@ -320,6 +382,11 @@ export function PortalMainContent() {
                 onLoadMoreApplications={onLoadMoreApplications}
                 reviewGrantedInitiativeIds={taskCapabilities.initiativeReviewIds}
                 qrGrantedInitiativeIds={taskCapabilities.eventQrIds}
+                tasks={tasks}
+                onOpenTask={onOpenTask}
+                onOpenActivityTask={onOpenActivityTask}
+                onOpenNewsDraft={onOpenNewsDraft}
+                onSelectMediaStudioTab={onSelectMediaStudioTab}
                 onRequireAuth={() => onOpenAuthModal()}
               />
             )}
@@ -343,6 +410,11 @@ export function PortalMainContent() {
                 focusedEventId={deepLink.eventId}
                 hasMoreEvents={hasMoreEvents}
                 onLoadMoreEvents={onLoadMoreEvents}
+                tasks={tasks}
+                onOpenTask={onOpenTask}
+                onOpenActivityTask={onOpenActivityTask}
+                onOpenNewsDraft={onOpenNewsDraft}
+                onSelectMediaStudioTab={onSelectMediaStudioTab}
                 onRequireAuth={() => onOpenAuthModal()}
                 onRsvpChanged={() => {
                   void onRefreshEventRsvpState();
@@ -381,6 +453,8 @@ export function PortalMainContent() {
                 activeTermLabel={unionSettings.activeTermLabel}
                 initialFocusedTaskId={focusedTaskId}
                 onClearFocusedTask={onClearFocusedTask}
+                taskPrefill={taskPrefill}
+                onClearTaskPrefill={onClearTaskPrefill}
                 taskCapabilities={taskCapabilities}
                 hasMoreTasks={hasMoreTasks}
                 onLoadMoreTasks={onLoadMoreTasks}
@@ -389,38 +463,28 @@ export function PortalMainContent() {
               />
             )}
 
-            {activeSection === 'media_admin' && visibleSections.includes('media_admin') && (
-              <MediaGalleryAdminSection
-                mediaPhotos={mediaPhotos}
-                committees={activeCommittees}
-                userUid={authUser?.uid ?? null}
-                userName={userProfile?.fullName ?? authUser?.displayName ?? null}
-                userRole={userRole}
-                grantedPermissions={grantedPermissions}
-                activeMediaTaskId={taskCapabilities.mediaUploadTaskId}
-                onRequireAuth={() => onOpenAuthModal()}
-                onOpenHomeCustomizer={() => {
-                  onSelectDashboardSubTab('appearance');
-                  onNavigate('dashboard');
-                }}
-              />
-            )}
-
-            {activeSection === 'media_studio' && visibleSections.includes('media_studio') && (
-              <MediaStudioSection
-                userRole={userRole}
-                grantedPermissions={grantedPermissions}
-                hasTemporaryCertificateGrant={taskCapabilities.hasCapability('certificates_issue')}
-                certificateGrantTaskId={taskCapabilities.certificatesTaskId}
-                unionSettings={unionSettings}
-                presidentName={activePresidentName}
-                mediaPhotos={mediaPhotos}
-                userUid={authUser?.uid ?? null}
-                userName={userProfile?.fullName ?? authUser?.displayName ?? null}
-                committees={activeCommittees}
-                initialTab={mediaStudioTab}
-              />
-            )}
+            {(activeSection === 'media_studio' || activeSection === 'media_admin') &&
+              (visibleSections.includes('media_studio') ||
+                visibleSections.includes('media_admin')) && (
+                <MediaStudioSection
+                  userRole={userRole}
+                  grantedPermissions={grantedPermissions}
+                  hasTemporaryCertificateGrant={taskCapabilities.hasCapability('certificates_issue')}
+                  certificateGrantTaskId={taskCapabilities.certificatesTaskId}
+                  activeMediaTaskId={taskCapabilities.mediaUploadTaskId}
+                  unionSettings={unionSettings}
+                  presidentName={activePresidentName}
+                  mediaPhotos={mediaPhotos}
+                  userUid={authUser?.uid ?? null}
+                  userName={userProfile?.fullName ?? authUser?.displayName ?? null}
+                  committees={activeCommittees}
+                  initialTab={activeSection === 'media_admin' ? 'gallery' : mediaStudioTab}
+                  prefill={mediaStudioPrefill}
+                  onClearPrefill={onClearMediaStudioPrefill}
+                  onRequireAuth={() => onOpenAuthModal()}
+                  onSelectTab={(tab) => onSelectMediaStudioTab(tab)}
+                />
+              )}
 
             {activeSection === 'official_templates' &&
               visibleSections.includes('official_templates') && (
@@ -487,6 +551,7 @@ export function PortalMainContent() {
                 budgetEntries={budgetEntries}
                 newsPosts={newsPosts}
                 serverCounts={serverCounts}
+                supportTickets={supportTickets}
                 openSupportCount={
                   serverCounts.openSupportCount ??
                   supportTickets.filter((t) => t.status !== 'resolved').length
@@ -507,6 +572,8 @@ export function PortalMainContent() {
                 hasMoreUsers={hasMoreUsers}
                 onLoadMoreUsers={onLoadMoreUsers}
                 onRequireAuth={() => onOpenAuthModal()}
+                onNavigateSection={onNavigate}
+                onSelectSubTab={onSelectDashboardSubTab}
               />
             )}
           </div>
@@ -538,6 +605,8 @@ export function PortalMainContent() {
             readIds={readIds}
             canMarkRead
             onMarkAllRead={onMarkAllRead}
+            onMarkOneRead={(id) => void onMarkOneRead(id)}
+            onOpenNotification={onOpenNotification}
             onOpenLinkedTask={(taskId) => {
               onCloseNotifications();
               onOpenTask(taskId);

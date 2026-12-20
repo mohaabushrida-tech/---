@@ -1,30 +1,51 @@
 import {
+  Award,
   Bell,
   BookOpen,
   Calendar,
   CheckCircle2,
   ClipboardList,
+  Compass,
+  Crown,
   Layers,
   Megaphone,
+  Palette,
   Play,
+  Plus,
+  Printer,
   Send,
   ShieldCheck,
   Users,
+  X,
 } from 'lucide-react';
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { createNotificationBroadcast, acceptCouncilTask } from '../services/operationsService';
 import type {
   AcademicEvent,
   Committee,
+  CommitteeResourceItem,
   CouncilTask,
   Initiative,
+  MediaStudioPrefill,
+  MediaStudioTab,
   MemberDirectoryEntry,
   NavSection,
+  NewsDraftPrefill,
   NotificationItem,
+  PrPartnerRecord,
   TaskForce,
+  TaskPrefill,
   UserProfile,
   UserRole,
 } from '../types/itsu';
+import {
+  buildCommitteeHandoverSummary,
+  buildVolunteerExperienceSummary,
+  formatFriendlyCompletionSummary,
+  getCommitteeQuickStartSteps,
+  resolveCommitteeToolMode,
+  type QuickStartActionKind,
+} from '../utils/committeeTools';
 import { isTaskOverdue } from '../utils/metrics';
 import {
   canBroadcastNotification,
@@ -37,7 +58,10 @@ import {
   isTaskActiveStatus,
   isTaskParticipant,
 } from '../utils/taskWorkflow';
-import { CommitteeMarker } from './CommitteeMarker';
+import { CommitteeEmblem } from './CommitteeEmblem';
+import { CommitteeHandoverModal } from './committees/CommitteeHandoverModal';
+import { CommitteeToolsPanel } from './committees/CommitteeToolsPanel';
+import { VolunteerRecordModal } from './committees/VolunteerRecordModal';
 import { SectionVisualBanner } from './SectionVisualBanner';
 import { useToast } from './ToastProvider';
 
@@ -54,9 +78,13 @@ interface CommitteeHubSectionProps {
   userRole: UserRole;
   userCommitteeId?: string;
   initialCommitteeId?: string;
+  activeTermLabel?: string;
   userProfile: UserProfile | null;
   onNavigate: (section: NavSection) => void;
   onOpenTask: (taskId: string) => void;
+  onOpenActivityTask?: (prefill: TaskPrefill) => void;
+  onOpenNewsDraft?: (prefill: NewsDraftPrefill) => void;
+  onSelectMediaStudioTab?: (tab: MediaStudioTab, prefill?: MediaStudioPrefill) => void;
   onRequireAuth: () => void;
 }
 
@@ -73,9 +101,13 @@ export function CommitteeHubSection({
   userRole,
   userCommitteeId,
   initialCommitteeId,
+  activeTermLabel = '2026 / 2027',
   userProfile,
   onNavigate,
   onOpenTask,
+  onOpenActivityTask,
+  onOpenNewsDraft,
+  onSelectMediaStudioTab,
   onRequireAuth,
 }: CommitteeHubSectionProps) {
   const toast = useToast();
@@ -146,6 +178,147 @@ export function CommitteeHubSection({
   const [directiveError, setDirectiveError] = useState<string | null>(null);
   const [postingDirective, setPostingDirective] = useState(false);
   const [acceptingTaskId, setAcceptingTaskId] = useState<string | null>(null);
+  const [handoverOpen, setHandoverOpen] = useState(false);
+  const [volunteerOpen, setVolunteerOpen] = useState(false);
+  const [loadedResources, setLoadedResources] = useState<CommitteeResourceItem[]>([]);
+  const [loadedPartners, setLoadedPartners] = useState<PrPartnerRecord[]>([]);
+  const toolsSectionRef = useRef<HTMLDivElement | null>(null);
+  const quickStartKey = `itsu_hub_quickstart_dismissed_${userRole}`;
+  const [quickStartVisible, setQuickStartVisible] = useState(() => {
+    if (typeof window === 'undefined') return true;
+    try {
+      return window.localStorage.getItem(quickStartKey) !== '1';
+    } catch {
+      return true;
+    }
+  });
+
+  const handleDismissQuickStart = useCallback(() => {
+    setQuickStartVisible(false);
+    try {
+      window.localStorage.setItem(quickStartKey, '1');
+    } catch {
+      // ignore storage errors
+    }
+  }, [quickStartKey]);
+
+  const handleRestoreQuickStart = useCallback(() => {
+    setQuickStartVisible(true);
+    try {
+      window.localStorage.removeItem(quickStartKey);
+    } catch {
+      // ignore storage errors
+    }
+  }, [quickStartKey]);
+
+  const handleQuickStartAction = useCallback(
+    (actionKind: QuickStartActionKind) => {
+      switch (actionKind) {
+        case 'tasks':
+          onNavigate('tasks');
+          break;
+        case 'tools':
+          toolsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          break;
+        case 'events':
+          onNavigate('events');
+          break;
+        case 'resources':
+          onNavigate('resources');
+          break;
+        case 'media_studio':
+          if (onSelectMediaStudioTab) {
+            onSelectMediaStudioTab('gallery');
+          } else {
+            onNavigate('media_studio');
+          }
+          break;
+        case 'handover':
+          setHandoverOpen(true);
+          break;
+      }
+    },
+    [onNavigate, onSelectMediaStudioTab]
+  );
+
+  const handleResourcesLoaded = useCallback((items: CommitteeResourceItem[]) => {
+    setLoadedResources(items);
+  }, []);
+  const handlePartnersLoaded = useCallback((items: PrPartnerRecord[]) => {
+    setLoadedPartners(items);
+  }, []);
+
+  const toolMode = selectedCommittee
+    ? resolveCommitteeToolMode(selectedCommittee.id, selectedCommittee.name)
+    : 'general';
+  const quickStartSteps = useMemo(
+    () => getCommitteeQuickStartSteps(userRole, toolMode),
+    [userRole, toolMode]
+  );
+  const presidentCommittee = useMemo(
+    () => activeCommittees.find((c) => c.id === 'presidency') ?? null,
+    [activeCommittees]
+  );
+  const showPresidentContextStrip = Boolean(
+    userRole === 'super_admin' &&
+      selectedCommittee &&
+      selectedCommittee.id !== 'presidency'
+  );
+  const handoverSummary = useMemo(() => {
+    if (!selectedCommittee) return null;
+    return buildCommitteeHandoverSummary({
+      committee: selectedCommittee,
+      members: memberDirectory,
+      tasks,
+      events,
+      initiatives,
+      resources: loadedResources,
+      partners: loadedPartners,
+    });
+  }, [selectedCommittee, memberDirectory, tasks, events, initiatives, loadedResources, loadedPartners]);
+
+  const volunteerSummary = useMemo(() => {
+    if (!userUid || !selectedCommittee) return null;
+    return buildVolunteerExperienceSummary({
+      memberUid: userUid,
+      memberName: userName || userProfile?.fullName || 'عضو اللجنة',
+      roleLabel: getRoleLabel(userRole),
+      committeeName: selectedCommittee.name,
+      termLabel: activeTermLabel,
+      tasks,
+      events,
+      initiatives,
+    });
+  }, [userUid, userName, userProfile?.fullName, userRole, selectedCommittee, activeTermLabel, tasks, events, initiatives]);
+
+  const canCreateCommitteeTask = Boolean(
+    onOpenActivityTask &&
+      selectedCommittee &&
+      (hasMinRole(userRole, 'executive') ||
+        (hasMinRole(userRole, 'committee_deputy') &&
+          (selectedCommittee.id === userCommitteeId ||
+            selectedCommittee.headUid === userUid ||
+            selectedCommittee.deputyHeadUid === userUid)))
+  );
+
+  const handleOpenCommitteeNewTask = useCallback(() => {
+    if (!onOpenActivityTask || !selectedCommittee) return;
+    onOpenActivityTask({
+      title: `مهمة ضمن ${selectedCommittee.name}: `,
+      committeeId: selectedCommittee.id,
+    });
+  }, [onOpenActivityTask, selectedCommittee]);
+
+  const handleOpenMediaDesignRequest = useCallback(() => {
+    if (!onOpenActivityTask || !selectedCommittee) return;
+    const mediaCommittee = activeCommittees.find(
+      (c) => c.id === 'media' || resolveCommitteeToolMode(c.id, c.name) === 'media'
+    );
+    onOpenActivityTask({
+      title: `طلب تصميم: ${selectedCommittee.name}`,
+      committeeId: mediaCommittee?.id ?? 'media',
+    });
+  }, [onOpenActivityTask, selectedCommittee, activeCommittees]);
 
   const canPostDirective = Boolean(
     userUid &&
@@ -366,37 +539,69 @@ export function CommitteeHubSection({
         icon={Users}
         titleOverride={selectedCommittee ? `غرفة ${selectedCommittee.name}` : undefined}
         rightSlot={
-          canSwitchCommittees && activeCommittees.length > 1 ? (
-            <div className="flex items-center gap-2">
-              <label
-                htmlFor="committee-hub-switcher"
-                className="text-xs font-semibold text-[#334155] dark:text-[#CBD5E1] whitespace-nowrap"
+          <div className="flex flex-wrap items-center gap-2">
+            {!quickStartVisible && selectedCommittee && (
+              <button
+                type="button"
+                onClick={handleRestoreQuickStart}
+                className="min-h-[40px] inline-flex items-center gap-1.5 px-3 rounded-lg border border-[#BAE6FD] dark:border-[#1E466C] bg-[#F0F9FF] dark:bg-[#0C2238] text-[#0369A1] dark:text-[#38BDF8] text-xs font-semibold whitespace-nowrap"
               >
-                عرض اللجنة:
-              </label>
-              <select
-                id="committee-hub-switcher"
-                value={selectedCommittee?.id ?? ''}
-                onChange={(e) => setSelectedCommitteeId(e.target.value)}
-                className="min-h-[40px] rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-1.5 text-xs font-semibold"
+                <Compass className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>دليل سريع</span>
+              </button>
+            )}
+            {selectedCommittee && (
+              <button
+                type="button"
+                onClick={() => setVolunteerOpen(true)}
+                className="min-h-[40px] inline-flex items-center gap-1.5 px-3 rounded-lg border border-[#A7F3D0] dark:border-[#155E4B] bg-[#ECFDF5] dark:bg-[#0B2922] text-[#047857] dark:text-[#34D399] text-xs font-semibold hover:bg-[#D1FAE5] dark:hover:bg-[#134E4A] whitespace-nowrap"
               >
-                {activeCommittees.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          ) : undefined
+                <Award className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>سجل التطوع والخبرة</span>
+              </button>
+            )}
+            {selectedCommittee && (
+              <button
+                type="button"
+                onClick={() => setHandoverOpen(true)}
+                className="min-h-[40px] inline-flex items-center gap-1.5 px-3 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] text-xs font-semibold hover:border-[#0284C7] whitespace-nowrap"
+              >
+                <Printer className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>ورقة التسليم</span>
+              </button>
+            )}
+            {canSwitchCommittees && activeCommittees.length > 1 && (
+              <div className="flex items-center gap-2">
+                <label
+                  htmlFor="committee-hub-switcher"
+                  className="text-xs font-semibold text-[#334155] dark:text-[#CBD5E1] whitespace-nowrap"
+                >
+                  عرض اللجنة:
+                </label>
+                <select
+                  id="committee-hub-switcher"
+                  value={selectedCommittee?.id ?? ''}
+                  onChange={(e) => setSelectedCommitteeId(e.target.value)}
+                  className="min-h-[40px] rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-1.5 text-xs font-semibold"
+                >
+                  {activeCommittees.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+          </div>
         }
       >
         {selectedCommittee && (
           <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-[#334155] dark:text-[#CBD5E1]">
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-              <CommitteeMarker
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+              <CommitteeEmblem
                 committeeId={selectedCommittee.id}
                 committeeName={selectedCommittee.name}
-                compact
+                size={34}
               />
               <span>
                 رئيس اللجنة:{' '}
@@ -420,53 +625,166 @@ export function CommitteeHubSection({
         )}
       </SectionVisualBanner>
 
+      {showPresidentContextStrip && selectedCommittee && (
+        <div className="rounded-xl border border-[#FDE68A] dark:border-[#6B4811] bg-[#FFFBEB] dark:bg-[#2E210A]/60 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-2 text-[#92400E] dark:text-[#FCD34D] font-semibold">
+            <Crown className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>
+              أنت تعمل الآن داخل: <strong>{selectedCommittee.name}</strong> (بصلاحية رئيس الاتحاد)
+            </span>
+          </div>
+          {presidentCommittee && (
+            <button
+              type="button"
+              onClick={() => setSelectedCommitteeId(presidentCommittee.id)}
+              className="min-h-[34px] px-3 rounded-lg border border-[#F59E0B]/40 bg-white dark:bg-[#0E1C2F] text-[#92400E] dark:text-[#FCD34D] font-bold hover:bg-[#FEF3C7] dark:hover:bg-[#3A290D] whitespace-nowrap"
+            >
+              العودة للرئاسة
+            </button>
+          )}
+        </div>
+      )}
+
       {!selectedCommittee ? (
         <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-10 text-center text-sm text-[#475569] dark:text-[#94A3B8]">
           لم يتم ربط حسابك بلجنة محددة بعد. يمكنك التواصل مع الأمانة العامة أو إدارة اللجان لتعيين لجنتك.
         </div>
       ) : (
         <>
-          {/* Clean KPI Overview Bar */}
-          <section
-            aria-label="ملخص مؤشرات اللجنة"
-            className="grid grid-cols-2 lg:grid-cols-4 gap-3.5"
-          >
-            <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-4 space-y-1">
-              <div className="text-xs font-semibold text-[#475569] dark:text-[#94A3B8]">
-                أعضاء اللجنة النشطون
-              </div>
-              <div className="font-display font-mono-tabular text-2xl font-extrabold text-[#0F172A] dark:text-[#F1F5F9]">
-                {memberRosterRows.length}
-              </div>
-            </div>
+          {/* Clean KPI Overview Bar with Smart Cold-Start Copy */}
+          {(() => {
+            const totalTasksCount = activeCommitteeTasks.length + completedCommitteeTasksCount;
+            const completionSummary = formatFriendlyCompletionSummary(
+              completedCommitteeTasksCount,
+              totalTasksCount,
+              'أول مهمة تصنع فارقاً'
+            );
+            const activitiesTotal = committeeEvents.length + committeeInitiatives.length;
+            return (
+              <section
+                aria-label="ملخص مؤشرات اللجنة"
+                className="grid grid-cols-2 lg:grid-cols-4 gap-3.5"
+              >
+                <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-4 space-y-1">
+                  <div className="text-xs font-semibold text-[#475569] dark:text-[#94A3B8]">
+                    أعضاء اللجنة النشطون
+                  </div>
+                  <div className="font-display font-mono-tabular text-2xl font-extrabold text-[#0F172A] dark:text-[#F1F5F9]">
+                    {memberRosterRows.length}
+                  </div>
+                  <div className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">
+                    {memberRosterRows.length === 0 ? 'بانتظار ضم الأعضاء' : 'عضو مفعّل بالفريق'}
+                  </div>
+                </div>
 
-            <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-4 space-y-1">
-              <div className="text-xs font-semibold text-[#475569] dark:text-[#94A3B8]">
-                المهام الجارية حالياً
-              </div>
-              <div className="font-display font-mono-tabular text-2xl font-extrabold text-[#0284C7] dark:text-[#38BDF8]">
-                {activeCommitteeTasks.length}
-              </div>
-            </div>
+                <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-4 space-y-1">
+                  <div className="text-xs font-semibold text-[#475569] dark:text-[#94A3B8]">
+                    المهام الجارية حالياً
+                  </div>
+                  <div className="font-display font-mono-tabular text-2xl font-extrabold text-[#0284C7] dark:text-[#38BDF8]">
+                    {activeCommitteeTasks.length}
+                  </div>
+                  <div className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">
+                    {activeCommitteeTasks.length === 0 ? 'لا توجد تكليفات عالقة' : 'قيد التنفيذ أو الاعتماد'}
+                  </div>
+                </div>
 
-            <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-4 space-y-1">
-              <div className="text-xs font-semibold text-[#475569] dark:text-[#94A3B8]">
-                المهام المنجزة والمعتمدة
-              </div>
-              <div className="font-display font-mono-tabular text-2xl font-extrabold text-[#047857] dark:text-[#34D399]">
-                {completedCommitteeTasksCount}
-              </div>
-            </div>
+                <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-4 space-y-1">
+                  <div className="text-xs font-semibold text-[#475569] dark:text-[#94A3B8]">
+                    إنجاز مهام اللجنة
+                  </div>
+                  <div
+                    className={`font-display font-mono-tabular font-extrabold text-[#047857] dark:text-[#34D399] ${
+                      completionSummary.isEmpty ? 'text-lg pt-1' : 'text-2xl'
+                    }`}
+                  >
+                    {completionSummary.headline}
+                  </div>
+                  <div className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">
+                    {completionSummary.detail}
+                  </div>
+                </div>
 
-            <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-4 space-y-1">
-              <div className="text-xs font-semibold text-[#475569] dark:text-[#94A3B8]">
-                الأنشطة والمبادرات المفتوحة
+                <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-4 space-y-1">
+                  <div className="text-xs font-semibold text-[#475569] dark:text-[#94A3B8]">
+                    الأنشطة والمبادرات المفتوحة
+                  </div>
+                  <div className="font-display font-mono-tabular text-2xl font-extrabold text-[#0F172A] dark:text-[#F1F5F9]">
+                    {activitiesTotal}
+                  </div>
+                  <div className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">
+                    {activitiesTotal === 0 ? 'جاهز لإطلاق أول نشاط' : 'فعاليات ومبادرات نشطة'}
+                  </div>
+                </div>
+              </section>
+            );
+          })()}
+
+          {/* Collapsible 3-step Role Quick Start Guide */}
+          {quickStartVisible && (
+            <section className="rounded-xl border border-[#BAE6FD] dark:border-[#1E466C] bg-[#F0F9FF]/70 dark:bg-[#0C2238]/60 p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs font-bold text-[#0369A1] dark:text-[#38BDF8]">
+                  <Compass className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>بداية سريعة في 3 خطوات — {selectedCommittee.name}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleDismissQuickStart}
+                  aria-label="إخفاء دليل البداية السريعة"
+                  className="p-1.5 rounded-lg text-[#475569] dark:text-[#94A3B8] hover:bg-white/70 dark:hover:bg-[#132E4B]"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
               </div>
-              <div className="font-display font-mono-tabular text-2xl font-extrabold text-[#0F172A] dark:text-[#F1F5F9]">
-                {committeeEvents.length + committeeInitiatives.length}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                {quickStartSteps.map((step, idx) => (
+                  <div
+                    key={step.id}
+                    className="rounded-lg bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] p-3 flex flex-col justify-between gap-2.5"
+                  >
+                    <div className="space-y-1">
+                      <div className="font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                        <span className="font-mono-tabular text-[#0284C7] dark:text-[#38BDF8] ml-1.5">
+                          {idx + 1}.
+                        </span>
+                        {step.title}
+                      </div>
+                      <p className="text-[11px] text-[#475569] dark:text-[#94A3B8] leading-relaxed">
+                        {step.hint}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleQuickStartAction(step.actionKind)}
+                      className="self-start min-h-[34px] px-3 rounded-lg border border-[#BAE6FD] dark:border-[#1E466C] bg-[#F0F9FF] dark:bg-[#0C2238] text-[#0369A1] dark:text-[#38BDF8] text-[11px] font-bold hover:bg-[#E0F2FE] dark:hover:bg-[#133254] transition-colors"
+                    >
+                      {step.actionLabel}
+                    </button>
+                  </div>
+                ))}
               </div>
-            </div>
-          </section>
+            </section>
+          )}
+
+          {/* Committee Specialized Tools Panel */}
+          <div ref={toolsSectionRef}>
+            <CommitteeToolsPanel
+              committee={selectedCommittee}
+              userUid={userUid}
+              userName={userName || userProfile?.fullName || 'عضو اللجنة'}
+              userRole={userRole}
+              userCommitteeId={userCommitteeId}
+              onNavigate={onNavigate}
+              onOpenNewsDraft={onOpenNewsDraft}
+              onSelectMediaStudioTab={onSelectMediaStudioTab}
+              onOpenMediaRequest={
+                onOpenActivityTask && toolMode !== 'media' ? handleOpenMediaDesignRequest : undefined
+              }
+              onResourcesLoaded={handleResourcesLoaded}
+              onPartnersLoaded={handlePartnersLoaded}
+            />
+          </div>
 
           {/* Directives Wall + Active Tasks */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -608,13 +926,35 @@ export function CommitteeHubSection({
                     المهام النشطة في اللجنة ({activeCommitteeTasks.length})
                   </h2>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('tasks')}
-                  className="text-xs font-semibold text-[#0369A1] dark:text-[#38BDF8] hover:underline whitespace-nowrap"
-                >
-                  لوحة المهام الكاملة
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  {canCreateCommitteeTask && (
+                    <button
+                      type="button"
+                      onClick={handleOpenCommitteeNewTask}
+                      className="min-h-[36px] inline-flex items-center gap-1.5 px-3 rounded-lg bg-[#047857] text-white text-xs font-bold hover:bg-[#065F46] whitespace-nowrap"
+                    >
+                      <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>مهمة جديدة للجنة</span>
+                    </button>
+                  )}
+                  {onOpenActivityTask && toolMode !== 'media' && (
+                    <button
+                      type="button"
+                      onClick={handleOpenMediaDesignRequest}
+                      className="min-h-[36px] inline-flex items-center gap-1.5 px-3 rounded-lg border border-[#DDD6FE] dark:border-[#4C1D95] bg-[#F5F3FF] dark:bg-[#231942] text-[#6D28D9] dark:text-[#C4B5FD] text-xs font-semibold hover:bg-[#EDE9FE] dark:hover:bg-[#2E1F59] whitespace-nowrap"
+                    >
+                      <Palette className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>طلب تصميم من الإعلام</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('tasks')}
+                    className="text-xs font-semibold text-[#0369A1] dark:text-[#38BDF8] hover:underline whitespace-nowrap"
+                  >
+                    لوحة المهام الكاملة
+                  </button>
+                </div>
               </div>
 
               {activeCommitteeTasks.length === 0 ? (
@@ -948,6 +1288,23 @@ export function CommitteeHubSection({
               </>
             )}
           </section>
+        </>
+      )}
+
+      {selectedCommittee && (
+        <>
+          <CommitteeHandoverModal
+            open={handoverOpen}
+            committeeId={selectedCommittee.id}
+            activeTermLabel={activeTermLabel}
+            summary={handoverSummary}
+            onClose={() => setHandoverOpen(false)}
+          />
+          <VolunteerRecordModal
+            open={volunteerOpen}
+            summary={volunteerSummary}
+            onClose={() => setVolunteerOpen(false)}
+          />
         </>
       )}
     </div>

@@ -78,7 +78,14 @@ export type NotificationCategory =
   | 'تنبيه أكاديمي'
   | 'فعالية جديدة'
   | 'تعميم إداري'
-  | 'تحديث مهمة';
+  | 'تحديث مهمة'
+  | 'قرار عضوية'
+  | 'بطاقة عضوية'
+  | 'شكوى ودعم'
+  | 'الرتبة والصلاحيات'
+  | 'تكليف ولجان';
+
+export type NotificationEventTone = 'positive' | 'warning' | 'danger' | 'info';
 
 export type NewsCategory =
   | 'بيان رسمي'
@@ -118,6 +125,9 @@ export type NavSection =
   | 'media_admin'
   | 'media_studio'
   | 'official_templates'
+  | 'resources'
+  | 'calendar'
+  | 'showcase'
   | 'dashboard';
 
 export type PublicMetricsMode = 'prep_hidden' | 'manual_override' | 'live_auto';
@@ -679,6 +689,10 @@ export interface NotificationItem {
   targetUid?: string;
   targetUserName?: string;
   linkedTaskId?: string;
+  actionSection?: NavSection;
+  actionSubTab?: string;
+  actionRefId?: string;
+  eventTone?: NotificationEventTone;
   initiativeId?: string;
   initiativeTitle?: string;
   committeeId?: string;
@@ -688,6 +702,8 @@ export interface NotificationItem {
   authorUid: string;
   authorName: string;
   isUrgent: boolean;
+  /** Derived strictly in-memory from live authorized admin queues (never persisted to Firestore). */
+  isLiveAdminAlert?: boolean;
   createdAt: string;
 }
 
@@ -783,3 +799,88 @@ export interface ActivityTeamCandidate {
   label: string;
 }
 
+export type MediaStudioTab =
+  | 'gallery'
+  | 'appearance'
+  | 'social_slides'
+  | 'signage'
+  | 'apparel'
+  | 'identity_kit'
+  | 'certificates';
+
+export interface MediaStudioPrefill {
+  eventTitle?: string;
+  committeeName?: string;
+  dateLabel?: string;
+  batchRecipientsText?: string;
+  projectTag?: string;
+  photoTitle?: string;
+  mode?: 'single' | 'batch';
+}
+
+export interface NewsDraftPrefill {
+  title: string;
+  summary: string;
+  body: string;
+  category: NewsCategory;
+  committeeId?: string;
+  committeeName?: string;
+}
+
+export interface TaskPrefill {
+  committeeId?: string;
+  linkedEventId?: string;
+  linkedInitiativeId?: string;
+  title?: string;
+}
+
+export type CommitteeResourceKind =
+  | 'tech_project'
+  | 'academic_resource'
+  | 'general_link';
+
+export type CommitteeResourceStatus = 'planning' | 'active' | 'published';
+
+export type AcademicResourceType =
+  | 'summary'
+  | 'past_exams'
+  | 'video'
+  | 'project'
+  | 'reference';
+
+export interface CommitteeResourceItem {
+  id: string;
+  committeeId: string;
+  committeeName: string;
+  kind: CommitteeResourceKind;
+  title: string;
+  url?: string;
+  categoryTag: string;
+  semester?: string;
+  courseCode?: string;
+  resourceType?: AcademicResourceType;
+  contributorName?: string;
+  isStudentSuggestion?: boolean;
+  status: CommitteeResourceStatus;
+  notes?: string;
+  authorUid: string;
+  authorName: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type PrPartnerStatus = 'new' | 'in_contact' | 'confirmed';
+
+export interface PrPartnerRecord {
+  id: string;
+  committeeId: string;
+  orgName: string;
+  contactName: string;
+  contactInfo: string;
+  status: PrPartnerStatus;
+  notes?: string;
+  authorUid: string;
+  authorName: string;
+  createdAt: string;
+  updatedAt: string;
+}

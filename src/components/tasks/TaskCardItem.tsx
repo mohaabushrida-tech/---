@@ -39,6 +39,7 @@ interface TaskCardItemProps {
   onEdit: (task: CouncilTask) => void;
   onCancelTask: (task: CouncilTask) => void;
   onDelete: (task: CouncilTask) => void;
+  onOpenActivity?: (kind: 'event' | 'initiative', id: string) => void;
 }
 
 export function TaskCardItem({
@@ -55,6 +56,7 @@ export function TaskCardItem({
   onEdit,
   onCancelTask,
   onDelete,
+  onOpenActivity,
 }: TaskCardItemProps) {
   const overdue = isTaskOverdue(task.dueDate, task.status);
   const milestoneStats = calcTaskMilestoneProgress(task.milestones);
@@ -140,18 +142,50 @@ export function TaskCardItem({
       )}
 
       {(linksSummary.length > 0 || (task.grantedCapability && task.grantedCapability !== 'none')) && (
-        <div className="text-[11px] flex flex-wrap items-center gap-x-2 gap-y-0.5">
+        <div className="text-[11px] flex flex-wrap items-center gap-x-2.5 gap-y-1">
           {task.grantedCapability && task.grantedCapability !== 'none' && (
             <span className="font-semibold text-[#047857] dark:text-[#34D399]">
               تخويل: {getTaskCapabilityLabel(task.grantedCapability)}
             </span>
           )}
-          {linksSummary.length > 0 && (
-            <span className="text-[#0369A1] dark:text-[#38BDF8] inline-flex items-center gap-1">
+          {task.taskForceName && (
+            <span className="text-[#475569] dark:text-[#94A3B8] inline-flex items-center gap-1">
               <Link2 className="w-3 h-3 shrink-0" aria-hidden="true" />
-              <span className="truncate">{linksSummary.join(' · ')}</span>
+              <span className="truncate">فريق: {task.taskForceName}</span>
             </span>
           )}
+          {task.linkedEventTitle &&
+            (onOpenActivity && task.linkedEventId ? (
+              <button
+                type="button"
+                onClick={() => onOpenActivity('event', task.linkedEventId!)}
+                className="text-[#0369A1] dark:text-[#38BDF8] hover:underline inline-flex items-center gap-1 font-semibold"
+              >
+                <Link2 className="w-3 h-3 shrink-0" aria-hidden="true" />
+                <span className="truncate">فعالية: {task.linkedEventTitle}</span>
+              </button>
+            ) : (
+              <span className="text-[#0369A1] dark:text-[#38BDF8] inline-flex items-center gap-1">
+                <Link2 className="w-3 h-3 shrink-0" aria-hidden="true" />
+                <span className="truncate">فعالية: {task.linkedEventTitle}</span>
+              </span>
+            ))}
+          {task.linkedInitiativeTitle &&
+            (onOpenActivity && task.linkedInitiativeId ? (
+              <button
+                type="button"
+                onClick={() => onOpenActivity('initiative', task.linkedInitiativeId!)}
+                className="text-[#047857] dark:text-[#34D399] hover:underline inline-flex items-center gap-1 font-semibold"
+              >
+                <Link2 className="w-3 h-3 shrink-0" aria-hidden="true" />
+                <span className="truncate">مبادرة: {task.linkedInitiativeTitle}</span>
+              </button>
+            ) : (
+              <span className="text-[#047857] dark:text-[#34D399] inline-flex items-center gap-1">
+                <Link2 className="w-3 h-3 shrink-0" aria-hidden="true" />
+                <span className="truncate">مبادرة: {task.linkedInitiativeTitle}</span>
+              </span>
+            ))}
         </div>
       )}
 

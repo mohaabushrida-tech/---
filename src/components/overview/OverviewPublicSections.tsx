@@ -2,6 +2,7 @@ import {
   Activity,
   ArrowLeft,
   Award,
+  BookMarked,
   BookOpen,
   Calendar,
   Camera,
@@ -160,6 +161,53 @@ export function OverviewPublicSections({
               </button>
             );
           })}
+        </div>
+
+        <div
+          aria-label="بوابات سريعة للطلبة"
+          className={`itsu-surface-card border ${radiusClass} overflow-hidden grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x sm:divide-x-reverse divide-[var(--itsu-border,#E2E8F0)]`}
+        >
+          <button
+            type="button"
+            onClick={() => onNavigate('resources')}
+            className="min-h-[48px] px-4 py-3 flex items-center justify-between gap-2 text-right hover:bg-[var(--itsu-primary-soft,#F8FAFC)] transition-colors group"
+          >
+            <span className="inline-flex items-center gap-2.5 min-w-0">
+              <BookMarked className="w-4 h-4 text-[#047857] dark:text-[#34D399] shrink-0" aria-hidden="true" />
+              <span className="font-display text-xs sm:text-sm font-bold itsu-primary-text truncate">
+                بنك المقررات والمصادر
+              </span>
+            </span>
+            <ArrowLeft className="w-3.5 h-3.5 itsu-neutral-text group-hover:-translate-x-0.5 transition-transform shrink-0" aria-hidden="true" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigate('calendar')}
+            className="min-h-[48px] px-4 py-3 flex items-center justify-between gap-2 text-right hover:bg-[var(--itsu-primary-soft,#F8FAFC)] transition-colors group"
+          >
+            <span className="inline-flex items-center gap-2.5 min-w-0">
+              <Calendar className="w-4 h-4 text-[#0284C7] dark:text-[#38BDF8] shrink-0" aria-hidden="true" />
+              <span className="font-display text-xs sm:text-sm font-bold itsu-primary-text truncate">
+                التقويم الموحّد
+              </span>
+            </span>
+            <ArrowLeft className="w-3.5 h-3.5 itsu-neutral-text group-hover:-translate-x-0.5 transition-transform shrink-0" aria-hidden="true" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigate('showcase')}
+            className="min-h-[48px] px-4 py-3 flex items-center justify-between gap-2 text-right hover:bg-[var(--itsu-primary-soft,#F8FAFC)] transition-colors group"
+          >
+            <span className="inline-flex items-center gap-2.5 min-w-0">
+              <Award className="w-4 h-4 text-[#B45309] dark:text-[#FBBF24] shrink-0" aria-hidden="true" />
+              <span className="font-display text-xs sm:text-sm font-bold itsu-primary-text truncate">
+                حصاد الفصل الدراسي
+              </span>
+            </span>
+            <ArrowLeft className="w-3.5 h-3.5 itsu-neutral-text group-hover:-translate-x-0.5 transition-transform shrink-0" aria-hidden="true" />
+          </button>
         </div>
       </section>
     );

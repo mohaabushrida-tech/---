@@ -1,5 +1,5 @@
 import { Camera, Eye, EyeOff, ImagePlus, Paintbrush, Search, Trash2 } from 'lucide-react';
-import { useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   deleteMediaPhoto,
   updateMediaPhotoVisibility,
@@ -12,6 +12,7 @@ import {
 import type {
   Committee,
   MediaPhoto,
+  MediaStudioPrefill,
   PermissionKey,
   UserRole,
 } from '../types/itsu';
@@ -28,6 +29,8 @@ interface MediaGalleryAdminSectionProps {
   userRole: UserRole;
   grantedPermissions: PermissionKey[];
   activeMediaTaskId?: string | null;
+  prefill?: MediaStudioPrefill | null;
+  onClearPrefill?: () => void;
   onRequireAuth: () => void;
   onOpenHomeCustomizer?: () => void;
 }
@@ -40,6 +43,8 @@ export function MediaGalleryAdminSection({
   userRole,
   grantedPermissions,
   activeMediaTaskId = null,
+  prefill = null,
+  onClearPrefill,
   onRequireAuth,
   onOpenHomeCustomizer,
 }: MediaGalleryAdminSectionProps) {
@@ -57,6 +62,16 @@ export function MediaGalleryAdminSection({
   const [fileError, setFileError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (!prefill) return;
+    if (prefill.photoTitle) setTitle(prefill.photoTitle);
+    else if (prefill.eventTitle) setTitle(`تغطية: ${prefill.eventTitle}`);
+    if (prefill.projectTag) setProjectTag(prefill.projectTag);
+    else if (prefill.committeeName) setProjectTag(prefill.committeeName);
+    if (prefill.eventTitle) setCaption(`صور توثيقية لنشاط «${prefill.eventTitle}».`);
+    onClearPrefill?.();
+  }, [prefill, onClearPrefill]);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [visibilityFilter, setVisibilityFilter] = useState<'all' | 'public' | 'hidden'>('all');

@@ -1,6 +1,5 @@
 import type { User } from 'firebase/auth';
 import { createContext, useContext } from 'react';
-import type { MediaStudioTab } from '../components/MediaStudioSection';
 import type { AccurateDashboardCounts } from '../services/itsuService';
 import type {
   AcademicEvent,
@@ -17,8 +16,11 @@ import type {
   InitiativePass,
   LostCardRequest,
   MediaPhoto,
+  MediaStudioPrefill,
+  MediaStudioTab,
   MemberDirectoryEntry,
   NavSection,
+  NewsDraftPrefill,
   NewsPost,
   NotificationItem,
   PermissionKey,
@@ -27,6 +29,7 @@ import type {
   SafetyValveGovernance,
   SupportTicket,
   TaskForce,
+  TaskPrefill,
   UnionSettings,
   UserProfile,
   UserRole,
@@ -86,6 +89,10 @@ export interface PortalContextValue {
   academicSessionPasses: InitiativePass[];
   preselectedCommitteeName: string | null;
   mediaStudioTab: MediaStudioTab;
+  visibleMediaStudioTabs: MediaStudioTab[];
+  mediaStudioPrefill: MediaStudioPrefill | null;
+  newsDraftPrefill: NewsDraftPrefill | null;
+  taskPrefill: TaskPrefill | null;
   resolvedDashboardSubTab: DashboardSubTab;
   broadcastPrefillCommitteeId: string | null;
   authModalOpen: boolean;
@@ -102,12 +109,19 @@ export interface PortalContextValue {
   onAcademicIdSignOut: () => void;
   onRefreshAcademicPasses: (studentIdOverride?: string | null) => Promise<InitiativePass[]>;
   onRefreshEventRsvpState: () => Promise<void>;
-  onSelectMediaStudioTab: (tab: MediaStudioTab) => void;
+  onSelectMediaStudioTab: (tab: MediaStudioTab, prefill?: MediaStudioPrefill | null) => void;
+  onClearMediaStudioPrefill: () => void;
+  onOpenNewsDraft: (draft: NewsDraftPrefill) => void;
+  onClearNewsDraftPrefill: () => void;
+  onOpenActivityTask: (prefill: TaskPrefill) => void;
+  onClearTaskPrefill: () => void;
   onSelectDashboardSubTab: (tab: DashboardSubTab) => void;
   onOpenCommitteeBroadcast: (committeeId: string) => void;
   onClearBroadcastPrefill: () => void;
   onCloseNotifications: () => void;
   onMarkAllRead: () => Promise<void>;
+  onMarkOneRead: (id: string) => Promise<void>;
+  onOpenNotification: (item: NotificationItem) => void;
   hasMoreNews: boolean;
   hasMoreEvents: boolean;
   hasMoreInitiatives: boolean;

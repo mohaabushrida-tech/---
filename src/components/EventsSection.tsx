@@ -25,9 +25,14 @@ import type {
   EventCategory,
   EventGuestPass,
   EventRsvp,
+  CouncilTask,
+  MediaStudioPrefill,
+  MediaStudioTab,
   MemberDirectoryEntry,
+  NewsDraftPrefill,
   RoleAssignment,
   TaskForce,
+  TaskPrefill,
   UserProfile,
   UserRole,
 } from '../types/itsu';
@@ -43,6 +48,7 @@ import { lazyWithRetry } from '../utils/lazyWithRetry';
 import { findMatchingEventGuestPass, findMatchingEventRsvp } from '../utils/qrAttendance';
 import { canPublishEvent, getEffectiveScopedCommitteeId, hasMinRole } from '../utils/rbac';
 import { ActivityComparisonGuide } from './ActivityComparisonGuide';
+import { LinkedActivityTasksPanel } from './activities/LinkedActivityTasksPanel';
 import { useConfirm } from './ConfirmDialog';
 import { EmptyState } from './EmptyState';
 import { EventCard } from './events/EventCard';
@@ -82,6 +88,11 @@ interface EventsSectionProps {
   focusedEventId?: string;
   hasMoreEvents?: boolean;
   onLoadMoreEvents?: () => void;
+  tasks?: CouncilTask[];
+  onOpenTask?: (taskId: string) => void;
+  onOpenActivityTask?: (prefill: TaskPrefill) => void;
+  onOpenNewsDraft?: (prefill: NewsDraftPrefill) => void;
+  onSelectMediaStudioTab?: (tab: MediaStudioTab, prefill?: MediaStudioPrefill) => void;
   onRequireAuth: () => void;
   onRsvpChanged: () => void;
 }
@@ -127,6 +138,11 @@ export function EventsSection({
   focusedEventId,
   hasMoreEvents = false,
   onLoadMoreEvents,
+  tasks = [],
+  onOpenTask,
+  onOpenActivityTask,
+  onOpenNewsDraft,
+  onSelectMediaStudioTab,
   onRequireAuth,
   onRsvpChanged,
 }: EventsSectionProps) {
@@ -972,32 +988,51 @@ export function EventsSection({
             const isJoined =
               (rsvpEventIds.includes(evt.id) || optimisticJoinedIds.includes(evt.id)) &&
               !cancelledIds.includes(evt.id);
+            const canManageEvt = canManageSpecificEvent(evt);
             return (
-              <EventCard
-                key={evt.id}
-                evt={evt}
-                isJoined={isJoined}
-                isFocused={focusedEventId === evt.id}
-                canManageThis={canManageSpecificEvent(evt)}
-                canScanQrAttendance={qrGrantedEventIds.includes(evt.id)}
-                canDeleteEvents={canDeleteEvents}
-                submitting={submitting}
-                userUid={userUid}
-                onRsvp={(item) => void handleRsvp(item)}
-                onCancelRsvp={(item) => void handleCancelRsvp(item)}
-                onOpenGuestPass={(item) => setGuestPassTarget(item)}
-                onShare={(item) => void handleShareEvent(item)}
-                onOpenRating={(item) => {
-                  setRatingTarget(item);
-                  setRatingValue(5);
-                  setFeedbackText('');
-                }}
-                onOpenAttendance={(item) => void openAttendanceModal(item)}
-                onDistributeTasks={(item) => setDistributeTargetEvent(item)}
-                onEdit={openEditModal}
-                onDelete={(item) => void handleDeleteEvent(item)}
-                onQuickStatusUpdate={(item, st) => void handleQuickStatusUpdate(item, st)}
-              />
+              <div key={evt.id} className="flex flex-col">
+                <EventCard
+                  evt={evt}
+                  isJoined={isJoined}
+                  isFocused={focusedEventId === evt.id}
+                  canManageThis={canManageEvt}
+                  canScanQrAttendance={qrGrantedEventIds.includes(evt.id)}
+                  canDeleteEvents={canDeleteEvents}
+                  submitting={submitting}
+                  userUid={userUid}
+                  onRsvp={(item) => void handleRsvp(item)}
+                  onCancelRsvp={(item) => void handleCancelRsvp(item)}
+                  onOpenGuestPass={(item) => setGuestPassTarget(item)}
+                  onShare={(item) => void handleShareEvent(item)}
+                  onOpenRating={(item) => {
+                    setRatingTarget(item);
+                    setRatingValue(5);
+                    setFeedbackText('');
+                  }}
+                  onOpenAttendance={(item) => void openAttendanceModal(item)}
+                  onDistributeTasks={(item) => setDistributeTargetEvent(item)}
+                  onEdit={openEditModal}
+                  onDelete={(item) => void handleDeleteEvent(item)}
+                  onQuickStatusUpdate={(item, st) => void handleQuickStatusUpdate(item, st)}
+                />
+                {canManageEvt && (
+                  <LinkedActivityTasksPanel
+                    kind="event"
+                    activityId={evt.id}
+                    activityTitle={evt.title}
+                    activitySummary={evt.description}
+                    activityDateLabel={evt.dateLabel}
+                    committeeId={evt.committeeId}
+                    committeeName={evt.committeeName}
+                    tasks={tasks}
+                    canManage={canManageEvt}
+                    onOpenTask={onOpenTask}
+                    onOpenActivityTask={onOpenActivityTask}
+                    onOpenNewsDraft={onOpenNewsDraft}
+                    onSelectMediaStudioTab={onSelectMediaStudioTab}
+                  />
+                )}
+              </div>
             );
           })}
         </div>

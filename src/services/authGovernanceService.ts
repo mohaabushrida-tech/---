@@ -20,6 +20,8 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { toIsoString } from './firebaseUtils';
+import { sendUserDirectNotification } from './domain/directNotificationHelper';
+import { buildRoleChangeAlert } from '../utils/notificationEvents';
 import {
   LEGACY_DEMO_SEED_IDS,
   SEED_COMMITTEES,
@@ -483,6 +485,7 @@ export async function assignUserRoleAndPermissions(params: {
   targetName?: string;
   targetDepartment?: DepartmentName;
   targetCommitteeInterest?: string;
+  targetCommitteeName?: string;
   targetMembershipStatus?: MembershipStatus;
   role: UserRole;
   grantedPermissions: PermissionKey[];
@@ -493,22 +496,20 @@ export async function assignUserRoleAndPermissions(params: {
   try {
     let resolvedHandoffToUid = params.handoffToUid;
     const currentSnap = await getDoc(doc(db, 'roles', params.targetUid));
-    if (params.role !== 'super_admin') {
-      const currentRole = currentSnap.exists()
-        ? (currentSnap.data() as RoleAssignment).role
-        : 'student';
-      if (currentRole === 'super_admin') {
-        const superAdminsSnap = await getDocs(
-          query(collection(db, 'roles'), where('role', '==', 'super_admin'))
+    const previousRole: UserRole = currentSnap.exists()
+      ? (currentSnap.data() as RoleAssignment).role
+      : 'student';
+    if (params.role !== 'super_admin' && previousRole === 'super_admin') {
+      const superAdminsSnap = await getDocs(
+        query(collection(db, 'roles'), where('role', '==', 'super_admin'))
+      );
+      const otherSuperAdmin = superAdminsSnap.docs.find((d) => d.id !== params.targetUid);
+      if (!otherSuperAdmin) {
+        throw new Error(
+          'لا يمكن تغيير منصب «رئيس الاتحاد» أو التنازل عنه إلا بعد منح صفة «رئيس الاتحاد / المشرف العام» لحساب آخر أولاً.'
         );
-        const otherSuperAdmin = superAdminsSnap.docs.find((d) => d.id !== params.targetUid);
-        if (!otherSuperAdmin) {
-          throw new Error(
-            'لا يمكن تغيير منصب «رئيس الاتحاد» أو التنازل عنه إلا بعد منح صفة «رئيس الاتحاد / المشرف العام» لحساب آخر أولاً.'
-          );
-        }
-        resolvedHandoffToUid = otherSuperAdmin.id;
       }
+      resolvedHandoffToUid = otherSuperAdmin.id;
     }
 
     await setDoc(doc(db, 'roles', params.targetUid), {
@@ -542,6 +543,18 @@ export async function assignUserRoleAndPermissions(params: {
       actorUid: params.assignedByUid,
       targetLabel: params.targetName || params.targetUid,
       details: `صلاحيات: ${params.grantedPermissions.length}${params.committeeId ? ` | اللجنة: ${params.committeeId}` : ''}`,
+    });
+
+    await sendUserDirectNotification({
+      spec: buildRoleChangeAlert({
+        targetUid: params.targetUid,
+        targetName: params.targetName,
+        previousRole,
+        nextRole: params.role,
+        permissionsCount: params.grantedPermissions.length,
+        committeeName: params.targetCommitteeName ?? params.targetCommitteeInterest,
+      }),
+      authorUid: params.assignedByUid,
     });
   } catch (error) {
     if (error instanceof Error && error.message.includes('رئيس الاتحاد')) {

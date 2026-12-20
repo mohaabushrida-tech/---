@@ -51,6 +51,8 @@ test('firestore rules include all critical collections and default-deny safety n
     '/event_passes/{passId}',
     '/certificate_verifications/{certCode}',
     '/revoked_accounts/{userId}',
+    '/committee_resources/{itemId}',
+    '/pr_partners/{partnerId}',
   ];
 
   for (const collectionMatch of requiredMatches) {
@@ -241,7 +243,15 @@ test('Step 1 parity audit: users, events, tasks, initiatives, news_posts, safety
   assert.match(notifBlock, /'event_attendees'/);
   assert.match(notifBlock, /'user_direct'/);
   assert.match(notifBlock, /canCreateTaskProgressNotification\(incoming\(\)\)/);
+  assert.match(notifBlock, /canCreateScopedDirectNotification\(incoming\(\)\)/);
   assert.match(notifBlock, /canManageCommitteeResource\(incoming\(\)\.committeeId\)/);
+  assert.match(rules, /'قرار عضوية'/);
+  assert.match(rules, /'بطاقة عضوية'/);
+  assert.match(rules, /'شكوى ودعم'/);
+  assert.match(rules, /'الرتبة والصلاحيات'/);
+  assert.match(rules, /'تكليف ولجان'/);
+  assert.match(rules, /'actionSection'/);
+  assert.match(rules, /'eventTone'/);
 
   // 5) 4-stage task review lock, co-assignees, and temporary media task capability
   assert.match(rules, /function hasActiveTaskCapability\(taskId,\s*capability\)/);
@@ -450,5 +460,34 @@ test('Phase 1 P0 hardening: users PII isolation, support_trackers append lock, n
   assert.match(storageRules, /match \/\{allPaths=\*\*\} \{\s*allow read, write: if false;/);
   assert.match(storageRules, /request\.resource\.size <= 3 \* 1024 \* 1024/);
   assert.match(storageRules, /image\/\(jpeg\|png\|webp\)/);
+});
+
+test('split committee_resources and pr_partners rules enforce strict isolation and HTTPS-only URLs', () => {
+  const rules = readRulesSource();
+
+  assert.match(rules, /function canAccessPrPartners\(\)/);
+  assert.match(rules, /getRoleData\(\)\.committeeId == 'pr'/);
+  assert.match(rules, /function isValidHttpsResourceUrl\(url\)/);
+
+  const resStart = rules.indexOf('match /committee_resources/{itemId}');
+  assert.notEqual(resStart, -1);
+  const prStart = rules.indexOf('match /pr_partners/{partnerId}', resStart);
+  assert.notEqual(prStart, -1);
+  const resBlock = rules.slice(resStart, prStart);
+  const prBlock = rules.slice(prStart);
+
+  assert.match(resBlock, /allow get: if isValidId\(itemId\)/);
+  assert.match(resBlock, /allow list: if \(existing\(\)\.kind == 'academic_resource' && existing\(\)\.status == 'published'\)/);
+  assert.match(resBlock, /existing\(\)\.kind == 'academic_resource' && existing\(\)\.status == 'published'/);
+  assert.match(resBlock, /canManageCommitteeResource\(incoming\(\)\.committeeId\)/);
+  assert.match(resBlock, /incoming\(\)\.committeeId == 'academic'/);
+  assert.match(resBlock, /incoming\(\)\.status == 'planning'/);
+  assert.match(resBlock, /incoming\(\)\.isStudentSuggestion == true/);
+  assert.match(resBlock, /isValidCommitteeResource\(incoming\(\)\)/);
+
+  assert.match(prBlock, /allow get: if isValidId\(partnerId\) && canAccessPrPartners\(\);/);
+  assert.match(prBlock, /allow list: if canAccessPrPartners\(\);/);
+  assert.doesNotMatch(prBlock, /isApprovedMember\(\)/);
+  assert.doesNotMatch(prBlock, /committeeInterest/);
 });
 

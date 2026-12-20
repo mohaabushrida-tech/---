@@ -21,6 +21,12 @@ import {
 import { buildMembershipStatusEmailPayload } from '../utils/emailNotifications';
 import { mergeReadNotificationIds } from '../utils/notifications';
 import {
+  buildCardEventAlert,
+  buildCommitteeAssignmentAlert,
+  buildMembershipDecisionAlert,
+  buildProfileChangeDecisionAlert,
+} from '../utils/notificationEvents';
+import {
   extractCardCodeFromQrPayload,
   isValidCardCodeFormat,
   parseBulkCardCodes,
@@ -32,6 +38,7 @@ import {
   normalizeUsername,
 } from '../utils/rbac';
 import { isStudentIdAvailable, isUsernameAvailable } from './authGovernanceService';
+import { sendUserDirectNotification } from './domain/directNotificationHelper';
 import { recordAuditLog, syncMemberDirectoryEntry } from './serviceHelpers';
 
 export async function upsertStudentMembership(params: {
@@ -281,6 +288,7 @@ export async function updateMembershipApproval(params: {
   activeTermLabel?: string;
 }): Promise<{ emailResult?: MembershipEmailDispatchResult }> {
   let finalCardNumber = params.cardNumber || 'PENDING-0000';
+  let finalCommitteeInterest: string | undefined;
   const cardYear = extractAcademicYearFromTerm(params.activeTermLabel);
   const issuedYearLabel = resolveIssuedYearLabel(params.activeTermLabel);
   try {
@@ -293,7 +301,7 @@ export async function updateMembershipApproval(params: {
         ? generateMembershipCardNumber(params.studentId, cardYear)
         : params.cardNumber || 'PENDING-0000';
 
-    const finalCommitteeInterest = params.committeeInterest?.trim();
+    finalCommitteeInterest = params.committeeInterest?.trim();
     await updateDoc(doc(db, 'users', params.targetUid), {
       membershipStatus: params.status,
       ...(params.status === 'active'
@@ -353,6 +361,18 @@ export async function updateMembershipApproval(params: {
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `users/${params.targetUid}`);
   }
+
+  await sendUserDirectNotification({
+    spec: buildMembershipDecisionAlert({
+      targetUid: params.targetUid,
+      holderName: params.holderName,
+      status: params.status,
+      cardNumber: params.status === 'active' ? finalCardNumber : undefined,
+      committeeInterest: finalCommitteeInterest ?? params.committeeInterest,
+      rejectionReason: params.rejectionReason,
+    }),
+    authorUid: params.triggeredByUid,
+  });
 
   if (
     (params.status === 'active' || params.status === 'rejected') &&
@@ -583,6 +603,15 @@ export async function reviewProfileChangeRequest(params: {
         }
       }
     }
+    await sendUserDirectNotification({
+      spec: buildProfileChangeDecisionAlert({
+        applicantUid: params.request.applicantUid,
+        applicantName: params.request.applicantName,
+        approve: params.approve,
+        reviewNote: params.reviewNote,
+      }),
+      authorUid: params.reviewerUid,
+    });
   } catch (error) {
     handleFirestoreError(
       error,
@@ -696,6 +725,17 @@ export async function issueReplacementCard(params: {
       updatedAt: serverTimestamp(),
     });
 
+    await sendUserDirectNotification({
+      spec: buildCardEventAlert({
+        targetUid: params.user.uid,
+        holderName: params.user.fullName,
+        event: 'issued_replacement',
+        cardNumber: newCardNumber,
+        reviewNote: params.reviewNote,
+      }),
+      authorUid: params.reviewerUid,
+    });
+
     return newCardNumber;
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `lost_card_requests/${params.request.id}`);
@@ -706,6 +746,8 @@ export async function rejectLostCardRequest(params: {
   requestId: string;
   reviewerUid: string;
   reviewNote?: string;
+  applicantUid?: string;
+  holderName?: string;
 }): Promise<void> {
   try {
     await updateDoc(doc(db, 'lost_card_requests', params.requestId), {
@@ -714,6 +756,18 @@ export async function rejectLostCardRequest(params: {
       ...(params.reviewNote?.trim() ? { reviewNote: params.reviewNote.trim() } : {}),
       updatedAt: serverTimestamp(),
     });
+
+    if (params.applicantUid) {
+      await sendUserDirectNotification({
+        spec: buildCardEventAlert({
+          targetUid: params.applicantUid,
+          holderName: params.holderName,
+          event: 'rejected_replacement',
+          reviewNote: params.reviewNote,
+        }),
+        authorUid: params.reviewerUid,
+      });
+    }
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `lost_card_requests/${params.requestId}`);
   }
@@ -742,6 +796,16 @@ export async function markOfficialCardDelivered(params: {
         updatedAt: serverTimestamp(),
       });
     }
+
+    await sendUserDirectNotification({
+      spec: buildCardEventAlert({
+        targetUid: params.user.uid,
+        holderName: params.user.fullName,
+        event: 'delivered',
+        cardNumber: params.user.cardNumber,
+      }),
+      authorUid: params.reviewerUid,
+    });
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `users/${params.user.uid}`);
   }
@@ -750,11 +814,13 @@ export async function markOfficialCardDelivered(params: {
 export async function assignMemberCommittee(params: {
   targetUid: string;
   committeeName: string;
-  user?: Pick<UserProfile, 'fullName' | 'department' | 'membershipStatus'>;
+  previousCommitteeName?: string;
+  user?: Pick<UserProfile, 'fullName' | 'department' | 'membershipStatus' | 'committeeInterest'>;
   role?: UserRole;
   actorUid?: string;
 }): Promise<void> {
   const cleanCommittee = params.committeeName.trim();
+  const prevCommittee = params.previousCommitteeName ?? params.user?.committeeInterest;
   try {
     await updateDoc(doc(db, 'users', params.targetUid), {
       committeeInterest: cleanCommittee,
@@ -775,6 +841,16 @@ export async function assignMemberCommittee(params: {
       actorUid: params.actorUid,
       targetLabel: params.user?.fullName || params.targetUid,
       details: cleanCommittee || 'إلغاء التنسيب للجنة',
+    });
+
+    await sendUserDirectNotification({
+      spec: buildCommitteeAssignmentAlert({
+        targetUid: params.targetUid,
+        targetName: params.user?.fullName,
+        committeeName: cleanCommittee,
+        previousCommitteeName: prevCommittee,
+      }),
+      authorUid: params.actorUid,
     });
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `users/${params.targetUid}`);

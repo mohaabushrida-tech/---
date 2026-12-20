@@ -1,4 +1,5 @@
 import {
+  Award,
   BarChart3,
   Bell,
   BellPlus,
@@ -16,16 +17,21 @@ import {
   FileText,
   Home,
   IdCard,
+  Inbox,
   LayoutDashboard,
+  Library,
   LogIn,
   LogOut,
   Menu,
+  MonitorPlay,
   Moon,
   Newspaper,
   Paintbrush,
   Palette,
   Shield,
   ShieldAlert,
+  Shirt,
+  Signpost,
   Sun,
   Users,
   Wallet,
@@ -33,10 +39,11 @@ import {
 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useAccessibleDialog } from '../hooks/useAccessibleDialog';
-import type { HomeChromeStyle, NavSection } from '../types/itsu';
+import type { HomeChromeStyle, MediaStudioTab, NavSection } from '../types/itsu';
 import type { ColorMode } from '../utils/colorMode';
 import {
   DASHBOARD_TAB_META,
+  MEDIA_STUDIO_TAB_META,
   type DashboardNavGroupId,
   type DashboardSubTab,
   getMobileBottomNavSections,
@@ -76,6 +83,9 @@ interface TopBarProps {
   }[];
   activeDashboardSubTab?: DashboardSubTab;
   onSelectDashboardTool?: (tab: DashboardSubTab) => void;
+  visibleMediaStudioTabs?: MediaStudioTab[];
+  activeMediaStudioTab?: MediaStudioTab;
+  onSelectMediaStudioTool?: (tab: MediaStudioTab) => void;
 }
 
 const PUBLIC_NAV_ITEMS: { id: NavSection; label: string; Icon: typeof Home }[] = [
@@ -83,6 +93,7 @@ const PUBLIC_NAV_ITEMS: { id: NavSection; label: string; Icon: typeof Home }[] =
   { id: 'news', label: 'الأخبار', Icon: Newspaper },
   { id: 'events', label: 'الفعاليات', Icon: Calendar },
   { id: 'initiatives', label: 'المبادرات', Icon: BookOpen },
+  { id: 'resources', label: 'المصادر', Icon: Library },
   { id: 'guide', label: 'دليل الاتحاد', Icon: Compass },
   { id: 'membership', label: 'طلب العضوية', Icon: IdCard },
 ];
@@ -104,6 +115,9 @@ const MOBILE_SECTION_ICONS: Record<NavSection, typeof Home> = {
   news: Newspaper,
   events: Calendar,
   initiatives: BookOpen,
+  resources: Library,
+  calendar: Calendar,
+  showcase: Award,
   guide: Compass,
   membership: IdCard,
   support: ShieldAlert,
@@ -123,15 +137,25 @@ const ADMIN_GROUP_ICONS: Record<DashboardNavGroupId, typeof BarChart3> = {
 };
 
 const ADMIN_SUBTAB_ICONS: Record<DashboardSubTab, typeof BarChart3> = {
+  inbox: Inbox,
+  memberships: CheckCircle2,
+  cards_print: CreditCard,
+  broadcast: BellPlus,
   analytics: BarChart3,
   budget: Wallet,
   audit: ClipboardList,
-  memberships: CheckCircle2,
-  broadcast: BellPlus,
-  cards_print: CreditCard,
-  appearance: Paintbrush,
   rbac: Shield,
   union_plan: FileSpreadsheet,
+};
+
+const MEDIA_SUBTAB_ICONS: Record<MediaStudioTab, typeof Award> = {
+  gallery: Camera,
+  appearance: Paintbrush,
+  certificates: Award,
+  social_slides: MonitorPlay,
+  signage: Signpost,
+  apparel: Shirt,
+  identity_kit: Palette,
 };
 
 const SUPPORT_MOBILE_ITEM: { id: NavSection; label: string; Icon: typeof Home } = {
@@ -146,11 +170,10 @@ const WORKSPACE_NAV_ITEMS: {
   Icon: typeof CheckSquare;
 }[] = [
   { id: 'committee_hub', label: 'غرفة لجنتي', Icon: Users },
+  { id: 'resources', label: 'مكتبة المصادر', Icon: Library },
   { id: 'initiatives', label: 'المبادرات والدورات', Icon: BookOpen },
   { id: 'tasks', label: 'مهام المجلس', Icon: CheckSquare },
   { id: 'committees_admin', label: 'إدارة اللجان', Icon: Building2 },
-  { id: 'media_admin', label: 'معرض الإعلام', Icon: Camera },
-  { id: 'media_studio', label: 'استوديو الإعلام والشهادات', Icon: Palette },
   { id: 'official_templates', label: 'القوالب الإدارية', Icon: FileText },
 ];
 
@@ -181,9 +204,14 @@ export function TopBar({
   visibleDashboardGroups = [],
   activeDashboardSubTab,
   onSelectDashboardTool,
+  visibleMediaStudioTabs = [],
+  activeMediaStudioTab,
+  onSelectMediaStudioTool,
 }: TopBarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [openDrawerAdminGroup, setOpenDrawerAdminGroup] = useState<DashboardNavGroupId | null>(null);
+  const [openDrawerAdminGroup, setOpenDrawerAdminGroup] = useState<
+    DashboardNavGroupId | 'media_studio' | null
+  >(null);
   const drawerPanelRef = useRef<HTMLElement>(null);
   const isPrimaryHeader = chromeStyle === 'dual_primary';
   const resolvedDesktopBrand =
@@ -548,7 +576,9 @@ export function TopBar({
               </nav>
             )}
 
-            {(mobileWorkspaceItems.length > 0 || visibleDashboardGroups.length > 0) && (
+            {(mobileWorkspaceItems.length > 0 ||
+              visibleMediaStudioTabs.length > 0 ||
+              visibleDashboardGroups.length > 0) && (
               <nav className="space-y-1.5 pt-4 border-t itsu-border-theme" aria-label="مساحة المجلس والإدارة">
                 <div className="px-2 pb-1 text-xs font-semibold itsu-accent-text">
                   مساحة المجلس والإدارة
@@ -573,6 +603,74 @@ export function TopBar({
                     </button>
                   );
                 })}
+
+                {visibleMediaStudioTabs.length > 0 && (
+                  <div className="pt-2">
+                    <div className="rounded-xl border itsu-border-theme bg-[#F8FAFC]/80 dark:bg-[#102238]/75 overflow-hidden">
+                      <button
+                        type="button"
+                        aria-expanded={
+                          openDrawerAdminGroup === 'media_studio' ||
+                          (openDrawerAdminGroup === null && activeSection === 'media_studio')
+                        }
+                        onClick={() =>
+                          setOpenDrawerAdminGroup((prev) =>
+                            prev === 'media_studio' ? null : 'media_studio'
+                          )
+                        }
+                        className={`w-full min-h-[44px] flex items-center justify-between px-3 py-2 text-xs font-bold transition-colors ${
+                          activeSection === 'media_studio'
+                            ? 'text-[#6D28D9] dark:text-[#C4B5FD]'
+                            : 'itsu-primary-text hover:bg-white/60 dark:hover:bg-[#13263E]'
+                        }`}
+                      >
+                        <span className="inline-flex items-center gap-2 min-w-0">
+                          <Palette className="w-4 h-4 shrink-0 text-[#7C3AED] dark:text-[#A78BFA]" aria-hidden="true" />
+                          <span className="truncate">استوديو الإعلام</span>
+                        </span>
+                        <ChevronDown
+                          className={`w-3.5 h-3.5 transition-transform duration-150 ${
+                            openDrawerAdminGroup === 'media_studio' ||
+                            (openDrawerAdminGroup === null && activeSection === 'media_studio')
+                              ? 'rotate-180'
+                              : ''
+                          }`}
+                          aria-hidden="true"
+                        />
+                      </button>
+
+                      {(openDrawerAdminGroup === 'media_studio' ||
+                        (openDrawerAdminGroup === null && activeSection === 'media_studio')) && (
+                        <div className="px-2 pb-2 pt-0.5 space-y-1 border-t itsu-border-theme bg-white/75 dark:bg-[#0B1726]/70">
+                          {visibleMediaStudioTabs.map((tabId) => {
+                            const SubIcon = MEDIA_SUBTAB_ICONS[tabId];
+                            const meta = MEDIA_STUDIO_TAB_META[tabId];
+                            const isSubActive =
+                              activeSection === 'media_studio' && activeMediaStudioTab === tabId;
+                            return (
+                              <button
+                                key={tabId}
+                                type="button"
+                                onClick={() => {
+                                  onSelectMediaStudioTool?.(tabId);
+                                  setMobileOpen(false);
+                                }}
+                                className={`w-full min-h-[40px] flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                                  isSubActive
+                                    ? 'bg-[#7C3AED] text-white'
+                                    : 'itsu-neutral-text hover:bg-[#F8FAFC] dark:hover:bg-[#13263E] hover:text-[var(--itsu-ink,#0F172A)]'
+                                }`}
+                              >
+                                <SubIcon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                <span className="truncate">{meta.label}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
 
                 {visibleDashboardGroups.length > 0 && (
                   <div className="pt-2 space-y-1.5">

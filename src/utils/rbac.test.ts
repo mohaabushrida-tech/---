@@ -63,7 +63,7 @@ test('visitor and unapproved applicant visibility opens public news, events, gui
     isSignedIn: false,
     role: 'student',
   });
-  assert.deepEqual(visitorSections, ['overview', 'news', 'events', 'initiatives', 'guide', 'membership', 'support']);
+  assert.deepEqual(visitorSections, ['overview', 'news', 'events', 'initiatives', 'resources', 'calendar', 'showcase', 'guide', 'membership', 'support']);
   assert.equal(visitorSections.includes('news'), true);
   assert.equal(visitorSections.includes('events'), true);
   assert.equal(visitorSections.includes('guide'), true);
@@ -76,14 +76,14 @@ test('visitor and unapproved applicant visibility opens public news, events, gui
     role: 'student',
     membershipStatus: 'pending',
   });
-  assert.deepEqual(pendingStudentSections, ['overview', 'news', 'events', 'initiatives', 'guide', 'membership', 'support']);
+  assert.deepEqual(pendingStudentSections, ['overview', 'news', 'events', 'initiatives', 'resources', 'calendar', 'showcase', 'guide', 'membership', 'support']);
 
   const unsubmittedSignedInSections = getVisibleSections({
     isSignedIn: true,
     role: 'council_member',
     membershipStatus: null,
   });
-  assert.deepEqual(unsubmittedSignedInSections, ['overview', 'news', 'events', 'initiatives', 'guide', 'membership', 'support']);
+  assert.deepEqual(unsubmittedSignedInSections, ['overview', 'news', 'events', 'initiatives', 'resources', 'calendar', 'showcase', 'guide', 'membership', 'support']);
 
   const superAdminSections = getVisibleSections({
     isSignedIn: true,
@@ -1071,7 +1071,7 @@ test('union_plan dashboard tab is visible strictly to super_admin (Union Preside
   });
   assert.deepEqual(
     presidentGroups.map((g) => g.id),
-    ['reports', 'operations', 'leadership']
+    ['operations', 'reports', 'leadership']
   );
   assert.deepEqual(
     presidentGroups.find((g) => g.id === 'leadership')?.items,
@@ -1214,25 +1214,31 @@ test('committee_head gets dashboard visibility strictly for broadcast notificati
   });
   assert.equal(councilSections.includes('dashboard'), false);
 
-  // Member granted 'templates' gets dashboard with 'appearance' tab in operations group
+  // Member granted 'templates' gets unified media_studio (NOT dashboard) with appearance/design tabs
+  const { getVisibleMediaStudioTabs } = await import('./rbac');
   const templateHolderSections = getVisibleSections({
     isSignedIn: true,
     role: 'council_member',
     membershipStatus: 'active',
     grantedPermissions: ['templates'],
   });
-  assert.equal(templateHolderSections.includes('dashboard'), true);
-  const templateHolderGroups = getVisibleDashboardGroups({
+  assert.equal(templateHolderSections.includes('media_studio'), true);
+  assert.equal(templateHolderSections.includes('dashboard'), false);
+  const templateMediaTabs = getVisibleMediaStudioTabs({
     role: 'council_member',
     grantedPermissions: ['templates'],
-    canManageCommittees: false,
-    safetyValveAllowed: false,
-    isElectorListed: false,
   });
-  assert.deepEqual(
-    templateHolderGroups.find((g) => g.id === 'operations')?.items,
-    ['appearance']
-  );
+  assert.equal(templateMediaTabs.includes('appearance'), true);
+  assert.equal(templateMediaTabs.includes('certificates'), true);
+  assert.equal(templateMediaTabs.includes('gallery'), false);
+
+  // Temporary certificate grant sees ONLY certificates inside media_studio (never appearance or gallery)
+  const tempCertTabs = getVisibleMediaStudioTabs({
+    role: 'council_member',
+    grantedPermissions: [],
+    hasCertificatesTaskGrant: true,
+  });
+  assert.deepEqual(tempCertTabs, ['certificates']);
 });
 
 test('committee_deputy inherits scoped committee access, broadcast tab, and PERMISSION_PRESETS resolve valid roles', async () => {
@@ -1312,7 +1318,7 @@ test('committees_admin is a standalone section separated from dashboard groups',
   );
   assert.deepEqual(
     presidentGroups.find((g) => g.id === 'operations')?.items,
-    ['memberships', 'broadcast', 'cards_print', 'appearance']
+    ['inbox', 'memberships', 'cards_print', 'broadcast']
   );
 });
 

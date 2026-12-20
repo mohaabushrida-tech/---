@@ -14,10 +14,12 @@ import {
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import type { SupportMessage, SupportTicket, SupportTracker } from '../types/itsu';
+import { buildSupportEventAlert } from '../utils/notificationEvents';
 import {
   generateSupportReceiptCode,
   isValidSupportReceiptCode,
 } from '../utils/supportSecurity';
+import { sendUserDirectNotification } from './domain/directNotificationHelper';
 import { toIsoString } from './firebaseUtils';
 
 export function subscribeUserSupportTickets(params: {
@@ -118,11 +120,14 @@ export async function updateSupportTicketStatus(params: {
     });
 
     let resolvedTrackerKey = params.trackerKey;
-    if (!resolvedTrackerKey) {
-      const snap = await getDoc(doc(db, 'support_tickets', params.ticketId));
-      if (snap.exists()) {
-        resolvedTrackerKey = (snap.data() as Partial<SupportTicket>).trackerKey;
-      }
+    let ticketSubmitterUid = '';
+    let ticketSubject = '';
+    const snap = await getDoc(doc(db, 'support_tickets', params.ticketId));
+    if (snap.exists()) {
+      const data = snap.data() as Partial<SupportTicket>;
+      if (!resolvedTrackerKey) resolvedTrackerKey = data.trackerKey;
+      ticketSubmitterUid = data.submitterUid ?? '';
+      ticketSubject = data.subject ?? '';
     }
     if (resolvedTrackerKey) {
       const trackerRef = doc(db, 'support_trackers', resolvedTrackerKey);
@@ -134,6 +139,22 @@ export async function updateSupportTicketStatus(params: {
           updatedAt: serverTimestamp(),
         });
       }
+    }
+
+    if (
+      ticketSubmitterUid &&
+      ticketSubmitterUid !== 'public_visitor' &&
+      (params.status === 'in_review' || params.status === 'resolved')
+    ) {
+      await sendUserDirectNotification({
+        spec: buildSupportEventAlert({
+          submitterUid: ticketSubmitterUid,
+          ticketId: params.ticketId,
+          subject: ticketSubject,
+          event: params.status,
+          note: cleanNote,
+        }),
+      });
     }
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `support_tickets/${params.ticketId}`);
@@ -216,10 +237,15 @@ export async function sendSupportMessage(params: {
     });
 
     let resolvedTrackerKey = params.trackerKey;
-    if (!resolvedTrackerKey && params.senderType === 'officer') {
+    let ticketSubmitterUid = '';
+    let ticketSubject = '';
+    if (params.senderType === 'officer') {
       const ticketSnap = await getDoc(doc(db, 'support_tickets', params.ticketId));
       if (ticketSnap.exists()) {
-        resolvedTrackerKey = (ticketSnap.data() as Partial<SupportTicket>).trackerKey;
+        const data = ticketSnap.data() as Partial<SupportTicket>;
+        if (!resolvedTrackerKey) resolvedTrackerKey = data.trackerKey;
+        ticketSubmitterUid = data.submitterUid ?? '';
+        ticketSubject = data.subject ?? '';
       }
     }
 
@@ -244,6 +270,24 @@ export async function sendSupportMessage(params: {
           });
         }
       }
+    }
+
+    if (
+      params.senderType === 'officer' &&
+      ticketSubmitterUid &&
+      ticketSubmitterUid !== 'public_visitor'
+    ) {
+      await sendUserDirectNotification({
+        spec: buildSupportEventAlert({
+          submitterUid: ticketSubmitterUid,
+          ticketId: params.ticketId,
+          subject: ticketSubject,
+          event: 'officer_reply',
+          note: cleanBody,
+        }),
+        authorUid: params.senderUid,
+        authorName: cleanName,
+      });
     }
 
     return {

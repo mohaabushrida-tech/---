@@ -123,6 +123,66 @@ service cloud.firestore {
         );
     }
 
+    function canAccessPrPartners() {
+      return isExecutiveOrAbove()
+        || (
+          isCommitteeDeputyOrAbove()
+          && hasRoleDoc()
+          && 'committeeId' in getRoleData()
+          && getRoleData().committeeId == 'pr'
+        );
+    }
+
+    function isValidHttpsResourceUrl(url) {
+      return url is string
+        && url.size() >= 12
+        && url.size() <= 500
+        && url.matches('^https://[^\\s]+$');
+    }
+
+    function isValidCommitteeResource(data) {
+      return data.keys().hasAll([
+          'committeeId', 'committeeName', 'kind', 'title', 'categoryTag', 'status', 'authorUid', 'authorName', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'committeeId', 'committeeName', 'kind', 'title', 'url', 'categoryTag',
+          'semester', 'courseCode', 'resourceType', 'contributorName', 'isStudentSuggestion',
+          'status', 'notes', 'authorUid', 'authorName', 'createdAt', 'updatedAt'
+        ])
+        && data.committeeId is string && data.committeeId.size() >= 1 && data.committeeId.size() <= 64
+        && data.committeeName is string && data.committeeName.size() >= 2 && data.committeeName.size() <= 100
+        && data.kind in ['tech_project', 'academic_resource', 'general_link']
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 140
+        && (!('url' in data) || isValidHttpsResourceUrl(data.url))
+        && data.categoryTag is string && data.categoryTag.size() >= 2 && data.categoryTag.size() <= 60
+        && (!('semester' in data) || data.semester in ['1', '2', '3', '4', '5', '6', '7', '8', 'general'])
+        && (!('courseCode' in data) || (data.courseCode is string && data.courseCode.size() <= 40))
+        && (!('resourceType' in data) || data.resourceType in ['summary', 'past_exams', 'video', 'project', 'reference'])
+        && (!('contributorName' in data) || (data.contributorName is string && data.contributorName.size() <= 100))
+        && (!('isStudentSuggestion' in data) || data.isStudentSuggestion is bool)
+        && data.status in ['planning', 'active', 'published']
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 400))
+        && isValidId(data.authorUid)
+        && data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 100;
+    }
+
+    function isValidPrPartner(data) {
+      return data.keys().hasAll([
+          'committeeId', 'orgName', 'contactName', 'contactInfo', 'status', 'authorUid', 'authorName', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'committeeId', 'orgName', 'contactName', 'contactInfo', 'status', 'notes', 'authorUid', 'authorName', 'createdAt', 'updatedAt'
+        ])
+        && data.committeeId == 'pr'
+        && data.orgName is string && data.orgName.size() >= 2 && data.orgName.size() <= 120
+        && data.contactName is string && data.contactName.size() >= 2 && data.contactName.size() <= 100
+        && data.contactInfo is string && data.contactInfo.size() >= 4 && data.contactInfo.size() <= 140
+        && data.status in ['new', 'in_contact', 'confirmed']
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 400))
+        && isValidId(data.authorUid)
+        && data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 100;
+    }
+
     function isAssignedActivityCoordinator(data) {
       return isVerifiedUser() && (
         ('directorUid' in data && data.directorUid == request.auth.uid)
@@ -197,6 +257,25 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/tasks/$(data.linkedTaskId))
         && isTaskParticipant(get(/databases/$(database)/documents/tasks/$(data.linkedTaskId)).data)
         && data.targetUid == get(/databases/$(database)/documents/tasks/$(data.linkedTaskId)).data.createdByUid;
+    }
+
+    function canCreateScopedDirectNotification(data) {
+      return isVerifiedUser()
+        && data.targetAudience == 'user_direct'
+        && (
+          (data.category == 'قرار عضوية' && hasPermission('membership_approvals'))
+          || (data.category == 'بطاقة عضوية' && hasPermission('print_official_cards'))
+          || (
+            data.category == 'شكوى ودعم'
+            && 'actionRefId' in data
+            && isValidId(data.actionRefId)
+            && exists(/databases/$(database)/documents/support_tickets/$(data.actionRefId))
+            && hasSupportChannelAccess(get(/databases/$(database)/documents/support_tickets/$(data.actionRefId)).data.channelType)
+            && data.targetUid == get(/databases/$(database)/documents/support_tickets/$(data.actionRefId)).data.submitterUid
+          )
+          || (data.category == 'الرتبة والصلاحيات' && isSuperAdmin())
+          || (data.category == 'تكليف ولجان' && (hasPermission('manage_committees') || hasPermission('membership_approvals') || isCommitteeDeputyOrAbove()))
+        );
     }
 
     function isTargetSuperAdmin(userId) {
@@ -604,17 +683,22 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'id', 'title', 'body', 'category', 'targetAudience',
           'targetUid', 'targetUserName', 'linkedTaskId',
+          'actionSection', 'actionSubTab', 'actionRefId', 'eventTone',
           'initiativeId', 'initiativeTitle', 'committeeId', 'committeeName', 'eventId', 'eventTitle',
           'authorUid', 'authorName', 'isUrgent', 'createdAt'
         ])
         && isValidId(data.id)
         && data.title is string && data.title.size() >= 3 && data.title.size() <= 140
         && data.body is string && data.body.size() >= 5 && data.body.size() <= 600
-        && data.category in ['تنبيه أكاديمي', 'فعالية جديدة', 'تعميم إداري', 'تحديث مهمة']
+        && data.category in ['تنبيه أكاديمي', 'فعالية جديدة', 'تعميم إداري', 'تحديث مهمة', 'قرار عضوية', 'بطاقة عضوية', 'شكوى ودعم', 'الرتبة والصلاحيات', 'تكليف ولجان']
         && data.targetAudience in ['all_students', 'members_only', 'council_only', 'initiative_participants', 'committee_members', 'event_attendees', 'user_direct']
         && (!('targetUid' in data) || isValidId(data.targetUid))
         && (!('targetUserName' in data) || (data.targetUserName is string && data.targetUserName.size() <= 120))
         && (!('linkedTaskId' in data) || isValidId(data.linkedTaskId))
+        && (!('actionSection' in data) || data.actionSection in ['overview', 'news', 'membership', 'initiatives', 'events', 'guide', 'support', 'committee_hub', 'tasks', 'committees_admin', 'media_admin', 'media_studio', 'official_templates', 'dashboard'])
+        && (!('actionSubTab' in data) || (data.actionSubTab is string && data.actionSubTab.size() <= 40))
+        && (!('actionRefId' in data) || isValidId(data.actionRefId))
+        && (!('eventTone' in data) || data.eventTone in ['positive', 'warning', 'danger', 'info'])
         && (data.targetAudience != 'user_direct' || ('targetUid' in data && isValidId(data.targetUid)))
         && (!('initiativeId' in data) || isValidId(data.initiativeId))
         && (!('initiativeTitle' in data) || (data.initiativeTitle is string && data.initiativeTitle.size() <= 140))
@@ -1544,6 +1628,7 @@ service cloud.firestore {
             )
           )
           || canCreateTaskProgressNotification(incoming())
+          || canCreateScopedDirectNotification(incoming())
         );
       allow update: if false;
       allow delete: if isValidId(notificationId) && isExecutiveOrAbove();
@@ -2174,6 +2259,65 @@ service cloud.firestore {
         && isValidId(incoming().revokedByUid)
         && incoming().revokedAt == request.time;
       allow delete: if isValidId(userId) && isSuperAdmin();
+    }
+
+    // 30. Split Committee Workspace Resources (Public Published Academic Library + Member Resources)
+    match /committee_resources/{itemId} {
+      allow get: if isValidId(itemId)
+        && (
+          (existing().kind == 'academic_resource' && existing().status == 'published')
+          || isApprovedMember()
+          || isExecutiveOrAbove()
+        );
+      allow list: if (existing().kind == 'academic_resource' && existing().status == 'published')
+        || isApprovedMember()
+        || isExecutiveOrAbove();
+      allow create: if isValidId(itemId)
+        && isValidCommitteeResource(incoming())
+        && incoming().authorUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          canManageCommitteeResource(incoming().committeeId)
+          || (
+            isSignedIn()
+            && incoming().kind == 'academic_resource'
+            && incoming().committeeId == 'academic'
+            && incoming().status == 'planning'
+            && incoming().isStudentSuggestion == true
+            && 'url' in incoming()
+          )
+        );
+      allow update: if isValidId(itemId)
+        && canManageCommitteeResource(existing().committeeId)
+        && canManageCommitteeResource(incoming().committeeId)
+        && isValidCommitteeResource(incoming())
+        && incoming().committeeId == existing().committeeId
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(itemId)
+        && canManageCommitteeResource(existing().committeeId);
+    }
+
+    // 31. Strictly Isolated PR Partner & Sponsor Contacts (PII)
+    match /pr_partners/{partnerId} {
+      allow get: if isValidId(partnerId) && canAccessPrPartners();
+      allow list: if canAccessPrPartners();
+      allow create: if isValidId(partnerId)
+        && canAccessPrPartners()
+        && isValidPrPartner(incoming())
+        && incoming().authorUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(partnerId)
+        && canAccessPrPartners()
+        && isValidPrPartner(incoming())
+        && incoming().committeeId == existing().committeeId
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(partnerId) && canAccessPrPartners();
     }
   }
 }

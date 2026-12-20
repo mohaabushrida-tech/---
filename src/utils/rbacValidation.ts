@@ -159,10 +159,7 @@ export function filterVisibleNotifications(params: {
       );
     }
     if (n.targetAudience === 'user_direct') {
-      return Boolean(
-        params.userUid &&
-          (n.targetUid === params.userUid || n.authorUid === params.userUid)
-      );
+      return Boolean(params.userUid && n.targetUid === params.userUid);
     }
     return false;
   });

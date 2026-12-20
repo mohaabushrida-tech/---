@@ -1,4 +1,5 @@
 import type {
+  MediaStudioTab,
   MembershipStatus,
   NavSection,
   PermissionKey,
@@ -428,7 +429,7 @@ export function getVisibleSections(params: {
   activeTaskCapabilities?: TaskCapability[];
 }): NavSection[] {
   if (!isApprovedMemberAccess(params)) {
-    return ['overview', 'news', 'events', 'initiatives', 'guide', 'membership', 'support'];
+    return ['overview', 'news', 'events', 'initiatives', 'resources', 'calendar', 'showcase', 'guide', 'membership', 'support'];
   }
 
   const capSet = new Set<TaskCapability>(params.activeTaskCapabilities ?? []);
@@ -439,6 +440,9 @@ export function getVisibleSections(params: {
     'membership',
     'initiatives',
     'events',
+    'resources',
+    'calendar',
+    'showcase',
     'guide',
     'support',
   ];
@@ -452,15 +456,16 @@ export function getVisibleSections(params: {
   if (canAccessCommitteesAdmin(params.role, params.grantedPermissions)) {
     sections.push('committees_admin');
   }
-  if (
-    hasPermission(params.role, params.grantedPermissions, 'media_gallery') ||
-    capSet.has('media_upload')
-  ) {
+  const hasMediaGallery = hasPermission(params.role, params.grantedPermissions, 'media_gallery');
+  const hasTemplates = hasPermission(params.role, params.grantedPermissions, 'templates');
+  if (hasMediaGallery || capSet.has('media_upload')) {
     sections.push('media_admin');
   }
   if (
-    hasPermission(params.role, params.grantedPermissions, 'templates') ||
-    hasPermission(params.role, params.grantedPermissions, 'media_gallery') ||
+    params.role === 'super_admin' ||
+    hasTemplates ||
+    hasMediaGallery ||
+    capSet.has('media_upload') ||
     capSet.has('certificates_issue')
   ) {
     sections.push('media_studio');
@@ -474,8 +479,6 @@ export function getVisibleSections(params: {
     canBroadcastNotification(params.role) ||
     hasPermission(params.role, params.grantedPermissions, 'membership_approvals') ||
     hasPermission(params.role, params.grantedPermissions, 'print_official_cards') ||
-    hasPermission(params.role, params.grantedPermissions, 'templates') ||
-    hasPermission(params.role, params.grantedPermissions, 'media_gallery') ||
     params.canEmergencyAppointPresident
   ) {
     sections.push('dashboard');
@@ -607,17 +610,17 @@ export function getMobileBottomNavSections(
 }
 
 export type DashboardSubTab =
+  | 'inbox'
   | 'analytics'
   | 'budget'
   | 'audit'
   | 'broadcast'
   | 'cards_print'
-  | 'appearance'
   | 'memberships'
   | 'rbac'
   | 'union_plan';
 
-export type DashboardNavGroupId = 'reports' | 'operations' | 'leadership';
+export type DashboardNavGroupId = 'operations' | 'reports' | 'leadership';
 
 export const DASHBOARD_NAV_GROUPS: {
   id: DashboardNavGroupId;
@@ -625,19 +628,19 @@ export const DASHBOARD_NAV_GROUPS: {
   hint: string;
 }[] = [
   {
+    id: 'operations',
+    label: 'العمل اليومي',
+    hint: 'صندوق اليوم، العضويات، البطاقات، والتنبيهات',
+  },
+  {
     id: 'reports',
     label: 'المتابعة والتقارير',
     hint: 'الأداء الشهري والميزانية وسجل الرقابة',
   },
   {
-    id: 'operations',
-    label: 'الأعضاء والمظهر والتنبيهات',
-    hint: 'العضويات والبطاقات وبث التنبيهات والمظهر',
-  },
-  {
     id: 'leadership',
-    label: 'الإدارة العليا',
-    hint: 'الأدوار والأذونات وخطة الاتحاد للرئيس',
+    label: 'الإعدادات المتقدمة',
+    hint: 'الأدوار والصلاحيات وخطة الاتحاد',
   },
 ];
 
@@ -645,6 +648,26 @@ export const DASHBOARD_TAB_META: Record<
   DashboardSubTab,
   { group: DashboardNavGroupId; label: string; description: string }
 > = {
+  inbox: {
+    group: 'operations',
+    label: 'يحتاج انتباهك الآن',
+    description: 'صندوق موحّد يعرض الطلبات والشكاوى والبطاقات والمهام التي تنتظر إجراءك اليوم.',
+  },
+  memberships: {
+    group: 'operations',
+    label: 'العضويات وتكليف اللجان',
+    description: 'قبول طلبات الانتساب وتوزيع الأعضاء على اللجان.',
+  },
+  cards_print: {
+    group: 'operations',
+    label: 'البطاقات والطباعة',
+    description: 'طباعة البطاقات الرسمية، تسليمها، وفحص الدفعات وبدل الفاقد.',
+  },
+  broadcast: {
+    group: 'operations',
+    label: 'بث التنبيهات',
+    description: 'إرسال إشعارات فورية موجهة للطلبة أو الأعضاء.',
+  },
   analytics: {
     group: 'reports',
     label: 'مؤشرات الأداء',
@@ -660,26 +683,6 @@ export const DASHBOARD_TAB_META: Record<
     label: 'سجل الرقابة',
     description: 'عرض سجل القرارات والعمليات الإدارية الموثقة.',
   },
-  memberships: {
-    group: 'operations',
-    label: 'العضويات وتكليف اللجان',
-    description: 'قبول طلبات الانتساب وتوزيع الأعضاء على اللجان.',
-  },
-  broadcast: {
-    group: 'operations',
-    label: 'بث التنبيهات',
-    description: 'إرسال إشعارات فورية موجهة للطلبة أو الأعضاء.',
-  },
-  cards_print: {
-    group: 'operations',
-    label: 'طباعة البطاقات وفحص الدفعات',
-    description: 'طباعة البطاقات الرسمية، التحقق الجماعي بالكمية، وإدارة بدل الفاقد.',
-  },
-  appearance: {
-    group: 'operations',
-    label: 'تخصيص الواجهة والمحتوى',
-    description: 'تنظيم نصوص الترحيب، ترتيب الأقسام، الخدمات السريعة، وإظهار المؤشرات (الألوان موحّدة وثابتة).',
-  },
   rbac: {
     group: 'leadership',
     label: 'الصلاحيات والأمان',
@@ -692,6 +695,91 @@ export const DASHBOARD_TAB_META: Record<
   },
 };
 
+export const MEDIA_STUDIO_TAB_ORDER: readonly MediaStudioTab[] = [
+  'gallery',
+  'appearance',
+  'certificates',
+  'social_slides',
+  'signage',
+  'apparel',
+  'identity_kit',
+] as const;
+
+export const MEDIA_STUDIO_TAB_META: Record<
+  MediaStudioTab,
+  { label: string; description: string }
+> = {
+  gallery: {
+    label: 'معرض الصور',
+    description: 'رفع صور المشاريع والتغطيات الإعلامية وإدارتها وعرضها في الواجهة العامة.',
+  },
+  appearance: {
+    label: 'تخصيص الواجهة والمحتوى',
+    description: 'تعديل نصوص الترحيب، ترتيب الأقسام، الخدمات السريعة، والهوية البصرية.',
+  },
+  certificates: {
+    label: 'قوالب الشهادات والتكريم',
+    description: 'تصميم وطباعة وتصدير شهادات التقدير الفردية والجماعية (أفقي / عمودي).',
+  },
+  social_slides: {
+    label: 'منشورات التواصل والشرائح',
+    description: 'قوالب منصات التواصل والستوري وشرائح العروض الرسمية.',
+  },
+  signage: {
+    label: 'اللافتات والبنرات الميدانية',
+    description: 'بنرات المسرح والقاعات والرول أب وبطاقات المنصة بمقاسات الطباعة.',
+  },
+  apparel: {
+    label: 'الملابس والأزياء الإعلامية',
+    description: 'السترات والقمصان والقبعات وشارات الفريق الميداني للفعاليات.',
+  },
+  identity_kit: {
+    label: 'الشعار والختم والبطاقات',
+    description: 'الشعارات، الختم الرسمي، بطاقات التعريف CR80، والمظاريف.',
+  },
+};
+
+export function isMediaStudioTabVisible(params: {
+  tab: MediaStudioTab;
+  role: UserRole;
+  grantedPermissions?: PermissionKey[];
+  hasMediaUploadTaskGrant?: boolean;
+  hasCertificatesTaskGrant?: boolean;
+}): boolean {
+  const hasGallery = hasPermission(params.role, params.grantedPermissions, 'media_gallery');
+  const hasTemplates = hasPermission(params.role, params.grantedPermissions, 'templates');
+  switch (params.tab) {
+    case 'gallery':
+      return params.role === 'super_admin' || hasGallery || Boolean(params.hasMediaUploadTaskGrant);
+    case 'appearance':
+      // Strictly permanent media/template/president permissions only — never temporary task grants
+      return params.role === 'super_admin' || hasGallery || hasTemplates;
+    case 'certificates':
+      return (
+        params.role === 'super_admin' ||
+        hasTemplates ||
+        hasGallery ||
+        Boolean(params.hasCertificatesTaskGrant)
+      );
+    case 'social_slides':
+    case 'signage':
+    case 'apparel':
+    case 'identity_kit':
+      return params.role === 'super_admin' || hasTemplates || hasGallery;
+  }
+}
+
+export function getVisibleMediaStudioTabs(params: {
+  role: UserRole;
+  grantedPermissions?: PermissionKey[];
+  hasMediaUploadTaskGrant?: boolean;
+  hasCertificatesTaskGrant?: boolean;
+}): MediaStudioTab[] {
+  return MEDIA_STUDIO_TAB_ORDER.filter((tab) =>
+    isMediaStudioTabVisible({ ...params, tab })
+  );
+}
+
 export function isDashboardSubTabVisible(params: {
   tab: DashboardSubTab;
   role: UserRole;
@@ -701,6 +789,12 @@ export function isDashboardSubTabVisible(params: {
   isElectorListed: boolean;
 }): boolean {
   switch (params.tab) {
+    case 'inbox':
+      return (
+        hasMinRole(params.role, 'executive') ||
+        canApproveMembership(params.role, params.grantedPermissions) ||
+        canPrintOfficialCards(params.role, params.grantedPermissions)
+      );
     case 'analytics':
     case 'budget':
     case 'audit':
@@ -715,12 +809,6 @@ export function isDashboardSubTabVisible(params: {
       );
     case 'cards_print':
       return canPrintOfficialCards(params.role, params.grantedPermissions);
-    case 'appearance':
-      return (
-        params.role === 'super_admin' ||
-        hasPermission(params.role, params.grantedPermissions, 'templates') ||
-        hasPermission(params.role, params.grantedPermissions, 'media_gallery')
-      );
     case 'rbac':
       return (
         hasMinRole(params.role, 'executive') ||
@@ -745,13 +833,13 @@ export function getVisibleDashboardGroups(params: {
   items: DashboardSubTab[];
 }[] {
   const allTabs: DashboardSubTab[] = [
+    'inbox',
+    'memberships',
+    'cards_print',
+    'broadcast',
     'analytics',
     'budget',
     'audit',
-    'memberships',
-    'broadcast',
-    'cards_print',
-    'appearance',
     'rbac',
     'union_plan',
   ];

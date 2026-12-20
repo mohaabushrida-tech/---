@@ -28,6 +28,7 @@ import { buildActivityShareUrl } from '../utils/cardVerification';
 import type {
   Committee,
   NewsCategory,
+  NewsDraftPrefill,
   NewsPost,
   UserRole,
 } from '../types/itsu';
@@ -53,6 +54,8 @@ interface NewsSectionProps {
   userRole: UserRole;
   userCommitteeId?: string;
   focusedPostId?: string;
+  draftPrefill?: NewsDraftPrefill | null;
+  onClearDraftPrefill?: () => void;
   hasMoreNews?: boolean;
   onLoadMoreNews?: () => void;
   onRequireAuth: () => void;
@@ -111,6 +114,8 @@ export function NewsSection({
   userRole,
   userCommitteeId,
   focusedPostId,
+  draftPrefill = null,
+  onClearDraftPrefill,
   hasMoreNews = false,
   onLoadMoreNews,
   onRequireAuth,
@@ -155,6 +160,32 @@ export function NewsSection({
     setActiveReaderImageIdx(0);
     setSelectedPost(target);
   }, [focusedPostId, posts]);
+
+  useEffect(() => {
+    if (!draftPrefill) return;
+    if (!canPublish) {
+      toast.info('إعداد مسودة التقرير متاح لرؤساء اللجان والقيادة التنفيذية.');
+      onClearDraftPrefill?.();
+      return;
+    }
+    setEditingPost(null);
+    setTitle(draftPrefill.title);
+    setSummary(draftPrefill.summary);
+    setBody(draftPrefill.body);
+    setCategory(draftPrefill.category);
+    setCommitteeId(
+      scopedCommitteeId ||
+        draftPrefill.committeeId ||
+        committees[0]?.id ||
+        'presidency'
+    );
+    setImageGalleryUrls([]);
+    setIsPinned(false);
+    setFormError(null);
+    setEditorOpen(true);
+    toast.success('تم تجهيز مسودة تقرير الإنجاز — راجع التفاصيل قبل النشر.');
+    onClearDraftPrefill?.();
+  }, [draftPrefill, canPublish, scopedCommitteeId, committees, onClearDraftPrefill, toast]);
 
   const sortedPosts = useMemo(() => {
     return posts

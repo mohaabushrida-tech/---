@@ -1,5 +1,6 @@
 import {
   Award,
+  Camera,
   CheckCircle2,
   Copy,
   Download,
@@ -7,6 +8,7 @@ import {
   FileImage,
   Lock,
   MonitorPlay,
+  Paintbrush,
   Palette,
   Printer,
   QrCode,
@@ -28,6 +30,8 @@ import type {
   CertificateVerification,
   Committee,
   MediaPhoto,
+  MediaStudioPrefill,
+  MediaStudioTab,
   PermissionKey,
   UnionSettings,
   UserRole,
@@ -49,7 +53,11 @@ import {
   type CustomPrintDimensions,
   type PrintFormatId,
 } from '../utils/printSystem';
-import { hasPermission } from '../utils/rbac';
+import {
+  getVisibleMediaStudioTabs,
+  hasPermission,
+  MEDIA_STUDIO_TAB_META,
+} from '../utils/rbac';
 import { useConfirm } from './ConfirmDialog';
 import { DocumentPreviewModal } from './DocumentPreviewModal';
 import { DocumentPagesStack } from './FixedDocumentSheet';
@@ -74,6 +82,16 @@ const SignageStudioSection = lazyWithRetry(() =>
 const SocialAndSlidesStudio = lazyWithRetry(() =>
   import('./SocialAndSlidesStudio').then((m) => ({ default: m.SocialAndSlidesStudio }))
 );
+const MediaGalleryAdminSection = lazyWithRetry(() =>
+  import('./MediaGalleryAdminSection').then((m) => ({
+    default: m.MediaGalleryAdminSection,
+  }))
+);
+const HomeCustomizerPanel = lazyWithRetry(() =>
+  import('./HomeCustomizerPanel').then((m) => ({
+    default: m.HomeCustomizerPanel,
+  }))
+);
 
 function StudioTabFallback() {
   return (
@@ -84,18 +102,14 @@ function StudioTabFallback() {
   );
 }
 
-export type MediaStudioTab =
-  | 'certificates'
-  | 'apparel'
-  | 'signage'
-  | 'social_slides'
-  | 'identity_kit';
+export type { MediaStudioTab };
 
 interface MediaStudioSectionProps {
   userRole: UserRole;
   grantedPermissions: PermissionKey[];
   hasTemporaryCertificateGrant?: boolean;
   certificateGrantTaskId?: string | null;
+  activeMediaTaskId?: string | null;
   unionSettings?: UnionSettings;
   presidentName?: string;
   userName?: string | null;
@@ -103,45 +117,21 @@ interface MediaStudioSectionProps {
   userUid?: string | null;
   committees?: Committee[];
   initialTab?: MediaStudioTab;
+  prefill?: MediaStudioPrefill | null;
+  onClearPrefill?: () => void;
+  onRequireAuth?: () => void;
+  onSelectTab?: (tab: MediaStudioTab) => void;
 }
 
-const MEDIA_STUDIO_CATEGORIES: {
-  id: MediaStudioTab;
-  label: string;
-  description: string;
-  Icon: typeof Award;
-}[] = [
-  {
-    id: 'certificates',
-    label: 'شهادات الشكر والتكريم',
-    description: 'تصميم وطباعة وتصدير شهادات التقدير الفردية والجماعية (أفقي / عمودي)',
-    Icon: Award,
-  },
-  {
-    id: 'apparel',
-    label: 'الملابس والأزياء الإعلامية',
-    description: 'السترات والقمصان والقبعات وشارات الفريق الميداني للفعاليات',
-    Icon: Shirt,
-  },
-  {
-    id: 'signage',
-    label: 'اللافتات والبنرات الميدانية',
-    description: 'بنرات المسرح والقاعات والرول أب وبطاقات المنصة بمقاسات الطباعة',
-    Icon: Signpost,
-  },
-  {
-    id: 'social_slides',
-    label: 'منشورات العرض والشرائح',
-    description: 'قوالب منصات التواصل والستوري وشرائح العروض الرسمية',
-    Icon: MonitorPlay,
-  },
-  {
-    id: 'identity_kit',
-    label: 'الشعار والختم والبطاقات',
-    description: 'الشعارات، الختم الرسمي، بطاقات التعريف CR80، والمظاريف',
-    Icon: Palette,
-  },
-];
+const STUDIO_TAB_ICONS: Record<MediaStudioTab, typeof Award> = {
+  gallery: Camera,
+  appearance: Paintbrush,
+  certificates: Award,
+  apparel: Shirt,
+  signage: Signpost,
+  social_slides: MonitorPlay,
+  identity_kit: Palette,
+};
 
 function makeDefaultCertificatePaper(): PaperPresetState {
   const spec = PRINT_FORMAT_SPECS['a4-landscape'];
@@ -161,6 +151,7 @@ export function MediaStudioSection({
   grantedPermissions,
   hasTemporaryCertificateGrant = false,
   certificateGrantTaskId = null,
+  activeMediaTaskId = null,
   unionSettings = SEED_UNION_SETTINGS,
   presidentName = 'رئيس اتحاد الطلبة',
   userName = null,
@@ -168,25 +159,25 @@ export function MediaStudioSection({
   userUid = null,
   committees = [],
   initialTab = 'certificates',
+  prefill = null,
+  onClearPrefill,
+  onRequireAuth = () => {},
+  onSelectTab,
 }: MediaStudioSectionProps) {
   const confirm = useConfirm();
   const hasPermanentStudioAccess =
+    userRole === 'super_admin' ||
     hasPermission(userRole, grantedPermissions, 'templates') ||
     hasPermission(userRole, grantedPermissions, 'media_gallery');
-  const isTempCertificateOnly = !hasPermanentStudioAccess && hasTemporaryCertificateGrant;
-  const canAccessMediaStudio = hasPermanentStudioAccess || hasTemporaryCertificateGrant;
-  const isPresident = userRole === 'super_admin';
-
-  const resolvedCategories = MEDIA_STUDIO_CATEGORIES.map((category) => {
-    if (category.id !== 'identity_kit') return category;
-    return isPresident
-      ? category
-      : {
-          ...category,
-          label: 'الهوية البصرية والبطاقات',
-          description: 'الشعارات، الأيقونة السداسية، بطاقات التعريف CR80 ذات الوجهين، والمظاريف',
-        };
+  const visibleTabs = getVisibleMediaStudioTabs({
+    role: userRole,
+    grantedPermissions,
+    hasMediaUploadTaskGrant: Boolean(activeMediaTaskId),
+    hasCertificatesTaskGrant: hasTemporaryCertificateGrant,
   });
+  const isTempCertificateOnly = !hasPermanentStudioAccess && hasTemporaryCertificateGrant;
+  const canAccessMediaStudio = visibleTabs.length > 0;
+  const isPresident = userRole === 'super_admin';
 
   const brandIdentity = unionSettings.brandIdentity;
   const resolvedUnionName =
@@ -197,13 +188,12 @@ export function MediaStudioSection({
   const resolvedUniversity =
     brandIdentity?.universityLabel?.trim() || 'جامعة سبها';
 
-  const [activeTab, setActiveTab] = useState<MediaStudioTab>(initialTab);
+  const activeTab: MediaStudioTab = visibleTabs.includes(initialTab)
+    ? initialTab
+    : visibleTabs[0] ?? 'certificates';
   const [feedback, setFeedback] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-
-  useEffect(() => {
-    setActiveTab(initialTab);
-  }, [initialTab]);
+  const [studioGuideMode, setStudioGuideMode] = useState<'quick' | 'advanced'>('quick');
 
   const certificateRef = useRef<HTMLDivElement>(null);
   const [certPaper, setCertPaper] = useState<PaperPresetState>(makeDefaultCertificatePaper);
@@ -235,6 +225,23 @@ export function MediaStudioSection({
   const [certCalibrationOpen, setCertCalibrationOpen] = useState(false);
   const [certMobileView, setCertMobileView] = useState<'edit' | 'preview'>('edit');
   const [exportingCertPng, setExportingCertPng] = useState(false);
+
+  useEffect(() => {
+    if (!prefill) return;
+    if (prefill.eventTitle) setCertEvent(prefill.eventTitle);
+    if (prefill.committeeName) setCertCommitteeName(prefill.committeeName);
+    if (prefill.dateLabel) setCertDate(prefill.dateLabel);
+    if (prefill.batchRecipientsText) {
+      setBatchRecipientsText(prefill.batchRecipientsText);
+      setCertMode('batch');
+    } else if (prefill.mode) {
+      setCertMode(prefill.mode);
+    }
+    if (prefill.eventTitle || prefill.batchRecipientsText) {
+      setFeedback('تم تعبئة بيانات النشاط والمشاركين تلقائياً داخل قالب الشهادات.');
+    }
+    onClearPrefill?.();
+  }, [prefill, onClearPrefill]);
 
   useEffect(() => {
     if (!hasPermanentStudioAccess || activeTab !== 'certificates') return;
@@ -471,9 +478,17 @@ export function MediaStudioSection({
     triggerIsolatedPrint(el, format, custom);
   };
 
-  const currentCategory =
-    resolvedCategories.find((cat) => cat.id === activeTab) ??
-    resolvedCategories[0];
+  const activeMeta = MEDIA_STUDIO_TAB_META[activeTab];
+  const ActiveIcon = STUDIO_TAB_ICONS[activeTab];
+  const currentCategory = {
+    id: activeTab,
+    label:
+      activeTab === 'identity_kit' && !isPresident
+        ? 'الهوية البصرية والبطاقات'
+        : activeMeta.label,
+    description: activeMeta.description,
+    Icon: ActiveIcon,
+  };
 
   const handleSelectCertificateOrientation = (orientation: 'landscape' | 'portrait') => {
     const targetFormat: PrintFormatId =
@@ -492,64 +507,84 @@ export function MediaStudioSection({
   };
 
   return (
-    <div className="space-y-6">
-      <SectionVisualBanner
-        section="media_studio"
-        icon={Palette}
-        subtitleOverride={`استوديو العلامات والشهادات والأزياء واللافتات · ${resolvedUniversity}`}
-      />
+    <div className="space-y-5">
+      <header className="itsu-surface-card border rounded-xl p-5 space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3.5 min-w-0">
+            <span className="w-10 h-10 rounded-lg bg-[#F5F3FF] dark:bg-[#231942] text-[#6D28D9] dark:text-[#C4B5FD] flex items-center justify-center shrink-0">
+              <ActiveIcon className="w-5 h-5" aria-hidden="true" />
+            </span>
+            <div className="space-y-0.5 min-w-0">
+              <div className="text-[11px] font-semibold text-[#6D28D9] dark:text-[#C4B5FD]">
+                استوديو الإعلام والهوية البصرية · {resolvedUniversity}
+              </div>
+              <h1 className="font-display text-lg sm:text-xl font-extrabold text-[#0F172A] dark:text-[#F1F5F9]">
+                {currentCategory.label}
+              </h1>
+              <p className="text-xs text-[#64748B] dark:text-[#CBD5E1]">
+                {currentCategory.description}
+              </p>
+            </div>
+          </div>
+
+          <div
+            role="group"
+            aria-label="وضع عرض استوديو الإعلام"
+            className="inline-flex items-center rounded-lg border border-[#E2E8F0] dark:border-[#203959] bg-[#F8FAFC] dark:bg-[#0B1120] p-1 shrink-0 self-start sm:self-center"
+          >
+            <button
+              type="button"
+              onClick={() => setStudioGuideMode('quick')}
+              aria-pressed={studioGuideMode === 'quick'}
+              className={`min-h-[34px] px-3 rounded-md text-xs font-bold transition-colors ${
+                studioGuideMode === 'quick'
+                  ? 'bg-[#6D28D9] text-white'
+                  : 'text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
+              }`}
+            >
+              وضع سريع
+            </button>
+            <button
+              type="button"
+              onClick={() => setStudioGuideMode('advanced')}
+              aria-pressed={studioGuideMode === 'advanced'}
+              className={`min-h-[34px] px-3 rounded-md text-xs font-bold transition-colors ${
+                studioGuideMode === 'advanced'
+                  ? 'bg-[#0F172A] dark:bg-[#0284C7] text-white'
+                  : 'text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
+              }`}
+            >
+              وضع متقدم
+            </button>
+          </div>
+        </div>
+
+        {studioGuideMode === 'quick' && (
+          <div className="pt-3 border-t border-[#E2E8F0] dark:border-[#203959] grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-[11px] text-[#475569] dark:text-[#CBD5E1]">
+            <div>
+              <strong className="text-[#0F172A] dark:text-[#F1F5F9]">1. اختر الأداة:</strong>{' '}
+              بدّل بين المعرض، الشهادات، والهوية من القائمة الجانبية للاستوديو.
+            </div>
+            <div>
+              <strong className="text-[#0F172A] dark:text-[#F1F5F9]">2. أدخل البيانات:</strong>{' '}
+              استخدم البيانات المعبأة تلقائياً عند القادمين من الفعاليات أو عدّلها مباشرة.
+            </div>
+            <div>
+              <strong className="text-[#0F172A] dark:text-[#F1F5F9]">3. صدّر أو اطبع:</strong>{' '}
+              احفظ بصيغة PNG/SVG أو اطبع بمقاسات A4 دقيقة بضغطة واحدة.
+            </div>
+          </div>
+        )}
+      </header>
 
       {isTempCertificateOnly && (
         <div
           role="status"
           className="p-4 rounded-xl bg-[#F0F9FF] dark:bg-[#0C263B] border border-[#BAE6FD] dark:border-[#1E496D] text-xs text-[#0369A1] dark:text-[#7DD3FC] leading-relaxed font-medium"
         >
-          تم فتح استوديو الشهادات مؤقتاً لك لتنفيذ مهمة إصدار شهادات الشكر والتقدير، وتُلغى هذه الصلاحية تلقائياً عند اعتماد إتمام المهمة.
+          تم فتح قوالب الشهادات مؤقتاً لك لتنفيذ مهمة إصدار شهادات الشكر والتقدير، وتُلغى هذه الصلاحية تلقائياً عند اعتماد إتمام المهمة.
         </div>
       )}
-
-      {/* 6 Clear Category Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-        {resolvedCategories.map((category) => {
-          const Icon = category.Icon;
-          const active = activeTab === category.id;
-          return (
-            <button
-              key={category.id}
-              type="button"
-              onClick={() => {
-                setActiveTab(category.id);
-                setFeedback(null);
-                setErrorMsg(null);
-              }}
-              aria-pressed={active}
-              className={`text-right rounded-xl border p-3.5 transition-all flex flex-col gap-2 min-h-[92px] ${
-                active
-                  ? 'itsu-btn-soft-theme border-[#0284C7] dark:border-[#38BDF8] shadow-sm'
-                  : 'itsu-surface-card itsu-card-hover'
-              }`}
-            >
-              <div className="flex items-center gap-2">
-                <span
-                  className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
-                    active
-                      ? 'itsu-btn-theme-gradient text-white'
-                      : 'bg-[#EEF6FD] dark:bg-[#102238] text-[#0369A1] dark:text-[#38BDF8]'
-                  }`}
-                >
-                  <Icon className="w-4 h-4" aria-hidden="true" />
-                </span>
-                <span className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9] leading-snug">
-                  {category.label}
-                </span>
-              </div>
-              <p className="text-[11px] text-[#475569] dark:text-[#CBD5E1] leading-relaxed">
-                {category.description}
-              </p>
-            </button>
-          );
-        })}
-      </div>
 
       {errorMsg && (
         <div
@@ -1331,6 +1366,35 @@ export function MediaStudioSection({
       )}
 
       <Suspense fallback={<StudioTabFallback />}>
+        {activeTab === 'gallery' && (
+          <MediaGalleryAdminSection
+            mediaPhotos={mediaPhotos}
+            committees={committees}
+            userUid={userUid}
+            userName={userName}
+            userRole={userRole}
+            grantedPermissions={grantedPermissions}
+            activeMediaTaskId={activeMediaTaskId}
+            prefill={prefill}
+            onClearPrefill={onClearPrefill}
+            onRequireAuth={onRequireAuth}
+            onOpenHomeCustomizer={
+              visibleTabs.includes('appearance')
+                ? () => onSelectTab?.('appearance')
+                : undefined
+            }
+          />
+        )}
+
+        {activeTab === 'appearance' && visibleTabs.includes('appearance') && (
+          <HomeCustomizerPanel
+            unionSettings={unionSettings}
+            mediaPhotos={mediaPhotos}
+            userUid={userUid}
+            onFeedback={(msg) => setFeedback(msg)}
+          />
+        )}
+
         {/* Category 2: Apparel & Field Uniforms */}
         {activeTab === 'apparel' && <ApparelShowcase />}
 

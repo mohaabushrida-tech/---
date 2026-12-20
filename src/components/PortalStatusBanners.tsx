@@ -1,7 +1,9 @@
 import {
+  Award,
   BarChart3,
   Bell,
   BellPlus,
+  Camera,
   CheckCircle2,
   ChevronDown,
   ClipboardList,
@@ -9,8 +11,13 @@ import {
   CreditCard,
   FileSpreadsheet,
   IdCard,
+  Inbox,
+  MonitorPlay,
   Paintbrush,
+  Palette,
   Shield,
+  Shirt,
+  Signpost,
   Users,
   Wallet,
   WifiOff,
@@ -19,10 +26,17 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { useOnlineStatus } from '../hooks/usePWAInstall';
-import type { NavSection, NotificationItem, UserProfile, UserRole } from '../types/itsu';
+import type {
+  MediaStudioTab,
+  NavSection,
+  NotificationItem,
+  UserProfile,
+  UserRole,
+} from '../types/itsu';
 import { resolveNextMenuIndex } from '../utils/menuKeyboard';
 import {
   DASHBOARD_TAB_META,
+  MEDIA_STUDIO_TAB_META,
   type DashboardNavGroupId,
   type DashboardSubTab,
   getRoleLabel,
@@ -35,16 +49,28 @@ const DESKTOP_GROUP_ICONS: Record<DashboardNavGroupId, LucideIcon> = {
 };
 
 const DESKTOP_SUBTAB_ICONS: Record<DashboardSubTab, LucideIcon> = {
+  inbox: Inbox,
   analytics: BarChart3,
   budget: Wallet,
   audit: ClipboardList,
   memberships: CheckCircle2,
   broadcast: BellPlus,
   cards_print: CreditCard,
-  appearance: Paintbrush,
   rbac: Shield,
   union_plan: FileSpreadsheet,
 };
+
+const DESKTOP_MEDIA_ICONS: Record<MediaStudioTab, LucideIcon> = {
+  gallery: Camera,
+  appearance: Paintbrush,
+  certificates: Award,
+  social_slides: MonitorPlay,
+  signage: Signpost,
+  apparel: Shirt,
+  identity_kit: Palette,
+};
+
+type DesktopDropdownId = DashboardNavGroupId | 'media_studio';
 
 export interface WorkspaceTabItem {
   id: NavSection;
@@ -73,6 +99,9 @@ interface PortalStatusBannersProps {
   activeDashboardSubTab?: DashboardSubTab;
   pendingMembershipsCount?: number;
   onSelectDashboardTool?: (tab: DashboardSubTab) => void;
+  visibleMediaStudioTabs?: MediaStudioTab[];
+  activeMediaStudioTab?: MediaStudioTab;
+  onSelectMediaStudioTool?: (tab: MediaStudioTab) => void;
   liveToast: NotificationItem | null;
   authNotice: string | null;
   roleSyncError: string | null;
@@ -100,6 +129,9 @@ export function PortalStatusBanners({
   activeDashboardSubTab,
   pendingMembershipsCount = 0,
   onSelectDashboardTool,
+  visibleMediaStudioTabs = [],
+  activeMediaStudioTab,
+  onSelectMediaStudioTool,
   liveToast,
   authNotice,
   roleSyncError,
@@ -112,9 +144,9 @@ export function PortalStatusBanners({
   onRetryRoleSync,
 }: PortalStatusBannersProps) {
   const isOnline = useOnlineStatus();
-  const [openDesktopGroup, setOpenDesktopGroup] = useState<DashboardNavGroupId | null>(null);
+  const [openDesktopGroup, setOpenDesktopGroup] = useState<DesktopDropdownId | null>(null);
   const dropdownBarRef = useRef<HTMLDivElement>(null);
-  const triggerRefs = useRef<Partial<Record<DashboardNavGroupId, HTMLButtonElement | null>>>({});
+  const triggerRefs = useRef<Partial<Record<DesktopDropdownId, HTMLButtonElement | null>>>({});
   const menuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -303,6 +335,80 @@ export function PortalStatusBanners({
                 <span className="text-xs text-[#475569] dark:text-[#94A3B8] whitespace-nowrap">
                   عضو معتمد · كلية تقنية المعلومات
                 </span>
+              )}
+
+              {visibleMediaStudioTabs.length > 0 && (
+                <div className="relative">
+                  <button
+                    ref={(el) => {
+                      triggerRefs.current.media_studio = el;
+                    }}
+                    type="button"
+                    aria-haspopup="menu"
+                    aria-expanded={openDesktopGroup === 'media_studio'}
+                    onClick={() =>
+                      setOpenDesktopGroup((prev) =>
+                        prev === 'media_studio' ? null : 'media_studio'
+                      )
+                    }
+                    className={`min-h-[38px] inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold whitespace-nowrap transition-colors ${
+                      openDesktopGroup === 'media_studio' || activeSection === 'media_studio'
+                        ? 'bg-[#7C3AED] text-white border-[#7C3AED]'
+                        : 'bg-white/85 dark:bg-[#102238] text-[#334155] dark:text-[#CBD5E1] border-[#E2E8F0] dark:border-[#203959] hover:border-[#7C3AED] dark:hover:border-[#A78BFA]'
+                    }`}
+                  >
+                    <Palette className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span>استوديو الإعلام</span>
+                    <ChevronDown
+                      className={`w-3.5 h-3.5 transition-transform duration-150 ${
+                        openDesktopGroup === 'media_studio' ? 'rotate-180' : ''
+                      }`}
+                      aria-hidden="true"
+                    />
+                  </button>
+
+                  {openDesktopGroup === 'media_studio' && (
+                    <div
+                      ref={menuRef}
+                      role="menu"
+                      aria-label="استوديو الإعلام"
+                      onKeyDown={handleMenuKeyDown}
+                      className="absolute right-0 top-full mt-1.5 w-64 rounded-xl border border-[#CBD5E1] dark:border-[#203959] bg-white dark:bg-[#0E1C2F] shadow-xl p-1.5 space-y-0.5 z-50"
+                    >
+                      <div className="px-2.5 py-1 text-xs font-semibold text-[#64748B] dark:text-[#94A3B8]">
+                        المعرض، تخصيص الواجهة، الهوية، والشهادات
+                      </div>
+                      {visibleMediaStudioTabs.map((tabId) => {
+                        const SubIcon = DESKTOP_MEDIA_ICONS[tabId];
+                        const meta = MEDIA_STUDIO_TAB_META[tabId];
+                        const isSelected =
+                          activeSection === 'media_studio' && activeMediaStudioTab === tabId;
+                        return (
+                          <button
+                            key={tabId}
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              onSelectMediaStudioTool?.(tabId);
+                              setOpenDesktopGroup(null);
+                            }}
+                            className={`w-full min-h-[40px] flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-right transition-colors ${
+                              isSelected
+                                ? 'bg-[#F5F3FF] dark:bg-[#231942] text-[#6D28D9] dark:text-[#C4B5FD]'
+                                : 'text-[#0F172A] dark:text-[#E2E8F0] hover:bg-[#F8FAFC] dark:hover:bg-[#13263E]'
+                            }`}
+                          >
+                            <SubIcon
+                              className="w-3.5 h-3.5 shrink-0 text-[#7C3AED] dark:text-[#A78BFA]"
+                              aria-hidden="true"
+                            />
+                            <span className="truncate">{meta.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
               )}
 
               {visibleDashboardGroups.length > 0 && (

@@ -1,10 +1,11 @@
 import {
+  Award,
+  BookMarked,
   BookOpen,
   Building2,
-  Camera,
+  Calendar,
   CheckSquare,
   FileText,
-  Palette,
   Users,
 } from 'lucide-react';
 import {
@@ -16,7 +17,6 @@ import {
 } from 'react';
 import { ConfirmDialogProvider } from './components/ConfirmDialog';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import type { MediaStudioTab } from './components/MediaStudioSection';
 import { PortalFooter } from './components/PortalFooter';
 import { PortalMainContent } from './components/PortalMainContent';
 import { PortalStatusBanners, type WorkspaceTabItem } from './components/PortalStatusBanners';
@@ -31,7 +31,14 @@ import {
   resendUserVerificationEmail,
 } from './services/authGovernanceService';
 import { markNotificationsRead } from './services/membershipService';
-import type { NavSection, NotificationItem } from './types/itsu';
+import type {
+  MediaStudioPrefill,
+  MediaStudioTab,
+  NavSection,
+  NewsDraftPrefill,
+  NotificationItem,
+  TaskPrefill,
+} from './types/itsu';
 import {
   buildPortalSectionUrl,
   getSectionDocumentTitle,
@@ -57,11 +64,16 @@ import {
   saveLocalReadNotificationIds,
 } from './utils/notifications';
 import {
+  buildAdminInboxSummary,
+  buildAdminIncomingNotificationItems,
+} from './utils/notificationEvents';
+import {
   canParticipateInSafetyValveVote,
   type DashboardSubTab,
   filterVisibleNotifications,
   getRoleLabel,
   getVisibleDashboardGroups,
+  getVisibleMediaStudioTabs,
   getVisibleSections,
   hasMinRole,
   hasPermission,
@@ -80,8 +92,11 @@ function ItsuPortalApp() {
     return parsePortalDeepLink(window.location.search);
   });
   const [activeSection, setActiveSection] = useState<NavSection>(deepLink.section ?? 'overview');
-  const [dashboardSubTab, setDashboardSubTab] = useState<DashboardSubTab>('analytics');
+  const [dashboardSubTab, setDashboardSubTab] = useState<DashboardSubTab>('inbox');
   const [mediaStudioTab, setMediaStudioTab] = useState<MediaStudioTab>('certificates');
+  const [mediaStudioPrefill, setMediaStudioPrefill] = useState<MediaStudioPrefill | null>(null);
+  const [newsDraftPrefill, setNewsDraftPrefill] = useState<NewsDraftPrefill | null>(null);
+  const [taskPrefill, setTaskPrefill] = useState<TaskPrefill | null>(null);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [preselectedCommitteeName, setPreselectedCommitteeName] = useState<string | null>(null);
   const [broadcastPrefillCommitteeId, setBroadcastPrefillCommitteeId] = useState<string | null>(null);
@@ -332,6 +347,32 @@ function ItsuPortalApp() {
     setColorMode((prev) => persistColorMode(toggleColorMode(prev)));
   }, []);
 
+  const adminInboxItems = useMemo(
+    () =>
+      isApprovedAccess && authUser
+        ? buildAdminInboxSummary({
+            userRole,
+            grantedPermissions,
+            allUsers,
+            supportTickets,
+            lostCardRequests,
+            profileChangeRequests,
+            tasks,
+          })
+        : [],
+    [
+      isApprovedAccess,
+      authUser,
+      userRole,
+      grantedPermissions,
+      allUsers,
+      supportTickets,
+      lostCardRequests,
+      profileChangeRequests,
+      tasks,
+    ]
+  );
+
   const visibleNotifications = useMemo(() => {
     const mergedMap = new Map<string, NotificationItem>();
     for (const item of [
@@ -346,7 +387,7 @@ function ItsuPortalApp() {
       committees.find((c) => c.id === userCommitteeId)?.name ??
       userProfile?.committeeInterest ??
       null;
-    return filterVisibleNotifications({
+    const filteredPersistent = filterVisibleNotifications({
       notifications: Array.from(mergedMap.values()).sort((a, b) =>
         b.createdAt.localeCompare(a.createdAt)
       ),
@@ -359,6 +400,11 @@ function ItsuPortalApp() {
       userCommitteeName: matchedCommitteeName,
       rsvpEventIds: userEventRsvpIds,
     });
+    const liveAdminItems =
+      authUser && adminInboxItems.length > 0
+        ? buildAdminIncomingNotificationItems(adminInboxItems, authUser.uid)
+        : [];
+    return [...liveAdminItems, ...filteredPersistent];
   }, [
     notifications,
     memberScopedNotifications,
@@ -370,8 +416,9 @@ function ItsuPortalApp() {
     isApprovedAccess,
     userRole,
     activeParticipantInitiativeIds,
-    authUser?.uid,
+    authUser,
     userEventRsvpIds,
+    adminInboxItems,
   ]);
 
   const hasInitiativeNotifications = activeParticipantInitiativeIds.length > 0;
@@ -397,10 +444,11 @@ function ItsuPortalApp() {
     [userProfile?.readNotificationIds, localReadIds]
   );
 
-  const unreadCount = useMemo(
-    () => getUnreadNotifications(visibleNotifications, readIds).length,
-    [visibleNotifications, readIds]
-  );
+  const unreadCount = useMemo(() => {
+    const persistentItems = visibleNotifications.filter((n) => !n.isLiveAdminAlert);
+    const liveCount = visibleNotifications.length - persistentItems.length;
+    return getUnreadNotifications(persistentItems, readIds).length + liveCount;
+  }, [visibleNotifications, readIds]);
 
   useEffect(() => {
     if (liveToast && readIds.includes(liveToast.id)) {
@@ -412,26 +460,28 @@ function ItsuPortalApp() {
 
   const handleMarkAllRead = useCallback(async () => {
     setLiveToast(null);
-    if (visibleNotifications.length === 0) return;
+    const persistentIds = visibleNotifications
+      .filter((n) => !n.isLiveAdminAlert)
+      .map((n) => n.id);
+    if (persistentIds.length === 0) return;
 
-    const visibleIds = visibleNotifications.map((n) => n.id);
-    const mergedIds = mergeReadNotificationIds(readIds, visibleIds);
+    const mergedIds = mergeReadNotificationIds(readIds, persistentIds);
 
-    if (hasMissingReadNotificationIds(localReadIds, visibleIds)) {
+    if (hasMissingReadNotificationIds(localReadIds, persistentIds)) {
       const saved = saveLocalReadNotificationIds(readStorageKey, mergedIds);
       setLocalReadIds(saved);
     }
 
     if (!authUser || !userProfile) return;
     const remoteReadIds = userProfile.readNotificationIds ?? [];
-    if (!hasMissingReadNotificationIds(remoteReadIds, visibleIds)) return;
+    if (!hasMissingReadNotificationIds(remoteReadIds, persistentIds)) return;
 
     const writeKey = `${authUser.uid}:${mergedIds.join(',')}`;
     if (lastPersistedReadKeyRef.current === writeKey) return;
     lastPersistedReadKeyRef.current = writeKey;
 
     try {
-      await markNotificationsRead(authUser.uid, visibleIds, remoteReadIds);
+      await markNotificationsRead(authUser.uid, persistentIds, remoteReadIds);
     } catch {
       if (lastPersistedReadKeyRef.current === writeKey) {
         lastPersistedReadKeyRef.current = '';
@@ -447,16 +497,33 @@ function ItsuPortalApp() {
     setLiveToast,
   ]);
 
-  const handleOpenNotifications = useCallback(() => {
-    setNotificationsOpen(true);
-    void handleMarkAllRead();
-  }, [handleMarkAllRead]);
+  const handleMarkOneRead = useCallback(
+    async (notificationId: string) => {
+      if (!notificationId) return;
+      const mergedIds = mergeReadNotificationIds(readIds, [notificationId]);
+      if (hasMissingReadNotificationIds(localReadIds, [notificationId])) {
+        const saved = saveLocalReadNotificationIds(readStorageKey, mergedIds);
+        setLocalReadIds(saved);
+      }
+      if (liveToast?.id === notificationId) {
+        setLiveToast(null);
+      }
+      if (!authUser || !userProfile) return;
+      const remoteReadIds = userProfile.readNotificationIds ?? [];
+      if (!hasMissingReadNotificationIds(remoteReadIds, [notificationId])) return;
+      try {
+        await markNotificationsRead(authUser.uid, [notificationId], remoteReadIds);
+      } catch {
+        // Non-blocking remote read sync
+      }
+    },
+    [readIds, localReadIds, readStorageKey, liveToast?.id, setLiveToast, authUser, userProfile]
+  );
 
-  useEffect(() => {
-    if (notificationsOpen && visibleNotifications.length > 0) {
-      void handleMarkAllRead();
-    }
-  }, [notificationsOpen, visibleNotifications, handleMarkAllRead]);
+  const handleOpenNotifications = useCallback(() => {
+    setLiveToast(null);
+    setNotificationsOpen(true);
+  }, [setLiveToast]);
 
   const departments = useMemo(() => resolveDepartments(unionSettings), [unionSettings]);
 
@@ -516,6 +583,23 @@ function ItsuPortalApp() {
       isElectorListed,
     ]
   );
+  const visibleMediaStudioTabs = useMemo(
+    () =>
+      getVisibleMediaStudioTabs({
+        role: userRole,
+        grantedPermissions,
+        hasCertificatesTaskGrant: taskCapabilities.hasCapability('certificates_issue'),
+        hasMediaUploadTaskGrant: taskCapabilities.hasCapability('media_upload'),
+      }),
+    [userRole, grantedPermissions, taskCapabilities]
+  );
+  const resolvedMediaStudioTab = useMemo<MediaStudioTab>(
+    () =>
+      visibleMediaStudioTabs.includes(mediaStudioTab)
+        ? mediaStudioTab
+        : visibleMediaStudioTabs[0] ?? 'certificates',
+    [visibleMediaStudioTabs, mediaStudioTab]
+  );
   const resolvedDashboardSubTab = useMemo<DashboardSubTab>(() => {
     const allVisibleTabs = visibleDashboardGroups.flatMap((g) => g.items);
     return allVisibleTabs.includes(dashboardSubTab)
@@ -554,11 +638,14 @@ function ItsuPortalApp() {
             },
           ]
         : []),
-      ...(visibleSections.includes('media_admin')
-        ? [{ id: 'media_admin' as const, label: 'معرض فريق الإعلام', Icon: Camera }]
+      ...(visibleSections.includes('resources')
+        ? [{ id: 'resources' as const, label: 'بنك المقررات', Icon: BookMarked }]
         : []),
-      ...(visibleSections.includes('media_studio')
-        ? [{ id: 'media_studio' as const, label: 'استوديو الإعلام والشهادات', Icon: Palette }]
+      ...(visibleSections.includes('calendar')
+        ? [{ id: 'calendar' as const, label: 'التقويم الموحّد', Icon: Calendar }]
+        : []),
+      ...(visibleSections.includes('showcase')
+        ? [{ id: 'showcase' as const, label: 'حصاد الفصل', Icon: Award }]
         : []),
       ...(visibleSections.includes('official_templates')
         ? [{ id: 'official_templates' as const, label: 'القوالب الإدارية والأرشيف', Icon: FileText }]
@@ -611,6 +698,57 @@ function ItsuPortalApp() {
       navigateToSection('dashboard');
     },
     [navigateToSection]
+  );
+  const handleSelectMediaStudioTab = useCallback(
+    (tab: MediaStudioTab, prefill?: MediaStudioPrefill | null) => {
+      setMediaStudioTab(tab);
+      setMediaStudioPrefill(prefill ?? null);
+      navigateToSection('media_studio');
+    },
+    [navigateToSection]
+  );
+  const handleSelectMediaStudioTool = useCallback(
+    (tab: MediaStudioTab) => {
+      handleSelectMediaStudioTab(tab);
+    },
+    [handleSelectMediaStudioTab]
+  );
+  const handleClearMediaStudioPrefill = useCallback(() => setMediaStudioPrefill(null), []);
+  const handleOpenNewsDraft = useCallback(
+    (prefill: NewsDraftPrefill) => {
+      setNewsDraftPrefill(prefill);
+      navigateToSection('news');
+    },
+    [navigateToSection]
+  );
+  const handleClearNewsDraftPrefill = useCallback(() => setNewsDraftPrefill(null), []);
+  const handleOpenActivityTask = useCallback(
+    (prefill: TaskPrefill) => {
+      setTaskPrefill(prefill);
+      navigateToSection('tasks');
+    },
+    [navigateToSection]
+  );
+  const handleClearTaskPrefill = useCallback(() => setTaskPrefill(null), []);
+  const handleOpenNotification = useCallback(
+    (item: NotificationItem) => {
+      setNotificationsOpen(false);
+      if (item.linkedTaskId) {
+        handleOpenTask(item.linkedTaskId);
+        return;
+      }
+      if (item.actionSection === 'dashboard') {
+        if (item.actionSubTab) {
+          setDashboardSubTab(item.actionSubTab as DashboardSubTab);
+        }
+        navigateToSection('dashboard');
+        return;
+      }
+      if (item.actionSection && visibleSections.includes(item.actionSection)) {
+        navigateToSection(item.actionSection);
+      }
+    },
+    [handleOpenTask, navigateToSection, visibleSections]
   );
   const handleOpenSignIn = useCallback(() => openAuthModal(), [openAuthModal]);
   const handleDismissLiveToast = useCallback(() => setLiveToast(null), [setLiveToast]);
@@ -666,7 +804,11 @@ function ItsuPortalApp() {
       academicSessionStudentId,
       academicSessionPasses,
       preselectedCommitteeName,
-      mediaStudioTab,
+      mediaStudioTab: resolvedMediaStudioTab,
+      visibleMediaStudioTabs,
+      mediaStudioPrefill,
+      newsDraftPrefill,
+      taskPrefill,
       resolvedDashboardSubTab,
       broadcastPrefillCommitteeId,
       authModalOpen,
@@ -681,12 +823,19 @@ function ItsuPortalApp() {
       onAcademicIdSignOut: handleAcademicIdSignOut,
       onRefreshAcademicPasses: refreshAcademicSessionPasses,
       onRefreshEventRsvpState: refreshEventRsvpState,
-      onSelectMediaStudioTab: setMediaStudioTab,
+      onSelectMediaStudioTab: handleSelectMediaStudioTab,
+      onClearMediaStudioPrefill: handleClearMediaStudioPrefill,
+      onOpenNewsDraft: handleOpenNewsDraft,
+      onClearNewsDraftPrefill: handleClearNewsDraftPrefill,
+      onOpenActivityTask: handleOpenActivityTask,
+      onClearTaskPrefill: handleClearTaskPrefill,
       onSelectDashboardSubTab: setDashboardSubTab,
       onOpenCommitteeBroadcast: handleOpenCommitteeBroadcast,
       onClearBroadcastPrefill: handleClearBroadcastPrefill,
       onCloseNotifications: handleCloseNotifications,
       onMarkAllRead: handleMarkAllRead,
+      onMarkOneRead: handleMarkOneRead,
+      onOpenNotification: handleOpenNotification,
       hasMoreNews,
       hasMoreEvents,
       hasMoreInitiatives,
@@ -752,7 +901,11 @@ function ItsuPortalApp() {
       academicSessionStudentId,
       academicSessionPasses,
       preselectedCommitteeName,
-      mediaStudioTab,
+      resolvedMediaStudioTab,
+      visibleMediaStudioTabs,
+      mediaStudioPrefill,
+      newsDraftPrefill,
+      taskPrefill,
       resolvedDashboardSubTab,
       broadcastPrefillCommitteeId,
       authModalOpen,
@@ -766,10 +919,18 @@ function ItsuPortalApp() {
       handleAcademicIdSignOut,
       refreshAcademicSessionPasses,
       refreshEventRsvpState,
+      handleSelectMediaStudioTab,
+      handleClearMediaStudioPrefill,
+      handleOpenNewsDraft,
+      handleClearNewsDraftPrefill,
+      handleOpenActivityTask,
+      handleClearTaskPrefill,
       handleOpenCommitteeBroadcast,
       handleClearBroadcastPrefill,
       handleCloseNotifications,
       handleMarkAllRead,
+      handleMarkOneRead,
+      handleOpenNotification,
       hasMoreNews,
       hasMoreEvents,
       hasMoreInitiatives,
@@ -819,6 +980,9 @@ function ItsuPortalApp() {
         visibleDashboardGroups={visibleDashboardGroups}
         activeDashboardSubTab={resolvedDashboardSubTab}
         onSelectDashboardTool={handleSelectDashboardTool}
+        visibleMediaStudioTabs={visibleMediaStudioTabs}
+        activeMediaStudioTab={resolvedMediaStudioTab}
+        onSelectMediaStudioTool={handleSelectMediaStudioTool}
       />
 
       <PortalStatusBanners
@@ -836,6 +1000,9 @@ function ItsuPortalApp() {
         activeDashboardSubTab={resolvedDashboardSubTab}
         pendingMembershipsCount={pendingMembershipsCount}
         onSelectDashboardTool={handleSelectDashboardTool}
+        visibleMediaStudioTabs={visibleMediaStudioTabs}
+        activeMediaStudioTab={resolvedMediaStudioTab}
+        onSelectMediaStudioTool={handleSelectMediaStudioTool}
         liveToast={liveToast}
         authNotice={authNotice}
         roleSyncError={roleSyncError}

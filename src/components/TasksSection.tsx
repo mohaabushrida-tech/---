@@ -46,6 +46,7 @@ import type {
   TaskComment,
   TaskForce,
   TaskMilestone,
+  TaskPrefill,
   TaskPriority,
   TaskStatus,
   UserProfile,
@@ -102,6 +103,8 @@ interface TasksSectionProps {
   activeTermLabel?: string;
   initialFocusedTaskId?: string | null;
   onClearFocusedTask?: () => void;
+  taskPrefill?: TaskPrefill | null;
+  onClearTaskPrefill?: () => void;
   taskCapabilities?: ActiveTaskCapabilitiesSummary;
   hasMoreTasks?: boolean;
   onLoadMoreTasks?: () => void;
@@ -151,6 +154,8 @@ export function TasksSection({
   activeTermLabel,
   initialFocusedTaskId,
   onClearFocusedTask,
+  taskPrefill = null,
+  onClearTaskPrefill,
   hasMoreTasks = false,
   onLoadMoreTasks,
   onRequireAuth,
@@ -215,6 +220,29 @@ export function TasksSection({
       onClearFocusedTask?.();
     }
   }, [initialFocusedTaskId, tasks, onClearFocusedTask]);
+
+  useEffect(() => {
+    if (!taskPrefill) return;
+    setEditingTask(null);
+    setTitle(taskPrefill.title ?? '');
+    setDescription('');
+    setCommitteeId(
+      scopedCommitteeId ?? taskPrefill.committeeId ?? committees[0]?.id ?? 'technical'
+    );
+    setAssigneeId(userUid ?? '');
+    setCoAssigneeUids([]);
+    setGrantedCapability('none');
+    setDueDate('');
+    setPriority('high');
+    setTaskStatus('pending');
+    setMilestones([]);
+    setTaskForceId('');
+    setLinkedEventId(taskPrefill.linkedEventId ?? '');
+    setLinkedInitiativeId(taskPrefill.linkedInitiativeId ?? '');
+    setFormError(null);
+    setShowTaskModal(true);
+    onClearTaskPrefill?.();
+  }, [taskPrefill, scopedCommitteeId, committees, userUid, onClearTaskPrefill]);
 
   const assignableMembers = useMemo<AssignableTaskMember[]>(() => {
     const selectedCommitteeName =
@@ -1250,6 +1278,11 @@ export function TasksSection({
                           onEdit={openEditModal}
                           onCancelTask={(item) => void handleCancelTask(item)}
                           onDelete={(item) => void handleDeleteTask(item)}
+                          onOpenActivity={
+                            onNavigate
+                              ? (kind) => onNavigate(kind === 'event' ? 'events' : 'initiatives')
+                              : undefined
+                          }
                         />
                       );
                     })}
