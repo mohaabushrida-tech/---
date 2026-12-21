@@ -11,16 +11,24 @@ import type {
   NavSection,
   NewsPost,
   UnionSettings,
+  UserRole,
 } from '../types/itsu';
 import { resolveHomeCustomization } from '../utils/homeConfig';
 import { resolvePublicMetricsDisplay, type MonthlyPerformanceReport } from '../utils/metrics';
+import { MemberDailyStrip } from './overview/MemberDailyStrip';
 import { OverviewHeroSection } from './overview/OverviewHeroSection';
 import { OverviewPhotoLightbox } from './overview/OverviewPhotoLightbox';
 import { OverviewPublicSections } from './overview/OverviewPublicSections';
+import { FeaturedStudiosStrip } from './studios/FeaturedStudiosStrip';
 
 interface OverviewSectionProps {
   isSignedIn: boolean;
   isApprovedMember: boolean;
+  userName?: string | null;
+  userRole?: UserRole;
+  userCommitteeId?: string;
+  hasMediaPermission?: boolean;
+  pendingTasksCount?: number;
   committees: Committee[];
   councilProfiles?: CouncilProfile[];
   activeTermLabel?: string;
@@ -33,6 +41,7 @@ interface OverviewSectionProps {
   isSettingsLoading?: boolean;
   report: MonthlyPerformanceReport;
   onNavigate: (section: NavSection) => void;
+  onOpenQuickJump?: () => void;
   onJoinCommittee?: (committeeName: string) => void;
   onRequireAuth: () => void;
 }
@@ -40,6 +49,11 @@ interface OverviewSectionProps {
 export function OverviewSection({
   isSignedIn,
   isApprovedMember,
+  userName,
+  userRole = 'student',
+  userCommitteeId,
+  hasMediaPermission = false,
+  pendingTasksCount = 0,
   committees,
   activeTermLabel,
   mediaPhotos,
@@ -51,6 +65,7 @@ export function OverviewSection({
   isSettingsLoading = false,
   report,
   onNavigate,
+  onOpenQuickJump,
   onJoinCommittee,
   onRequireAuth,
 }: OverviewSectionProps) {
@@ -144,8 +159,10 @@ export function OverviewSection({
 
   const heroImageSrc = resolvedHome.heroImageUrl || heroCampusImg;
 
+  const isMemberView = isSignedIn && isApprovedMember;
+
   return (
-    <div className="space-y-7 sm:space-y-9">
+    <div className="space-y-6 sm:space-y-9">
       <OverviewHeroSection
         resolvedHome={resolvedHome}
         brandCode={brandCode}
@@ -159,6 +176,30 @@ export function OverviewSection({
         onCtaAction={handleCtaAction}
         onNavigateSupport={() => onNavigate('support')}
       />
+
+      {isMemberView && (
+        <>
+          <MemberDailyStrip
+            userName={userName}
+            userRole={userRole}
+            userCommitteeId={userCommitteeId}
+            hasMediaPermission={hasMediaPermission}
+            pendingTasksCount={pendingTasksCount}
+            onNavigate={onNavigate}
+            onOpenQuickJump={onOpenQuickJump}
+          />
+          <FeaturedStudiosStrip
+            isSignedIn={isSignedIn}
+            isApprovedMember={isApprovedMember}
+            isMemberView
+            userRole={userRole}
+            userCommitteeId={userCommitteeId}
+            hasMediaPermission={hasMediaPermission}
+            onNavigate={onNavigate}
+            onRequireAuth={onRequireAuth}
+          />
+        </>
+      )}
 
       {resolvedHome.sectionOrder.map((sectionKey) => (
         <OverviewPublicSections
@@ -183,6 +224,19 @@ export function OverviewSection({
           onSelectPhoto={setSelectedPhoto}
         />
       ))}
+
+      {!isMemberView && (
+        <FeaturedStudiosStrip
+          isSignedIn={isSignedIn}
+          isApprovedMember={isApprovedMember}
+          isMemberView={false}
+          userRole={userRole}
+          userCommitteeId={userCommitteeId}
+          hasMediaPermission={hasMediaPermission}
+          onNavigate={onNavigate}
+          onRequireAuth={onRequireAuth}
+        />
+      )}
 
       <OverviewPhotoLightbox photo={selectedPhoto} onClose={() => setSelectedPhoto(null)} />
     </div>

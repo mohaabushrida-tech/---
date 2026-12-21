@@ -425,6 +425,7 @@ export function getVisibleSections(params: {
   grantedPermissions?: PermissionKey[];
   canEmergencyAppointPresident?: boolean;
   hasCommittee?: boolean;
+  committeeId?: string;
   hasAssignedTasks?: boolean;
   activeTaskCapabilities?: TaskCapability[];
 }): NavSection[] {
@@ -433,6 +434,8 @@ export function getVisibleSections(params: {
   }
 
   const capSet = new Set<TaskCapability>(params.activeTaskCapabilities ?? []);
+  const normCommittee = (params.committeeId ?? '').trim().toLowerCase();
+  const isExec = params.role === 'super_admin' || hasMinRole(params.role, 'executive');
 
   const sections: NavSection[] = [
     'overview',
@@ -449,6 +452,21 @@ export function getVisibleSections(params: {
 
   if (Boolean(params.hasCommittee) || hasMinRole(params.role, 'committee_deputy')) {
     sections.push('committee_hub');
+  }
+  if (isExec || (hasMinRole(params.role, 'council_member') && normCommittee === 'technical')) {
+    sections.push('studio_tech');
+  }
+  if (isExec || (hasMinRole(params.role, 'council_member') && normCommittee === 'academic')) {
+    sections.push('studio_academic');
+  }
+  if (isExec || (hasMinRole(params.role, 'council_member') && normCommittee === 'activities')) {
+    sections.push('studio_activities');
+  }
+  if (isExec || (hasMinRole(params.role, 'committee_deputy') && normCommittee === 'pr')) {
+    sections.push('studio_pr');
+  }
+  if (isExec) {
+    sections.push('studio_presidency');
   }
   if (canAccessTasks(params.role) || Boolean(params.hasAssignedTasks)) {
     sections.push('tasks');

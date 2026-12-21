@@ -1,8 +1,65 @@
-import { Suspense } from 'react';
+import { Search, Users } from 'lucide-react';
+import { Suspense, type ReactNode } from 'react';
 import { usePortalContext } from '../context/PortalContext';
+import type { NavSection, StudioId } from '../types/itsu';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
+import { STUDIO_MAP } from '../utils/studioCore';
+import { CommitteeEmblem } from './CommitteeEmblem';
 import { OverviewSection } from './OverviewSection';
 import { SectionLoadingSkeleton } from './SectionLoadingSkeleton';
+
+function StudioWorkspaceFrame({
+  studioId,
+  canOpenTeam,
+  onNavigate,
+  onOpenQuickJump,
+  children,
+}: {
+  studioId: StudioId;
+  canOpenTeam: boolean;
+  onNavigate: (section: NavSection) => void;
+  onOpenQuickJump?: () => void;
+  children: ReactNode;
+}) {
+  const meta = STUDIO_MAP[studioId];
+  return (
+    <div data-studio-theme={studioId} className="space-y-4">
+      <div className="rounded-xl border itsu-studio-surface px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5 print:hidden">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <CommitteeEmblem committeeId={studioId} committeeName={meta.label} size={28} />
+          <div className="min-w-0 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+            <span className="font-extrabold truncate">{meta.label}</span>
+            <span className="opacity-50 hidden sm:inline" aria-hidden="true">·</span>
+            <span className="opacity-85 hidden sm:inline truncate">{meta.kicker}</span>
+          </div>
+        </div>
+        <div className="flex items-center gap-1.5 shrink-0">
+          {canOpenTeam && (
+            <button
+              type="button"
+              onClick={() => onNavigate('committee_hub')}
+              className="min-h-[36px] inline-flex items-center gap-1.5 px-2.5 rounded-lg border border-current/25 bg-white/85 dark:bg-[#0B1728]/75 text-[11px] font-bold hover:opacity-90 whitespace-nowrap transition-opacity"
+            >
+              <Users className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>فريق لجنتي</span>
+            </button>
+          )}
+          {onOpenQuickJump && (
+            <button
+              type="button"
+              onClick={onOpenQuickJump}
+              className="min-h-[36px] inline-flex items-center gap-1.5 px-2.5 rounded-lg border itsu-studio-btn-active text-[11px] font-bold whitespace-nowrap transition-colors"
+            >
+              <Search className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>تبديل الأداة</span>
+            </button>
+          )}
+        </div>
+      </div>
+      {children}
+    </div>
+  );
+}
 
 const AuthModal = lazyWithRetry(() =>
   import('./AuthModal').then((m) => ({ default: m.AuthModal }))
@@ -75,6 +132,31 @@ const CommitteesManagementSection = lazyWithRetry(() =>
 const UnionGuideSection = lazyWithRetry(() =>
   import('./UnionGuideSection').then((m) => ({
     default: m.UnionGuideSection,
+  }))
+);
+const TechStudioSection = lazyWithRetry(() =>
+  import('./studios/TechStudioSection').then((m) => ({
+    default: m.TechStudioSection,
+  }))
+);
+const AcademicStudioSection = lazyWithRetry(() =>
+  import('./studios/AcademicStudioSection').then((m) => ({
+    default: m.AcademicStudioSection,
+  }))
+);
+const ActivitiesStudioSection = lazyWithRetry(() =>
+  import('./studios/ActivitiesStudioSection').then((m) => ({
+    default: m.ActivitiesStudioSection,
+  }))
+);
+const PrStudioSection = lazyWithRetry(() =>
+  import('./studios/PrStudioSection').then((m) => ({
+    default: m.PrStudioSection,
+  }))
+);
+const PresidencyStudioSection = lazyWithRetry(() =>
+  import('./studios/PresidencyStudioSection').then((m) => ({
+    default: m.PresidencyStudioSection,
   }))
 );
 
@@ -175,9 +257,12 @@ export function PortalMainContent() {
     focusedTaskId,
     onClearFocusedTask,
     onOpenTask,
+    pendingTasksCount,
+    onOpenQuickJump,
   } = usePortalContext();
 
   const activeCommittees = committees.filter((c) => c.isActive !== false);
+  const canOpenTeam = visibleSections.includes('committee_hub');
 
   return (
     <>
@@ -195,6 +280,14 @@ export function PortalMainContent() {
               <OverviewSection
                 isSignedIn={Boolean(authUser)}
                 isApprovedMember={isApprovedAccess}
+                userName={userProfile?.fullName ?? authUser?.displayName ?? null}
+                userRole={userRole}
+                userCommitteeId={userCommitteeId}
+                hasMediaPermission={
+                  grantedPermissions.includes('templates') ||
+                  grantedPermissions.includes('media_gallery')
+                }
+                pendingTasksCount={pendingTasksCount}
                 committees={activeCommittees}
                 councilProfiles={councilProfiles}
                 activeTermLabel={unionSettings.activeTermLabel}
@@ -207,6 +300,7 @@ export function PortalMainContent() {
                 isSettingsLoading={!unionSettingsReady}
                 report={report}
                 onNavigate={onNavigate}
+                onOpenQuickJump={onOpenQuickJump}
                 onJoinCommittee={(committeeName) => {
                   onSelectPreselectedCommittee(committeeName);
                   onNavigate('membership');
@@ -466,24 +560,138 @@ export function PortalMainContent() {
             {(activeSection === 'media_studio' || activeSection === 'media_admin') &&
               (visibleSections.includes('media_studio') ||
                 visibleSections.includes('media_admin')) && (
-                <MediaStudioSection
-                  userRole={userRole}
-                  grantedPermissions={grantedPermissions}
-                  hasTemporaryCertificateGrant={taskCapabilities.hasCapability('certificates_issue')}
-                  certificateGrantTaskId={taskCapabilities.certificatesTaskId}
-                  activeMediaTaskId={taskCapabilities.mediaUploadTaskId}
-                  unionSettings={unionSettings}
-                  presidentName={activePresidentName}
-                  mediaPhotos={mediaPhotos}
+                <StudioWorkspaceFrame
+                  studioId="media"
+                  canOpenTeam={canOpenTeam}
+                  onNavigate={onNavigate}
+                  onOpenQuickJump={onOpenQuickJump}
+                >
+                  <MediaStudioSection
+                    userRole={userRole}
+                    grantedPermissions={grantedPermissions}
+                    hasTemporaryCertificateGrant={taskCapabilities.hasCapability('certificates_issue')}
+                    certificateGrantTaskId={taskCapabilities.certificatesTaskId}
+                    activeMediaTaskId={taskCapabilities.mediaUploadTaskId}
+                    unionSettings={unionSettings}
+                    presidentName={activePresidentName}
+                    mediaPhotos={mediaPhotos}
+                    userUid={authUser?.uid ?? null}
+                    userName={userProfile?.fullName ?? authUser?.displayName ?? null}
+                    committees={activeCommittees}
+                    initialTab={activeSection === 'media_admin' ? 'gallery' : mediaStudioTab}
+                    prefill={mediaStudioPrefill}
+                    onClearPrefill={onClearMediaStudioPrefill}
+                    onRequireAuth={() => onOpenAuthModal()}
+                    onSelectTab={(tab) => onSelectMediaStudioTab(tab)}
+                  />
+                </StudioWorkspaceFrame>
+              )}
+
+            {activeSection === 'studio_tech' && visibleSections.includes('studio_tech') && (
+              <StudioWorkspaceFrame
+                studioId="technical"
+                canOpenTeam={canOpenTeam}
+                onNavigate={onNavigate}
+                onOpenQuickJump={onOpenQuickJump}
+              >
+                <TechStudioSection
+                  tasks={tasks}
+                  events={events}
                   userUid={authUser?.uid ?? null}
                   userName={userProfile?.fullName ?? authUser?.displayName ?? null}
-                  committees={activeCommittees}
-                  initialTab={activeSection === 'media_admin' ? 'gallery' : mediaStudioTab}
-                  prefill={mediaStudioPrefill}
-                  onClearPrefill={onClearMediaStudioPrefill}
+                  userRole={userRole}
+                  userCommitteeId={userCommitteeId}
+                  onOpenTask={onOpenTask}
                   onRequireAuth={() => onOpenAuthModal()}
-                  onSelectTab={(tab) => onSelectMediaStudioTab(tab)}
                 />
+              </StudioWorkspaceFrame>
+            )}
+
+            {activeSection === 'studio_academic' &&
+              visibleSections.includes('studio_academic') && (
+                <StudioWorkspaceFrame
+                  studioId="academic"
+                  canOpenTeam={canOpenTeam}
+                  onNavigate={onNavigate}
+                  onOpenQuickJump={onOpenQuickJump}
+                >
+                  <AcademicStudioSection
+                    events={events}
+                    userUid={authUser?.uid ?? null}
+                    userName={userProfile?.fullName ?? authUser?.displayName ?? null}
+                    userRole={userRole}
+                    userCommitteeId={userCommitteeId}
+                    onNavigate={onNavigate}
+                    onRequireAuth={() => onOpenAuthModal()}
+                  />
+                </StudioWorkspaceFrame>
+              )}
+
+            {activeSection === 'studio_activities' &&
+              visibleSections.includes('studio_activities') && (
+                <StudioWorkspaceFrame
+                  studioId="activities"
+                  canOpenTeam={canOpenTeam}
+                  onNavigate={onNavigate}
+                  onOpenQuickJump={onOpenQuickJump}
+                >
+                  <ActivitiesStudioSection
+                    events={events}
+                    userUid={authUser?.uid ?? null}
+                    userName={userProfile?.fullName ?? authUser?.displayName ?? null}
+                    userRole={userRole}
+                    userCommitteeId={userCommitteeId}
+                    onOpenEvents={() => onNavigate('events')}
+                    onOpenNewsDraft={(draft) =>
+                      onOpenNewsDraft({
+                        title: draft.title,
+                        summary: draft.summary,
+                        body: draft.body,
+                        category: 'تقرير إنجاز',
+                      })
+                    }
+                    onRequireAuth={() => onOpenAuthModal()}
+                  />
+                </StudioWorkspaceFrame>
+              )}
+
+            {activeSection === 'studio_pr' && visibleSections.includes('studio_pr') && (
+              <StudioWorkspaceFrame
+                studioId="pr"
+                canOpenTeam={canOpenTeam}
+                onNavigate={onNavigate}
+                onOpenQuickJump={onOpenQuickJump}
+              >
+                <PrStudioSection
+                  events={events}
+                  userUid={authUser?.uid ?? null}
+                  userName={userProfile?.fullName ?? authUser?.displayName ?? null}
+                  userRole={userRole}
+                  userCommitteeId={userCommitteeId}
+                />
+              </StudioWorkspaceFrame>
+            )}
+
+            {activeSection === 'studio_presidency' &&
+              visibleSections.includes('studio_presidency') && (
+                <StudioWorkspaceFrame
+                  studioId="presidency"
+                  canOpenTeam={canOpenTeam}
+                  onNavigate={onNavigate}
+                  onOpenQuickJump={onOpenQuickJump}
+                >
+                  <PresidencyStudioSection
+                    committees={activeCommittees}
+                    tasks={tasks}
+                    events={events}
+                    initiatives={initiatives}
+                    userUid={authUser?.uid ?? null}
+                    userName={userProfile?.fullName ?? authUser?.displayName ?? null}
+                    userRole={userRole}
+                    userCommitteeId={userCommitteeId}
+                    onNavigate={onNavigate}
+                  />
+                </StudioWorkspaceFrame>
               )}
 
             {activeSection === 'official_templates' &&

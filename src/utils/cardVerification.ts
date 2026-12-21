@@ -260,6 +260,11 @@ const SECTION_PAGE_TITLES: Record<NavSection, string> = {
   committees_admin: 'إدارة اللجان',
   media_admin: 'معرض فريق الإعلام',
   media_studio: 'استوديو الإعلام والشهادات',
+  studio_tech: 'الاستوديو التقني',
+  studio_academic: 'الاستوديو العلمي والأكاديمي',
+  studio_activities: 'استوديو الأنشطة والفعاليات',
+  studio_pr: 'استوديو العلاقات العامة',
+  studio_presidency: 'استوديو الرئاسة والتنفيذ',
   official_templates: 'القوالب الإدارية والأرشيف',
   dashboard: 'لوحة التحكم والرقابة',
 };

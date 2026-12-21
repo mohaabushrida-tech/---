@@ -42,6 +42,7 @@ function createPersistentFirestore(): Firestore {
     return initializeFirestore(
       app,
       {
+        experimentalAutoDetectLongPolling: true,
         localCache: persistentLocalCache({
           tabManager: persistentMultipleTabManager(),
         }),
@@ -49,7 +50,17 @@ function createPersistentFirestore(): Firestore {
       firebaseConfig.firestoreDatabaseId
     );
   } catch {
-    return getFirestore(app, firebaseConfig.firestoreDatabaseId);
+    try {
+      return initializeFirestore(
+        app,
+        {
+          experimentalAutoDetectLongPolling: true,
+        },
+        firebaseConfig.firestoreDatabaseId
+      );
+    } catch {
+      return getFirestore(app, firebaseConfig.firestoreDatabaseId);
+    }
   }
 }
 
@@ -135,13 +146,42 @@ export function handleFirestoreError(
   throw new Error(JSON.stringify(errInfo));
 }
 
-async function testConnection() {
+function isOfflineOrUnavailableError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const code = 'code' in error && typeof error.code === 'string' ? error.code.toLowerCase() : '';
+  const message = error instanceof Error ? error.message.toLowerCase() : String(error).toLowerCase();
+  return (
+    code === 'unavailable' ||
+    message.includes('the client is offline') ||
+    message.includes('unavailable')
+  );
+}
+
+async function testConnection(retried = false): Promise<void> {
+  if (!firebaseConfig.projectId?.trim() || !firebaseConfig.firestoreDatabaseId?.trim()) {
+    console.error('Please check your Firebase configuration.');
+    return;
+  }
+
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
   } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Please check your Firebase configuration.');
+    if (!isOfflineOrUnavailableError(error)) {
+      return;
     }
+
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      console.warn('Firestore is operating in offline mode because the device is offline.');
+      return;
+    }
+
+    if (!retried) {
+      await new Promise((resolve) => setTimeout(resolve, 2500));
+      await testConnection(true);
+      return;
+    }
+
+    console.error('Please check your Firebase configuration.');
   }
 }
 

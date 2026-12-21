@@ -21,6 +21,7 @@ import {
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { SEED_UNION_SETTINGS } from '../data/seedData';
 import { SectionLoadingSkeleton } from './SectionLoadingSkeleton';
+import { MediaStudioExtras } from './studios/MediaStudioExtras';
 import {
   fetchRecentCertificates,
   issueCertificateVerification,
@@ -1423,6 +1424,14 @@ export function MediaStudioSection({
           />
         )}
       </Suspense>
+
+      {canAccessMediaStudio && (
+        <MediaStudioExtras
+          mediaPhotos={mediaPhotos}
+          canManage={hasPermanentStudioAccess}
+          userUid={userUid ?? ''}
+        />
+      )}
     </div>
   );
 }

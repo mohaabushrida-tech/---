@@ -22,6 +22,11 @@ const ALL_SECTIONS: NavSection[] = [
   'committees_admin',
   'media_admin',
   'media_studio',
+  'studio_tech',
+  'studio_academic',
+  'studio_activities',
+  'studio_pr',
+  'studio_presidency',
   'official_templates',
   'dashboard',
 ];

@@ -139,6 +139,8 @@ export interface PortalContextValue {
   onClearFocusedTask: () => void;
   onOpenTask: (taskId: string) => void;
   onClearDeepLinkFocus: () => void;
+  pendingTasksCount?: number;
+  onOpenQuickJump?: () => void;
 }
 
 const PortalContext = createContext<PortalContextValue | null>(null);

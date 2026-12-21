@@ -3,18 +3,23 @@ import {
   BarChart3,
   Bell,
   BellPlus,
+  BookMarked,
   BookOpen,
   Building2,
   Calendar,
+  CalendarClock,
   Camera,
   CheckCircle2,
   CheckSquare,
   ChevronDown,
   ClipboardList,
+  Code2,
   Compass,
   CreditCard,
+  Crown,
   FileSpreadsheet,
   FileText,
+  Handshake,
   Home,
   IdCard,
   Inbox,
@@ -28,6 +33,7 @@ import {
   Newspaper,
   Paintbrush,
   Palette,
+  Search,
   Shield,
   ShieldAlert,
   Shirt,
@@ -86,6 +92,7 @@ interface TopBarProps {
   visibleMediaStudioTabs?: MediaStudioTab[];
   activeMediaStudioTab?: MediaStudioTab;
   onSelectMediaStudioTool?: (tab: MediaStudioTab) => void;
+  onOpenQuickJump?: () => void;
 }
 
 const PUBLIC_NAV_ITEMS: { id: NavSection; label: string; Icon: typeof Home }[] = [
@@ -126,6 +133,11 @@ const MOBILE_SECTION_ICONS: Record<NavSection, typeof Home> = {
   committees_admin: Building2,
   media_admin: Camera,
   media_studio: Palette,
+  studio_tech: Code2,
+  studio_academic: BookMarked,
+  studio_activities: CalendarClock,
+  studio_pr: Handshake,
+  studio_presidency: Crown,
   official_templates: FileText,
   dashboard: LayoutDashboard,
 };
@@ -169,12 +181,26 @@ const WORKSPACE_NAV_ITEMS: {
   label: string;
   Icon: typeof CheckSquare;
 }[] = [
-  { id: 'committee_hub', label: 'غرفة لجنتي', Icon: Users },
+  { id: 'committee_hub', label: 'فريق لجنتي', Icon: Users },
   { id: 'resources', label: 'مكتبة المصادر', Icon: Library },
   { id: 'initiatives', label: 'المبادرات والدورات', Icon: BookOpen },
   { id: 'tasks', label: 'مهام المجلس', Icon: CheckSquare },
   { id: 'committees_admin', label: 'إدارة اللجان', Icon: Building2 },
   { id: 'official_templates', label: 'القوالب الإدارية', Icon: FileText },
+];
+
+const STANDALONE_STUDIO_NAV_ITEMS: {
+  id: NavSection;
+  label: string;
+  Icon: typeof Code2;
+  accentClass: string;
+}[] = [
+  { id: 'studio_tech', label: 'الاستوديو التقني', Icon: Code2, accentClass: 'text-[#0284C7] dark:text-[#38BDF8]' },
+  { id: 'studio_academic', label: 'الاستوديو العلمي والأكاديمي', Icon: BookMarked, accentClass: 'text-[#047857] dark:text-[#34D399]' },
+  { id: 'studio_activities', label: 'استوديو الأنشطة والفعاليات', Icon: CalendarClock, accentClass: 'text-[#B45309] dark:text-[#FBBF24]' },
+  { id: 'studio_pr', label: 'استوديو العلاقات العامة', Icon: Handshake, accentClass: 'text-[#0F766E] dark:text-[#2DD4BF]' },
+  { id: 'media_studio', label: 'استوديو الإعلام والهوية', Icon: Palette, accentClass: 'text-[#6D28D9] dark:text-[#C4B5FD]' },
+  { id: 'studio_presidency', label: 'استوديو الرئاسة والتنفيذ', Icon: Crown, accentClass: 'text-[#0F172A] dark:text-[#FBBF24]' },
 ];
 
 export function TopBar({
@@ -207,6 +233,7 @@ export function TopBar({
   visibleMediaStudioTabs = [],
   activeMediaStudioTab,
   onSelectMediaStudioTool,
+  onOpenQuickJump,
 }: TopBarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openDrawerAdminGroup, setOpenDrawerAdminGroup] = useState<
@@ -237,6 +264,14 @@ export function TopBar({
     ? WORKSPACE_NAV_ITEMS.filter(
         (item) => visibleSections.includes(item.id) && !bottomNavIds.has(item.id)
       )
+    : [];
+
+  const visibleStandaloneStudios = isApprovedMember
+    ? STANDALONE_STUDIO_NAV_ITEMS.filter((item) => {
+        if (!visibleSections.includes(item.id)) return false;
+        if (item.id === 'media_studio' && visibleMediaStudioTabs.length > 0) return false;
+        return true;
+      })
     : [];
 
   const notificationBadgeCount = unreadNotificationsCount;
@@ -506,7 +541,7 @@ export function TopBar({
               <ItsuMark theme={colorMode === 'dark' ? 'light' : 'dark'} size={28} />
               <div className="min-w-0">
                 <div className="font-display text-[13px] font-extrabold itsu-primary-text truncate">
-                  {resolvedDesktopBrand}
+                  {resolvedMobileBrand}
                 </div>
                 <div className="text-[11px] itsu-neutral-text truncate">
                   {institutionSubtitle} · {brandCode}
@@ -543,6 +578,20 @@ export function TopBar({
               </div>
             )}
 
+            {onOpenQuickJump && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileOpen(false);
+                  onOpenQuickJump();
+                }}
+                className="w-full min-h-[44px] flex items-center gap-2.5 px-3.5 py-2 rounded-lg border itsu-border-theme bg-[#F8FAFC] dark:bg-[#13263E] text-xs font-semibold itsu-neutral-text hover:text-[var(--itsu-ink,#0F172A)] transition-colors"
+              >
+                <Search className="w-4 h-4 shrink-0 itsu-accent-text" aria-hidden="true" />
+                <span>بحث سريع والانتقال للأدوات...</span>
+              </button>
+            )}
+
             {mobileMainItems.length > 0 && (
               <nav className="space-y-1" aria-label="الأقسام والخدمات">
                 <div className="px-2 pb-1.5 text-xs font-semibold itsu-neutral-text">
@@ -569,6 +618,34 @@ export function TopBar({
                           aria-hidden="true"
                         />
                         <span>{label}</span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </nav>
+            )}
+
+            {visibleStandaloneStudios.length > 0 && (
+              <nav className="space-y-1 pt-4 border-t itsu-border-theme" aria-label="استوديوهات اللجان">
+                <div className="px-2 pb-1 text-xs font-semibold itsu-accent-text">
+                  استوديوهات اللجان
+                </div>
+                {visibleStandaloneStudios.map(({ id, label, Icon, accentClass }) => {
+                  const isActive = activeSection === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => handleNav(id)}
+                      className={`w-full min-h-[44px] flex items-center justify-between px-3.5 py-2 rounded-lg text-sm font-semibold transition-colors ${
+                        isActive
+                          ? 'itsu-accent-soft border font-bold'
+                          : 'itsu-primary-text hover:bg-[#F8FAFC] dark:hover:bg-[#13263E] border border-transparent'
+                      }`}
+                    >
+                      <span className="inline-flex items-center gap-2.5 min-w-0">
+                        <Icon className={`w-4 h-4 shrink-0 ${accentClass}`} aria-hidden="true" />
+                        <span className="truncate">{label}</span>
                       </span>
                     </button>
                   );

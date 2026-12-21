@@ -741,6 +741,88 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["committeeId", "orgName", "contactName", "contactInfo", "status", "authorUid", "authorName", "createdAt", "updatedAt"]
+    },
+    "CommitteeRequest": {
+      "title": "CommitteeRequest",
+      "description": "Cross-committee requests and approval bus (design, tech support, PR sponsorship, document approval).",
+      "type": "object",
+      "properties": {
+        "fromCommitteeId": { "type": "string", "maxLength": 64 },
+        "fromCommitteeName": { "type": "string", "maxLength": 100 },
+        "toCommitteeId": { "type": "string", "enum": ["technical", "academic", "activities", "pr", "media", "presidency"] },
+        "requestType": { "type": "string", "enum": ["design_request", "tech_support", "pr_sponsorship", "doc_approval", "event_report"] },
+        "title": { "type": "string", "maxLength": 140 },
+        "details": { "type": "string", "maxLength": 1200 },
+        "priority": { "type": "string", "enum": ["normal", "high", "urgent"] },
+        "status": { "type": "string", "enum": ["new", "in_progress", "in_review", "completed", "rejected"] },
+        "dueDate": { "type": "string", "maxLength": 20 },
+        "linkedEventId": { "type": "string", "maxLength": 128 },
+        "linkedEventTitle": { "type": "string", "maxLength": 140 },
+        "attachmentUrl": { "type": "string", "maxLength": 500 },
+        "responseNote": { "type": "string", "maxLength": 400 },
+        "authorUid": { "type": "string", "maxLength": 128 },
+        "authorName": { "type": "string", "maxLength": 100 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fromCommitteeId", "fromCommitteeName", "toCommitteeId", "requestType", "title", "details", "priority", "status", "authorUid", "authorName", "createdAt", "updatedAt"]
+    },
+    "StudioRecord": {
+      "title": "StudioRecord",
+      "description": "Structured operational records for Technical, Academic, Activities, and Presidency studios.",
+      "type": "object",
+      "properties": {
+        "studioId": { "type": "string", "enum": ["technical", "academic", "activities", "presidency"] },
+        "recordType": { "type": "string", "maxLength": 40 },
+        "title": { "type": "string", "maxLength": 160 },
+        "status": { "type": "string", "maxLength": 40 },
+        "category": { "type": "string", "maxLength": 80 },
+        "subtitle": { "type": "string", "maxLength": 180 },
+        "eventDate": { "type": "string", "maxLength": 24 },
+        "startTime": { "type": "string", "maxLength": 12 },
+        "endTime": { "type": "string", "maxLength": 12 },
+        "hallName": { "type": "string", "maxLength": 100 },
+        "amount": { "type": "number" },
+        "secondaryAmount": { "type": "number" },
+        "linkUrl": { "type": "string", "maxLength": 500 },
+        "contactName": { "type": "string", "maxLength": 120 },
+        "linkedEventId": { "type": "string", "maxLength": 128 },
+        "details": { "type": "string", "maxLength": 2000 },
+        "tags": { "type": "array" },
+        "voteCount": { "type": "number" },
+        "authorUid": { "type": "string", "maxLength": 128 },
+        "authorName": { "type": "string", "maxLength": 100 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studioId", "recordType", "title", "status", "authorUid", "authorName", "createdAt", "updatedAt"]
+    },
+    "PrRecord": {
+      "title": "PrRecord",
+      "description": "Strictly isolated PR agreements, correspondence, speakers, commitments, and evaluations.",
+      "type": "object",
+      "properties": {
+        "committeeId": { "type": "string", "enum": ["pr"] },
+        "recordType": { "type": "string", "enum": ["pr_commitment", "pr_evaluation", "pr_speaker", "pr_agreement", "pr_correspondence"] },
+        "title": { "type": "string", "maxLength": 160 },
+        "status": { "type": "string", "maxLength": 40 },
+        "partnerId": { "type": "string", "maxLength": 128 },
+        "orgName": { "type": "string", "maxLength": 140 },
+        "contactName": { "type": "string", "maxLength": 120 },
+        "contactInfo": { "type": "string", "maxLength": 160 },
+        "refNumber": { "type": "string", "maxLength": 60 },
+        "direction": { "type": "string", "enum": ["outgoing", "incoming"] },
+        "recordDate": { "type": "string", "maxLength": 24 },
+        "expiryDate": { "type": "string", "maxLength": 24 },
+        "linkUrl": { "type": "string", "maxLength": 500 },
+        "rating": { "type": "number" },
+        "details": { "type": "string", "maxLength": 1500 },
+        "authorUid": { "type": "string", "maxLength": 128 },
+        "authorName": { "type": "string", "maxLength": 100 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["committeeId", "recordType", "title", "status", "authorUid", "authorName", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -891,6 +973,18 @@
     "/pr_partners/{partnerId}": {
       "schema": { "$ref": "#/entities/PrPartnerRecord" },
       "description": "Strictly isolated PR partner and sponsor contacts (PR leaders and executive+ only)."
+    },
+    "/committee_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/CommitteeRequest" },
+      "description": "Cross-committee requests and approval bus linking all 6 studios."
+    },
+    "/studio_records/{recordId}": {
+      "schema": { "$ref": "#/entities/StudioRecord" },
+      "description": "Operational records for Technical, Academic, Activities, and Presidency studios."
+    },
+    "/pr_records/{recordId}": {
+      "schema": { "$ref": "#/entities/PrRecord" },
+      "description": "Strictly isolated PR agreements, correspondence, speakers, commitments, and evaluations."
     }
   }
 }

@@ -347,8 +347,8 @@ export function buildCommitteeAssignmentAlert(params: {
     title: prev && prev !== next ? `تم نقلك إلى ${next}` : `تم تكليفك في ${next}`,
     body:
       prev && prev !== next
-        ? `تم تحديث لجنة نشاطك من «${prev}» إلى «${next}». يمكنك متابعة مهام لجنتك الآن من غرفة لجنتي.`
-        : `أصبحت الآن ضمن فريق «${next}». يمكنك متابعة الأعضاء والتنبيهات والمهام من غرفة لجنتي.`,
+        ? `تم تحديث لجنة نشاطك من «${prev}» إلى «${next}». يمكنك متابعة مهام لجنتك الآن من فريق لجنتي.`
+        : `أصبحت الآن ضمن فريق «${next}». يمكنك متابعة الأعضاء والتنبيهات والمهام من فريق لجنتي.`,
     category: 'تكليف ولجان',
     eventTone: 'positive',
     actionSection: 'committee_hub',
@@ -660,7 +660,7 @@ export function getNotificationActionLabel(item: NotificationItem): string | nul
     return item.category === 'بطاقة عضوية' ? 'عرض بطاقتي' : 'عرض العضوية';
   }
   if (item.actionSection === 'support') return 'فتح الشكوى';
-  if (item.actionSection === 'committee_hub') return 'غرفة لجنتي';
+  if (item.actionSection === 'committee_hub') return 'فريق لجنتي';
   if (item.actionSection === 'dashboard') return 'فتح لوحة التحكم';
   return null;
 }

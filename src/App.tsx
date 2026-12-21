@@ -20,9 +20,11 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { PortalFooter } from './components/PortalFooter';
 import { PortalMainContent } from './components/PortalMainContent';
 import { PortalStatusBanners, type WorkspaceTabItem } from './components/PortalStatusBanners';
+import { QuickJumpModal } from './components/QuickJumpModal';
 import { PortalProvider, type PortalContextValue } from './context/PortalContext';
 import { ToastProvider } from './components/ToastProvider';
 import { TopBar } from './components/TopBar';
+import type { QuickJumpItem } from './utils/commandPalette';
 import { registerGlobalErrorListeners } from './utils/clientTelemetry';
 import { usePortalAuth } from './hooks/usePortalAuth';
 import { usePortalSubscriptions } from './hooks/usePortalSubscriptions';
@@ -98,6 +100,7 @@ function ItsuPortalApp() {
   const [newsDraftPrefill, setNewsDraftPrefill] = useState<NewsDraftPrefill | null>(null);
   const [taskPrefill, setTaskPrefill] = useState<TaskPrefill | null>(null);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [quickJumpOpen, setQuickJumpOpen] = useState(false);
   const [preselectedCommitteeName, setPreselectedCommitteeName] = useState<string | null>(null);
   const [broadcastPrefillCommitteeId, setBroadcastPrefillCommitteeId] = useState<string | null>(null);
   const [focusedTaskId, setFocusedTaskId] = useState<string | null>(() => deepLink.taskId ?? null);
@@ -289,6 +292,7 @@ function ItsuPortalApp() {
         grantedPermissions,
         canEmergencyAppointPresident: safetyValveEvaluation.allowed,
         hasCommittee,
+        committeeId: userCommitteeId,
         hasAssignedTasks,
         activeTaskCapabilities: taskCapabilities.capabilities,
       }),
@@ -299,6 +303,7 @@ function ItsuPortalApp() {
       grantedPermissions,
       safetyValveEvaluation.allowed,
       hasCommittee,
+      userCommitteeId,
       hasAssignedTasks,
       taskCapabilities.capabilities,
     ]
@@ -345,6 +350,17 @@ function ItsuPortalApp() {
 
   const handleToggleColorMode = useCallback(() => {
     setColorMode((prev) => persistColorMode(toggleColorMode(prev)));
+  }, []);
+
+  useEffect(() => {
+    const onGlobalKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setQuickJumpOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onGlobalKeyDown);
+    return () => window.removeEventListener('keydown', onGlobalKeyDown);
   }, []);
 
   const adminInboxItems = useMemo(
@@ -623,38 +639,43 @@ function ItsuPortalApp() {
   const workspaceTabs: WorkspaceTabItem[] = useMemo(
     () => [
       ...(visibleSections.includes('committee_hub')
-        ? [{ id: 'committee_hub' as const, label: 'غرفة لجنتي', Icon: Users }]
+        ? [{ id: 'committee_hub' as const, label: 'فريق لجنتي', Icon: Users }]
         : []),
       ...(visibleSections.includes('initiatives')
-        ? [{ id: 'initiatives' as const, label: 'المبادرات والدورات', Icon: BookOpen }]
+        ? [{ id: 'initiatives' as const, label: 'المبادرات', Icon: BookOpen }]
         : []),
       ...(visibleSections.includes('tasks')
         ? [
             {
               id: 'tasks' as const,
-              label: 'نظام مهام المجلس',
+              label: 'المهام',
               Icon: CheckSquare,
               badge: actionRequiredQueue.totalCount > 0 ? actionRequiredQueue.totalCount : undefined,
             },
           ]
         : []),
       ...(visibleSections.includes('resources')
-        ? [{ id: 'resources' as const, label: 'بنك المقررات', Icon: BookMarked }]
+        ? [{ id: 'resources' as const, label: 'المقررات', Icon: BookMarked }]
         : []),
       ...(visibleSections.includes('calendar')
-        ? [{ id: 'calendar' as const, label: 'التقويم الموحّد', Icon: Calendar }]
+        ? [{ id: 'calendar' as const, label: 'التقويم', Icon: Calendar }]
         : []),
       ...(visibleSections.includes('showcase')
         ? [{ id: 'showcase' as const, label: 'حصاد الفصل', Icon: Award }]
         : []),
       ...(visibleSections.includes('official_templates')
-        ? [{ id: 'official_templates' as const, label: 'القوالب الإدارية والأرشيف', Icon: FileText }]
+        ? [{ id: 'official_templates' as const, label: 'القوالب', Icon: FileText }]
         : []),
       ...(visibleSections.includes('committees_admin')
         ? [{ id: 'committees_admin' as const, label: 'إدارة اللجان', Icon: Building2 }]
         : []),
     ],
     [visibleSections, actionRequiredQueue.totalCount]
+  );
+
+  const visibleDashboardTabsFlat = useMemo(
+    () => visibleDashboardGroups.flatMap((g) => g.items),
+    [visibleDashboardGroups]
   );
 
   const brandIdentity = unionSettings.brandIdentity;
@@ -753,6 +774,22 @@ function ItsuPortalApp() {
   const handleOpenSignIn = useCallback(() => openAuthModal(), [openAuthModal]);
   const handleDismissLiveToast = useCallback(() => setLiveToast(null), [setLiveToast]);
   const handleDismissAuthNotice = useCallback(() => setAuthNotice(null), [setAuthNotice]);
+  const handleOpenQuickJump = useCallback(() => setQuickJumpOpen(true), []);
+  const handleCloseQuickJump = useCallback(() => setQuickJumpOpen(false), []);
+  const handleSelectQuickJumpItem = useCallback(
+    (item: QuickJumpItem) => {
+      if (item.mediaTab) {
+        handleSelectMediaStudioTool(item.mediaTab);
+        return;
+      }
+      if (item.dashboardTab) {
+        handleSelectDashboardTool(item.dashboardTab);
+        return;
+      }
+      navigateToSection(item.section);
+    },
+    [handleSelectMediaStudioTool, handleSelectDashboardTool, navigateToSection]
+  );
 
   const portalContextValue: PortalContextValue = useMemo(
     () => ({
@@ -853,6 +890,8 @@ function ItsuPortalApp() {
       onClearFocusedTask: handleClearFocusedTask,
       onOpenTask: handleOpenTask,
       onClearDeepLinkFocus: clearDeepLinkFocus,
+      pendingTasksCount: actionRequiredQueue.totalCount,
+      onOpenQuickJump: handleOpenQuickJump,
     }),
     [
       activeSection,
@@ -948,6 +987,8 @@ function ItsuPortalApp() {
       handleClearFocusedTask,
       handleOpenTask,
       clearDeepLinkFocus,
+      actionRequiredQueue.totalCount,
+      handleOpenQuickJump,
     ]
   );
 
@@ -983,6 +1024,7 @@ function ItsuPortalApp() {
         visibleMediaStudioTabs={visibleMediaStudioTabs}
         activeMediaStudioTab={resolvedMediaStudioTab}
         onSelectMediaStudioTool={handleSelectMediaStudioTool}
+        onOpenQuickJump={handleOpenQuickJump}
       />
 
       <PortalStatusBanners
@@ -995,6 +1037,7 @@ function ItsuPortalApp() {
         userProfile={userProfile}
         userRole={userRole}
         activeSection={activeSection}
+        visibleSections={visibleSections}
         workspaceTabs={workspaceTabs}
         visibleDashboardGroups={visibleDashboardGroups}
         activeDashboardSubTab={resolvedDashboardSubTab}
@@ -1013,11 +1056,21 @@ function ItsuPortalApp() {
         onDismissLiveToast={handleDismissLiveToast}
         onDismissAuthNotice={handleDismissAuthNotice}
         onRetryRoleSync={retryRoleSync}
+        onOpenQuickJump={handleOpenQuickJump}
       />
 
       <PortalProvider value={portalContextValue}>
         <PortalMainContent />
       </PortalProvider>
+
+      <QuickJumpModal
+        open={quickJumpOpen}
+        visibleSections={visibleSections}
+        visibleMediaStudioTabs={visibleMediaStudioTabs}
+        visibleDashboardTabs={visibleDashboardTabsFlat}
+        onClose={handleCloseQuickJump}
+        onSelect={handleSelectQuickJumpItem}
+      />
 
       <PortalFooter
         activeSection={activeSection}

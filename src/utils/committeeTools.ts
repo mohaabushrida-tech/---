@@ -87,11 +87,13 @@ export function getResourceKindLabel(kind: CommitteeResourceKind): string {
 export function getResourceStatusLabel(status: CommitteeResourceStatus): string {
   switch (status) {
     case 'planning':
-      return 'قيد التخطيط';
+      return 'قيد المراجعة';
     case 'active':
       return 'نشط';
     case 'published':
-      return 'منشور';
+      return 'معتمد ومنشور';
+    case 'revision':
+      return 'يحتاج تعديل';
   }
 }
 
@@ -101,8 +103,12 @@ export function getPrPartnerStatusLabel(status: PrPartnerStatus): string {
       return 'جديد';
     case 'in_contact':
       return 'قيد التواصل';
+    case 'negotiating':
+      return 'مفاوضات';
     case 'confirmed':
       return 'مؤكد';
+    case 'paused':
+      return 'متوقف مؤقتاً';
   }
 }
 

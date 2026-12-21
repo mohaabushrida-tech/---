@@ -232,6 +232,71 @@ function buildSectionGradient(
         darkSoftBorder: '#1B5B4A',
         surfaceCardClass: 'itsu-card-growth',
       };
+    case 'studio_tech':
+      return {
+        headerVariant: 'compact_workspace',
+        bannerGradient: `linear-gradient(${modeAngle}, #0F172A 0%, #0C4A6E 55%, #0284C7 100%)`,
+        editorialGradient: `linear-gradient(${modeAngle}, #E0F2FE 0%, #F1F5F9 55%, #DBEAFE 100%)`,
+        darkEditorialGradient: `linear-gradient(${modeAngle}, #0B2036 0%, #0F172A 55%, #0A2742 100%)`,
+        badgeGradient: 'linear-gradient(135deg, #0284C7 0%, #0F172A 100%)',
+        accentBar: 'linear-gradient(90deg, #0F172A 0%, #0284C7 58%, #38BDF8 100%)',
+        softSurface: '#F0F9FF',
+        softBorder: '#BAE6FD',
+        darkSoftBorder: '#1E466C',
+        surfaceCardClass: 'itsu-card-news',
+      };
+    case 'studio_academic':
+      return {
+        headerVariant: 'compact_workspace',
+        bannerGradient: `linear-gradient(${modeAngle}, #064E3B 0%, #047857 52%, #0F766E 100%)`,
+        editorialGradient: `linear-gradient(${modeAngle}, #ECFDF5 0%, #F0FDF4 52%, #E6F7F2 100%)`,
+        darkEditorialGradient: `linear-gradient(${modeAngle}, #082921 0%, #0B2E26 52%, #0A2A2D 100%)`,
+        badgeGradient: 'linear-gradient(135deg, #047857 0%, #0F766E 100%)',
+        accentBar: 'linear-gradient(90deg, #064E3B 0%, #047857 55%, #10B981 100%)',
+        softSurface: '#ECFDF5',
+        softBorder: '#A7F3D0',
+        darkSoftBorder: '#165948',
+        surfaceCardClass: 'itsu-card-growth',
+      };
+    case 'studio_activities':
+      return {
+        headerVariant: 'compact_workspace',
+        bannerGradient: `linear-gradient(${modeAngle}, #1E293B 0%, #92400E 55%, #B45309 100%)`,
+        editorialGradient: `linear-gradient(${modeAngle}, #FFFBEB 0%, #FEF3C7 52%, #F8FAFC 100%)`,
+        darkEditorialGradient: `linear-gradient(${modeAngle}, #1E1B16 0%, #2C200B 52%, #111E33 100%)`,
+        badgeGradient: 'linear-gradient(135deg, #B45309 0%, #D97706 100%)',
+        accentBar: 'linear-gradient(90deg, #1E293B 0%, #B45309 55%, #F59E0B 100%)',
+        softSurface: '#FFFBEB',
+        softBorder: '#FDE68A',
+        darkSoftBorder: '#6B4811',
+        surfaceCardClass: 'itsu-surface-card',
+      };
+    case 'studio_pr':
+      return {
+        headerVariant: 'compact_workspace',
+        bannerGradient: `linear-gradient(${modeAngle}, #0F172A 0%, #115E59 52%, #0F766E 100%)`,
+        editorialGradient: `linear-gradient(${modeAngle}, #F0FDFA 0%, #E6FFFA 52%, #F1F5F9 100%)`,
+        darkEditorialGradient: `linear-gradient(${modeAngle}, #082A2A 0%, #0C2533 52%, #0E1C2F 100%)`,
+        badgeGradient: 'linear-gradient(135deg, #0F766E 0%, #0E7490 100%)',
+        accentBar: 'linear-gradient(90deg, #0F172A 0%, #0F766E 55%, #14B8A6 100%)',
+        softSurface: '#F0FDFA',
+        softBorder: '#99F6E4',
+        darkSoftBorder: '#145552',
+        surfaceCardClass: 'itsu-card-sovereign',
+      };
+    case 'studio_presidency':
+      return {
+        headerVariant: 'compact_workspace',
+        bannerGradient: `linear-gradient(${modeAngle}, #090D16 0%, #0F172A 58%, #78350F 100%)`,
+        editorialGradient: `linear-gradient(${modeAngle}, #F1F5F9 0%, #FEF9EE 55%, #E2E8F0 100%)`,
+        darkEditorialGradient: `linear-gradient(${modeAngle}, #0E1A2E 0%, #1E1C16 55%, #0F172A 100%)`,
+        badgeGradient: 'linear-gradient(135deg, #0F172A 0%, #92400E 100%)',
+        accentBar: 'linear-gradient(90deg, #090D16 0%, #0F172A 55%, #B45309 100%)',
+        softSurface: '#F1F5F9',
+        softBorder: '#CBD5E1',
+        darkSoftBorder: '#2B3F5E',
+        surfaceCardClass: 'itsu-card-sovereign',
+      };
     case 'committees_admin':
       return {
         headerVariant: 'compact_workspace',
@@ -415,12 +480,57 @@ const SECTION_COPY: Record<
   },
   committee_hub: {
     kicker: 'مساحة العمل الجماعي · ITSU',
-    title: 'غرفة لجنتي وفريق التنفيذ',
+    title: 'فريق لجنتي والتنسيق الداخلي',
     subtitle: 'توجيهات اللجنة، المهام النشطة، الأنشطة القادمة، وترتيب مساهمات أعضاء لجنتك في مكان واحد.',
     moodLabel: 'طابع التعاون والانتماء',
     buttonMood: 'growth',
     buttonGradientClass: 'itsu-btn-growth-gradient',
     kickerTextClass: 'text-[#047857] dark:text-[#34D399]',
+  },
+  studio_tech: {
+    kicker: 'الهندسة والتطوير والابتكار · ITSU',
+    title: 'الاستوديو التقني',
+    subtitle: 'حاضنة المشاريع، الإصدارات، المعامل، حلول الأتمتة، الهاكاثونات، ومولّد QR المخصّص.',
+    moodLabel: 'طابع هندسي تقني',
+    buttonMood: 'theme',
+    buttonGradientClass: 'itsu-btn-theme-gradient',
+    kickerTextClass: 'text-[#BAE6FD]',
+  },
+  studio_academic: {
+    kicker: 'المعرفة والإرشاد الدراسي · ITSU',
+    title: 'الاستوديو العلمي والأكاديمي',
+    subtitle: 'بنك المقررات، اعتماد الملخصات، الامتحانات السابقة، المسارات الدراسية، وجلسات المراجعة.',
+    moodLabel: 'طابع المكتبة الهادئة',
+    buttonMood: 'growth',
+    buttonGradientClass: 'itsu-btn-growth-gradient',
+    kickerTextClass: 'text-[#A7F3D0]',
+  },
+  studio_activities: {
+    kicker: 'العمليات الميدانية والتنظيم · ITSU',
+    title: 'استوديو الأنشطة والفعاليات',
+    subtitle: 'التجهيز المشترك، الميزانية، حجز القاعات، الجداول الزمنية، بطاقات المنظمين، وتقارير الإنجاز.',
+    moodLabel: 'طابع العمليات الميدانية',
+    buttonMood: 'amber',
+    buttonGradientClass: 'itsu-btn-sovereign-gradient',
+    kickerTextClass: 'text-[#FDE68A]',
+  },
+  studio_pr: {
+    kicker: 'الشراكات والمراسلات المعزولة · ITSU',
+    title: 'استوديو العلاقات العامة',
+    subtitle: 'إدارة الشركاء والرعاة، الالتزامات، خطابات الدعوة، المتحدثين، والاتفاقيات الرسمية السرية.',
+    moodLabel: 'طابع العلاقات المؤسسية',
+    buttonMood: 'sovereign',
+    buttonGradientClass: 'itsu-btn-sovereign-gradient',
+    kickerTextClass: 'text-[#99F6E4]',
+  },
+  studio_presidency: {
+    kicker: 'الحوكمة والقرارات القيادية · ITSU',
+    title: 'استوديو الرئاسة والمجلس التنفيذي',
+    subtitle: 'محاضر الاجتماعات والقرارات، مقارنة أداء اللجان، الأهداف الفصلية، والتسليم والاستلام.',
+    moodLabel: 'طابع القيادة والحوكمة',
+    buttonMood: 'sovereign',
+    buttonGradientClass: 'itsu-btn-sovereign-gradient',
+    kickerTextClass: 'text-[#FDE68A]',
   },
   committees_admin: {
     kicker: 'الهيكلة وفرق العمل · ITSU',

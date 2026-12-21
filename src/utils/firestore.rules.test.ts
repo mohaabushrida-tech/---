@@ -473,8 +473,13 @@ test('split committee_resources and pr_partners rules enforce strict isolation a
   assert.notEqual(resStart, -1);
   const prStart = rules.indexOf('match /pr_partners/{partnerId}', resStart);
   assert.notEqual(prStart, -1);
+  const reqStart = rules.indexOf('match /committee_requests/{requestId}', prStart);
+  assert.notEqual(reqStart, -1);
   const resBlock = rules.slice(resStart, prStart);
-  const prBlock = rules.slice(prStart);
+  const prBlock = rules.slice(prStart, reqStart);
+  const prRecordsStart = rules.indexOf('match /pr_records/{recordId}', reqStart);
+  assert.notEqual(prRecordsStart, -1);
+  const prRecordsBlock = rules.slice(prRecordsStart);
 
   assert.match(resBlock, /allow get: if isValidId\(itemId\)/);
   assert.match(resBlock, /allow list: if \(existing\(\)\.kind == 'academic_resource' && existing\(\)\.status == 'published'\)/);
@@ -489,5 +494,10 @@ test('split committee_resources and pr_partners rules enforce strict isolation a
   assert.match(prBlock, /allow list: if canAccessPrPartners\(\);/);
   assert.doesNotMatch(prBlock, /isApprovedMember\(\)/);
   assert.doesNotMatch(prBlock, /committeeInterest/);
+
+  assert.match(prRecordsBlock, /allow get: if isValidId\(recordId\) && canAccessPrPartners\(\);/);
+  assert.match(prRecordsBlock, /allow list: if canAccessPrPartners\(\);/);
+  assert.doesNotMatch(prRecordsBlock, /isApprovedMember\(\)/);
+  assert.doesNotMatch(prRecordsBlock, /committeeInterest/);
 });
 

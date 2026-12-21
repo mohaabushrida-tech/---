@@ -134,14 +134,14 @@ export function OverviewHeroSection({
 
   const renderHeroButtons = (centered = false) => (
     <div
-      className={`flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 pt-1 ${
+      className={`flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 sm:gap-3 pt-0.5 sm:pt-1 ${
         centered ? 'justify-center' : ''
       }`}
     >
       <button
         type="button"
         onClick={() => onCtaAction(resolvedHome.heroPrimaryCtaTarget)}
-        className="min-h-[46px] inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg itsu-btn-theme text-sm font-semibold transition-colors whitespace-nowrap"
+        className="min-h-[44px] sm:min-h-[46px] inline-flex items-center justify-center gap-2 px-5 sm:px-6 py-2.5 sm:py-3 rounded-lg itsu-btn-theme text-sm font-semibold transition-colors whitespace-nowrap"
       >
         <IdCard className="w-4 h-4" aria-hidden="true" />
         <span>{resolvedHome.heroPrimaryCtaLabel}</span>
@@ -150,7 +150,7 @@ export function OverviewHeroSection({
       <button
         type="button"
         onClick={() => onCtaAction(resolvedHome.heroSecondaryCtaTarget)}
-        className={`min-h-[46px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg border text-sm font-semibold transition-all whitespace-nowrap ${
+        className={`min-h-[44px] sm:min-h-[46px] inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 sm:py-3 rounded-lg border text-sm font-semibold transition-all whitespace-nowrap ${
           isPrimaryBandHero
             ? 'border-white/30 bg-white/15 text-white hover:bg-white/25 backdrop-blur-xs'
             : 'itsu-btn-soft-theme'
@@ -185,13 +185,13 @@ export function OverviewHeroSection({
           onClick={() => setActiveIndex(idx)}
           aria-label={`الانتقال للشريحة ${idx + 1}`}
           aria-current={idx === safeIndex ? 'true' : undefined}
-          className="min-w-[40px] min-h-[40px] -mx-1 flex items-center justify-center rounded-full focus-visible:ring-2 focus-visible:ring-white/80"
+          className="min-w-[26px] sm:min-w-[36px] min-h-[36px] sm:min-h-[40px] flex items-center justify-center rounded-full focus-visible:ring-2 focus-visible:ring-white/80"
         >
           <span
             className={`block h-1.5 rounded-full transition-all ${
               idx === safeIndex
-                ? 'w-6 bg-white shadow-xs'
-                : 'w-2 bg-white/55 hover:bg-white/85'
+                ? 'w-5 sm:w-6 bg-white shadow-xs'
+                : 'w-1.5 sm:w-2 bg-white/55 hover:bg-white/85'
             }`}
           />
         </button>
@@ -205,10 +205,10 @@ export function OverviewHeroSection({
   const renderHeroMetaBar = () => {
     if (!resolvedHome.showHeroStatsBar && !showReformPillars) return null;
     return (
-      <div className="space-y-3">
+      <div className="space-y-2 sm:space-y-3">
         {resolvedHome.showHeroStatsBar && (
           <div
-            className={`pt-4 border-t flex flex-wrap items-center justify-between gap-2 sm:gap-4 text-xs sm:text-[13px] ${
+            className={`pt-2.5 sm:pt-4 border-t flex flex-wrap items-center justify-between gap-2 sm:gap-4 text-xs sm:text-[13px] ${
               isPrimaryBandHero
                 ? 'border-white/15 itsu-primary-muted'
                 : 'itsu-border-theme itsu-neutral-text'
@@ -361,7 +361,7 @@ export function OverviewHeroSection({
             className={`relative w-full overflow-hidden bg-[#091526] border-b ${
               isPrimaryBandHero ? 'border-white/10' : 'itsu-border-theme'
             } ${
-              hasSlideshow ? 'h-[220px] sm:h-[320px] lg:h-[400px]' : ''
+              hasSlideshow ? 'h-[175px] sm:h-[320px] lg:h-[400px]' : ''
             }`}
           >
             {hasSlideshow ? (
@@ -449,7 +449,7 @@ export function OverviewHeroSection({
           </div>
 
           {/* Bottom Content Band — Unobstructed Text, Actions & Stats */}
-          <div className="relative p-5 sm:p-8 lg:p-10">
+          <div className="relative p-4 sm:p-8 lg:p-10">
             {useHexBackdrop && (
               <div
                 className={`pointer-events-none absolute inset-0 ${
@@ -458,15 +458,15 @@ export function OverviewHeroSection({
                 aria-hidden="true"
               />
             )}
-            <div className="relative max-w-3xl space-y-4 sm:space-y-5">
+            <div className="relative max-w-3xl space-y-2.5 sm:space-y-5">
               <div className={`inline-flex items-center gap-2 text-xs sm:text-[13px] ${heroBadgeColorClass}`}>
                 <ItsuMark theme={isPrimaryBandHero ? 'light' : 'dark'} size={22} />
                 <span>{resolvedHome.heroBadge}</span>
               </div>
-              <h1 className={`font-display text-[1.6rem] sm:text-5xl font-extrabold leading-[1.2] text-balance ${heroTitleColorClass}`}>
+              <h1 className={`font-display text-[1.45rem] sm:text-5xl font-extrabold leading-[1.2] text-balance ${heroTitleColorClass}`}>
                 {resolvedHome.heroTitle}
               </h1>
-              <p className={`text-sm sm:text-base leading-relaxed max-w-2xl ${heroSubtitleColorClass}`}>
+              <p className={`text-[13px] sm:text-base leading-relaxed max-w-2xl line-clamp-2 sm:line-clamp-none ${heroSubtitleColorClass}`}>
                 {resolvedHome.heroSubtitle}
               </p>
               {renderHeroButtons()}
@@ -527,9 +527,9 @@ export function OverviewHeroSection({
               </p>
               {renderHeroButtons()}
               {hasSlideshow && (
-                <div className="px-3 py-1 rounded-lg bg-black/25 border border-white/10 backdrop-blur-[2px] flex flex-wrap items-center justify-between gap-2 text-xs text-white/95">
+                <div className="px-3 py-1 rounded-lg bg-black/25 border border-white/10 backdrop-blur-[2px] flex flex-nowrap items-center justify-between gap-2 text-[11px] sm:text-xs text-white/95">
                   {activeSlide?.caption ? (
-                    <span className="truncate font-semibold">{activeSlide.caption}</span>
+                    <span className="min-w-0 truncate font-semibold">{activeSlide.caption}</span>
                   ) : (
                     <span />
                   )}
@@ -581,19 +581,19 @@ export function OverviewHeroSection({
               aria-hidden="true"
             />
           )}
-          <div className="relative p-4 sm:p-8 lg:p-10 grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-8 lg:gap-10 items-stretch">
-            <div className="relative lg:col-span-7 flex flex-col justify-between gap-5 sm:gap-7">
-              <div className="space-y-3 sm:space-y-4">
+          <div className="relative p-3.5 sm:p-8 lg:p-10 grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-8 lg:gap-10 items-stretch">
+            <div className="relative lg:col-span-7 flex flex-col justify-between gap-3 sm:gap-7">
+              <div className="space-y-2.5 sm:space-y-4">
                 <div className={`inline-flex items-center gap-2 text-xs sm:text-[13px] ${heroBadgeColorClass}`}>
                   <ItsuMark theme={isPrimaryBandHero ? 'light' : 'dark'} size={22} />
                   <span>{resolvedHome.heroBadge}</span>
                 </div>
 
-                <h1 className={`font-display text-[1.55rem] sm:text-5xl font-extrabold leading-[1.2] text-balance ${heroTitleColorClass}`}>
+                <h1 className={`font-display text-[1.45rem] sm:text-5xl font-extrabold leading-[1.2] text-balance ${heroTitleColorClass}`}>
                   {resolvedHome.heroTitle}
                 </h1>
 
-                <p className={`text-sm sm:text-base leading-relaxed max-w-xl ${heroSubtitleColorClass}`}>
+                <p className={`text-[13px] sm:text-base leading-relaxed max-w-xl line-clamp-2 sm:line-clamp-none ${heroSubtitleColorClass}`}>
                   {resolvedHome.heroSubtitle}
                 </p>
 
@@ -613,7 +613,7 @@ export function OverviewHeroSection({
                 onBlurCapture={() => hasSlideshow && setIsInteracting(false)}
                 onTouchStart={handleTouchStart}
                 onTouchEnd={handleTouchEnd}
-                className={`relative h-[220px] sm:h-[280px] lg:h-full lg:min-h-[300px] ${radiusClass} overflow-hidden border ${
+                className={`relative h-[168px] sm:h-[280px] lg:h-full lg:min-h-[300px] ${radiusClass} overflow-hidden border ${
                   isPrimaryBandHero ? 'border-white/15' : 'itsu-border-theme'
                 } bg-[#091526]`}
               >
