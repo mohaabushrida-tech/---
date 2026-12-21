@@ -1,6 +1,14 @@
 import { ArrowLeft, Search, X } from 'lucide-react';
+import { motion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { MediaStudioTab, NavSection } from '../types/itsu';
+import { useMotionPreference } from '../hooks/useMotionPreference';
+import type {
+  AcademicEvent,
+  Initiative,
+  MediaStudioTab,
+  NavSection,
+  NewsPost,
+} from '../types/itsu';
 import {
   buildQuickJumpCatalog,
   filterQuickJumpItems,
@@ -11,26 +19,34 @@ import {
 import type { DashboardSubTab } from '../utils/rbac';
 import { STUDIO_MAP } from '../utils/studioCore';
 import { CommitteeEmblem } from './CommitteeEmblem';
+import { LUXURY_EASE } from './motion/MotionPrimitives';
 
 interface QuickJumpModalProps {
   open: boolean;
   visibleSections: NavSection[];
   visibleMediaStudioTabs: MediaStudioTab[];
   visibleDashboardTabs: DashboardSubTab[];
+  newsPosts?: NewsPost[];
+  events?: AcademicEvent[];
+  initiatives?: Initiative[];
   onClose: () => void;
   onSelect: (item: QuickJumpItem) => void;
 }
 
-const GROUP_ORDER: QuickJumpGroup[] = ['studio', 'workspace', 'media', 'admin', 'public'];
+const GROUP_ORDER: QuickJumpGroup[] = ['studio', 'workspace', 'media', 'admin', 'content', 'public'];
 
 export function QuickJumpModal({
   open,
   visibleSections,
   visibleMediaStudioTabs,
   visibleDashboardTabs,
+  newsPosts = [],
+  events = [],
+  initiatives = [],
   onClose,
   onSelect,
 }: QuickJumpModalProps) {
+  const { isLiteMode } = useMotionPreference();
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -41,8 +57,11 @@ export function QuickJumpModal({
         visibleSections,
         visibleMediaStudioTabs,
         visibleDashboardTabs,
+        newsPosts,
+        events,
+        initiatives,
       }),
-    [visibleSections, visibleMediaStudioTabs, visibleDashboardTabs]
+    [visibleSections, visibleMediaStudioTabs, visibleDashboardTabs, newsPosts, events, initiatives]
   );
 
   const filtered = useMemo(() => filterQuickJumpItems(catalog, query), [catalog, query]);
@@ -102,7 +121,12 @@ export function QuickJumpModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-xl rounded-2xl border border-[#CBD5E1] dark:border-[#244166] bg-white dark:bg-[#0E1C2F] shadow-2xl overflow-hidden flex flex-col max-h-[76vh]">
+      <motion.div
+        initial={isLiteMode ? false : { opacity: 0, y: 8, scale: 0.985 }}
+        animate={isLiteMode ? undefined : { opacity: 1, y: 0, scale: 1 }}
+        transition={isLiteMode ? undefined : { duration: 0.18, ease: LUXURY_EASE }}
+        className="w-full max-w-xl rounded-2xl border border-[#CBD5E1] dark:border-[#244166] bg-white dark:bg-[#0E1C2F] shadow-2xl overflow-hidden flex flex-col max-h-[76vh]"
+      >
         <div className="flex items-center gap-2.5 px-4 py-3 border-b border-[#E2E8F0] dark:border-[#203959]">
           <Search className="w-4 h-4 text-[#0284C7] dark:text-[#38BDF8] shrink-0" aria-hidden="true" />
           <input
@@ -112,7 +136,7 @@ export function QuickJumpModal({
             autoComplete="off"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="ابحث عن أداة أو لجنة أو قسم (مثلاً: قاعات، QR، رعاة، شهادات)..."
+            placeholder="ابحث عن أداة أو لجنة أو خبر أو فعالية (مثلاً: قاعات، QR، رعاة)..."
             className="flex-1 bg-transparent text-sm text-[#0F172A] dark:text-[#F1F5F9] placeholder:text-[#64748B] focus:outline-none"
           />
           <button
@@ -198,7 +222,7 @@ export function QuickJumpModal({
           <span>النتائج مقتصرة تلقائياً على صلاحيات حسابك</span>
           <span className="hidden sm:inline font-mono-tabular">Esc للإغلاق · Enter للفتح</span>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }

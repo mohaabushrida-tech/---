@@ -25,7 +25,9 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react';
+import { motion } from 'motion/react';
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { useMotionPreference } from '../hooks/useMotionPreference';
 import { useOnlineStatus } from '../hooks/usePWAInstall';
 import type {
   MediaStudioTab,
@@ -150,6 +152,7 @@ export function PortalStatusBanners({
   onRetryRoleSync,
   onOpenQuickJump,
 }: PortalStatusBannersProps) {
+  const { isLiteMode } = useMotionPreference();
   const isOnline = useOnlineStatus();
   const permittedNonMediaStudios = STUDIO_REGISTRY.filter((studio) => {
     if (!visibleSections.includes(studio.section)) return false;
@@ -338,12 +341,20 @@ export function PortalStatusBanners({
                           {badge}
                         </span>
                       )}
-                      {isActive && (
-                        <span
-                          className="absolute bottom-0 right-0 left-0 h-[2px] itsu-gradient-bar"
-                          aria-hidden="true"
-                        />
-                      )}
+                      {isActive &&
+                        (isLiteMode ? (
+                          <span
+                            className="absolute bottom-0 right-0 left-0 h-[2px] itsu-gradient-bar"
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <motion.span
+                            layoutId="itsu-workspace-active-rail"
+                            transition={{ type: 'spring', stiffness: 380, damping: 34 }}
+                            className="absolute bottom-0 right-0 left-0 h-[2px] itsu-gradient-bar"
+                            aria-hidden="true"
+                          />
+                        ))}
                     </button>
                   );
                 })

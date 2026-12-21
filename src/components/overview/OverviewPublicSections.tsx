@@ -31,6 +31,7 @@ import type { ResolvedHomeCustomization } from '../../utils/homeConfig';
 import type { MonthlyPerformanceReport, ResolvedPublicMetricsDisplay } from '../../utils/metrics';
 import { CommitteeMarker } from '../CommitteeMarker';
 import { EmptyState } from '../EmptyState';
+import { AnimatedMetricValue } from '../motion/MotionPrimitives';
 
 function getNewsCategoryVisual(category: NewsCategory) {
   switch (category) {
@@ -640,7 +641,7 @@ export function OverviewPublicSections({
                 <span>نسبة الإنجاز والتنفيذ</span>
               </div>
               <div className="font-mono-tabular text-3xl sm:text-4xl font-bold text-white">
-                {resolvedMetrics.completionRate}%
+                <AnimatedMetricValue value={resolvedMetrics.completionRate} suffix="%" />
               </div>
               <div className="w-full h-1.5 bg-white/15 rounded-full overflow-hidden">
                 <div
@@ -656,7 +657,7 @@ export function OverviewPublicSections({
                 <span>الطلبة المستفيدون والحضور</span>
               </div>
               <div className="text-3xl sm:text-4xl font-bold text-white flex items-baseline gap-2">
-                <span className="font-mono-tabular">{resolvedMetrics.beneficiariesCount}</span>
+                <AnimatedMetricValue value={resolvedMetrics.beneficiariesCount} />
                 <span className="font-display text-lg font-bold itsu-primary-muted">طالب</span>
               </div>
               <p className="text-xs itsu-primary-muted">

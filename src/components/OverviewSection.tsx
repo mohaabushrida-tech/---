@@ -15,6 +15,7 @@ import type {
 } from '../types/itsu';
 import { resolveHomeCustomization } from '../utils/homeConfig';
 import { resolvePublicMetricsDisplay, type MonthlyPerformanceReport } from '../utils/metrics';
+import { ArchitecturalReveal } from './motion/MotionPrimitives';
 import { MemberDailyStrip } from './overview/MemberDailyStrip';
 import { OverviewHeroSection } from './overview/OverviewHeroSection';
 import { OverviewPhotoLightbox } from './overview/OverviewPhotoLightbox';
@@ -179,63 +180,70 @@ export function OverviewSection({
 
       {isMemberView && (
         <>
-          <MemberDailyStrip
-            userName={userName}
-            userRole={userRole}
-            userCommitteeId={userCommitteeId}
-            hasMediaPermission={hasMediaPermission}
-            pendingTasksCount={pendingTasksCount}
+          <ArchitecturalReveal delay={0.02}>
+            <MemberDailyStrip
+              userName={userName}
+              userRole={userRole}
+              userCommitteeId={userCommitteeId}
+              hasMediaPermission={hasMediaPermission}
+              pendingTasksCount={pendingTasksCount}
+              onNavigate={onNavigate}
+              onOpenQuickJump={onOpenQuickJump}
+            />
+          </ArchitecturalReveal>
+          <ArchitecturalReveal delay={0.06}>
+            <FeaturedStudiosStrip
+              isSignedIn={isSignedIn}
+              isApprovedMember={isApprovedMember}
+              isMemberView
+              userRole={userRole}
+              userCommitteeId={userCommitteeId}
+              hasMediaPermission={hasMediaPermission}
+              onNavigate={onNavigate}
+              onRequireAuth={onRequireAuth}
+            />
+          </ArchitecturalReveal>
+        </>
+      )}
+
+      {resolvedHome.sectionOrder.map((sectionKey, idx) => (
+        <ArchitecturalReveal key={sectionKey} delay={Math.min(idx * 0.04, 0.12)}>
+          <OverviewPublicSections
+            sectionKey={sectionKey}
+            resolvedHome={resolvedHome}
+            resolvedTerm={resolvedTerm}
+            radiusClass={radiusClass}
+            isApprovedMember={isApprovedMember}
+            initiatives={initiatives}
+            newsPosts={newsPosts}
+            events={events}
+            latestNews={latestNews}
+            upcomingEvents={upcomingEvents}
+            visibleCommittees={visibleCommittees}
+            resolvedMetrics={resolvedMetrics}
+            report={report}
+            featuredPhotos={featuredPhotos}
+            onCtaAction={handleCtaAction}
             onNavigate={onNavigate}
-            onOpenQuickJump={onOpenQuickJump}
+            onJoinCommittee={onJoinCommittee}
+            onSelectPhoto={setSelectedPhoto}
           />
+        </ArchitecturalReveal>
+      ))}
+
+      {!isMemberView && (
+        <ArchitecturalReveal delay={0.06}>
           <FeaturedStudiosStrip
             isSignedIn={isSignedIn}
             isApprovedMember={isApprovedMember}
-            isMemberView
+            isMemberView={false}
             userRole={userRole}
             userCommitteeId={userCommitteeId}
             hasMediaPermission={hasMediaPermission}
             onNavigate={onNavigate}
             onRequireAuth={onRequireAuth}
           />
-        </>
-      )}
-
-      {resolvedHome.sectionOrder.map((sectionKey) => (
-        <OverviewPublicSections
-          key={sectionKey}
-          sectionKey={sectionKey}
-          resolvedHome={resolvedHome}
-          resolvedTerm={resolvedTerm}
-          radiusClass={radiusClass}
-          isApprovedMember={isApprovedMember}
-          initiatives={initiatives}
-          newsPosts={newsPosts}
-          events={events}
-          latestNews={latestNews}
-          upcomingEvents={upcomingEvents}
-          visibleCommittees={visibleCommittees}
-          resolvedMetrics={resolvedMetrics}
-          report={report}
-          featuredPhotos={featuredPhotos}
-          onCtaAction={handleCtaAction}
-          onNavigate={onNavigate}
-          onJoinCommittee={onJoinCommittee}
-          onSelectPhoto={setSelectedPhoto}
-        />
-      ))}
-
-      {!isMemberView && (
-        <FeaturedStudiosStrip
-          isSignedIn={isSignedIn}
-          isApprovedMember={isApprovedMember}
-          isMemberView={false}
-          userRole={userRole}
-          userCommitteeId={userCommitteeId}
-          hasMediaPermission={hasMediaPermission}
-          onNavigate={onNavigate}
-          onRequireAuth={onRequireAuth}
-        />
+        </ArchitecturalReveal>
       )}
 
       <OverviewPhotoLightbox photo={selectedPhoto} onClose={() => setSelectedPhoto(null)} />

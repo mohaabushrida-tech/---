@@ -17,6 +17,7 @@ import { downloadDigitalMembershipPng } from '../../utils/printSystem';
 import { getRoleLabel } from '../../utils/rbac';
 import { CommitteeMarker } from '../CommitteeMarker';
 import { DigitalMembershipCard } from '../DigitalMembershipCard';
+import { Interactive3DPass } from '../Interactive3DPass';
 
 interface MembershipCardPreviewColumnProps {
   isApprovedMember: boolean;
@@ -120,29 +121,42 @@ export function MembershipCardPreviewColumn({
 
       {isApprovedMember && userProfile ? (
         <div className="space-y-3">
-          <div ref={digitalCardRef} aria-label="البطاقة الإلكترونية للعضو">
-            <DigitalMembershipCard
-              fullName={userProfile.fullName}
-              roleTitle={getRoleLabel(userRole)}
-              departmentLine={approvedDeptLine}
-              studentId={userProfile.studentId}
-              cardNumber={userProfile.cardNumber}
-              termLabel={termLabel}
-              unionName={unionName}
-              unionCode={unionCode}
-              universityName={universityName}
-              institutionName={institutionName}
-              officialEmail={officialEmail}
-              statusVariant={statusMeta.variant}
-              statusShortLabel={statusMeta.shortLabel}
-              statusHeadline={statusMeta.headlineLabel}
-              deliverySummary={statusMeta.deliverySummary}
-              photoDataUrl={userProfile.photoDataUrl}
-              qrValue={buildCardSerialQrPayload(userProfile.cardNumber || '')}
-              patternSeed={`member-${userProfile.uid}`}
-              onVerifyPass={onVerifyCard}
-            />
-          </div>
+          <Interactive3DPass
+            cardNumber={userProfile.cardNumber}
+            studentId={userProfile.studentId}
+            fullName={userProfile.fullName}
+            termLabel={termLabel}
+            unionName={unionName}
+            unionCode={unionCode}
+            officialEmail={officialEmail}
+            qrValue={buildCardSerialQrPayload(userProfile.cardNumber || '')}
+            isActive={statusMeta.variant === 'active'}
+            front={
+              <div ref={digitalCardRef} aria-label="البطاقة الإلكترونية للعضو">
+                <DigitalMembershipCard
+                  fullName={userProfile.fullName}
+                  roleTitle={getRoleLabel(userRole)}
+                  departmentLine={approvedDeptLine}
+                  studentId={userProfile.studentId}
+                  cardNumber={userProfile.cardNumber}
+                  termLabel={termLabel}
+                  unionName={unionName}
+                  unionCode={unionCode}
+                  universityName={universityName}
+                  institutionName={institutionName}
+                  officialEmail={officialEmail}
+                  statusVariant={statusMeta.variant}
+                  statusShortLabel={statusMeta.shortLabel}
+                  statusHeadline={statusMeta.headlineLabel}
+                  deliverySummary={statusMeta.deliverySummary}
+                  photoDataUrl={userProfile.photoDataUrl}
+                  qrValue={buildCardSerialQrPayload(userProfile.cardNumber || '')}
+                  patternSeed={`member-${userProfile.uid}`}
+                  onVerifyPass={onVerifyCard}
+                />
+              </div>
+            }
+          />
 
           <div className="space-y-2">
             <button
@@ -168,37 +182,53 @@ export function MembershipCardPreviewColumn({
         </div>
       ) : (
         <div className="space-y-4" aria-label="معاينة البطاقة الإلكترونية وحالة الاعتماد">
-          <DigitalMembershipCard
-            fullName={userProfile?.fullName || draftFullName.trim() || 'اسم الطالب الكامل'}
-            roleTitle={
-              userProfile?.membershipStatus === 'rejected'
-                ? 'طلب مرفوض'
-                : userProfile?.membershipStatus === 'suspended'
-                  ? 'عضوية موقوفة'
-                  : userProfile?.membershipStatus === 'pending'
-                    ? 'طلب عضوية قيد المراجعة'
-                    : 'طالب بكلية تقنية المعلومات'
-            }
-            departmentLine={draftDeptLine}
-            studentId={userProfile?.studentId || draftStudentId.trim() || '2024XXXX'}
+          <Interactive3DPass
             cardNumber={
               hasRealIssuedCardNumber(userProfile?.cardNumber)
                 ? userProfile!.cardNumber
                 : 'PENDING'
             }
+            studentId={userProfile?.studentId || draftStudentId.trim() || '2024XXXX'}
+            fullName={userProfile?.fullName || draftFullName.trim() || 'اسم الطالب الكامل'}
             termLabel={termLabel}
             unionName={unionName}
             unionCode={unionCode}
-            universityName={universityName}
-            institutionName={institutionName}
             officialEmail={officialEmail}
-            statusVariant={statusMeta.variant}
-            statusShortLabel={statusMeta.shortLabel}
-            statusHeadline={statusMeta.headlineLabel}
-            deliverySummary={statusMeta.deliverySummary}
-            photoDataUrl={userProfile?.photoDataUrl}
-            qrValue=""
-            patternSeed="draft-front"
+            isActive={false}
+            front={
+              <DigitalMembershipCard
+                fullName={userProfile?.fullName || draftFullName.trim() || 'اسم الطالب الكامل'}
+                roleTitle={
+                  userProfile?.membershipStatus === 'rejected'
+                    ? 'طلب مرفوض'
+                    : userProfile?.membershipStatus === 'suspended'
+                      ? 'عضوية موقوفة'
+                      : userProfile?.membershipStatus === 'pending'
+                        ? 'طلب عضوية قيد المراجعة'
+                        : 'طالب بكلية تقنية المعلومات'
+                }
+                departmentLine={draftDeptLine}
+                studentId={userProfile?.studentId || draftStudentId.trim() || '2024XXXX'}
+                cardNumber={
+                  hasRealIssuedCardNumber(userProfile?.cardNumber)
+                    ? userProfile!.cardNumber
+                    : 'PENDING'
+                }
+                termLabel={termLabel}
+                unionName={unionName}
+                unionCode={unionCode}
+                universityName={universityName}
+                institutionName={institutionName}
+                officialEmail={officialEmail}
+                statusVariant={statusMeta.variant}
+                statusShortLabel={statusMeta.shortLabel}
+                statusHeadline={statusMeta.headlineLabel}
+                deliverySummary={statusMeta.deliverySummary}
+                photoDataUrl={userProfile?.photoDataUrl}
+                qrValue=""
+                patternSeed="draft-front"
+              />
+            }
           />
 
           <div className="space-y-2 py-1">

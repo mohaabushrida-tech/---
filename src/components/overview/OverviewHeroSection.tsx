@@ -6,14 +6,17 @@ import {
   MessageSquareWarning,
   Sparkles,
 } from 'lucide-react';
+import { motion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState, type TouchEvent } from 'react';
 import heroCampusImg from '../../assets/images/hero_itsu_tech_lab.webp';
+import { useMotionPreference } from '../../hooks/useMotionPreference';
 import type { HomeCtaTarget } from '../../types/itsu';
 import {
   resolveHeroSlidesForDisplay,
   type ResolvedHomeCustomization,
 } from '../../utils/homeConfig';
 import { ItsuMark } from '../ItsuBrand';
+import { Hero3DEmblemStage, LUXURY_EASE } from '../motion/MotionPrimitives';
 
 interface OverviewHeroSectionProps {
   resolvedHome: ResolvedHomeCustomization;
@@ -55,17 +58,8 @@ export function OverviewHeroSection({
   const [activeIndex, setActiveIndex] = useState(0);
   const [isInteracting, setIsInteracting] = useState(false);
   const [failedSlideIds, setFailedSlideIds] = useState<Record<string, boolean>>({});
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+  const { isLiteMode } = useMotionPreference();
   const touchStartXRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return;
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const sync = () => setPrefersReducedMotion(mq.matches);
-    sync();
-    mq.addEventListener?.('change', sync);
-    return () => mq.removeEventListener?.('change', sync);
-  }, []);
 
   useEffect(() => {
     setActiveIndex(0);
@@ -73,14 +67,14 @@ export function OverviewHeroSection({
   }, [slides]);
 
   useEffect(() => {
-    if (!hasSlideshow || intervalMs <= 0 || isInteracting || prefersReducedMotion) {
+    if (!hasSlideshow || intervalMs <= 0 || isInteracting || isLiteMode) {
       return;
     }
     const timer = window.setInterval(() => {
       setActiveIndex((prev) => (prev + 1) % slides.length);
     }, intervalMs);
     return () => window.clearInterval(timer);
-  }, [hasSlideshow, intervalMs, isInteracting, prefersReducedMotion, slides.length]);
+  }, [hasSlideshow, intervalMs, isInteracting, isLiteMode, slides.length]);
 
   const safeIndex = activeIndex < slides.length ? activeIndex : 0;
   const activeSlide = slides[safeIndex] ?? slides[0];
@@ -458,19 +452,31 @@ export function OverviewHeroSection({
                 aria-hidden="true"
               />
             )}
-            <div className="relative max-w-3xl space-y-2.5 sm:space-y-5">
-              <div className={`inline-flex items-center gap-2 text-xs sm:text-[13px] ${heroBadgeColorClass}`}>
-                <ItsuMark theme={isPrimaryBandHero ? 'light' : 'dark'} size={22} />
-                <span>{resolvedHome.heroBadge}</span>
-              </div>
-              <h1 className={`font-display text-[1.45rem] sm:text-5xl font-extrabold leading-[1.2] text-balance ${heroTitleColorClass}`}>
-                {resolvedHome.heroTitle}
-              </h1>
-              <p className={`text-[13px] sm:text-base leading-relaxed max-w-2xl line-clamp-2 sm:line-clamp-none ${heroSubtitleColorClass}`}>
-                {resolvedHome.heroSubtitle}
-              </p>
-              {renderHeroButtons()}
-              {renderHeroMetaBar()}
+            <div className="relative lg:grid lg:grid-cols-12 lg:items-center lg:gap-8">
+              <motion.div
+                initial={isLiteMode ? false : { opacity: 0, y: 12 }}
+                animate={isLiteMode ? undefined : { opacity: 1, y: 0 }}
+                transition={isLiteMode ? undefined : { duration: 0.45, ease: LUXURY_EASE }}
+                className="relative lg:col-span-8 max-w-3xl space-y-2.5 sm:space-y-5"
+              >
+                <div className={`inline-flex items-center gap-2 text-xs sm:text-[13px] ${heroBadgeColorClass}`}>
+                  <ItsuMark theme={isPrimaryBandHero ? 'light' : 'dark'} size={22} />
+                  <span>{resolvedHome.heroBadge}</span>
+                </div>
+                <h1 className={`font-display text-[1.45rem] sm:text-5xl font-extrabold leading-[1.2] text-balance ${heroTitleColorClass}`}>
+                  {resolvedHome.heroTitle}
+                </h1>
+                <p className={`text-[13px] sm:text-base leading-relaxed max-w-2xl line-clamp-2 sm:line-clamp-none ${heroSubtitleColorClass}`}>
+                  {resolvedHome.heroSubtitle}
+                </p>
+                {renderHeroButtons()}
+                {renderHeroMetaBar()}
+              </motion.div>
+              {isPrimaryBandHero && (
+                <div className="lg:col-span-4 flex justify-center">
+                  <Hero3DEmblemStage brandCode={brandCode} />
+                </div>
+              )}
             </div>
           </div>
         </section>
@@ -514,29 +520,39 @@ export function OverviewHeroSection({
             })}
             <div className="absolute inset-0 itsu-hero-scrim pointer-events-none" aria-hidden="true" />
 
-            <div className="relative max-w-3xl space-y-3.5 sm:space-y-5">
-              <div className="inline-flex items-center gap-2 text-xs sm:text-[13px] font-bold opacity-95">
-                <ItsuMark theme="light" size={22} />
-                <span>{resolvedHome.heroBadge}</span>
-              </div>
-              <h1 className="font-display text-[1.6rem] sm:text-5xl font-extrabold leading-[1.2] text-balance">
-                {resolvedHome.heroTitle}
-              </h1>
-              <p className="text-[13px] sm:text-base opacity-90 leading-relaxed max-w-2xl">
-                {resolvedHome.heroSubtitle}
-              </p>
-              {renderHeroButtons()}
-              {hasSlideshow && (
-                <div className="px-3 py-1 rounded-lg bg-black/25 border border-white/10 backdrop-blur-[2px] flex flex-nowrap items-center justify-between gap-2 text-[11px] sm:text-xs text-white/95">
-                  {activeSlide?.caption ? (
-                    <span className="min-w-0 truncate font-semibold">{activeSlide.caption}</span>
-                  ) : (
-                    <span />
-                  )}
-                  {renderSlideDots()}
+            <div className="relative lg:grid lg:grid-cols-12 lg:items-center lg:gap-8">
+              <motion.div
+                initial={isLiteMode ? false : { opacity: 0, y: 12 }}
+                animate={isLiteMode ? undefined : { opacity: 1, y: 0 }}
+                transition={isLiteMode ? undefined : { duration: 0.48, ease: LUXURY_EASE }}
+                className="relative lg:col-span-8 max-w-3xl space-y-3.5 sm:space-y-5"
+              >
+                <div className="inline-flex items-center gap-2 text-xs sm:text-[13px] font-bold opacity-95">
+                  <ItsuMark theme="light" size={22} />
+                  <span>{resolvedHome.heroBadge}</span>
                 </div>
-              )}
-              {renderHeroMetaBar()}
+                <h1 className="font-display text-[1.6rem] sm:text-5xl font-extrabold leading-[1.2] text-balance">
+                  {resolvedHome.heroTitle}
+                </h1>
+                <p className="text-[13px] sm:text-base opacity-90 leading-relaxed max-w-2xl">
+                  {resolvedHome.heroSubtitle}
+                </p>
+                {renderHeroButtons()}
+                {hasSlideshow && (
+                  <div className="px-3 py-1 rounded-lg bg-black/25 border border-white/10 backdrop-blur-[2px] flex flex-nowrap items-center justify-between gap-2 text-[11px] sm:text-xs text-white/95">
+                    {activeSlide?.caption ? (
+                      <span className="min-w-0 truncate font-semibold">{activeSlide.caption}</span>
+                    ) : (
+                      <span />
+                    )}
+                    {renderSlideDots()}
+                  </div>
+                )}
+                {renderHeroMetaBar()}
+              </motion.div>
+              <div className="lg:col-span-4 flex justify-center">
+                <Hero3DEmblemStage brandCode={brandCode} />
+              </div>
             </div>
           </div>
         </section>
@@ -552,21 +568,33 @@ export function OverviewHeroSection({
               aria-hidden="true"
             />
           )}
-          <div className="relative p-6 sm:p-8 lg:p-10 space-y-5">
-            <div className="max-w-3xl space-y-3.5">
-              <div className={`inline-flex items-center gap-2 text-xs sm:text-[13px] ${heroBadgeColorClass}`}>
-                <ItsuMark theme={isPrimaryBandHero ? 'light' : 'dark'} size={22} />
-                <span>{resolvedHome.heroBadge}</span>
+          <div className="relative p-6 sm:p-8 lg:p-10 lg:grid lg:grid-cols-12 lg:items-center lg:gap-8">
+            <motion.div
+              initial={isLiteMode ? false : { opacity: 0, y: 10 }}
+              animate={isLiteMode ? undefined : { opacity: 1, y: 0 }}
+              transition={isLiteMode ? undefined : { duration: 0.42, ease: LUXURY_EASE }}
+              className={`${isPrimaryBandHero ? 'lg:col-span-8' : 'lg:col-span-12'} space-y-5`}
+            >
+              <div className="max-w-3xl space-y-3.5">
+                <div className={`inline-flex items-center gap-2 text-xs sm:text-[13px] ${heroBadgeColorClass}`}>
+                  <ItsuMark theme={isPrimaryBandHero ? 'light' : 'dark'} size={22} />
+                  <span>{resolvedHome.heroBadge}</span>
+                </div>
+                <h1 className={`font-display text-2xl sm:text-4xl font-extrabold leading-[1.22] text-balance ${heroTitleColorClass}`}>
+                  {resolvedHome.heroTitle}
+                </h1>
+                <p className={`text-sm sm:text-base leading-relaxed max-w-2xl ${heroSubtitleColorClass}`}>
+                  {resolvedHome.heroSubtitle}
+                </p>
               </div>
-              <h1 className={`font-display text-2xl sm:text-4xl font-extrabold leading-[1.22] text-balance ${heroTitleColorClass}`}>
-                {resolvedHome.heroTitle}
-              </h1>
-              <p className={`text-sm sm:text-base leading-relaxed max-w-2xl ${heroSubtitleColorClass}`}>
-                {resolvedHome.heroSubtitle}
-              </p>
-            </div>
-            {renderHeroButtons()}
-            {renderHeroMetaBar()}
+              {renderHeroButtons()}
+              {renderHeroMetaBar()}
+            </motion.div>
+            {isPrimaryBandHero && (
+              <div className="lg:col-span-4 flex justify-center">
+                <Hero3DEmblemStage brandCode={brandCode} />
+              </div>
+            )}
           </div>
         </section>
       ) : (
@@ -582,7 +610,12 @@ export function OverviewHeroSection({
             />
           )}
           <div className="relative p-3.5 sm:p-8 lg:p-10 grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-8 lg:gap-10 items-stretch">
-            <div className="relative lg:col-span-7 flex flex-col justify-between gap-3 sm:gap-7">
+            <motion.div
+              initial={isLiteMode ? false : { opacity: 0, y: 12 }}
+              animate={isLiteMode ? undefined : { opacity: 1, y: 0 }}
+              transition={isLiteMode ? undefined : { duration: 0.45, ease: LUXURY_EASE }}
+              className="relative lg:col-span-7 flex flex-col justify-between gap-3 sm:gap-7"
+            >
               <div className="space-y-2.5 sm:space-y-4">
                 <div className={`inline-flex items-center gap-2 text-xs sm:text-[13px] ${heroBadgeColorClass}`}>
                   <ItsuMark theme={isPrimaryBandHero ? 'light' : 'dark'} size={22} />
@@ -601,7 +634,7 @@ export function OverviewHeroSection({
               </div>
 
               {renderHeroMetaBar()}
-            </div>
+            </motion.div>
 
             <div className="order-first lg:order-none lg:col-span-5">
               <div

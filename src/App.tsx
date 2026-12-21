@@ -22,8 +22,10 @@ import { PortalMainContent } from './components/PortalMainContent';
 import { PortalStatusBanners, type WorkspaceTabItem } from './components/PortalStatusBanners';
 import { QuickJumpModal } from './components/QuickJumpModal';
 import { PortalProvider, type PortalContextValue } from './context/PortalContext';
+import { MotionConfig } from 'motion/react';
 import { ToastProvider } from './components/ToastProvider';
 import { TopBar } from './components/TopBar';
+import { MotionPreferenceProvider } from './hooks/useMotionPreference';
 import type { QuickJumpItem } from './utils/commandPalette';
 import { registerGlobalErrorListeners } from './utils/clientTelemetry';
 import { usePortalAuth } from './hooks/usePortalAuth';
@@ -1068,6 +1070,9 @@ function ItsuPortalApp() {
         visibleSections={visibleSections}
         visibleMediaStudioTabs={visibleMediaStudioTabs}
         visibleDashboardTabs={visibleDashboardTabsFlat}
+        newsPosts={newsPosts}
+        events={events}
+        initiatives={initiatives}
         onClose={handleCloseQuickJump}
         onSelect={handleSelectQuickJumpItem}
       />
@@ -1077,6 +1082,7 @@ function ItsuPortalApp() {
         usePrimaryFooter={usePrimaryFooter}
         footerSummary={resolvedHomeChrome.footerSummary}
         brandIdentity={brandIdentity}
+        onNavigate={navigateToSection}
       />
     </div>
   );
@@ -1085,11 +1091,15 @@ function ItsuPortalApp() {
 export default function App() {
   return (
     <ErrorBoundary>
-      <ConfirmDialogProvider>
-        <ToastProvider>
-          <ItsuPortalApp />
-        </ToastProvider>
-      </ConfirmDialogProvider>
+      <MotionPreferenceProvider>
+        <MotionConfig reducedMotion="user">
+          <ConfirmDialogProvider>
+            <ToastProvider>
+              <ItsuPortalApp />
+            </ToastProvider>
+          </ConfirmDialogProvider>
+        </MotionConfig>
+      </MotionPreferenceProvider>
     </ErrorBoundary>
   );
 }

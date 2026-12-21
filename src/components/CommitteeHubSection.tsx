@@ -64,6 +64,8 @@ import { CommitteeToolsPanel } from './committees/CommitteeToolsPanel';
 import { VolunteerRecordModal } from './committees/VolunteerRecordModal';
 import { SectionVisualBanner } from './SectionVisualBanner';
 import { useToast } from './ToastProvider';
+import { canAccessStudio, STUDIO_MAP } from '../utils/studioCore';
+import type { StudioId } from '../types/itsu';
 
 interface CommitteeHubSectionProps {
   committees: Committee[];
@@ -644,6 +646,39 @@ export function CommitteeHubSection({
           )}
         </div>
       )}
+
+      {selectedCommittee && (() => {
+        const matchedStudio = STUDIO_MAP[selectedCommittee.id as StudioId];
+        if (!matchedStudio) return null;
+        const canOpen = canAccessStudio({
+          studioId: matchedStudio.id,
+          role: userRole,
+          userCommitteeId,
+        });
+        if (!canOpen) return null;
+        return (
+          <div
+            data-studio-theme={matchedStudio.id}
+            className="rounded-xl border itsu-studio-surface px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs"
+          >
+            <div className="space-y-0.5 min-w-0">
+              <div className="font-extrabold truncate">
+                هذه الصفحة مخصصة للفريق (الأعضاء، المهام، والتعاميم)
+              </div>
+              <p className="opacity-85 text-[11px] leading-relaxed">
+                لأدوات {selectedCommittee.name} المتخصصة والطباعة والملفات، افتح الاستوديو المخصّص مباشرة.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate(matchedStudio.section)}
+              className="min-h-[38px] inline-flex items-center gap-1.5 px-3.5 rounded-lg border itsu-studio-btn-active text-xs font-bold whitespace-nowrap shrink-0 transition-colors"
+            >
+              <span>فتح {matchedStudio.label}</span>
+            </button>
+          </div>
+        );
+      })()}
 
       {!selectedCommittee ? (
         <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-10 text-center text-sm text-[#475569] dark:text-[#94A3B8]">

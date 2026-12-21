@@ -1,8 +1,8 @@
-import type { MediaStudioTab, NavSection, StudioId } from '../types/itsu';
+import type { AcademicEvent, Initiative, MediaStudioTab, NavSection, NewsPost, StudioId } from '../types/itsu';
 import type { DashboardSubTab } from './rbac';
 import { STUDIO_REGISTRY } from './studioCore';
 
-export type QuickJumpGroup = 'public' | 'studio' | 'media' | 'admin' | 'workspace';
+export type QuickJumpGroup = 'public' | 'studio' | 'media' | 'admin' | 'workspace' | 'content';
 
 export interface QuickJumpItem {
   id: string;
@@ -26,6 +26,8 @@ export function getQuickJumpGroupLabel(group: QuickJumpGroup): string {
       return 'مساحة العمل والمجلس';
     case 'admin':
       return 'لوحة القيادة والإدارة';
+    case 'content':
+      return 'الأخبار والفعاليات والمبادرات';
     default:
       return 'الأقسام الرئيسية';
   }
@@ -176,8 +178,18 @@ export function buildQuickJumpCatalog(params: {
   visibleSections: NavSection[];
   visibleMediaStudioTabs: MediaStudioTab[];
   visibleDashboardTabs: DashboardSubTab[];
+  newsPosts?: NewsPost[];
+  events?: AcademicEvent[];
+  initiatives?: Initiative[];
 }): QuickJumpItem[] {
-  const { visibleSections, visibleMediaStudioTabs, visibleDashboardTabs } = params;
+  const {
+    visibleSections,
+    visibleMediaStudioTabs,
+    visibleDashboardTabs,
+    newsPosts = [],
+    events = [],
+    initiatives = [],
+  } = params;
   const sectionSet = new Set(visibleSections);
   const items: QuickJumpItem[] = [];
 
@@ -231,6 +243,45 @@ export function buildQuickJumpCatalog(params: {
 
   for (const pub of PUBLIC_ITEMS) {
     if (sectionSet.has(pub.section)) items.push(pub);
+  }
+
+  if (sectionSet.has('news')) {
+    for (const post of newsPosts.slice(0, 12)) {
+      items.push({
+        id: `news_${post.id}`,
+        label: post.title,
+        description: `${post.category} · ${post.summary || 'خبر منشور'}`,
+        keywords: [post.title, post.category, post.summary || '', 'خبر'],
+        group: 'content',
+        section: 'news',
+      });
+    }
+  }
+
+  if (sectionSet.has('events')) {
+    for (const ev of events.slice(0, 12)) {
+      items.push({
+        id: `event_${ev.id}`,
+        label: ev.title,
+        description: `فعالية · ${ev.committeeName || 'لجنة الأنشطة'}`,
+        keywords: [ev.title, ev.committeeName || '', ev.location || '', 'فعالية'],
+        group: 'content',
+        section: 'events',
+      });
+    }
+  }
+
+  if (sectionSet.has('initiatives')) {
+    for (const ini of initiatives.slice(0, 12)) {
+      items.push({
+        id: `ini_${ini.id}`,
+        label: ini.title,
+        description: `مبادرة · ${ini.committeeName || 'اتحاد الطلبة'}`,
+        keywords: [ini.title, ini.committeeName || '', 'مبادرة', 'دورة'],
+        group: 'content',
+        section: 'initiatives',
+      });
+    }
   }
 
   return items;

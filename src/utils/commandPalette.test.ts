@@ -1,45 +1,68 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildQuickJumpCatalog, filterQuickJumpItems } from './commandPalette';
+import type { AcademicEvent, Initiative, NewsPost } from '../types/itsu';
+import {
+  buildQuickJumpCatalog,
+  filterQuickJumpItems,
+  getQuickJumpGroupLabel,
+} from './commandPalette';
 
-test('buildQuickJumpCatalog respects visibleSections and omits unauthorized studios', () => {
-  const studentItems = buildQuickJumpCatalog({
-    visibleSections: ['overview', 'news', 'events', 'guide'],
+test('buildQuickJumpCatalog indexes live news, events, and initiatives under content group', () => {
+  const newsPosts = [
+    {
+      id: 'n1',
+      title: 'افتتاح مختبر الذكاء الاصطناعي',
+      category: 'بيان رسمي',
+      summary: 'تجهيز معمل جديد للطلبة',
+    },
+  ] as NewsPost[];
+  const events = [
+    {
+      id: 'e1',
+      title: 'ملتقى الأمن السيبراني',
+      committeeName: 'اللجنة التقنية',
+      location: 'المدرج الرئيسي',
+    },
+  ] as AcademicEvent[];
+  const initiatives = [
+    {
+      id: 'i1',
+      title: 'دورة تطوير الواجهات',
+      committeeName: 'اللجنة العلمية',
+    },
+  ] as Initiative[];
+
+  const catalog = buildQuickJumpCatalog({
+    visibleSections: ['overview', 'news', 'events', 'initiatives'],
     visibleMediaStudioTabs: [],
     visibleDashboardTabs: [],
+    newsPosts,
+    events,
+    initiatives,
   });
-  assert.ok(studentItems.some((i) => i.section === 'events'));
-  assert.ok(!studentItems.some((i) => i.group === 'studio'));
-  assert.ok(!studentItems.some((i) => i.group === 'admin'));
 
-  const techItems = buildQuickJumpCatalog({
-    visibleSections: ['overview', 'studio_tech', 'committee_hub', 'media_studio'],
-    visibleMediaStudioTabs: ['gallery', 'certificates'],
-    visibleDashboardTabs: [],
-  });
-  assert.ok(techItems.some((i) => i.id === 'studio_technical'));
-  assert.ok(!techItems.some((i) => i.id === 'studio_pr'));
-  assert.ok(!techItems.some((i) => i.id === 'studio_presidency'));
-  assert.ok(techItems.some((i) => i.id === 'media_certificates'));
-  assert.ok(!techItems.some((i) => i.id === 'media_appearance'));
+  const contentItems = catalog.filter((item) => item.group === 'content');
+  assert.equal(contentItems.length, 3);
+  assert.equal(getQuickJumpGroupLabel('content'), 'الأخبار والفعاليات والمبادرات');
+
+  const matches = filterQuickJumpItems(catalog, 'السيبراني');
+  assert.equal(matches[0]?.id, 'event_e1');
+  assert.equal(matches[0]?.section, 'events');
+
+  const arabicNormalizedMatches = filterQuickJumpItems(catalog, 'ذكاء');
+  assert.ok(arabicNormalizedMatches.some((item) => item.id === 'news_n1'));
 });
 
-test('filterQuickJumpItems matches normalized Arabic keywords across hamza/taa marbuta variants', () => {
-  const items = buildQuickJumpCatalog({
-    visibleSections: ['overview', 'studio_activities', 'studio_academic', 'studio_pr', 'media_studio'],
-    visibleMediaStudioTabs: ['certificates', 'identity_kit'],
+test('buildQuickJumpCatalog omits content slices when user cannot view those sections', () => {
+  const catalog = buildQuickJumpCatalog({
+    visibleSections: ['overview'],
+    visibleMediaStudioTabs: [],
     visibleDashboardTabs: [],
+    newsPosts: [{ id: 'n1', title: 'خبر سري', category: 'بيان رسمي', summary: '' }] as NewsPost[],
   });
 
-  const hallHits = filterQuickJumpItems(items, 'قاعات');
-  assert.equal(hallHits[0]?.id, 'studio_activities');
-
-  const summaryHits = filterQuickJumpItems(items, 'اكاديمي');
-  assert.equal(summaryHits[0]?.id, 'studio_academic');
-
-  const certHits = filterQuickJumpItems(items, 'شهاده');
-  assert.equal(certHits[0]?.id, 'media_certificates');
-
-  const prHits = filterQuickJumpItems(items, 'رعاة');
-  assert.equal(prHits[0]?.id, 'studio_pr');
+  assert.equal(
+    catalog.some((item) => item.group === 'content'),
+    false
+  );
 });

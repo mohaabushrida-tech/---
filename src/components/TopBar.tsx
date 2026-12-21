@@ -43,8 +43,10 @@ import {
   Wallet,
   X,
 } from 'lucide-react';
+import { motion } from 'motion/react';
 import { useRef, useState } from 'react';
 import { useAccessibleDialog } from '../hooks/useAccessibleDialog';
+import { useMotionPreference } from '../hooks/useMotionPreference';
 import type { HomeChromeStyle, MediaStudioTab, NavSection } from '../types/itsu';
 import type { ColorMode } from '../utils/colorMode';
 import {
@@ -55,6 +57,7 @@ import {
   getMobileBottomNavSections,
 } from '../utils/rbac';
 import { ItsuMark } from './ItsuBrand';
+import { ScrollProgressHairline } from './motion/MotionPrimitives';
 import { PWAInstallButton } from './PWAInstallButton';
 
 interface TopBarProps {
@@ -235,6 +238,7 @@ export function TopBar({
   onSelectMediaStudioTool,
   onOpenQuickJump,
 }: TopBarProps) {
+  const { isLiteMode } = useMotionPreference();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openDrawerAdminGroup, setOpenDrawerAdminGroup] = useState<
     DashboardNavGroupId | 'media_studio' | null
@@ -347,12 +351,20 @@ export function TopBar({
                   }`}
                 >
                   <span>{item.label}</span>
-                  {isActive && (
-                    <span
-                      className="absolute bottom-0 right-0 left-0 h-[2.5px] itsu-accent-bar"
-                      aria-hidden="true"
-                    />
-                  )}
+                  {isActive &&
+                    (isLiteMode ? (
+                      <span
+                        className="absolute bottom-0 right-0 left-0 h-[2.5px] itsu-accent-bar"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <motion.span
+                        layoutId="itsu-nav-active-rail"
+                        transition={{ type: 'spring', stiffness: 380, damping: 34 }}
+                        className="absolute bottom-0 right-0 left-0 h-[2.5px] itsu-accent-bar"
+                        aria-hidden="true"
+                      />
+                    ))}
                 </button>
               );
             })}
@@ -473,6 +485,7 @@ export function TopBar({
             </button>
           </div>
         </div>
+        <ScrollProgressHairline />
       </header>
 
       {/* Fixed Mobile Bottom Thumb Navigation Bar (Strictly 4 direct sections — zero drawer duplication) */}
@@ -496,12 +509,20 @@ export function TopBar({
                 }`}
                 aria-current={isActive ? 'page' : undefined}
               >
-                {isActive && (
-                  <span
-                    className="absolute top-0 w-7 h-[2.5px] rounded-b-full itsu-accent-bar"
-                    aria-hidden="true"
-                  />
-                )}
+                {isActive &&
+                  (isLiteMode ? (
+                    <span
+                      className="absolute top-0 inset-x-0 mx-auto w-7 h-[2.5px] rounded-b-full itsu-accent-bar"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <motion.span
+                      layoutId="itsu-mobile-active-rail"
+                      transition={{ type: 'spring', stiffness: 380, damping: 34 }}
+                      className="absolute top-0 inset-x-0 mx-auto w-7 h-[2.5px] rounded-b-full itsu-accent-bar"
+                      aria-hidden="true"
+                    />
+                  ))}
                 <Icon className="w-5 h-5" strokeWidth={isActive ? 2.3 : 1.85} aria-hidden="true" />
                 <span className="text-[11px] leading-none tracking-tight">{label}</span>
               </button>
