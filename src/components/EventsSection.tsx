@@ -50,6 +50,8 @@ import { canPublishEvent, getEffectiveScopedCommitteeId, hasMinRole } from '../u
 import { ActivityComparisonGuide } from './ActivityComparisonGuide';
 import { LinkedActivityTasksPanel } from './activities/LinkedActivityTasksPanel';
 import { useConfirm } from './ConfirmDialog';
+import { ContextHelpButton } from './ContextHelpButton';
+import { ContextualWorkflowBar } from './ContextualWorkflowBar';
 import { EmptyState } from './EmptyState';
 import { EventCard } from './events/EventCard';
 import { EventEditorModal } from './events/EventEditorModal';
@@ -832,18 +834,76 @@ export function EventsSection({
         section="events"
         icon={Calendar}
         rightSlot={
-          canManageEvents ? (
-            <button
-              type="button"
-              onClick={openCreateModal}
-              className="min-h-[42px] inline-flex items-center gap-2 px-5 py-2 rounded-lg itsu-btn-soft-theme text-xs sm:text-sm font-bold whitespace-nowrap shrink-0"
-            >
-              <Plus className="w-4 h-4 text-[#047857]" aria-hidden="true" />
-              <span>نشر فعالية جديدة</span>
-            </button>
-          ) : undefined
+          <div className="flex items-center gap-2 shrink-0">
+            <ContextHelpButton
+              title="الفعاليات والأنشطة"
+              summary="إدارة جدول الورش والندوات والمسابقات مع الحجز المسبق ومسح الحضور بـ QR وإصدار الشهادات."
+              steps={[
+                'صفّ الفعاليات حسب التصنيف للوصول للنشاط المطلوب.',
+                'استخدم أزرار «إنشاء مهمة» أو «الشهادات والتغطية» لنقل البيانات تلقائياً.',
+                'بعد انتهاء الفعالية، انشر تقرير الإنجاز ليظهر في حصاد الفصل.',
+              ]}
+            />
+            {canManageEvents && (
+              <button
+                type="button"
+                onClick={openCreateModal}
+                className="min-h-[42px] inline-flex items-center gap-2 px-5 py-2 rounded-lg itsu-btn-soft-theme text-xs sm:text-sm font-bold whitespace-nowrap shrink-0"
+              >
+                <Plus className="w-4 h-4 text-[#047857]" aria-hidden="true" />
+                <span>نشر فعالية جديدة</span>
+              </button>
+            )}
+          </div>
         }
       />
+
+      {canManageEvents && (onOpenActivityTask || onSelectMediaStudioTab || onOpenNewsDraft) && (
+        <ContextualWorkflowBar
+          stageLabel="دورة حياة الفعالية"
+          summary="انتقل مباشرة من تخطيط الفعالية إلى توزيع المهام أو طلب الشهادات والتغطية أو نشر تقرير الإنجاز."
+          steps={[
+            ...(onOpenActivityTask
+              ? [
+                  {
+                    id: 'ev-task',
+                    label: 'إنشاء مهمة تنظيمية',
+                    onClick: () =>
+                      onOpenActivityTask({
+                        title: 'تجهيز وتنفيذ فعالية طلابية',
+                        committeeId: scopedCommitteeId ?? userCommitteeId,
+                      }),
+                  },
+                ]
+              : []),
+            ...(onSelectMediaStudioTab
+              ? [
+                  {
+                    id: 'ev-cert',
+                    label: 'تغطية وشهادات الإعلام',
+                    onClick: () => onSelectMediaStudioTab('certificates'),
+                  },
+                ]
+              : []),
+            ...(onOpenNewsDraft
+              ? [
+                  {
+                    id: 'ev-report',
+                    label: 'نشر تقرير إنجاز',
+                    onClick: () =>
+                      onOpenNewsDraft({
+                        title: 'تقرير إنجاز فعالية طلابية',
+                        summary: 'ملخص أبرز مخرجات الفعالية ومشاركة الطلبة.',
+                        body: 'تم تنفيذ الفعالية بمشاركة متميزة من طلبة كلية تقنية المعلومات.',
+                        category: 'تقرير إنجاز',
+                      }),
+                    primary: true,
+                  },
+                ]
+              : []),
+          ]}
+        />
+      )}
 
       <ActivityComparisonGuide currentKind="event" />
 

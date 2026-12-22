@@ -5,6 +5,7 @@ import type { NavSection, StudioId } from '../types/itsu';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
 import { STUDIO_MAP } from '../utils/studioCore';
 import { CommitteeEmblem } from './CommitteeEmblem';
+import { ContextHelpButton } from './ContextHelpButton';
 import { OverviewSection } from './OverviewSection';
 import { SectionLoadingSkeleton } from './SectionLoadingSkeleton';
 
@@ -44,6 +45,15 @@ function StudioWorkspaceFrame({
               <span>فريق لجنتي</span>
             </button>
           )}
+          <ContextHelpButton
+            title={meta.label}
+            summary={meta.description}
+            steps={[
+              'تُعرض الأدوات اليومية السريعة في أعلى الاستوديو للاستخدام المتكرر.',
+              'استخدم زر «فريق لجنتي» لمتابعة الأعضاء والمهام والتعاميم الخاصة بلجنتك.',
+              'اضغط «تبديل الأداة» أو Ctrl+K للانتقال المباشر لأي أداة أو استوديو مسموح لك.',
+            ]}
+          />
           {onOpenQuickJump && (
             <button
               type="button"
@@ -372,6 +382,7 @@ export function PortalMainContent() {
                 events={events}
                 initiatives={initiatives}
                 newsPosts={newsPosts}
+                mediaPhotos={mediaPhotos}
                 committees={activeCommittees}
                 onNavigate={onNavigate}
               />

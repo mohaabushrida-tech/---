@@ -166,7 +166,7 @@ export function OverviewPublicSections({
 
         <div
           aria-label="بوابات سريعة للطلبة"
-          className={`itsu-surface-card border ${radiusClass} overflow-hidden grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x sm:divide-x-reverse divide-[var(--itsu-border,#E2E8F0)]`}
+          className={`itsu-glass-card border ${radiusClass} overflow-hidden grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x sm:divide-x-reverse divide-[var(--itsu-border,#E2E8F0)]`}
         >
           <button
             type="button"
@@ -259,29 +259,36 @@ export function OverviewPublicSections({
               {openInitiatives.map((ini) => (
                 <article
                   key={ini.id}
-                  className={`itsu-card-growth border itsu-card-hover transition-all ${radiusClass} p-4 sm:p-5 flex flex-col justify-between gap-3`}
+                  className={`group itsu-glass-card border itsu-card-hover transition-all ${radiusClass} overflow-hidden flex flex-col justify-between hover:shadow-[0_12px_30px_rgba(2,132,199,0.1)]`}
                 >
-                  <div className="space-y-1.5">
-                    <div className="text-xs itsu-neutral-text flex items-center gap-2">
-                      <span className="font-semibold itsu-accent-text">{ini.category}</span>
-                      <span aria-hidden="true">·</span>
-                      <span>متاح برقم القيد</span>
+                  <div>
+                    <div className="h-24 w-full itsu-gradient-bg p-4 flex flex-col justify-between relative overflow-hidden">
+                      <div className="absolute inset-0 itsu-hex-grid opacity-20 pointer-events-none" aria-hidden="true" />
+                      <div className="relative flex items-center justify-between text-[11px] font-bold text-[#7DD3FC]">
+                        <span>{ini.category}</span>
+                        <span className="px-2 py-0.5 rounded bg-white/15 text-white">متاح الآن</span>
+                      </div>
+                      <div className="relative text-xs font-semibold text-white/90 truncate">
+                        {ini.committeeName}
+                      </div>
                     </div>
-                    <h3 className="font-display text-base font-bold itsu-primary-text leading-snug line-clamp-2">
-                      {ini.title}
-                    </h3>
-                    <p className="text-xs itsu-neutral-text leading-relaxed line-clamp-2">
-                      {ini.description}
-                    </p>
+                    <div className="p-4 sm:p-5 space-y-2">
+                      <h3 className="font-display text-base font-extrabold itsu-primary-text leading-snug line-clamp-2">
+                        {ini.title}
+                      </h3>
+                      <p className="text-xs itsu-neutral-text leading-relaxed line-clamp-2">
+                        {ini.description}
+                      </p>
+                    </div>
                   </div>
-                  <div className="pt-3 border-t itsu-border-theme flex items-center justify-between text-xs">
-                    <span className="itsu-neutral-text truncate">{ini.committeeName}</span>
+                  <div className="px-4 sm:px-5 pb-4 pt-2">
                     <button
                       type="button"
                       onClick={() => onNavigate('initiatives')}
-                      className="min-h-[40px] px-2 -my-1.5 inline-flex items-center font-semibold itsu-accent-text hover:underline shrink-0"
+                      className="w-full min-h-[42px] px-4 rounded-xl itsu-btn-growth-gradient text-xs font-bold inline-flex items-center justify-center gap-1.5"
                     >
-                      التسجيل الآن
+                      <span>التسجيل في المبادرة</span>
+                      <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
                     </button>
                   </div>
                 </article>
@@ -384,7 +391,7 @@ export function OverviewPublicSections({
                     return (
                       <article
                         key={post.id}
-                        className={`itsu-card-news border itsu-card-hover transition-all ${radiusClass} overflow-hidden flex flex-col justify-between ${
+                        className={`itsu-glass-card border itsu-card-hover transition-all ${radiusClass} overflow-hidden flex flex-col justify-between hover:shadow-[0_12px_28px_rgba(2,132,199,0.1)] ${
                           isLeadEditorial ? 'sm:col-span-2' : ''
                         }`}
                       >
@@ -569,7 +576,7 @@ export function OverviewPublicSections({
           {visibleCommittees.map((committee) => (
             <article
               key={committee.id}
-              className={`itsu-surface-card border ${radiusClass} p-4 sm:p-5 flex flex-col justify-between gap-3 itsu-card-hover transition-all hover:shadow-[0_4px_16px_rgba(15,23,42,0.05)]`}
+              className={`itsu-glass-card border ${radiusClass} p-4 sm:p-5 flex flex-col justify-between gap-3 itsu-card-hover transition-all hover:shadow-[0_10px_24px_rgba(2,132,199,0.08)]`}
             >
               <div className="space-y-2">
                 <CommitteeMarker

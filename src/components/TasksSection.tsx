@@ -1,6 +1,7 @@
 import {
   AlertCircle,
   Archive,
+  CalendarClock,
   CheckCircle2,
   CheckSquare,
   ChevronDown,
@@ -74,14 +75,30 @@ import {
   isTaskActiveStatus,
   isTaskParticipant,
 } from '../utils/taskWorkflow';
+import { groupTasksByTimeline } from '../utils/taskTimeline';
 import { CommitteeMarker } from './CommitteeMarker';
 import { useConfirm } from './ConfirmDialog';
+import { ContextHelpButton } from './ContextHelpButton';
+import { ContextualWorkflowBar } from './ContextualWorkflowBar';
 import { CoordinatorDeskPanel } from './CoordinatorDeskPanel';
 import { SectionVisualBanner } from './SectionVisualBanner';
 import { TaskCardItem, TASK_PRIORITY_LABELS } from './tasks/TaskCardItem';
 import { TaskDetailModal } from './tasks/TaskDetailModal';
 import { TaskEditorModal, type AssignableTaskMember } from './tasks/TaskEditorModal';
 import { useToast } from './ToastProvider';
+
+const TASKS_VIEW_STORAGE_KEY = 'itsu_tasks_view_mode';
+
+function readStoredTasksView(): 'board' | 'table' | 'timeline' {
+  if (typeof window === 'undefined') return 'board';
+  try {
+    const val = window.localStorage.getItem(TASKS_VIEW_STORAGE_KEY);
+    if (val === 'board' || val === 'table' || val === 'timeline') return val;
+  } catch {
+    // ignore storage errors
+  }
+  return 'board';
+}
 
 interface TasksSectionProps {
   tasks: CouncilTask[];
@@ -163,7 +180,17 @@ export function TasksSection({
 }: TasksSectionProps) {
   const confirm = useConfirm();
   const toast = useToast();
-  const [viewMode, setViewMode] = useState<'board' | 'table'>('board');
+  const [viewMode, setViewMode] = useState<'board' | 'table' | 'timeline'>(() =>
+    readStoredTasksView()
+  );
+  const handleChangeViewMode = (mode: 'board' | 'table' | 'timeline') => {
+    setViewMode(mode);
+    try {
+      window.localStorage.setItem(TASKS_VIEW_STORAGE_KEY, mode);
+    } catch {
+      // ignore storage errors
+    }
+  };
   const [scopeFilter, setScopeFilter] = useState<'all' | 'mine' | 'my_committee'>('all');
   const [showCoordinatorDesk, setShowCoordinatorDesk] = useState(false);
   const [committeeFilter, setCommitteeFilter] = useState<string>('all');
@@ -889,7 +916,7 @@ export function TasksSection({
             <div className="inline-flex items-center p-1 itsu-panel-tinted border rounded-xl">
               <button
                 type="button"
-                onClick={() => setViewMode('board')}
+                onClick={() => handleChangeViewMode('board')}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-semibold whitespace-nowrap transition-all ${
                   viewMode === 'board'
                     ? 'itsu-btn-growth-gradient'
@@ -897,11 +924,11 @@ export function TasksSection({
                 }`}
               >
                 <Columns3 className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>لوحة الحالات</span>
+                <span>لوحة مراحل</span>
               </button>
               <button
                 type="button"
-                onClick={() => setViewMode('table')}
+                onClick={() => handleChangeViewMode('table')}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-semibold whitespace-nowrap transition-all ${
                   viewMode === 'table'
                     ? 'itsu-btn-growth-gradient'
@@ -909,9 +936,31 @@ export function TasksSection({
                 }`}
               >
                 <Table2 className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>عرض الجدول</span>
+                <span>قائمة مرتبة</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleChangeViewMode('timeline')}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-semibold whitespace-nowrap transition-all ${
+                  viewMode === 'timeline'
+                    ? 'itsu-btn-growth-gradient'
+                    : 'text-[#334155] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] hover:bg-white/60 dark:hover:bg-[#13253E]'
+                }`}
+              >
+                <CalendarClock className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>جدول زمني</span>
               </button>
             </div>
+
+            <ContextHelpButton
+              title="المهام والتنفيذ"
+              summary="يتيح هذا القسم تنظيم مهام المجلس واللجان وربطها مباشرة بالفعاليات والمبادرات مع متابعة الموعد النهائي والاعتماد."
+              steps={[
+                'بدّل بين العرض الثلاثي: لوحة مراحل، قائمة مرتبة، أو جدول زمني حسب الموعد.',
+                'استخدم الفلاتر لتصفية المهام حسب اللجنة أو الحالة أو الأولوية.',
+                'اضغط على أي مهمة لرفع المخرجات أو ربطها بالفعالية أو إرسالها للاعتماد.',
+              ]}
+            />
 
             {canManageTasks && (
               <button
@@ -926,6 +975,31 @@ export function TasksSection({
           </div>
         }
       />
+
+      {onNavigate && (
+        <ContextualWorkflowBar
+          stageLabel="متابعة التنفيذ"
+          summary="اربط مهام لجنتك مباشرة بصفحة الفعالية أو اطلب تصميماً وتغطية من الإعلام أو اعرض المخرجات في حصاد الفصل."
+          steps={[
+            {
+              id: 'to-events',
+              label: 'الفعاليات المرتبطة',
+              onClick: () => onNavigate('events'),
+            },
+            {
+              id: 'to-initiatives',
+              label: 'المبادرات والدورات',
+              onClick: () => onNavigate('initiatives'),
+            },
+            {
+              id: 'to-showcase',
+              label: 'حصاد الفصل والأرشيف',
+              onClick: () => onNavigate('showcase'),
+              primary: true,
+            },
+          ]}
+        />
+      )}
 
       {hasCouncilAccess && (
         <div className="space-y-3">
@@ -1291,6 +1365,91 @@ export function TasksSection({
               </section>
             );
           })}
+        </div>
+      ) : viewMode === 'timeline' ? (
+        <div className="space-y-4">
+          {groupTasksByTimeline(filteredTasks).length === 0 ? (
+            <div className="itsu-glass-card border rounded-xl p-10 text-center text-xs itsu-neutral-text">
+              لا توجد مهام مطابقة لعرض الجدول الزمني حالياً.
+            </div>
+          ) : (
+            groupTasksByTimeline(filteredTasks).map((bucket) => (
+              <section
+                key={bucket.id}
+                className="itsu-glass-card border rounded-2xl overflow-hidden"
+              >
+                <div
+                  className={`px-5 py-3 border-b itsu-border-theme flex items-center justify-between gap-2 ${
+                    bucket.id === 'overdue'
+                      ? 'bg-[#FEF2F2]/80 dark:bg-[#3A161D]/50'
+                      : bucket.id === 'today'
+                        ? 'bg-[#EFF6FF]/90 dark:bg-[#0D2842]/70'
+                        : 'bg-[#F8FAFC]/80 dark:bg-[#0B1726]/60'
+                  }`}
+                >
+                  <div>
+                    <h2
+                      className={`font-display text-sm font-extrabold ${
+                        bucket.id === 'overdue'
+                          ? 'text-[#B91C1C] dark:text-[#FCA5A5]'
+                          : 'itsu-primary-text'
+                      }`}
+                    >
+                      {bucket.label}
+                    </h2>
+                    <p className="text-[11px] itsu-neutral-text">{bucket.hint}</p>
+                  </div>
+                  <span className="font-mono-tabular px-2.5 py-0.5 rounded-md bg-white/85 dark:bg-[#0E1C2F] border itsu-border-theme text-xs font-bold itsu-primary-text">
+                    {bucket.tasks.length}
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 divide-y md:divide-y-0 gap-0 p-2 sm:p-3 md:gap-3">
+                  {bucket.tasks.map((task) => {
+                    const editable =
+                      userUid !== null &&
+                      canUpdateTaskStatus({
+                        role: userRole,
+                        userUid,
+                        assigneeUid: task.assigneeUid,
+                        coAssigneeUids: task.coAssigneeUids,
+                        currentStatus: task.status,
+                      });
+                    return (
+                      <div
+                        key={task.id}
+                        className="rounded-xl border itsu-border-theme bg-white/85 dark:bg-[#0B1726]/75 px-3"
+                      >
+                        <TaskCardItem
+                          task={task}
+                          userRole={userRole}
+                          editable={editable}
+                          canManage={canManageSpecificTask(task)}
+                          hasCouncilAccess={hasCouncilAccess}
+                          canQuickAccept={Boolean(
+                            userUid &&
+                              task.status === 'pending' &&
+                              isTaskParticipant(task, userUid)
+                          )}
+                          acceptBusy={lifecycleBusy}
+                          onQuickAccept={(item) => void handleAcceptTask(item)}
+                          onOpenDetail={(item) => setDetailTaskId(item.id)}
+                          onStatusChange={(item, st) => void handleStatusChange(item, st)}
+                          onEdit={openEditModal}
+                          onCancelTask={(item) => void handleCancelTask(item)}
+                          onDelete={(item) => void handleDeleteTask(item)}
+                          onOpenActivity={
+                            onNavigate
+                              ? (kind) => onNavigate(kind === 'event' ? 'events' : 'initiatives')
+                              : undefined
+                          }
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            ))
+          )}
         </div>
       ) : (
         <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl overflow-x-auto">

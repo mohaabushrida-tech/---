@@ -62,6 +62,7 @@ import { CommitteeEmblem } from './CommitteeEmblem';
 import { CommitteeHandoverModal } from './committees/CommitteeHandoverModal';
 import { CommitteeToolsPanel } from './committees/CommitteeToolsPanel';
 import { VolunteerRecordModal } from './committees/VolunteerRecordModal';
+import { ContextHelpButton } from './ContextHelpButton';
 import { SectionVisualBanner } from './SectionVisualBanner';
 import { useToast } from './ToastProvider';
 import { canAccessStudio, STUDIO_MAP } from '../utils/studioCore';
@@ -594,6 +595,15 @@ export function CommitteeHubSection({
                 </select>
               </div>
             )}
+            <ContextHelpButton
+              title="فريق لجنتي"
+              summary="هذا القسم مخصّص لتنظيم الفريق البشري فقط: الأعضاء، المهام، والتعاميم. أما الأدوات التخصصية لكل لجنة فتجدها داخل «الاستوديو» من الشريط الجانبي."
+              steps={[
+                'راجع قائمة أعضاء لجنتك وأدوارهم ومسؤولياتهم الحالية.',
+                'تابع المهام المفتوحة والتعاميم الموجهة للفريق.',
+                'افتح استوديو لجنتك الموحد لاستخدام الأدوات التخصصية والتقنية.',
+              ]}
+            />
           </div>
         }
       >

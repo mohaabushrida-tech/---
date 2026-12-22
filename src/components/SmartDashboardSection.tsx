@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { Suspense, useEffect, useMemo, useState } from 'react';
+import { ContextHelpButton } from './ContextHelpButton';
 import type { AccurateDashboardCounts } from '../services/itsuService';
 import type {
   AcademicEvent,
@@ -397,11 +398,83 @@ export function SmartDashboardSection({
               </p>
             </div>
           </div>
-          <div className="text-xs text-[#475569] dark:text-[#CBD5E1] shrink-0 self-start sm:self-center">
-            الصلاحية: <strong className="text-[#0F172A] dark:text-[#F1F5F9]">{getRoleLabel(userRole)}</strong>
+          <div className="flex items-center gap-2.5 shrink-0 self-start sm:self-center">
+            <ContextHelpButton
+              title="لوحة القيادة والإدارة"
+              summary="لوحة تنفيذية مرتّبة بالأولوية: ابدأ بالاعتمادات العاجلة، ثم راجع مقارنة أداء اللجان، ثم الإعدادات والحوكمة."
+              steps={[
+                'تابع عدّاد الطلبات العاجلة بالأعلى وتوجّه مباشرة للاعتماد.',
+                'استعرض ترتيب اللجان ونسب إنجاز المهام من شريط المقارنة السريع.',
+                'انتقل للأدوات المتقدمة (الصلاحيات، الميزانية، السجل) من الشريط الجانبي.',
+              ]}
+            />
+            <div className="text-xs text-[#475569] dark:text-[#CBD5E1]">
+              الصلاحية: <strong className="text-[#0F172A] dark:text-[#F1F5F9]">{getRoleLabel(userRole)}</strong>
+            </div>
           </div>
         </header>
       )}
+
+      {/* Executive-First Priority Strip: Urgent Inbox -> Committee Snapshot -> Governance */}
+      <section
+        aria-label="ملخص تنفيذي سريع"
+        className="grid grid-cols-1 sm:grid-cols-3 gap-3.5"
+      >
+        <button
+          type="button"
+          onClick={() => onSelectSubTab?.('inbox')}
+          className="itsu-glass-card border rounded-2xl p-4 text-right flex items-center justify-between gap-3 transition-all hover:border-[#0284C7]"
+        >
+          <div className="space-y-0.5 min-w-0">
+            <div className="text-[11px] font-bold itsu-accent-text">1. الاعتمادات العاجلة</div>
+            <div className="font-display font-mono-tabular text-2xl font-extrabold itsu-primary-text">
+              {pendingInboxTotal}
+            </div>
+            <div className="text-[11px] itsu-neutral-text truncate">
+              {pendingMembershipsCount > 0
+                ? `${pendingMembershipsCount} طلب عضوية بانتظار المراجعة`
+                : 'صندوق المتابعة التنفيذي'}
+            </div>
+          </div>
+          <Inbox className="w-5 h-5 text-[#0284C7] dark:text-[#38BDF8] shrink-0" aria-hidden="true" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onSelectSubTab?.('analytics')}
+          className="itsu-glass-card border rounded-2xl p-4 text-right flex items-center justify-between gap-3 transition-all hover:border-[#047857]"
+        >
+          <div className="space-y-0.5 min-w-0">
+            <div className="text-[11px] font-bold text-[#047857] dark:text-[#34D399]">
+              2. أداء اللجان العام
+            </div>
+            <div className="font-display font-mono-tabular text-2xl font-extrabold itsu-primary-text">
+              {report.activityAndCompletionRate}%
+            </div>
+            <div className="text-[11px] itsu-neutral-text truncate">
+              عبر {report.committeeRows.length} لجان · {pendingCardsCount} بطاقة للمتابعة
+            </div>
+          </div>
+          <BarChart3 className="w-5 h-5 text-[#047857] dark:text-[#34D399] shrink-0" aria-hidden="true" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onSelectSubTab?.('memberships')}
+          className="itsu-glass-card border rounded-2xl p-4 text-right flex items-center justify-between gap-3 transition-all hover:border-[#0F172A] dark:hover:border-[#38BDF8]"
+        >
+          <div className="space-y-0.5 min-w-0">
+            <div className="text-[11px] font-bold itsu-neutral-text">3. العضويات والشكاوى</div>
+            <div className="font-display font-mono-tabular text-2xl font-extrabold itsu-primary-text">
+              {openSupportCount}
+            </div>
+            <div className="text-[11px] itsu-neutral-text truncate">
+              شكوى مفتوحة · انقر لإدارة الحوكمة
+            </div>
+          </div>
+          <Shield className="w-5 h-5 text-[#0F172A] dark:text-[#CBD5E1] shrink-0" aria-hidden="true" />
+        </button>
+      </section>
 
       {statusFeedback && (
         <div

@@ -174,12 +174,9 @@ export function QuickJumpModal({
                         onSelect(item);
                         onClose();
                       }}
-                      data-studio-theme={item.studioId}
                       className={`w-full min-h-[48px] flex items-center justify-between gap-3 px-3 py-2 rounded-xl text-right transition-colors ${
                         isActive
-                          ? item.studioId
-                            ? 'itsu-studio-surface border'
-                            : 'bg-[#F0F9FF] dark:bg-[#0C263B] border border-[#BAE6FD] dark:border-[#1E496D]'
+                          ? 'bg-[#F0F9FF] dark:bg-[#0C263B] border border-[#BAE6FD] dark:border-[#1E496D]'
                           : 'border border-transparent hover:bg-[#F8FAFC] dark:hover:bg-[#13263E]'
                       }`}
                     >
@@ -202,11 +199,7 @@ export function QuickJumpModal({
                       </div>
                       <ArrowLeft
                         className={`w-3.5 h-3.5 shrink-0 ${
-                          isActive
-                            ? studio
-                              ? studio.textAccentClass
-                              : 'text-[#0284C7] dark:text-[#38BDF8]'
-                            : 'text-[#94A3B8]'
+                          isActive ? 'text-[#0284C7] dark:text-[#38BDF8]' : 'text-[#94A3B8]'
                         }`}
                         aria-hidden="true"
                       />

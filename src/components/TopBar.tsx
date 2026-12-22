@@ -104,8 +104,8 @@ const PUBLIC_NAV_ITEMS: { id: NavSection; label: string; Icon: typeof Home }[] =
   { id: 'events', label: 'الفعاليات', Icon: Calendar },
   { id: 'initiatives', label: 'المبادرات', Icon: BookOpen },
   { id: 'resources', label: 'المصادر', Icon: Library },
-  { id: 'guide', label: 'دليل الاتحاد', Icon: Compass },
-  { id: 'membership', label: 'طلب العضوية', Icon: IdCard },
+  { id: 'guide', label: 'الدليل', Icon: Compass },
+  { id: 'membership', label: 'العضوية', Icon: IdCard },
 ];
 
 const APPROVED_MEMBER_TOP_NAV_ITEMS: {
@@ -272,9 +272,10 @@ export function TopBar({
 
   const visibleStandaloneStudios = isApprovedMember
     ? STANDALONE_STUDIO_NAV_ITEMS.filter((item) => {
-        if (!visibleSections.includes(item.id)) return false;
-        if (item.id === 'media_studio' && visibleMediaStudioTabs.length > 0) return false;
-        return true;
+        if (item.id === 'media_studio') {
+          return visibleSections.includes('media_studio') || visibleSections.includes('media_admin') || visibleMediaStudioTabs.length > 0;
+        }
+        return visibleSections.includes(item.id);
       })
     : [];
 
@@ -303,25 +304,25 @@ export function TopBar({
         }`}
       >
         <div className="h-[3px] w-full itsu-identity-ribbon" aria-hidden="true" />
-        <div className="max-w-[1280px] mx-auto px-3 sm:px-8 h-[54px] lg:h-[68px] flex items-center justify-between gap-2 sm:gap-5">
+        <div className="max-w-[1360px] mx-auto px-3 sm:px-6 h-[56px] lg:h-[68px] flex items-center justify-between gap-2 lg:gap-4">
           {/* Zone 1: Single-Line Institutional Brand Lockup */}
           <button
             type="button"
             onClick={() => handleNav('overview')}
-            className={`min-h-[44px] py-1 flex items-center gap-1.5 sm:gap-2.5 hover:opacity-85 transition-opacity whitespace-nowrap min-w-0 sm:shrink-0 rounded-md ${
+            className={`min-h-[44px] py-1 flex items-center gap-2 hover:opacity-85 transition-opacity whitespace-nowrap shrink-0 rounded-md ${
               isPrimaryHeader ? 'text-inherit' : 'itsu-primary-text'
             }`}
             aria-label="العودة إلى الصفحة الرئيسية لاتحاد طلبة كلية تقنية المعلومات"
           >
             <ItsuMark theme={isPrimaryHeader || colorMode === 'dark' ? 'light' : 'dark'} size={28} />
-            <span className="sm:hidden font-display text-[12px] font-extrabold tracking-tight truncate">
-              {resolvedMobileBrand}
+            <span className="sm:hidden font-display text-[14px] font-extrabold tracking-wide whitespace-nowrap">
+              {brandCode}
             </span>
-            <span className="hidden sm:inline font-display text-base lg:text-[17px] font-extrabold tracking-tight whitespace-nowrap">
+            <span className="hidden sm:inline font-display text-[15px] xl:text-[16px] font-extrabold tracking-tight whitespace-nowrap">
               {resolvedDesktopBrand}
             </span>
             <span
-              className={`hidden xl:inline-flex items-center font-mono-tabular text-[10px] font-bold tracking-[0.18em] pr-2.5 border-r ${
+              className={`hidden 2xl:inline-flex items-center font-mono-tabular text-[10px] font-bold tracking-[0.18em] pr-2.5 border-r ${
                 isPrimaryHeader
                   ? 'border-white/25 text-white/80'
                   : 'itsu-border-theme itsu-accent-text'
@@ -332,7 +333,7 @@ export function TopBar({
           </button>
 
           {/* Zone 2: Clean Typographic Navigation */}
-          <nav className="hidden lg:flex items-center gap-3 xl:gap-5" aria-label="التنقل الرئيسي">
+          <nav className="hidden lg:flex items-center gap-2.5 xl:gap-4" aria-label="التنقل الرئيسي">
             {navItems.map((item) => {
               const isActive = activeSection === item.id;
               return (
@@ -370,8 +371,50 @@ export function TopBar({
             })}
           </nav>
 
-          {/* Zone 3: Dark Mode + Primary Actions + Notification Bell + Mobile Hamburger */}
-          <div className="flex items-center gap-1 sm:gap-2.5 shrink-0">
+          {/* Zone 3: Global Smart Search + Dark Mode + Primary Actions + Notification Bell + Mobile Hamburger */}
+          <div className="flex items-center gap-1.5 shrink-0">
+            {onOpenQuickJump && (
+              <>
+                <button
+                  type="button"
+                  onClick={onOpenQuickJump}
+                  aria-label="بحث شامل في البوابة (Ctrl+K)"
+                  className={`hidden xl:inline-flex items-center justify-between gap-2 min-h-[38px] w-36 2xl:w-44 px-2.5 rounded-lg border text-xs transition-colors shrink-0 ${
+                    isPrimaryHeader
+                      ? 'border-white/25 bg-white/10 text-white/85 hover:bg-white/15 hover:text-white'
+                      : 'border-[#CBD5E1] dark:border-[#244062] bg-white/85 dark:bg-[#102238] text-[#475569] dark:text-[#94A3B8] hover:border-[#0284C7] hover:text-[#0F172A] dark:hover:text-white'
+                  }`}
+                >
+                  <span className="inline-flex items-center gap-1.5 truncate">
+                    <Search className="w-3.5 h-3.5 shrink-0 opacity-85" aria-hidden="true" />
+                    <span className="truncate">بحث...</span>
+                  </span>
+                  <kbd
+                    className={`font-mono-tabular text-[10px] px-1.5 py-0.5 rounded shrink-0 ${
+                      isPrimaryHeader
+                        ? 'bg-white/15 text-white/80'
+                        : 'bg-[#F1F5F9] dark:bg-[#1A314D] text-[#64748B] dark:text-[#94A3B8]'
+                    }`}
+                  >
+                    Ctrl+K
+                  </kbd>
+                </button>
+                <button
+                  type="button"
+                  onClick={onOpenQuickJump}
+                  aria-label="بحث شامل في البوابة"
+                  title="بحث سريع (Ctrl+K)"
+                  className={`xl:hidden min-h-[40px] min-w-[40px] lg:min-h-[44px] lg:min-w-[44px] inline-flex items-center justify-center rounded-lg border transition-colors shrink-0 ${
+                    isPrimaryHeader
+                      ? 'border-white/25 bg-white/10 text-white hover:bg-white/20'
+                      : 'itsu-btn-surface-tint text-[#0369A1] dark:text-[#38BDF8]'
+                  }`}
+                >
+                  <Search className="w-4 h-4" aria-hidden="true" />
+                </button>
+              </>
+            )}
+
             <div className="hidden sm:inline-flex">
               <PWAInstallButton />
             </div>
@@ -412,7 +455,7 @@ export function TopBar({
               }
             >
               <Bell className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span className="hidden lg:inline">{notificationButtonLabel}</span>
+              <span className="hidden 2xl:inline">{notificationButtonLabel}</span>
               {notificationBadgeCount > 0 && (
                 <>
                   <span
@@ -648,35 +691,104 @@ export function TopBar({
 
             {visibleStandaloneStudios.length > 0 && (
               <nav className="space-y-1 pt-4 border-t itsu-border-theme" aria-label="استوديوهات اللجان">
-                <div className="px-2 pb-1 text-xs font-semibold itsu-accent-text">
-                  استوديوهات اللجان
+                <div className="px-2 pb-1 flex items-center justify-between text-xs font-semibold itsu-accent-text">
+                  <span>استوديوهات اللجان</span>
+                  <span className="font-mono-tabular text-[11px] opacity-80">
+                    {visibleStandaloneStudios.length}
+                  </span>
                 </div>
-                {visibleStandaloneStudios.map(({ id, label, Icon, accentClass }) => {
-                  const isActive = activeSection === id;
+                {visibleStandaloneStudios.map(({ id, label, Icon }) => {
+                  const isMedia = id === 'media_studio';
+                  const isActive = isMedia
+                    ? activeSection === 'media_studio' || activeSection === 'media_admin'
+                    : activeSection === id;
+                  const mediaExpanded =
+                    isMedia &&
+                    visibleMediaStudioTabs.length > 0 &&
+                    (openDrawerAdminGroup === 'media_studio' ||
+                      (openDrawerAdminGroup === null && isActive));
+
                   return (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => handleNav(id)}
-                      className={`w-full min-h-[44px] flex items-center justify-between px-3.5 py-2 rounded-lg text-sm font-semibold transition-colors ${
-                        isActive
-                          ? 'itsu-accent-soft border font-bold'
-                          : 'itsu-primary-text hover:bg-[#F8FAFC] dark:hover:bg-[#13263E] border border-transparent'
-                      }`}
-                    >
-                      <span className="inline-flex items-center gap-2.5 min-w-0">
-                        <Icon className={`w-4 h-4 shrink-0 ${accentClass}`} aria-hidden="true" />
-                        <span className="truncate">{label}</span>
-                      </span>
-                    </button>
+                    <div key={id} className="space-y-1">
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (isMedia && visibleMediaStudioTabs.length > 0) {
+                              onSelectMediaStudioTool?.(activeMediaStudioTab ?? visibleMediaStudioTabs[0]);
+                              setMobileOpen(false);
+                            } else {
+                              handleNav(id);
+                            }
+                          }}
+                          className={`flex-1 min-h-[44px] flex items-center justify-between px-3.5 py-2 rounded-lg text-sm font-semibold transition-colors ${
+                            isActive
+                              ? 'itsu-accent-soft border font-bold'
+                              : 'itsu-primary-text hover:bg-[#F8FAFC] dark:hover:bg-[#13263E] border border-transparent'
+                          }`}
+                        >
+                          <span className="inline-flex items-center gap-2.5 min-w-0">
+                            <Icon className="w-4 h-4 shrink-0 itsu-accent-text" aria-hidden="true" />
+                            <span className="truncate">{label}</span>
+                          </span>
+                        </button>
+                        {isMedia && visibleMediaStudioTabs.length > 0 && (
+                          <button
+                            type="button"
+                            aria-expanded={mediaExpanded}
+                            aria-label="عرض أو إخفاء أدوات استوديو الإعلام"
+                            onClick={() =>
+                              setOpenDrawerAdminGroup((prev) =>
+                                prev === 'media_studio' ? null : 'media_studio'
+                              )
+                            }
+                            className="min-h-[44px] min-w-[40px] flex items-center justify-center rounded-lg border itsu-border-theme text-[#475569] dark:text-[#94A3B8]"
+                          >
+                            <ChevronDown
+                              className={`w-4 h-4 transition-transform duration-150 ${
+                                mediaExpanded ? 'rotate-180' : ''
+                              }`}
+                              aria-hidden="true"
+                            />
+                          </button>
+                        )}
+                      </div>
+
+                      {mediaExpanded && (
+                        <div className="mr-4 pr-2.5 py-1 border-r itsu-border-theme space-y-1">
+                          {visibleMediaStudioTabs.map((tabId) => {
+                            const SubIcon = MEDIA_SUBTAB_ICONS[tabId];
+                            const meta = MEDIA_STUDIO_TAB_META[tabId];
+                            const isSubActive =
+                              isActive && activeMediaStudioTab === tabId;
+                            return (
+                              <button
+                                key={tabId}
+                                type="button"
+                                onClick={() => {
+                                  onSelectMediaStudioTool?.(tabId);
+                                  setMobileOpen(false);
+                                }}
+                                className={`w-full min-h-[40px] flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                                  isSubActive
+                                    ? 'itsu-btn-theme'
+                                    : 'itsu-neutral-text hover:bg-[#F8FAFC] dark:hover:bg-[#13263E] hover:text-[var(--itsu-ink,#0F172A)]'
+                                }`}
+                              >
+                                <SubIcon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                <span className="truncate">{meta.label}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
                   );
                 })}
               </nav>
             )}
 
-            {(mobileWorkspaceItems.length > 0 ||
-              visibleMediaStudioTabs.length > 0 ||
-              visibleDashboardGroups.length > 0) && (
+            {(mobileWorkspaceItems.length > 0 || visibleDashboardGroups.length > 0) && (
               <nav className="space-y-1.5 pt-4 border-t itsu-border-theme" aria-label="مساحة المجلس والإدارة">
                 <div className="px-2 pb-1 text-xs font-semibold itsu-accent-text">
                   مساحة المجلس والإدارة
@@ -701,74 +813,6 @@ export function TopBar({
                     </button>
                   );
                 })}
-
-                {visibleMediaStudioTabs.length > 0 && (
-                  <div className="pt-2">
-                    <div className="rounded-xl border itsu-border-theme bg-[#F8FAFC]/80 dark:bg-[#102238]/75 overflow-hidden">
-                      <button
-                        type="button"
-                        aria-expanded={
-                          openDrawerAdminGroup === 'media_studio' ||
-                          (openDrawerAdminGroup === null && activeSection === 'media_studio')
-                        }
-                        onClick={() =>
-                          setOpenDrawerAdminGroup((prev) =>
-                            prev === 'media_studio' ? null : 'media_studio'
-                          )
-                        }
-                        className={`w-full min-h-[44px] flex items-center justify-between px-3 py-2 text-xs font-bold transition-colors ${
-                          activeSection === 'media_studio'
-                            ? 'text-[#6D28D9] dark:text-[#C4B5FD]'
-                            : 'itsu-primary-text hover:bg-white/60 dark:hover:bg-[#13263E]'
-                        }`}
-                      >
-                        <span className="inline-flex items-center gap-2 min-w-0">
-                          <Palette className="w-4 h-4 shrink-0 text-[#7C3AED] dark:text-[#A78BFA]" aria-hidden="true" />
-                          <span className="truncate">استوديو الإعلام</span>
-                        </span>
-                        <ChevronDown
-                          className={`w-3.5 h-3.5 transition-transform duration-150 ${
-                            openDrawerAdminGroup === 'media_studio' ||
-                            (openDrawerAdminGroup === null && activeSection === 'media_studio')
-                              ? 'rotate-180'
-                              : ''
-                          }`}
-                          aria-hidden="true"
-                        />
-                      </button>
-
-                      {(openDrawerAdminGroup === 'media_studio' ||
-                        (openDrawerAdminGroup === null && activeSection === 'media_studio')) && (
-                        <div className="px-2 pb-2 pt-0.5 space-y-1 border-t itsu-border-theme bg-white/75 dark:bg-[#0B1726]/70">
-                          {visibleMediaStudioTabs.map((tabId) => {
-                            const SubIcon = MEDIA_SUBTAB_ICONS[tabId];
-                            const meta = MEDIA_STUDIO_TAB_META[tabId];
-                            const isSubActive =
-                              activeSection === 'media_studio' && activeMediaStudioTab === tabId;
-                            return (
-                              <button
-                                key={tabId}
-                                type="button"
-                                onClick={() => {
-                                  onSelectMediaStudioTool?.(tabId);
-                                  setMobileOpen(false);
-                                }}
-                                className={`w-full min-h-[40px] flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                                  isSubActive
-                                    ? 'bg-[#7C3AED] text-white'
-                                    : 'itsu-neutral-text hover:bg-[#F8FAFC] dark:hover:bg-[#13263E] hover:text-[var(--itsu-ink,#0F172A)]'
-                                }`}
-                              >
-                                <SubIcon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                                <span className="truncate">{meta.label}</span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
 
                 {visibleDashboardGroups.length > 0 && (
                   <div className="pt-2 space-y-1.5">

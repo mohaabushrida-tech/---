@@ -17,6 +17,7 @@ import {
 } from 'react';
 import { ConfirmDialogProvider } from './components/ConfirmDialog';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { MemberSidebar } from './components/MemberSidebar';
 import { PortalFooter } from './components/PortalFooter';
 import { PortalMainContent } from './components/PortalMainContent';
 import { PortalStatusBanners, type WorkspaceTabItem } from './components/PortalStatusBanners';
@@ -1062,7 +1063,28 @@ function ItsuPortalApp() {
       />
 
       <PortalProvider value={portalContextValue}>
-        <PortalMainContent />
+        <div className="flex-1 flex w-full min-w-0">
+          {Boolean(authUser) && isApprovedAccess && (
+            <MemberSidebar
+              activeSection={activeSection}
+              visibleSections={visibleSections}
+              userRole={userRole}
+              workspaceTabs={workspaceTabs}
+              visibleDashboardGroups={visibleDashboardGroups}
+              activeDashboardSubTab={resolvedDashboardSubTab}
+              pendingMembershipsCount={pendingMembershipsCount}
+              visibleMediaStudioTabs={visibleMediaStudioTabs}
+              activeMediaStudioTab={resolvedMediaStudioTab}
+              onNavigate={navigateToSection}
+              onSelectDashboardTool={handleSelectDashboardTool}
+              onSelectMediaStudioTool={handleSelectMediaStudioTool}
+              onOpenQuickJump={handleOpenQuickJump}
+            />
+          )}
+          <div className="flex-1 min-w-0 flex flex-col">
+            <PortalMainContent />
+          </div>
+        </div>
       </PortalProvider>
 
       <QuickJumpModal

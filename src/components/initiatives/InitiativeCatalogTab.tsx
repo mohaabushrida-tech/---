@@ -193,7 +193,7 @@ export function InitiativeCatalogTab({
         />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          <div className="lg:col-span-5 itsu-surface-card border rounded-xl overflow-hidden divide-y divide-[#D4E6F4] dark:divide-[#203959]">
+          <div className="lg:col-span-5 space-y-4">
             {filteredInitiatives.map((ini) => {
               const isSelected = selectedInitiative?.id === ini.id;
               const myApp = myPassRecords.find((a) => a.initiativeId === ini.id);
@@ -201,46 +201,64 @@ export function InitiativeCatalogTab({
               const acceptedCount = getLiveAcceptedCount(ini);
               const remainingSeats = Math.max(0, ini.capacity - acceptedCount);
               return (
-                <button
+                <article
                   key={ini.id}
-                  type="button"
-                  onClick={() => onSelectInitiative(ini)}
-                  className={`w-full text-right p-5 space-y-2 transition-colors block ${
+                  className={`itsu-glass-card border rounded-2xl overflow-hidden transition-all ${
                     isSelected
-                      ? 'bg-gradient-to-l from-[#E2F7EE]/85 via-[#F0F9FF]/85 to-white dark:from-[#0C2F28]/85 dark:via-[#0D2842]/85 dark:to-[#0E1C2F]'
-                      : 'bg-white/60 dark:bg-[#0E1C2F]/60 hover:bg-[#F1F9FF] dark:hover:bg-[#142742]'
+                      ? 'border-[#0284C7] dark:border-[#38BDF8] shadow-[0_10px_28px_rgba(2,132,199,0.14)] ring-1 ring-[#0284C7]/25'
+                      : 'hover:shadow-[0_8px_22px_rgba(15,23,42,0.08)]'
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="font-semibold text-[#0369A1] dark:text-[#38BDF8]">{ini.category}</span>
-                    <span className={`font-semibold ${getInitiativeStatusStyle(ini.status)}`}>
+                  <div className="relative itsu-gradient-bg px-5 py-4 flex items-center justify-between gap-2 overflow-hidden">
+                    <div className="pointer-events-none absolute inset-0 itsu-hex-grid opacity-20" aria-hidden="true" />
+                    <span className="relative text-xs font-bold text-[#7DD3FC]">{ini.category}</span>
+                    <span className="relative px-2 py-0.5 rounded-md bg-white/15 border border-white/20 text-[11px] font-bold text-white">
                       {getInitiativeStatusLabel(ini.status)}
                     </span>
                   </div>
-                  <h2 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">{ini.title}</h2>
-                  <p className="text-[13px] text-[#475569] dark:text-[#CBD5E1] line-clamp-2">{ini.description}</p>
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-[#475569] dark:text-[#94A3B8]">
-                    <CommitteeMarker
-                      committeeId={ini.committeeId}
-                      committeeName={ini.committeeName}
-                      compact
-                    />
-                    <span className="font-mono-tabular">
-                      المتبقي: {remainingSeats} / {ini.capacity} مقعد
-                    </span>
-                  </div>
-                  {myApp && (
-                    <div className="pt-1 text-xs font-semibold text-[#047857] dark:text-[#34D399]">
-                      {activePass
-                        ? 'بطاقة المشارك مفعّلة لهذه المبادرة'
-                        : ini.status === 'ended'
-                          ? 'انتهت المبادرة وانتهى التسجيل'
-                          : myApp.status === 'pending'
-                            ? 'طلب المشاركة قيد المراجعة'
-                            : 'غير مقبول في هذه المبادرة'}
+
+                  <div className="p-5 space-y-3">
+                    <div className="space-y-1.5">
+                      <h2 className="font-display text-base sm:text-lg font-extrabold text-[#0F172A] dark:text-[#F1F5F9] leading-snug">
+                        {ini.title}
+                      </h2>
+                      <p className="text-xs sm:text-[13px] text-[#475569] dark:text-[#CBD5E1] leading-relaxed line-clamp-2">
+                        {ini.description}
+                      </p>
                     </div>
-                  )}
-                </button>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t itsu-border-theme text-xs text-[#475569] dark:text-[#94A3B8]">
+                      <CommitteeMarker
+                        committeeId={ini.committeeId}
+                        committeeName={ini.committeeName}
+                        compact
+                      />
+                      <span className="font-mono-tabular font-semibold">
+                        متبقي {remainingSeats} / {ini.capacity} مقعد
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => onSelectInitiative(ini)}
+                      className={`w-full min-h-[42px] px-4 rounded-xl text-xs font-bold transition-all ${
+                        activePass
+                          ? 'itsu-btn-growth-gradient'
+                          : isSelected
+                            ? 'itsu-btn-primary'
+                            : 'itsu-btn-theme'
+                      }`}
+                    >
+                      {activePass
+                        ? 'عرض بطاقة المشارك وإشعارات المبادرة'
+                        : myApp
+                          ? 'متابعة حالة طلبي'
+                          : ini.status === 'open'
+                            ? 'التسجيل الآن في المبادرة'
+                            : 'عرض تفاصيل المبادرة'}
+                    </button>
+                  </div>
+                </article>
               );
             })}
           </div>

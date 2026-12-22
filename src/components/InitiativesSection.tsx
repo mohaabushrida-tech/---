@@ -54,6 +54,8 @@ import { ActivityComparisonGuide } from './ActivityComparisonGuide';
 import { LinkedActivityTasksPanel } from './activities/LinkedActivityTasksPanel';
 import { TeamTaskDistributionModal } from './activities/TeamTaskDistributionModal';
 import { useConfirm } from './ConfirmDialog';
+import { ContextHelpButton } from './ContextHelpButton';
+import { ContextualWorkflowBar } from './ContextualWorkflowBar';
 import { type ActivityTeamCandidate } from './events/EventEditorModal';
 import { InitiativesFlowIllustration } from './ExplanatoryVisuals';
 import { InitiativeCatalogTab } from './initiatives/InitiativeCatalogTab';
@@ -974,15 +976,73 @@ export function InitiativesSection({
         section="initiatives"
         icon={BookOpen}
         rightSlot={
-          <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-white/15 border border-white/25 text-xs text-white shrink-0">
-            <Sparkles className="w-3.5 h-3.5 text-[#6EE7B7]" aria-hidden="true" />
-            <span>مبادراتك النشطة:</span>
-            <strong className="font-mono-tabular text-white">
-              {activePassRecords.length}
-            </strong>
+          <div className="flex items-center gap-2 shrink-0">
+            <ContextHelpButton
+              title="المبادرات والدورات التدريبية"
+              summary="تتيح هذه الواجهة للطلبة التسجيل المباشر برقم القيد دون إنشاء حساب، وتمنح كل مقبول بطاقة مشارك مخصصة."
+              steps={[
+                'اختر المبادرة أو الدورة المناسبة من البطاقات واضغط «التسجيل الآن».',
+                'أدخل بياناتك ورقم قيدك لتُرسل استمارتك فوراً للمراجعة.',
+                'تابع قبولك وبطاقة المشاركة وإشعاراتها من تبويب «بطاقاتي برقم القيد».',
+              ]}
+            />
+            <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-white/15 border border-white/25 text-xs text-white shrink-0">
+              <Sparkles className="w-3.5 h-3.5 text-[#6EE7B7]" aria-hidden="true" />
+              <span>مبادراتك النشطة:</span>
+              <strong className="font-mono-tabular text-white">
+                {activePassRecords.length}
+              </strong>
+            </div>
           </div>
         }
       />
+
+      {isApprovedMember && (onOpenActivityTask || onSelectMediaStudioTab || onOpenNewsDraft) && (
+        <ContextualWorkflowBar
+          stageLabel="دورة حياة المبادرة"
+          summary="تابع المبادرة بسلاسة من قبول المشاركين إلى إسناد المهام وإصدار الشهادات وتوثيقها في الأخبار."
+          steps={[
+            ...(onOpenActivityTask
+              ? [
+                  {
+                    id: 'ini-task',
+                    label: 'إسناد مهمة للمبادرة',
+                    onClick: () =>
+                      onOpenActivityTask({
+                        title: 'متابعة تجهيز مبادرة طلابية',
+                        committeeId: userCommitteeId,
+                      }),
+                  },
+                ]
+              : []),
+            ...(onSelectMediaStudioTab
+              ? [
+                  {
+                    id: 'ini-cert',
+                    label: 'إصدار شهادات المشاركين',
+                    onClick: () => onSelectMediaStudioTab('certificates'),
+                  },
+                ]
+              : []),
+            ...(onOpenNewsDraft
+              ? [
+                  {
+                    id: 'ini-news',
+                    label: 'صياغة إعلان إعلامي',
+                    onClick: () =>
+                      onOpenNewsDraft({
+                        title: 'فتح باب التسجيل في مبادرة تدريبية',
+                        summary: 'تفاصيل التسجيل برقم القيد للطلبة الراغبين في المشاركة.',
+                        body: 'أطلق اتحاد الطلبة مبادرة جديدة ومتاحة للتسجيل المباشر عبر البوابة.',
+                        category: 'إعلان أكاديمي',
+                      }),
+                    primary: true,
+                  },
+                ]
+              : []),
+          ]}
+        />
+      )}
 
       <ActivityComparisonGuide currentKind="initiative" />
 

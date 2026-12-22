@@ -46,93 +46,85 @@ export function FeaturedStudiosStrip({
       aria-labelledby="featured-studios-heading"
       className="space-y-4"
     >
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-3 pb-3 border-b itsu-border-theme">
         <div className="space-y-1">
-          <div className="text-xs font-bold text-[#0369A1] dark:text-[#38BDF8]">
+          <div className="text-xs font-bold itsu-accent-text">
             {isMemberView ? 'مساحات عمل اللجان المتخصصة' : 'العمل المؤسسي الرقمي'}
           </div>
           <h2
             id="featured-studios-heading"
-            className="font-display text-xl sm:text-2xl font-extrabold text-[#0F172A] dark:text-[#F1F5F9]"
+            className="font-display text-xl sm:text-2xl font-extrabold itsu-primary-text"
           >
-            {isMemberView ? 'استوديوهات اللجان المستقلة' : 'كيف تعمل لجان الاتحاد رقمياً؟'}
+            {isMemberView ? 'استوديوهات اللجان الستة' : 'كيف تعمل لجان الاتحاد رقمياً؟'}
           </h2>
-          <p className="text-xs sm:text-sm text-[#475569] dark:text-[#94A3B8] max-w-2xl">
+          <p className="text-xs sm:text-sm itsu-neutral-text max-w-2xl">
             {isMemberView
-              ? 'الأقسام المتاحة لحسابك تظهر أولاً؛ ولكل لجنة هوية فرعية متناسقة مع الهوية الرئيسية للاتحاد.'
-              : 'تستخدم كل لجنة استوديو رقمياً داخلياً خاصاً بأعضائها لتنظيم الفعاليات والمحتوى والمشاريع، وتظهر مخرجاتها هنا لخدمة جميع الطلبة.'}
+              ? 'الأقسام المتاحة لحسابك تظهر أولاً؛ ويحصل كل استوديو على هويته اللونية الخاصة فور دخوله فقط.'
+              : 'تعمل كل لجنة عبر استوديو رقمي موحّد لتنظيم الفعاليات والمحتوى والمشاريع، وتظهر مخرجاتها هنا لخدمة جميع الطلبة.'}
           </p>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
-        {orderedEntries.map(({ studio, accessible }) => {
-          return (
-            <button
-              key={studio.id}
-              type="button"
-              data-studio-theme={studio.id}
-              onClick={() => {
-                if (!isSignedIn) {
-                  onRequireAuth();
-                  return;
-                }
-                if (accessible) {
-                  onNavigate(studio.section);
-                } else {
-                  onNavigate('committee_hub');
-                }
-              }}
-              className={`group relative overflow-hidden rounded-xl border ${studio.borderAccentClass} bg-white dark:bg-[#0E1C2F] p-4 sm:p-5 text-right flex flex-col h-full transition-all hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284C7]`}
-            >
-              <div
-                className="absolute inset-x-0 top-0 h-[3px]"
-                style={{ backgroundColor: studio.accentHex }}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {orderedEntries.map(({ studio, accessible }) => (
+          <button
+            key={studio.id}
+            type="button"
+            onClick={() => {
+              if (!isSignedIn) {
+                onRequireAuth();
+                return;
+              }
+              if (accessible) {
+                onNavigate(studio.section);
+              } else {
+                onNavigate('committee_hub');
+              }
+            }}
+            className="group relative overflow-hidden rounded-2xl border itsu-glass-card itsu-card-hover p-5 text-right flex flex-col h-full transition-all hover:shadow-[0_10px_28px_rgba(2,132,199,0.1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284C7]"
+          >
+            <div className="flex items-start justify-between gap-3 w-full">
+              <div className="flex items-center gap-3 min-w-0">
+                <CommitteeEmblem
+                  committeeId={studio.id}
+                  committeeName={studio.label}
+                  size={40}
+                />
+                <div className="min-w-0">
+                  <div className="text-[11px] font-semibold itsu-accent-text truncate">
+                    {studio.kicker}
+                  </div>
+                  <h3 className="font-display text-sm sm:text-base font-extrabold itsu-primary-text truncate">
+                    {studio.label}
+                  </h3>
+                </div>
+              </div>
+              {accessible && (
+                <span className="shrink-0 mt-1 px-2 py-0.5 rounded-md bg-[#ECFDF5] dark:bg-[#0A2E26] border border-[#A7F3D0] dark:border-[#1A5247] text-[#047857] dark:text-[#6EE7B7] text-[10px] font-bold whitespace-nowrap">
+                  متاح لك
+                </span>
+              )}
+            </div>
+
+            <p className="mt-3.5 flex-1 text-xs itsu-neutral-text leading-relaxed line-clamp-2">
+              {studio.description}
+            </p>
+
+            <div className="mt-4 w-full pt-3 border-t itsu-border-theme flex items-center justify-between text-xs font-bold itsu-accent-text">
+              <span>
+                {accessible
+                  ? 'فتح الاستوديو'
+                  : isMemberView
+                    ? 'مخصّص لأعضاء هذه اللجنة'
+                    : 'دخول أعضاء اللجنة'}
+              </span>
+              <ArrowLeft
+                className="w-4 h-4 transition-transform group-hover:-translate-x-1"
                 aria-hidden="true"
               />
-              <div className="flex items-start justify-between gap-3 w-full">
-                <div className="flex items-center gap-3 min-w-0">
-                  <CommitteeEmblem
-                    committeeId={studio.id}
-                    committeeName={studio.label}
-                    size={38}
-                  />
-                  <div className="min-w-0">
-                    <div className={`text-[11px] font-bold truncate ${studio.textAccentClass}`}>
-                      {studio.kicker}
-                    </div>
-                    <h3 className="font-display text-sm sm:text-base font-extrabold text-[#0F172A] dark:text-[#F1F5F9] truncate">
-                      {studio.label}
-                    </h3>
-                  </div>
-                </div>
-                {accessible && (
-                  <span className="shrink-0 mt-1 px-2 py-0.5 rounded-md border itsu-studio-surface text-[10px] font-bold whitespace-nowrap">
-                    متاح لك
-                  </span>
-                )}
-              </div>
-
-              <p className="mt-3 flex-1 text-xs text-[#475569] dark:text-[#CBD5E1] leading-relaxed line-clamp-2">
-                {studio.description}
-              </p>
-
-              <div className="mt-4 w-full pt-3 border-t border-[#E2E8F0] dark:border-[#203959] flex items-center justify-between text-xs font-bold">
-                <span className={studio.textAccentClass}>
-                  {accessible
-                    ? 'فتح الاستوديو'
-                    : isMemberView
-                      ? 'مخصّص لأعضاء هذه اللجنة'
-                      : 'دخول أعضاء اللجنة'}
-                </span>
-                <ArrowLeft
-                  className={`w-4 h-4 transition-transform group-hover:-translate-x-1 ${studio.textAccentClass}`}
-                  aria-hidden="true"
-                />
-              </div>
-            </button>
-          );
-        })}
+            </div>
+          </button>
+        ))}
       </div>
     </section>
   );
