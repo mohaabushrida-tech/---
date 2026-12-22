@@ -38,24 +38,14 @@ import {
   loadStudioDraft,
   saveStudioDraft,
 } from '../../utils/studioCore';
+import { getVisibleStudioSubTools } from '../../utils/studioNav';
 import { CommitteeEmblem } from '../CommitteeEmblem';
 import { SectionVisualBanner } from '../SectionVisualBanner';
 import { useToast } from '../ToastProvider';
-import { StudioCrossInbox } from './StudioCrossInbox';
 import { StudioCrossRequestModal } from './StudioCrossRequestModal';
 import { StudioPrintExportBar } from './StudioPrintExportBar';
 
-type ActivitiesTab =
-  | 'checklist'
-  | 'budget'
-  | 'halls'
-  | 'run_of_show'
-  | 'vendors'
-  | 'shifts'
-  | 'badges'
-  | 'attendance'
-  | 'feedback'
-  | 'inbox';
+type ActivitiesTab = 'halls' | 'budget' | 'shifts' | 'badges';
 
 interface ActivitiesStudioSectionProps {
   events: AcademicEvent[];
@@ -63,7 +53,10 @@ interface ActivitiesStudioSectionProps {
   userName: string | null;
   userRole: UserRole;
   userCommitteeId?: string;
+  memberToolAccess?: Record<string, string[]>;
+  requestedTab?: string;
   onOpenEvents: () => void;
+  onOpenOfficialTemplates?: () => void;
   onOpenNewsDraft: (draft: { title: string; summary: string; body: string }) => void;
   onRequireAuth: () => void;
 }
@@ -83,7 +76,10 @@ export function ActivitiesStudioSection({
   userName,
   userRole,
   userCommitteeId,
+  memberToolAccess,
+  requestedTab,
   onOpenEvents,
+  onOpenOfficialTemplates,
   onOpenNewsDraft,
   onRequireAuth,
 }: ActivitiesStudioSectionProps) {
@@ -94,7 +90,36 @@ export function ActivitiesStudioSection({
     userCommitteeId,
   });
 
-  const [tab, setTab] = useState<ActivitiesTab>('checklist');
+  const allowedToolIds = useMemo(
+    () =>
+      new Set(
+        getVisibleStudioSubTools({
+          studioId: 'activities',
+          isAdvanced,
+          memberUid: userUid,
+          memberToolAccess,
+        }).map((item) => item.id)
+      ),
+    [isAdvanced, userUid, memberToolAccess]
+  );
+
+  const [tab, setTab] = useState<ActivitiesTab>('halls');
+  useEffect(() => {
+    const valid: ActivitiesTab[] = ['halls', 'budget', 'shifts', 'badges'];
+    if (requestedTab && valid.includes(requestedTab as ActivitiesTab) && allowedToolIds.has(requestedTab)) {
+      setTab(requestedTab as ActivitiesTab);
+    }
+  }, [requestedTab, allowedToolIds]);
+
+  useEffect(() => {
+    if (allowedToolIds.size === 0) return;
+    if (!allowedToolIds.has(tab)) {
+      const firstAllowed = (['halls', 'budget', 'shifts', 'badges'] as ActivitiesTab[]).find((id) =>
+        allowedToolIds.has(id)
+      );
+      if (firstAllowed) setTab(firstAllowed);
+    }
+  }, [allowedToolIds, tab]);
   const [records, setRecords] = useState<StudioRecord[]>([]);
   const [loading, setLoading] = useState(false);
   const [selectedEventId, setSelectedEventId] = useState<string>('');
@@ -145,7 +170,7 @@ export function ActivitiesStudioSection({
 
   // Load draft per tab
   useEffect(() => {
-    if (tab === 'badges' || tab === 'attendance' || tab === 'inbox') return;
+    if (tab === 'badges') return;
     const saved = loadStudioDraft<{
       title: string;
       subtitle: string;
@@ -174,7 +199,7 @@ export function ActivitiesStudioSection({
 
   // Save draft automatically on change
   useEffect(() => {
-    if (tab === 'badges' || tab === 'attendance' || tab === 'inbox') return;
+    if (tab === 'badges') return;
     if (!title.trim() && !details.trim() && !amount.trim()) return;
     saveStudioDraft(draftKey, {
       title,
@@ -285,13 +310,9 @@ export function ActivitiesStudioSection({
   };
 
   const tabRecordTypeMap: Partial<Record<ActivitiesTab, StudioRecordType>> = {
-    checklist: 'event_checklist',
-    budget: 'budget_line',
     halls: 'hall_booking',
-    run_of_show: 'run_of_show',
-    vendors: 'vendor_quote',
+    budget: 'budget_line',
     shifts: 'volunteer_shift',
-    feedback: 'event_feedback',
   };
 
   const currentType = tabRecordTypeMap[tab];
@@ -386,13 +407,13 @@ export function ActivitiesStudioSection({
         studioId: 'activities',
         recordType: currentType,
         title: title.trim(),
-        status: tab === 'halls' ? 'confirmed' : tab === 'checklist' ? 'planning' : 'active',
+        status: tab === 'halls' ? 'confirmed' : 'active',
         subtitle: subtitle.trim() || undefined,
         category: category.trim() || undefined,
         hallName: tab === 'halls' ? hallName : undefined,
         eventDate: eventDate || undefined,
-        startTime: tab === 'halls' || tab === 'run_of_show' || tab === 'shifts' ? startTime : undefined,
-        endTime: tab === 'halls' || tab === 'run_of_show' || tab === 'shifts' ? endTime : undefined,
+        startTime: tab === 'halls' || tab === 'shifts' ? startTime : undefined,
+        endTime: tab === 'halls' || tab === 'shifts' ? endTime : undefined,
         amount: est !== undefined && Number.isFinite(est) ? est : undefined,
         secondaryAmount: act !== undefined && Number.isFinite(act) ? act : undefined,
         contactName: contactName.trim() || undefined,
@@ -515,31 +536,42 @@ export function ActivitiesStudioSection({
     ];
   }, [tab, budgetItems, budgetTotals, filteredRecords]);
 
-  const TABS: { id: ActivitiesTab; label: string; icon: typeof CheckSquare; advancedOnly?: boolean }[] = [
-    { id: 'checklist', label: 'التجهيز', icon: CheckSquare },
-    { id: 'budget', label: 'الميزانية', icon: Coins },
+  const TABS: { id: ActivitiesTab; label: string; icon: typeof CheckSquare }[] = [
     { id: 'halls', label: 'حجز القاعات', icon: CalendarClock },
-    { id: 'run_of_show', label: 'الخطة الزمنية', icon: Clock },
-    { id: 'vendors', label: 'العروض والموردين', icon: Scale, advancedOnly: true },
+    { id: 'budget', label: 'الميزانية', icon: Coins },
     { id: 'shifts', label: 'المناوبات', icon: Users },
     { id: 'badges', label: 'بطاقات المنظمين', icon: IdCard },
-    { id: 'attendance', label: 'الحضور QR', icon: QrCode },
-    { id: 'feedback', label: 'تقييم الفعالية', icon: ClipboardList },
-    { id: 'inbox', label: 'الطلبات الواردة', icon: FileText },
   ];
 
-  const visibleTabs = TABS.filter((t) => !t.advancedOnly || isAdvanced);
+  const visibleTabs = TABS.filter((t) => allowedToolIds.has(t.id));
 
   return (
     <div className="space-y-6">
       <SectionVisualBanner
         section="studio_activities"
         icon={CalendarClock}
-        kickerOverride="العمليات الميدانية والتنظيم · استوديو مستقل"
-        titleOverride="استوديو لجنة الأنشطة والفعاليات"
-        subtitleOverride="تخطيط ميداني متكامل من قائمة التجهيز والميزانية وحجز القاعات الخالي من التعارض حتى المناوبات وبطاقات المنظمين وتقرير الإنجاز."
+        kickerOverride="القاعات والتنظيم الميداني"
+        titleOverride="أدوات لجنة الأنشطة والفعاليات"
+        subtitleOverride="إدارة حجوزات القاعات ومنع التعارض، الميزانية التقديرية والفعلية، المناوبات، وبطاقات المنظمين؛ بينما تُدار كشوف الحضور (QR) من «القوالب الإدارية»."
         rightSlot={
           <div className="flex flex-wrap items-center gap-2">
+            {onOpenOfficialTemplates && (
+              <button
+                type="button"
+                onClick={onOpenOfficialTemplates}
+                className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 rounded-lg border border-[#FDE68A] dark:border-[#6B4811] bg-white/95 dark:bg-[#2B1F0A] text-[#92400E] dark:text-[#FBBF24] text-xs font-bold whitespace-nowrap"
+              >
+                <QrCode className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>كشف الحضور (القوالب الإدارية)</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onOpenEvents}
+              className="min-h-[40px] px-3 rounded-lg border border-[#FDE68A] dark:border-[#6B4811] bg-[#FFFBEB] dark:bg-[#2B1F0A] text-[#92400E] dark:text-[#FBBF24] text-xs font-bold whitespace-nowrap"
+            >
+              الفعاليات
+            </button>
             <button
               type="button"
               onClick={() =>
@@ -694,13 +726,15 @@ export function ActivitiesStudioSection({
       </div>
 
       {/* Active Workspace */}
-      {tab === 'inbox' && (
-        <StudioCrossInbox
-          studioId="activities"
-          title="الطلبات الواردة للجنة الأنشطة والفعاليات"
-          canManage={isAdvanced}
-          userUid={userUid ?? ''}
-        />
+      {visibleTabs.length === 0 && (
+        <div className="bg-white dark:bg-[#0E1C2F] border border-[#FDE68A] dark:border-[#6B4811] rounded-xl p-8 text-center space-y-2">
+          <div className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+            لا توجد أدوات مفتوحة لحسابك حالياً
+          </div>
+          <p className="text-xs text-[#475569] dark:text-[#CBD5E1]">
+            يمكن لرئيس لجنة الأنشطة فتح الأدوات المطلوبة لحسابك من صفحة «فريق لجنتي».
+          </p>
+        </div>
       )}
 
       {tab === 'badges' && (
@@ -763,58 +797,7 @@ export function ActivitiesStudioSection({
         </div>
       )}
 
-      {tab === 'attendance' && (
-        <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-5 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#E2E8F0] dark:border-[#203959]">
-            <div>
-              <h3 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-                الربط المباشر بماسح الحضور QR وإحصاءات الفعاليات
-              </h3>
-              <p className="text-xs text-[#64748B] dark:text-[#94A3B8]">
-                ملخص الحضور والمسجلين الفعلي من سجل الفعاليات الرسمي مع وصول فوري للماسح.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={onOpenEvents}
-              className="min-h-[40px] inline-flex items-center gap-1.5 px-4 rounded-lg bg-[#B45309] hover:bg-[#92400E] text-white text-xs font-bold"
-            >
-              <QrCode className="w-4 h-4" aria-hidden="true" />
-              <span>فتح ماسح الحضور QR</span>
-            </button>
-          </div>
 
-          {events.length === 0 ? (
-            <div className="py-8 text-center text-xs text-[#64748B]">لا توجد فعاليات مسجلة حالياً.</div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-              {events.map((ev) => (
-                <div
-                  key={ev.id}
-                  className="rounded-xl border border-[#E2E8F0] dark:border-[#203959] bg-[#F8FAFC] dark:bg-[#0B1728] p-4 space-y-2"
-                >
-                  <div className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">{ev.title}</div>
-                  <div className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">
-                    {ev.dateLabel} · {ev.location}
-                  </div>
-                  <div className="flex items-center justify-between pt-2 border-t border-[#E2E8F0] dark:border-[#203959] text-xs">
-                    <span className="font-mono-tabular font-bold text-[#B45309] dark:text-[#FBBF24]">
-                      الحضور: {ev.attendeesCount ?? 0}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => handleConvertEventToNews(ev)}
-                      className="text-[11px] font-bold text-[#0369A1] dark:text-[#38BDF8] hover:underline"
-                    >
-                      تحويل لتقرير
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
 
       {currentType && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
@@ -824,13 +807,9 @@ export function ActivitiesStudioSection({
             className="lg:col-span-4 rounded-xl border border-[#E2E8F0] dark:border-[#203959] bg-white dark:bg-[#0E1C2F] p-5 space-y-3 text-xs h-fit"
           >
             <h3 className="font-display text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] pb-2 border-b border-[#E2E8F0] dark:border-[#203959]">
-              {tab === 'checklist' && 'إضافة بند تجهيز'}
-              {tab === 'budget' && 'إضافة بند ميزانية / مستلزم'}
               {tab === 'halls' && 'حجز قاعة جديدة'}
-              {tab === 'run_of_show' && 'إضافة فقرة زمنية'}
-              {tab === 'vendors' && 'إضافة عرض سعر / مورد'}
+              {tab === 'budget' && 'إضافة بند ميزانية / مستلزم'}
               {tab === 'shifts' && 'إضافة مناوبة متطوع'}
-              {tab === 'feedback' && 'تسجيل تقييم سريع بعد الفعالية'}
             </h3>
 
             {tab === 'halls' && liveConflict && (
@@ -846,7 +825,7 @@ export function ActivitiesStudioSection({
 
             <label className="block space-y-1">
               <span className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
-                {tab === 'shifts' ? 'اسم المنظم / الدور *' : tab === 'vendors' ? 'اسم المورد *' : 'العنوان *'}
+                {tab === 'shifts' ? 'اسم المنظم / الدور *' : 'العنوان *'}
               </span>
               <input
                 type="text"
@@ -874,7 +853,7 @@ export function ActivitiesStudioSection({
               </label>
             )}
 
-            {(tab === 'halls' || tab === 'checklist' || tab === 'run_of_show') && (
+            {tab === 'halls' && (
               <label className="block space-y-1">
                 <span className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">التاريخ</span>
                 <input
@@ -886,7 +865,7 @@ export function ActivitiesStudioSection({
               </label>
             )}
 
-            {(tab === 'halls' || tab === 'run_of_show' || tab === 'shifts') && (
+            {(tab === 'halls' || tab === 'shifts') && (
               <div className="grid grid-cols-2 gap-2">
                 <label className="block space-y-1">
                   <span className="font-semibold">من</span>
@@ -909,12 +888,10 @@ export function ActivitiesStudioSection({
               </div>
             )}
 
-            {(tab === 'budget' || tab === 'vendors') && (
+            {tab === 'budget' && (
               <div className="grid grid-cols-2 gap-2">
                 <label className="block space-y-1">
-                  <span className="font-semibold">
-                    {tab === 'vendors' ? 'السعر المعروض (د.ل)' : 'التقديري (د.ل)'}
-                  </span>
+                  <span className="font-semibold">التقديري (د.ل)</span>
                   <input
                     type="number"
                     min="0"
@@ -924,37 +901,21 @@ export function ActivitiesStudioSection({
                     className="w-full min-h-[40px] rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-[#F8FAFC] dark:bg-[#0B1728] px-3 font-mono-tabular"
                   />
                 </label>
-                {tab === 'budget' && (
-                  <label className="block space-y-1">
-                    <span className="font-semibold">الفعلي (د.ل)</span>
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.5"
-                      value={secondaryAmount}
-                      onChange={(e) => setSecondaryAmount(e.target.value)}
-                      className="w-full min-h-[40px] rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-[#F8FAFC] dark:bg-[#0B1728] px-3 font-mono-tabular"
-                    />
-                  </label>
-                )}
+                <label className="block space-y-1">
+                  <span className="font-semibold">الفعلي (د.ل)</span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.5"
+                    value={secondaryAmount}
+                    onChange={(e) => setSecondaryAmount(e.target.value)}
+                    className="w-full min-h-[40px] rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-[#F8FAFC] dark:bg-[#0B1728] px-3 font-mono-tabular"
+                  />
+                </label>
               </div>
             )}
 
-            {tab === 'feedback' && (
-              <label className="block space-y-1">
-                <span className="font-semibold">التقييم من 5</span>
-                <input
-                  type="number"
-                  min="1"
-                  max="5"
-                  value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
-                  className="w-full min-h-[40px] rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-[#F8FAFC] dark:bg-[#0B1728] px-3 font-mono-tabular"
-                />
-              </label>
-            )}
-
-            {(tab === 'checklist' || tab === 'shifts' || tab === 'vendors') && (
+            {tab === 'shifts' && (
               <label className="block space-y-1">
                 <span className="font-semibold">المسؤول / جهة التواصل</span>
                 <input
@@ -1047,20 +1008,9 @@ export function ActivitiesStudioSection({
                 {filteredRecords.map((rec) => (
                   <article key={rec.id} className="py-3 first:pt-0 last:pb-0 flex flex-wrap items-start justify-between gap-3 text-xs">
                     <div className="flex items-start gap-2.5 min-w-0 flex-1">
-                      {tab === 'checklist' && (
-                        <input
-                          type="checkbox"
-                          checked={rec.status === 'completed'}
-                          onChange={() => void handleToggleChecklist(rec)}
-                          aria-label={`إنجاز ${rec.title}`}
-                          className="mt-1 w-4 h-4 accent-[#B45309]"
-                        />
-                      )}
                       <div className="min-w-0 space-y-0.5">
                         <div
-                          className={`font-bold text-sm text-[#0F172A] dark:text-[#F1F5F9] ${
-                            tab === 'checklist' && rec.status === 'completed' ? 'line-through opacity-60' : ''
-                          }`}
+                          className="font-bold text-sm text-[#0F172A] dark:text-[#F1F5F9]"
                         >
                           {rec.title}
                         </div>
@@ -1076,7 +1026,7 @@ export function ActivitiesStudioSection({
                           {rec.contactName && <span>المسؤول: {rec.contactName}</span>}
                           {typeof rec.amount === 'number' && (
                             <span className="font-mono-tabular font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
-                              {tab === 'feedback' ? `التقييم: ${rec.amount}/5` : `المبلغ: ${rec.amount} د.ل`}
+                              {`المبلغ: ${rec.amount} د.ل`}
                             </span>
                           )}
                           {typeof rec.secondaryAmount === 'number' && tab === 'budget' && (

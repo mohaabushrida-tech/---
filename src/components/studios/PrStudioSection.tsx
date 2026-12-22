@@ -49,21 +49,13 @@ import {
   resolveFollowUpDueStatus,
   saveStudioDraft,
 } from '../../utils/studioCore';
+import { getVisibleStudioSubTools } from '../../utils/studioNav';
 import { SectionVisualBanner } from '../SectionVisualBanner';
 import { useToast } from '../ToastProvider';
 import { StudioCrossInbox } from './StudioCrossInbox';
 import { StudioPrintExportBar } from './StudioPrintExportBar';
 
-type PrTab =
-  | 'partners'
-  | 'commitments'
-  | 'evaluations'
-  | 'speakers'
-  | 'letters'
-  | 'thank_you'
-  | 'agreements'
-  | 'correspondence'
-  | 'inbox';
+type PrTab = 'partners' | 'speakers' | 'agreements' | 'inbox';
 
 interface PrStudioSectionProps {
   events: AcademicEvent[];
@@ -71,6 +63,9 @@ interface PrStudioSectionProps {
   userName: string | null;
   userRole: UserRole;
   userCommitteeId?: string;
+  memberToolAccess?: Record<string, string[]>;
+  requestedTab?: string;
+  onOpenOfficialTemplates?: () => void;
 }
 
 const PARTNER_STATUSES: PrPartnerStatus[] = [
@@ -90,6 +85,9 @@ export function PrStudioSection({
   userName,
   userRole,
   userCommitteeId,
+  memberToolAccess,
+  requestedTab,
+  onOpenOfficialTemplates,
 }: PrStudioSectionProps) {
   const toast = useToast();
   const allowed = canAccessStudio({
@@ -103,7 +101,36 @@ export function PrStudioSection({
     userCommitteeId,
   });
 
+  const allowedToolIds = useMemo(
+    () =>
+      new Set(
+        getVisibleStudioSubTools({
+          studioId: 'pr',
+          isAdvanced,
+          memberUid: userUid,
+          memberToolAccess,
+        }).map((item) => item.id)
+      ),
+    [isAdvanced, userUid, memberToolAccess]
+  );
+
   const [tab, setTab] = useState<PrTab>('partners');
+  useEffect(() => {
+    const valid: PrTab[] = ['partners', 'speakers', 'agreements', 'inbox'];
+    if (requestedTab && valid.includes(requestedTab as PrTab) && allowedToolIds.has(requestedTab)) {
+      setTab(requestedTab as PrTab);
+    }
+  }, [requestedTab, allowedToolIds]);
+
+  useEffect(() => {
+    if (allowedToolIds.size === 0) return;
+    if (!allowedToolIds.has(tab)) {
+      const firstAllowed = (['partners', 'speakers', 'agreements', 'inbox'] as PrTab[]).find((id) =>
+        allowedToolIds.has(id)
+      );
+      if (firstAllowed) setTab(firstAllowed);
+    }
+  }, [allowedToolIds, tab]);
   const [partners, setPartners] = useState<PrPartnerRecord[]>([]);
   const [records, setRecords] = useState<PrRecord[]>([]);
   const [loading, setLoading] = useState(false);
@@ -140,7 +167,7 @@ export function PrStudioSection({
   const [letterBody, setLetterBody] = useState(
     'تحية طيبة وبعد،\nيتشرف اتحاد طلبة كلية تقنية المعلومات بدعوتكم للمساهمة والشراكة في إنجاح فعالياتنا العلمية والتقنية القادمة لما فيه خدمة الطلبة والمجتمع.'
   );
-  const [thankPartnerName, setThankPartnerName] = useState('الشريك الاستراتيجي');
+  const [thankPartnerName, setThankPartnerName] = useState('اسم الجهة أو الشريك');
   const [thankEventName, setThankEventName] = useState(events[0]?.title ?? 'الفعالية الطلابية');
 
   const [submitting, setSubmitting] = useState(false);
@@ -197,11 +224,8 @@ export function PrStudioSection({
   }, [partners]);
 
   const tabRecordTypeMap: Partial<Record<PrTab, PrRecordType>> = {
-    commitments: 'pr_commitment',
-    evaluations: 'pr_evaluation',
     speakers: 'pr_speaker',
     agreements: 'pr_agreement',
-    correspondence: 'pr_correspondence',
   };
 
   const currentType = tabRecordTypeMap[tab];
@@ -215,10 +239,10 @@ export function PrStudioSection({
       <div className="rounded-xl border border-[#99F6E4] dark:border-[#145552] bg-[#F0FDFA] dark:bg-[#082A2A] p-8 text-center space-y-3">
         <ShieldAlert className="w-8 h-8 text-[#0F766E] dark:text-[#2DD4BF] mx-auto" aria-hidden="true" />
         <h2 className="font-display text-lg font-bold text-[#0F172A] dark:text-[#F8FAFC]">
-          استوديو العلاقات العامة معزول ومحصور
+          بيانات العلاقات العامة مقتصرة على أعضاء اللجنة المختصة
         </h2>
         <p className="text-xs text-[#475569] dark:text-[#CBD5E1] max-w-md mx-auto">
-          بيانات الشركاء، جهات الاتصال، الاتفاقيات والمراسلات الرسمية متاحة حصرياً لقيادة لجنة العلاقات العامة والرئاسة.
+          بيانات الشركاء وجهات الاتصال والاتفاقيات متاحة لقيادة لجنة العلاقات العامة وإدارة الاتحاد.
         </p>
       </div>
     );
@@ -254,7 +278,7 @@ export function PrStudioSection({
       setContactInfo('');
       setNextFollowUpDate('');
       setNotes('');
-      toast.success('تم تسجيل الشريك', 'أُضيف إلى سجل الشراكات السري.');
+      toast.success('تم تسجيل الشريك', 'أُضيف إلى سجل الشراكات.');
       await loadData();
     } catch (err) {
       toast.error('تعذر الحفظ', formatFirestoreUiError(err, 'تحقق من صلاحياتك.'));
@@ -281,10 +305,8 @@ export function PrStudioSection({
         contactName: recContactName.trim() || undefined,
         contactInfo: recContactInfo.trim() || undefined,
         refNumber: recRefNumber.trim() || undefined,
-        direction: tab === 'correspondence' ? recDirection : undefined,
         recordDate: recDate || undefined,
         expiryDate: recExpiryDate || undefined,
-        rating: tab === 'evaluations' ? recRating : undefined,
         details: recDetails.trim() || undefined,
         authorUid: userUid,
         authorName: userName || 'لجنة العلاقات العامة',
@@ -298,7 +320,7 @@ export function PrStudioSection({
       setRecExpiryDate('');
       setRecDetails('');
       clearStudioDraft(`pr_rec_${tab}`);
-      toast.success('تم حفظ السجل السري بنجاح');
+      toast.success('تم حفظ السجل بنجاح');
       await loadData();
     } catch (err) {
       toast.error('تعذر الحفظ', formatFirestoreUiError(err, 'تحقق من الصلاحيات.'));
@@ -311,26 +333,21 @@ export function PrStudioSection({
 
   const TABS: { id: PrTab; label: string; icon: typeof Handshake; advancedOnly?: boolean }[] = [
     { id: 'partners', label: 'الشركاء والرعاة', icon: Building2 },
-    { id: 'commitments', label: 'الالتزامات والمزايا', icon: Handshake },
-    { id: 'evaluations', label: 'تقييم الشراكات', icon: Star },
     { id: 'speakers', label: 'المتحدثون والضيوف', icon: UserCheck },
-    { id: 'letters', label: 'خطابات الدعوة', icon: Mail },
-    { id: 'thank_you', label: 'رسالة الشكر', icon: FileSignature },
-    { id: 'agreements', label: 'الاتفاقيات (سري)', icon: FileArchive, advancedOnly: true },
-    { id: 'correspondence', label: 'الصادر والوارد', icon: Mail, advancedOnly: true },
+    { id: 'agreements', label: 'الاتفاقيات', icon: FileArchive, advancedOnly: true },
     { id: 'inbox', label: 'طلبات اللجان', icon: Inbox },
   ];
 
-  const visibleTabs = TABS.filter((t) => !t.advancedOnly || isAdvanced);
+  const visibleTabs = TABS.filter((t) => (!t.advancedOnly || isAdvanced) && allowedToolIds.has(t.id));
 
   return (
     <div className="space-y-6">
       <SectionVisualBanner
         section="studio_pr"
         icon={Handshake}
-        kickerOverride="استوديو معزول أمنياً · الشراكات والمراسلات الرسمية"
-        titleOverride="استوديو لجنة العلاقات العامة"
-        subtitleOverride="إدارة سرية ومحكمة لقاعدة الشركاء والرعاة، الالتزامات المتبادلة، خطابات الدعوة والشكر الرسمية، المتحدثين، وأرشيف الاتفاقيات والمراسلات."
+        kickerOverride="الشراكات والجهات الخارجية"
+        titleOverride="أدوات لجنة العلاقات العامة"
+        subtitleOverride="إدارة الشركاء والرعاة، الالتزامات المتبادلة، المتحدثين، وأرشيف الاتفاقيات؛ بينما تُصدر جميع الخطابات الرسمية من قسم «القوالب الإدارية»."
       />
 
       {/* Follow-up Due Alert Ribbon */}
@@ -399,40 +416,7 @@ export function PrStudioSection({
         </div>
 
         <StudioPrintExportBar
-          documentTitle={
-            tab === 'letters'
-              ? `خطاب دعوة ورعاية - ${letterEventTitle}`
-              : tab === 'thank_you'
-                ? `رسالة شكر رسمية - ${thankPartnerName}`
-                : 'تقرير استوديو العلاقات العامة'
-          }
-          committeeLabel="لجنة العلاقات العامة (وثيقة سرية)"
-          accentHex="#0F766E"
-          sections={
-            tab === 'letters'
-              ? [
-                  { heading: letterRecipient, paragraphs: [letterBody] },
-                  { heading: 'عنوان المبادرة / الفعالية', paragraphs: [letterEventTitle] },
-                ]
-              : tab === 'thank_you'
-                ? [{ heading: 'خطاب شكر وتقدير رسمي', paragraphs: [thankYouText] }]
-                : [
-                    {
-                      heading: 'سجل الشركاء والرعاة',
-                      table: {
-                        headers: ['الجهة', 'المسؤول', 'القطاع', 'الأولوية', 'الحالة', 'المتابعة'],
-                        rows: filteredPartners.map((p) => [
-                          p.orgName,
-                          p.contactName,
-                          getPrSectorLabel(p.sector),
-                          getPrPriorityLabel(p.priority),
-                          getPrPartnerStatusLabel(p.status),
-                          p.nextFollowUpDate ?? '',
-                        ]),
-                      },
-                    },
-                  ]
-          }
+          onOpenOfficialTemplates={onOpenOfficialTemplates}
           csvFilename="pr-partners"
           csvHeaders={['الجهة', 'المسؤول', 'التواصل', 'القطاع', 'الأولوية', 'الحالة', 'المتابعة']}
           csvRows={filteredPartners.map((p) => [
@@ -447,8 +431,19 @@ export function PrStudioSection({
         />
       </div>
 
+      {visibleTabs.length === 0 && (
+        <div className="bg-white dark:bg-[#0E1C2F] border border-[#99F6E4] dark:border-[#145552] rounded-xl p-8 text-center space-y-2">
+          <div className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+            لا توجد أدوات مفتوحة لحسابك حالياً
+          </div>
+          <p className="text-xs text-[#475569] dark:text-[#CBD5E1]">
+            يمكن لرئيس لجنة العلاقات العامة فتح الأدوات المطلوبة لحسابك من صفحة «فريق لجنتي».
+          </p>
+        </div>
+      )}
+
       {/* Partners Pipeline Tab */}
-      {tab === 'partners' && (
+      {visibleTabs.length > 0 && tab === 'partners' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           <form
             onSubmit={(e) => void handleAddPartner(e)}
@@ -476,7 +471,7 @@ export function PrStudioSection({
               />
             </label>
             <label className="block space-y-1">
-              <span className="font-semibold">بيانات التواصل (سري)</span>
+              <span className="font-semibold">بيانات التواصل</span>
               <input
                 value={contactInfo}
                 onChange={(e) => setContactInfo(e.target.value)}
@@ -538,7 +533,7 @@ export function PrStudioSection({
               className="min-h-[42px] w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#0F766E] hover:bg-[#115E59] text-white font-bold disabled:opacity-50"
             >
               <Plus className="w-4 h-4" aria-hidden="true" />
-              <span>{submitting ? 'جارٍ الحفظ...' : 'إضافة إلى السجل السري'}</span>
+              <span>{submitting ? 'جارٍ الحفظ...' : 'حفظ الشريك'}</span>
             </button>
           </form>
 
@@ -661,85 +656,7 @@ export function PrStudioSection({
         </div>
       )}
 
-      {/* Official Invitation Letters */}
-      {tab === 'letters' && (
-        <div className="rounded-xl border border-[#E2E8F0] dark:border-[#203959] bg-white dark:bg-[#0E1C2F] p-5 space-y-4 text-xs">
-          <h3 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-            منشئ خطابات الدعوة وملفات الرعاية الرسمية (جاهز للطباعة A4 برمز QR)
-          </h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <label className="block space-y-1">
-              <span className="font-semibold">الجهة الموجّه إليها الخطاب</span>
-              <input
-                value={letterRecipient}
-                onChange={(e) => setLetterRecipient(e.target.value)}
-                className="w-full min-h-[40px] rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-[#F8FAFC] dark:bg-[#0B1728] px-3"
-              />
-            </label>
-            <label className="block space-y-1">
-              <span className="font-semibold">اسم الفعالية / المبادرة</span>
-              <input
-                value={letterEventTitle}
-                onChange={(e) => setLetterEventTitle(e.target.value)}
-                className="w-full min-h-[40px] rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-[#F8FAFC] dark:bg-[#0B1728] px-3"
-              />
-            </label>
-          </div>
-          <label className="block space-y-1">
-            <span className="font-semibold">نص الخطاب</span>
-            <textarea
-              rows={6}
-              value={letterBody}
-              onChange={(e) => setLetterBody(e.target.value)}
-              className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-[#F8FAFC] dark:bg-[#0B1728] px-3 py-2 leading-relaxed"
-            />
-          </label>
-          <p className="text-[11px] text-[#64748B]">
-            يُحفظ الخطاب تلقائياً محلياً. استخدم زر «طباعة A4 / PDF» بالأعلى لإصداره بترويسة الاتحاد ورمز تحقق QR.
-          </p>
-        </div>
-      )}
 
-      {/* Thank You Letter Generator */}
-      {tab === 'thank_you' && (
-        <div className="rounded-xl border border-[#E2E8F0] dark:border-[#203959] bg-white dark:bg-[#0E1C2F] p-5 space-y-4 text-xs">
-          <h3 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-            قالب رسالة شكر رسمية بعد الفعالية
-          </h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <label className="block space-y-1">
-              <span className="font-semibold">اسم الشريك / الضيف</span>
-              <input
-                value={thankPartnerName}
-                onChange={(e) => setThankPartnerName(e.target.value)}
-                className="w-full min-h-[40px] rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-[#F8FAFC] dark:bg-[#0B1728] px-3"
-              />
-            </label>
-            <label className="block space-y-1">
-              <span className="font-semibold">اسم الفعالية</span>
-              <input
-                value={thankEventName}
-                onChange={(e) => setThankEventName(e.target.value)}
-                className="w-full min-h-[40px] rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-[#F8FAFC] dark:bg-[#0B1728] px-3"
-              />
-            </label>
-          </div>
-          <pre className="whitespace-pre-wrap rounded-xl bg-[#F0FDFA] dark:bg-[#082A2A] border border-[#99F6E4] dark:border-[#145552] p-4 font-sans text-xs leading-loose text-[#0F172A] dark:text-[#E2E8F0]">
-            {thankYouText}
-          </pre>
-          <button
-            type="button"
-            onClick={() => {
-              void navigator.clipboard.writeText(thankYouText);
-              toast.success('تم نسخ رسالة الشكر');
-            }}
-            className="min-h-[40px] inline-flex items-center gap-1.5 px-4 rounded-lg bg-[#0F766E] hover:bg-[#115E59] text-white font-bold"
-          >
-            <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>نسخ النص الجاهز</span>
-          </button>
-        </div>
-      )}
 
       {/* Cross-committee requests inbox */}
       {tab === 'inbox' && (
@@ -759,11 +676,8 @@ export function PrStudioSection({
             className="lg:col-span-4 rounded-xl border border-[#E2E8F0] dark:border-[#203959] bg-white dark:bg-[#0E1C2F] p-5 space-y-3 text-xs h-fit"
           >
             <h3 className="font-display text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] pb-2 border-b border-[#E2E8F0] dark:border-[#203959]">
-              {tab === 'commitments' && 'إضافة التزام / ميزة متبادلة'}
-              {tab === 'evaluations' && 'إضافة تقييم شراكة'}
               {tab === 'speakers' && 'إضافة متحدث / ضيف'}
               {tab === 'agreements' && 'أرشفة اتفاقية / مذكرة تفاهم'}
-              {tab === 'correspondence' && 'قيد مراسلة صادرة / واردة'}
             </h3>
             <label className="block space-y-1">
               <span className="font-semibold">العنوان / الموضوع *</span>
@@ -820,37 +734,7 @@ export function PrStudioSection({
                 />
               </div>
             )}
-            {tab === 'correspondence' && (
-              <div className="grid grid-cols-2 gap-2">
-                <select
-                  value={recDirection}
-                  onChange={(e) => setRecDirection(e.target.value as 'outgoing' | 'incoming')}
-                  className="min-h-[40px] rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-[#F8FAFC] dark:bg-[#0B1728] px-2"
-                >
-                  <option value="outgoing">صادر</option>
-                  <option value="incoming">وارد</option>
-                </select>
-                <input
-                  value={recRefNumber}
-                  onChange={(e) => setRecRefNumber(e.target.value)}
-                  placeholder="الرقم الإشاري"
-                  className="min-h-[40px] rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-[#F8FAFC] dark:bg-[#0B1728] px-2.5 font-mono-tabular"
-                />
-              </div>
-            )}
-            {tab === 'evaluations' && (
-              <label className="block space-y-1">
-                <span className="font-semibold">تقييم النجاح (1–5)</span>
-                <input
-                  type="number"
-                  min={1}
-                  max={5}
-                  value={recRating}
-                  onChange={(e) => setRecRating(Number(e.target.value))}
-                  className="w-full min-h-[40px] rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-[#F8FAFC] dark:bg-[#0B1728] px-3 font-mono-tabular"
-                />
-              </label>
-            )}
+
             <div className="grid grid-cols-2 gap-2">
               <label className="block space-y-1">
                 <span className="font-semibold">التاريخ</span>
@@ -918,17 +802,6 @@ export function PrStudioSection({
                       {rec.details && <p className="text-[#475569] dark:text-[#CBD5E1] whitespace-pre-line">{rec.details}</p>}
                     </div>
                     <div className="flex items-center gap-1.5">
-                      {tab === 'commitments' && (
-                        <select
-                          aria-label={`حالة الالتزام ${rec.title}`}
-                          value={rec.status}
-                          onChange={(e) => void updatePrRecordStatus(rec.id, e.target.value).then(() => loadData())}
-                          className="min-h-[32px] rounded-md border border-[#CBD5E1] dark:border-[#334155] bg-[#F8FAFC] dark:bg-[#0B1728] px-2 text-[11px]"
-                        >
-                          <option value="active">قيد التنفيذ</option>
-                          <option value="completed">منجز</option>
-                        </select>
-                      )}
                       {isAdvanced && (
                         <button
                           type="button"

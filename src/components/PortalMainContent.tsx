@@ -164,11 +164,6 @@ const PrStudioSection = lazyWithRetry(() =>
     default: m.PrStudioSection,
   }))
 );
-const PresidencyStudioSection = lazyWithRetry(() =>
-  import('./studios/PresidencyStudioSection').then((m) => ({
-    default: m.PresidencyStudioSection,
-  }))
-);
 
 export function PortalMainContent() {
   const {
@@ -221,6 +216,7 @@ export function PortalMainContent() {
     academicSessionPasses,
     preselectedCommitteeName,
     mediaStudioTab,
+    studioActiveTabs,
     mediaStudioPrefill,
     newsDraftPrefill,
     taskPrefill,
@@ -612,6 +608,8 @@ export function PortalMainContent() {
                   userName={userProfile?.fullName ?? authUser?.displayName ?? null}
                   userRole={userRole}
                   userCommitteeId={userCommitteeId}
+                  memberToolAccess={committees.find((c) => c.id === 'technical')?.memberToolAccess}
+                  requestedTab={studioActiveTabs.technical}
                   onOpenTask={onOpenTask}
                   onRequireAuth={() => onOpenAuthModal()}
                 />
@@ -632,6 +630,8 @@ export function PortalMainContent() {
                     userName={userProfile?.fullName ?? authUser?.displayName ?? null}
                     userRole={userRole}
                     userCommitteeId={userCommitteeId}
+                    memberToolAccess={committees.find((c) => c.id === 'academic')?.memberToolAccess}
+                    requestedTab={studioActiveTabs.academic}
                     onNavigate={onNavigate}
                     onRequireAuth={() => onOpenAuthModal()}
                   />
@@ -652,7 +652,14 @@ export function PortalMainContent() {
                     userName={userProfile?.fullName ?? authUser?.displayName ?? null}
                     userRole={userRole}
                     userCommitteeId={userCommitteeId}
+                    memberToolAccess={committees.find((c) => c.id === 'activities')?.memberToolAccess}
+                    requestedTab={studioActiveTabs.activities}
                     onOpenEvents={() => onNavigate('events')}
+                    onOpenOfficialTemplates={
+                      visibleSections.includes('official_templates')
+                        ? () => onNavigate('official_templates')
+                        : undefined
+                    }
                     onOpenNewsDraft={(draft) =>
                       onOpenNewsDraft({
                         title: draft.title,
@@ -679,31 +686,16 @@ export function PortalMainContent() {
                   userName={userProfile?.fullName ?? authUser?.displayName ?? null}
                   userRole={userRole}
                   userCommitteeId={userCommitteeId}
+                  memberToolAccess={committees.find((c) => c.id === 'pr')?.memberToolAccess}
+                  requestedTab={studioActiveTabs.pr}
+                  onOpenOfficialTemplates={
+                    visibleSections.includes('official_templates')
+                      ? () => onNavigate('official_templates')
+                      : undefined
+                  }
                 />
               </StudioWorkspaceFrame>
             )}
-
-            {activeSection === 'studio_presidency' &&
-              visibleSections.includes('studio_presidency') && (
-                <StudioWorkspaceFrame
-                  studioId="presidency"
-                  canOpenTeam={canOpenTeam}
-                  onNavigate={onNavigate}
-                  onOpenQuickJump={onOpenQuickJump}
-                >
-                  <PresidencyStudioSection
-                    committees={activeCommittees}
-                    tasks={tasks}
-                    events={events}
-                    initiatives={initiatives}
-                    userUid={authUser?.uid ?? null}
-                    userName={userProfile?.fullName ?? authUser?.displayName ?? null}
-                    userRole={userRole}
-                    userCommitteeId={userCommitteeId}
-                    onNavigate={onNavigate}
-                  />
-                </StudioWorkspaceFrame>
-              )}
 
             {activeSection === 'official_templates' &&
               visibleSections.includes('official_templates') && (

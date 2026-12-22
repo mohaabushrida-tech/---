@@ -216,12 +216,12 @@ export function DashboardRbacSafetyTab({
     setRbacError(null);
     const primaryUid = safetyValveEval.inactivity.primaryPresidentUid ?? userUid;
     const confirmed = await confirm({
-      title: 'تأكيد حفظ أمناء صمام الأمان الثلاثة',
+      title: 'تأكيد حفظ مسؤولي استمرارية الرئاسة',
       message:
         guardianDraftUids.length > 0
-          ? `سيتم اعتماد ${guardianDraftUids.length} حساباً كأمناء لصمام الأمان في حال انقطاع نشاط الرئيس لأكثر من 14 يوماً.`
-          : 'عند ترك القائمة فارغة، سيتم اختيار أعلى 3 حسابات صلاحيات تلقائياً كصمام أمان بعد 14 يوماً من عدم النشاط.',
-      confirmLabel: 'حفظ قائمة الأمناء',
+          ? `سيتم اعتماد ${guardianDraftUids.length} حساباً للتصويت عند غياب نشاط الرئيس لأكثر من 14 يوماً.`
+          : 'عند ترك القائمة فارغة، سيتم اختيار أعلى 3 حسابات صلاحيات تلقائياً للتصويت عند غياب نشاط الرئيس لمدة 14 يوماً.',
+      confirmLabel: 'حفظ القائمة',
     });
     if (!confirmed) return;
     setSavingGuardians(true);
@@ -231,9 +231,9 @@ export function DashboardRbacSafetyTab({
         selectedGuardianUids: guardianDraftUids,
         updatedByUid: userUid,
       });
-      onFeedback('تم حفظ إعدادات أمناء صمام الأمان (14 يوماً) بنجاح.');
+      onFeedback('تم حفظ قائمة مسؤولي استمرارية الرئاسة (14 يوماً) بنجاح.');
     } catch (err) {
-      setRbacError(formatFirestoreUiError(err, 'تعذر حفظ أمناء صمام الأمان.'));
+      setRbacError(formatFirestoreUiError(err, 'تعذر حفظ قائمة مسؤولي استمرارية الرئاسة.'));
     } finally {
       setSavingGuardians(false);
     }
@@ -290,7 +290,7 @@ export function DashboardRbacSafetyTab({
     const candidateName = candidateUser?.fullName || candidateRole?.displayName || chosenUid;
 
     const confirmed = await confirm({
-      title: 'تأكيد التصويت في صمام الأمان',
+      title: 'تأكيد التصويت على استمرارية الرئاسة',
       message: `هل تؤيد التصويت لتنصيب «${candidateName}» رئيساً للاتحاد نظراً لتجاوز عدم نشاط الرئيس 14 يوماً؟`,
       confirmLabel: 'تسجيل التصويت',
     });
@@ -367,10 +367,10 @@ export function DashboardRbacSafetyTab({
     <div className="space-y-8">
       <div>
         <h2 className="font-display text-xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-          مصفوفة الأدوار، حماية الرئاسة، وصمام الأمان الثلاثي (14 يوماً)
+          الأدوار والصلاحيات، واستمرارية الرئاسة عند الغياب (14 يوماً)
         </h2>
         <p className="text-sm text-[#475569] dark:text-[#CBD5E1] mt-1">
-          لا يُعدَّل حساب رئيس الاتحاد ولا يُحذف إلا من الرئيس نفسه فقط، مع وجود صمام أمان ثلاثي بعد 14 يوماً من عدم النشاط وبروتوكول استرداد سري مشفر.
+          لا يُعدَّل حساب رئيس الاتحاد ولا يُحذف إلا من الرئيس نفسه، مع خيار تصويت لـ 3 مسؤولين بعد 14 يوماً من عدم النشاط ورمز استرداد احتياطي.
         </p>
       </div>
 
@@ -396,10 +396,10 @@ export function DashboardRbacSafetyTab({
             <Lock className="w-5 h-5 text-[#0369A1] dark:text-[#38BDF8]" aria-hidden="true" />
             <div>
               <h3 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-                حماية حساب الرئيس وصمام الأمان الثلاثي
+                حماية حساب الرئيس واستمرارية الرئاسة
               </h3>
               <p className="text-xs text-[#475569] dark:text-[#CBD5E1]">
-                يُفعّل التصويت الثلاثي تلقائياً فقط عند انقطاع نشاط الرئيس لمدة 14 يوماً متصلة.
+                يُفعّل التصويت تلقائياً فقط عند غياب نشاط الرئيس لمدة 14 يوماً متصلة.
               </p>
             </div>
           </div>
@@ -417,11 +417,11 @@ export function DashboardRbacSafetyTab({
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div className="space-y-3">
             <div className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-              أعضاء صمام الأمان الثلاثة المعتمدون للتصويت ({safetyValveEval.electors.length} / 3):
+              مسؤولو استمرارية الرئاسة المعتمدون للتصويت ({safetyValveEval.electors.length} / 3):
             </div>
             {safetyValveEval.electors.length === 0 ? (
               <p className="text-xs text-[#475569] dark:text-[#CBD5E1]">
-                لا توجد حسابات إدارية مساعدة نشطة حالياً لتشكيل صمام الأمان.
+                لا توجد حسابات إدارية مساعدة نشطة حالياً لإعداد قائمة الاستمرارية.
               </p>
             ) : (
               <div className="border border-[#E2E8F0] dark:border-[#203959] rounded-lg divide-y divide-[#E2E8F0] dark:divide-[#203959]">
@@ -445,7 +445,7 @@ export function DashboardRbacSafetyTab({
             {userRole === 'super_admin' && (
               <div className="pt-3 border-t border-[#E2E8F0] dark:border-[#203959] space-y-2.5">
                 <div className="text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
-                  تحديد أو تعديل أمناء صمام الأمان (اختياري — بحد أقصى 3 حسابات):
+                  تحديد أو تعديل مسؤولي الاستمرارية (اختياري — بحد أقصى 3 حسابات):
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {allUsers
@@ -492,7 +492,7 @@ export function DashboardRbacSafetyTab({
                   onClick={() => void handleSaveGuardiansAction()}
                   className="px-4 py-2 rounded-lg bg-[#0F172A] dark:bg-[#0284C7] text-white text-xs font-semibold hover:bg-[#1E293B] dark:hover:bg-[#0369A1]"
                 >
-                  {savingGuardians ? 'جارٍ الحفظ...' : 'حفظ أمناء صمام الأمان'}
+                  {savingGuardians ? 'جارٍ الحفظ...' : 'حفظ القائمة'}
                 </button>
               </div>
             )}
@@ -560,10 +560,10 @@ export function DashboardRbacSafetyTab({
               <div className="p-4 rounded-xl bg-[#FFFBEB] dark:bg-[#2E210A] border border-[#FDE68A] dark:border-[#78350F] space-y-3">
                 <div className="flex items-center gap-2 text-xs font-bold text-[#92400E] dark:text-[#FDE68A]">
                   <Vote className="w-4 h-4" aria-hidden="true" />
-                  <span>صندوق تصويت صمام الأمان (بعد 14 يوماً من عدم النشاط)</span>
+                  <span>التصويت على استمرارية الرئاسة (بعد 14 يوماً من عدم النشاط)</span>
                 </div>
                 <p className="text-xs text-[#92400E] dark:text-[#FDE68A] leading-relaxed">
-                  بصفتك أحد أعضاء صمام الأمان الثلاثة، يمكنك التصويت لتنصيب رئيس جديد للاتحاد. يتحقق النصاب عند موافقة{' '}
+                  بصفتك أحد المسؤولين المعتمدين، يمكنك التصويت لتكليف رئيس جديد للاتحاد. يتحقق النصاب عند موافقة{' '}
                   <strong className="font-mono-tabular">
                     {safetyValveEval.quorum.requiredVotes}
                   </strong>{' '}
@@ -585,7 +585,7 @@ export function DashboardRbacSafetyTab({
                 )}
                 {userUid && safetyValveEval.quorum.voterUids.includes(userUid) ? (
                   <div className="p-3 rounded-lg bg-[#ECFDF5] dark:bg-[#0B2922] border border-[#A7F3D0] dark:border-[#155E4B] text-xs font-semibold text-[#047857] dark:text-[#34D399]">
-                    تم تسجيل صوتك في صمام الأمان بنجاح — بانتظار استكمال النصاب من بقية الأعضاء.
+                    تم تسجيل صوتك بنجاح — بانتظار استكمال النصاب من بقية المسؤولين.
                   </div>
                 ) : (
                   <div className="flex flex-col sm:flex-row gap-2">

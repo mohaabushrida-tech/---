@@ -60,6 +60,7 @@ import { SectionVisualBanner } from './SectionVisualBanner';
 import {
   canAccessCommitteeTemplates,
   canAccessExecutiveTemplates,
+  canPrintOfficialDocs,
   getVisibleOfficialTemplateTabs,
 } from '../utils/rbac';
 import { useConfirm } from './ConfirmDialog';
@@ -124,6 +125,7 @@ export function OfficialTemplatesSection({
   const confirm = useConfirm();
   const canCommitteeDocs = canAccessCommitteeTemplates(userRole, grantedPermissions);
   const canOfficialDocs = canAccessExecutiveTemplates(userRole, grantedPermissions);
+  const canPrintArchiveDocs = canPrintOfficialDocs(userRole, grantedPermissions);
   const visibleTemplateTabs = getVisibleOfficialTemplateTabs(userRole, grantedPermissions);
 
   const scopedCommitteeName =
@@ -144,9 +146,14 @@ export function OfficialTemplatesSection({
     presidentName,
   };
 
-  const [activeTab, setActiveTab] = useState<OfficialTab>(() =>
-    canOfficialDocs ? 'letterhead' : 'attendance'
-  );
+  const canViewArchive = canOfficialDocs || canPrintArchiveDocs;
+
+  const [activeTab, setActiveTab] = useState<OfficialTab>(() => {
+    if (canOfficialDocs) return 'letterhead';
+    if (canCommitteeDocs) return 'attendance';
+    if (canPrintArchiveDocs) return 'archive';
+    return 'attendance';
+  });
   const [docQrPayload, setDocQrPayload] = useState('');
   const [feedback, setFeedback] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -460,7 +467,7 @@ export function OfficialTemplatesSection({
     }
   }, [committees, qdCommittee, bgCommittee]);
 
-  if (!canCommitteeDocs) {
+  if (!canCommitteeDocs && !canPrintArchiveDocs) {
     return (
       <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-8 text-center space-y-3">
         <Lock className="w-8 h-8 text-[#475569] dark:text-[#94A3B8] mx-auto" aria-hidden="true" />
@@ -468,7 +475,7 @@ export function OfficialTemplatesSection({
           القوالب والوثائق الإدارية
         </h1>
         <p className="text-sm text-[#475569] dark:text-[#CBD5E1] max-w-md mx-auto">
-          هذا القسم مخصص لرؤساء اللجان للوصول إلى قوالب الأنشطة وكشوف الحضور، ولرئاسة الاتحاد والمخوّلين لإصدار الوثائق السيادية والأرشيف.
+          هذا القسم مخصص لرؤساء اللجان للوصول إلى قوالب الأنشطة وكشوف الحضور، ولرئاسة الاتحاد والمخوّلين لإصدار الوثائق الرسمية أو طباعتها من الأرشيف.
         </p>
       </div>
     );
@@ -527,10 +534,10 @@ export function OfficialTemplatesSection({
 
     setSubmitting(true);
     try {
-      const summary = `ملف التوثيق السريع (3 دقائق): عدد الحضور الرقمي ${qdAttendance} طالب/طالبة · تقييم المشاركين ${qdRating} من 5 · ملخص التنفيذ: ${qdPlanNotes.trim()}`;
+      const summary = `تقرير توثيق فعالية: عدد الحضور الرقمي ${qdAttendance} طالب/طالبة · تقييم المشاركين ${qdRating} من 5 · ملخص التنفيذ: ${qdPlanNotes.trim()}`;
       await createArchiveDocument({
         refNumber: qdRef.trim(),
-        title: `توثيق سريع — ${qdTitle.trim()}`,
+        title: `توثيق فعالية — ${qdTitle.trim()}`,
         docType: 'تقرير فعالية',
         dateLabel: qdDate.trim(),
         summary: summary.slice(0, 790),
@@ -540,7 +547,7 @@ export function OfficialTemplatesSection({
       setQdTitle('');
       setQdPlanNotes('');
       setQdRefEdited(false);
-      setFeedback('تم حفظ ملف توثيق الـ 3 دقائق في الأرشيف الرسمي بنجاح.');
+      setFeedback('تم حفظ تقرير توثيق الفعالية في الأرشيف الرسمي بنجاح.');
     } catch (err) {
       setErrorMsg(formatFirestoreUiError(err, 'تعذر حفظ التوثيق في الأرشيف الرسمي.'));
     } finally {
@@ -980,7 +987,7 @@ export function OfficialTemplatesSection({
           icon={canOfficialDocs ? ShieldCheck : UserCheck}
           kickerOverride={
             canOfficialDocs
-              ? `إدارة الوثائق السيادية وقوالب اللجان · ${brandMeta.resolvedUniversity}`
+              ? `إدارة الوثائق الرسمية وقوالب اللجان · ${brandMeta.resolvedUniversity}`
               : `قوالب اللجان والأنشطة التشغيلية${scopedCommitteeName ? ` — ${scopedCommitteeName}` : ''} · ${brandMeta.resolvedUniversity}`
           }
           titleOverride={
@@ -990,7 +997,7 @@ export function OfficialTemplatesSection({
           }
           subtitleOverride={
             canOfficialDocs
-              ? 'فصل تنظيمي واضح بين قوالب اللجان والأنشطة اليومية وبين الوثائق السيادية للإدارة العليا (الترويسة، القرار الإداري، محضر الاجتماع، طلب الميزانية، والأرشيف).'
+              ? 'تنظيم واضح بين قوالب اللجان والأنشطة اليومية وبين الوثائق الرسمية للإدارة (الترويسة، القرار الإداري، محضر الاجتماع، طلب الميزانية، والأرشيف).'
               : 'إعداد وطباعة كشوف الحضور بالكاميرا، بطاقات الدعوة والتعميم للأنشطة، وتوثيق الفعاليات بصيغة A4 جاهزة للطباعة والتصدير.'
           }
         />
@@ -998,125 +1005,139 @@ export function OfficialTemplatesSection({
         {/* Clean Two-Tier Grouped Template Switcher */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
           {/* Group 1: Operational Committee & Activity Templates */}
-          <div
-            className={`${
-              canOfficialDocs ? 'lg:col-span-5' : 'lg:col-span-12'
-            } itsu-card-growth border rounded-xl p-3 space-y-2`}
-          >
-            <div className="flex items-center justify-between px-1">
-              <span className="text-[11px] font-bold text-[#047857] dark:text-[#34D399]">
-                قوالب اللجان والأنشطة التشغيلية
-              </span>
-              <span className="text-[11px] text-[#475569] dark:text-[#CBD5E1]">لرؤساء اللجان والإدارة</span>
-            </div>
-            <div className="flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setActiveTab('attendance')}
-                aria-pressed={activeTab === 'attendance'}
-                className={`min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-all border ${
-                  activeTab === 'attendance'
-                    ? 'itsu-btn-growth-gradient border-transparent'
-                    : 'itsu-btn-surface-tint'
-                }`}
-              >
-                <UserCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <span>كشف حضور (QR)</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('invitation')}
-                aria-pressed={activeTab === 'invitation'}
-                className={`min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-all border ${
-                  activeTab === 'invitation'
-                    ? 'itsu-btn-growth-gradient border-transparent'
-                    : 'itsu-btn-surface-tint'
-                }`}
-              >
-                <CalendarCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <span>دعوة وتعميم</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('quick_doc')}
-                aria-pressed={activeTab === 'quick_doc'}
-                className={`min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-all border ${
-                  activeTab === 'quick_doc'
-                    ? 'itsu-btn-growth-gradient border-transparent'
-                    : 'itsu-btn-surface-tint'
-                }`}
-              >
-                <Clock3 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <span>توثيق الـ 3 دقائق</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Group 2: Sovereign Executive Documents */}
-          {canOfficialDocs ? (
-            <div className="lg:col-span-7 itsu-card-sovereign border rounded-xl p-3 space-y-2">
+          {canCommitteeDocs && (
+            <div
+              className={`${
+                canViewArchive ? 'lg:col-span-5' : 'lg:col-span-12'
+              } itsu-card-growth border rounded-xl p-3 space-y-2`}
+            >
               <div className="flex items-center justify-between px-1">
-                <span className="text-[11px] font-bold text-[#0F172A] dark:text-[#F1F5F9] inline-flex items-center gap-1">
-                  <ShieldCheck className="w-3.5 h-3.5 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
-                  <span>الوثائق السيادية للإدارة العليا</span>
+                <span className="text-[11px] font-bold text-[#047857] dark:text-[#34D399]">
+                  قوالب اللجان والأنشطة التشغيلية
                 </span>
-                <span className="text-[11px] text-[#0369A1] dark:text-[#38BDF8] font-medium">
-                  حصرية لرئيس الاتحاد والمخوّل له
-                </span>
+                <span className="text-[11px] text-[#475569] dark:text-[#CBD5E1]">لرؤساء اللجان والإدارة</span>
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
                 <button
                   type="button"
-                  onClick={() => setActiveTab('letterhead')}
-                  aria-pressed={activeTab === 'letterhead'}
+                  onClick={() => setActiveTab('attendance')}
+                  aria-pressed={activeTab === 'attendance'}
                   className={`min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-all border ${
-                    activeTab === 'letterhead'
-                      ? 'itsu-btn-sovereign-gradient border-transparent'
+                    activeTab === 'attendance'
+                      ? 'itsu-btn-growth-gradient border-transparent'
                       : 'itsu-btn-surface-tint'
                   }`}
                 >
-                  <FileText className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  <span>الترويسة الرسمية A4</span>
+                  <UserCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>كشف حضور (QR)</span>
                 </button>
                 <button
                   type="button"
-                  onClick={() => setActiveTab('decision')}
-                  aria-pressed={activeTab === 'decision'}
+                  onClick={() => setActiveTab('invitation')}
+                  aria-pressed={activeTab === 'invitation'}
                   className={`min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-all border ${
-                    activeTab === 'decision'
-                      ? 'itsu-btn-sovereign-gradient border-transparent'
+                    activeTab === 'invitation'
+                      ? 'itsu-btn-growth-gradient border-transparent'
                       : 'itsu-btn-surface-tint'
                   }`}
                 >
-                  <FileCheck2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  <span>قرار إداري</span>
+                  <CalendarCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>دعوة وتعميم</span>
                 </button>
                 <button
                   type="button"
-                  onClick={() => setActiveTab('minutes')}
-                  aria-pressed={activeTab === 'minutes'}
+                  onClick={() => setActiveTab('quick_doc')}
+                  aria-pressed={activeTab === 'quick_doc'}
                   className={`min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-all border ${
-                    activeTab === 'minutes'
-                      ? 'itsu-btn-sovereign-gradient border-transparent'
+                    activeTab === 'quick_doc'
+                      ? 'itsu-btn-growth-gradient border-transparent'
                       : 'itsu-btn-surface-tint'
                   }`}
                 >
-                  <ClipboardList className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  <span>محضر اجتماع</span>
+                  <Clock3 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>تقرير توثيق فعالية</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('budget_request')}
-                  aria-pressed={activeTab === 'budget_request'}
-                  className={`min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-all border ${
-                    activeTab === 'budget_request'
-                      ? 'itsu-btn-sovereign-gradient border-transparent'
-                      : 'itsu-btn-surface-tint'
-                  }`}
-                >
-                  <Wallet className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  <span>طلب ميزانية</span>
-                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Group 2: Official Executive Documents / Archive Print */}
+          {canViewArchive ? (
+            <div
+              className={`${
+                canCommitteeDocs ? 'lg:col-span-7' : 'lg:col-span-12'
+              } itsu-card-sovereign border rounded-xl p-3 space-y-2`}
+            >
+              <div className="flex items-center justify-between px-1">
+                <span className="text-[11px] font-bold text-[#0F172A] dark:text-[#F1F5F9] inline-flex items-center gap-1">
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
+                  <span>
+                    {canOfficialDocs ? 'الوثائق الرسمية للإدارة' : 'الأرشيف الرسمي للطباعة'}
+                  </span>
+                </span>
+                <span className="text-[11px] text-[#0369A1] dark:text-[#38BDF8] font-medium">
+                  {canOfficialDocs
+                    ? 'لرئيس الاتحاد والمخوّل بالإصدار'
+                    : 'صلاحية عرض وطباعة الأرشيف فقط'}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {canOfficialDocs && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('letterhead')}
+                      aria-pressed={activeTab === 'letterhead'}
+                      className={`min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-all border ${
+                        activeTab === 'letterhead'
+                          ? 'itsu-btn-sovereign-gradient border-transparent'
+                          : 'itsu-btn-surface-tint'
+                      }`}
+                    >
+                      <FileText className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>الترويسة الرسمية A4</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('decision')}
+                      aria-pressed={activeTab === 'decision'}
+                      className={`min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-all border ${
+                        activeTab === 'decision'
+                          ? 'itsu-btn-sovereign-gradient border-transparent'
+                          : 'itsu-btn-surface-tint'
+                      }`}
+                    >
+                      <FileCheck2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>قرار إداري</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('minutes')}
+                      aria-pressed={activeTab === 'minutes'}
+                      className={`min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-all border ${
+                        activeTab === 'minutes'
+                          ? 'itsu-btn-sovereign-gradient border-transparent'
+                          : 'itsu-btn-surface-tint'
+                      }`}
+                    >
+                      <ClipboardList className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>محضر اجتماع</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('budget_request')}
+                      aria-pressed={activeTab === 'budget_request'}
+                      className={`min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-all border ${
+                        activeTab === 'budget_request'
+                          ? 'itsu-btn-sovereign-gradient border-transparent'
+                          : 'itsu-btn-surface-tint'
+                      }`}
+                    >
+                      <Wallet className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>طلب ميزانية</span>
+                    </button>
+                  </>
+                )}
                 <button
                   type="button"
                   onClick={() => setActiveTab('archive')}
@@ -1136,7 +1157,7 @@ export function OfficialTemplatesSection({
             <div className="lg:col-span-12 flex items-center gap-2 text-xs text-[#64748B] dark:text-[#94A3B8] px-1">
               <Lock className="w-3.5 h-3.5 text-[#94A3B8] shrink-0" aria-hidden="true" />
               <span>
-                الوثائق السيادية (الترويسة الرسمية، القرار الإداري، محضر الاجتماع، طلب الميزانية، والأرشيف) مخصصة لرئيس الاتحاد والمخوّل له.
+                الوثائق الرسمية (الترويسة الرسمية، القرار الإداري، محضر الاجتماع، طلب الميزانية، والأرشيف) مخصصة لرئيس الاتحاد والمخوّل له.
               </span>
             </div>
           )}
@@ -1541,6 +1562,7 @@ export function OfficialTemplatesSection({
           <OfficialArchiveTab
             activeTab={activeTab}
             canOfficialDocs={canOfficialDocs}
+            canPrintDocs={canPrintArchiveDocs}
             archiveDocs={archiveDocs}
             previewDoc={previewDoc}
             setPreviewDoc={setPreviewDoc}

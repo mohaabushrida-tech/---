@@ -92,7 +92,7 @@ export function SocialAndSlidesStudio({
 
   // 3. Cover 3:1 State
   const [coverTitle, setCoverTitle] = useState('اتحاد طلبة كلية تقنية المعلومات');
-  const [coverSub, setCoverSub] = useState('منظومة الابتكار والأنشطة الأكاديمية · جامعة سبها');
+  const [coverSub, setCoverSub] = useState('الأنشطة الطلابية والأكاديمية · جامعة سبها');
   const [coverBadge, setCoverBadge] = useState('ITSU · SEBHA UNIVERSITY · 2026');
   const [coverQrData, setCoverQrData] = useState(
     readOnlyShowcase ? OFFICIAL_PORTAL_URL : ''

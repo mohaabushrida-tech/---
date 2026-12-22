@@ -552,14 +552,14 @@ export function OverviewPublicSections({
     }
 
     return (
-      <section aria-label={heading.title} className="space-y-4">
+      <section aria-label="تعريف باللجان" className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-3 border-b itsu-border-theme">
           <div>
             <div className="text-[13px] font-semibold itsu-accent-text mb-1">
               {heading.kicker}
             </div>
             <h2 className="font-display text-xl sm:text-2xl font-bold itsu-primary-text">
-              {heading.title}
+              تعريف باللجان
             </h2>
           </div>
           <button

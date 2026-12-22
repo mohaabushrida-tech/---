@@ -46,21 +46,14 @@ import {
 } from '../../utils/committeeTools';
 import { formatFirestoreUiError } from '../../utils/errorMessages';
 import { canUseAdvancedStudioTools } from '../../utils/studioCore';
+import { getVisibleStudioSubTools } from '../../utils/studioNav';
 import { CommitteeEmblem } from '../CommitteeEmblem';
 import { SectionVisualBanner } from '../SectionVisualBanner';
 import { useToast } from '../ToastProvider';
 import { StudioCrossRequestModal } from './StudioCrossRequestModal';
 import { StudioPrintExportBar } from './StudioPrintExportBar';
 
-type AcademicTab =
-  | 'courses'
-  | 'review_queue'
-  | 'past_exams'
-  | 'tracks'
-  | 'graduation'
-  | 'sessions'
-  | 'demand'
-  | 'tips';
+type AcademicTab = 'courses' | 'past_exams' | 'sessions' | 'review_queue';
 
 interface AcademicStudioSectionProps {
   events: AcademicEvent[];
@@ -68,6 +61,8 @@ interface AcademicStudioSectionProps {
   userName: string | null;
   userRole: UserRole;
   userCommitteeId?: string;
+  memberToolAccess?: Record<string, string[]>;
+  requestedTab?: string;
   onNavigate: (section: NavSection) => void;
   onRequireAuth: () => void;
 }
@@ -78,6 +73,8 @@ export function AcademicStudioSection({
   userName,
   userRole,
   userCommitteeId,
+  memberToolAccess,
+  requestedTab,
   onNavigate,
   onRequireAuth,
 }: AcademicStudioSectionProps) {
@@ -88,7 +85,36 @@ export function AcademicStudioSection({
     userCommitteeId,
   });
 
+  const allowedToolIds = useMemo(
+    () =>
+      new Set(
+        getVisibleStudioSubTools({
+          studioId: 'academic',
+          isAdvanced,
+          memberUid: userUid,
+          memberToolAccess,
+        }).map((item) => item.id)
+      ),
+    [isAdvanced, userUid, memberToolAccess]
+  );
+
   const [activeTab, setActiveTab] = useState<AcademicTab>('courses');
+  useEffect(() => {
+    const valid: AcademicTab[] = ['courses', 'past_exams', 'sessions', 'review_queue'];
+    if (requestedTab && valid.includes(requestedTab as AcademicTab) && allowedToolIds.has(requestedTab)) {
+      setActiveTab(requestedTab as AcademicTab);
+    }
+  }, [requestedTab, allowedToolIds]);
+
+  useEffect(() => {
+    if (allowedToolIds.size === 0) return;
+    if (!allowedToolIds.has(activeTab)) {
+      const firstAllowed = (['courses', 'past_exams', 'sessions', 'review_queue'] as AcademicTab[]).find((id) =>
+        allowedToolIds.has(id)
+      );
+      if (firstAllowed) setActiveTab(firstAllowed);
+    }
+  }, [allowedToolIds, activeTab]);
   const [resources, setResources] = useState<CommitteeResourceItem[]>([]);
   const [records, setRecords] = useState<StudioRecord[]>([]);
   const [loading, setLoading] = useState(false);
@@ -132,11 +158,7 @@ export function AcademicStudioSection({
 
   const tabRecordMap: Partial<Record<AcademicTab, StudioRecordType>> = {
     past_exams: 'past_exam',
-    tracks: 'track_guide',
-    graduation: 'graduation_idea',
     sessions: 'review_session',
-    demand: 'topic_demand',
-    tips: 'study_tip',
   };
 
   const pendingReviewItems = useMemo(
@@ -263,16 +285,12 @@ export function AcademicStudioSection({
 
   const tabs: { id: AcademicTab; label: string; Icon: typeof BookMarked; advancedOnly?: boolean }[] = [
     { id: 'courses', label: 'بنك المقررات', Icon: BookMarked },
-    { id: 'review_queue', label: `مراجعة واعتماد (${pendingReviewItems.length})`, Icon: CheckCircle2, advancedOnly: true },
-    { id: 'past_exams', label: 'امتحانات سابقة', Icon: FileText },
-    { id: 'tracks', label: 'دليل التخصصات', Icon: Compass },
-    { id: 'graduation', label: 'مشاريع التخرج', Icon: GraduationCap },
+    { id: 'past_exams', label: 'الامتحانات السابقة', Icon: FileText },
     { id: 'sessions', label: 'جلسات المراجعة', Icon: Calendar },
-    { id: 'demand', label: 'الأكثر طلباً', Icon: TrendingUp },
-    { id: 'tips', label: 'نصائح المقررات', Icon: Lightbulb },
+    { id: 'review_queue', label: `اعتماد المحتوى (${pendingReviewItems.length})`, Icon: CheckCircle2, advancedOnly: true },
   ];
 
-  const visibleTabs = tabs.filter((t) => !t.advancedOnly || isAdvanced);
+  const visibleTabs = tabs.filter((t) => (!t.advancedOnly || isAdvanced) && allowedToolIds.has(t.id));
 
   return (
     <div className="space-y-6">
@@ -363,7 +381,16 @@ export function AcademicStudioSection({
         />
       </div>
 
-      {activeTab === 'review_queue' && isAdvanced ? (
+      {visibleTabs.length === 0 ? (
+        <div className="bg-white dark:bg-[#0E1C2F] border border-[#A7F3D0] dark:border-[#165948] rounded-xl p-8 text-center space-y-2">
+          <div className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+            لا توجد أدوات مفتوحة لحسابك حالياً
+          </div>
+          <p className="text-xs text-[#475569] dark:text-[#CBD5E1]">
+            يمكن لرئيس اللجنة العلمية فتح الأدوات المطلوبة لحسابك من صفحة «فريق لجنتي».
+          </p>
+        </div>
+      ) : activeTab === 'review_queue' && isAdvanced ? (
         <section className="bg-white dark:bg-[#0E1C2F] border border-[#A7F3D0] dark:border-[#165948] rounded-xl p-5 space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
@@ -476,11 +503,9 @@ export function AcademicStudioSection({
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder={
-                  activeTab === 'demand'
-                    ? 'اسم المقرر أو الموضوع المطلوب *'
-                    : activeTab === 'past_exams'
-                      ? 'اسم المقرر والسنة (مثال: هياكل البيانات 2025) *'
-                      : 'العنوان *'
+                  activeTab === 'past_exams'
+                    ? 'اسم المقرر والسنة (مثال: هياكل البيانات 2025) *'
+                    : 'العنوان *'
                 }
                 className="min-h-[42px] rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] px-3 text-[#0F172A] dark:text-[#F1F5F9]"
               />
@@ -655,16 +680,6 @@ export function AcademicStudioSection({
                     {rec.details && <p className="text-[#475569] dark:text-[#CBD5E1]">{rec.details}</p>}
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    {activeTab === 'demand' && (
-                      <button
-                        type="button"
-                        onClick={() => void upvoteStudioRecord(rec.id).then(load)}
-                        className="min-h-[34px] inline-flex items-center gap-1.5 px-3 rounded-lg bg-[#ECFDF5] dark:bg-[#0A2922] border border-[#A7F3D0] dark:border-[#165948] text-[#047857] dark:text-[#34D399] font-mono-tabular font-bold"
-                      >
-                        <ThumbsUp className="w-3.5 h-3.5" />
-                        <span>{rec.voteCount ?? 0}</span>
-                      </button>
-                    )}
                     {rec.linkUrl && (
                       <a
                         href={rec.linkUrl}

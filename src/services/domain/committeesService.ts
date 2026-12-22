@@ -65,6 +65,7 @@ export async function updateCommittee(committee: Committee): Promise<void> {
       plannedGoal: committee.plannedGoal,
       order: committee.order,
       isActive: committee.isActive,
+      ...(committee.memberToolAccess ? { memberToolAccess: committee.memberToolAccess } : {}),
     });
     await recordAuditLog({
       action: 'تحديث بيانات لجنة',
@@ -72,6 +73,24 @@ export async function updateCommittee(committee: Committee): Promise<void> {
     });
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `committees/${committee.id}`);
+  }
+}
+
+export async function updateCommitteeMemberToolAccess(params: {
+  committeeId: string;
+  committeeName: string;
+  memberToolAccess: Record<string, string[]>;
+}): Promise<void> {
+  try {
+    await updateDoc(doc(db, 'committees', params.committeeId), {
+      memberToolAccess: params.memberToolAccess,
+    });
+    await recordAuditLog({
+      action: 'تحديث صلاحيات أدوات اللجنة',
+      targetLabel: params.committeeName.trim(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `committees/${params.committeeId}`);
   }
 }
 

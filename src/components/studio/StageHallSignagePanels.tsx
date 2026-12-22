@@ -39,7 +39,7 @@ export function StageHallSignagePanels({
 }: StageHallSignagePanelsProps) {
   // 1. Stage Backdrop State
   const [backdropTitle, setBackdropTitle] = useState('المؤتمر الطلابي السنوي لتقنية المعلومات');
-  const [backdropSub, setBackdropSub] = useState('نحو منظومة رقمية متكاملة · كلية تقنية المعلومات — جامعة سبها');
+  const [backdropSub, setBackdropSub] = useState('كلية تقنية المعلومات — جامعة سبها');
   const [backdropBadge, setBackdropBadge] = useState('ITSU ANNUAL SUMMIT · 2026');
   const [bdW, setBdW] = useState(300);
   const [bdH, setBdH] = useState(220);

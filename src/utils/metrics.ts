@@ -275,7 +275,7 @@ export function resolvePublicMetricsDisplay(
       mode,
       isVisibleOnOverview: true,
       showCommitteeTargetsPublicly: Boolean(cfg?.showCommitteeTargetsPublicly),
-      headline: cfg?.headline?.trim() || 'مؤشرات وتوقعات البداية للاتحاد',
+      headline: cfg?.headline?.trim() || 'أرقام الواجهة الرئيسية',
       note: cfg?.note?.trim() || 'أرقام تقديرية معتمدة من رئاسة الاتحاد لفترة الانطلاق.',
       completionRate,
       beneficiariesCount,

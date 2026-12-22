@@ -52,6 +52,8 @@ interface PresidencyStudioSectionProps {
   userName: string | null;
   userRole: UserRole;
   userCommitteeId?: string;
+  requestedTab?: string;
+  canOpenOfficialTemplates?: boolean;
   onNavigate: (section: NavSection) => void;
 }
 
@@ -64,6 +66,8 @@ export function PresidencyStudioSection({
   userName,
   userRole,
   userCommitteeId,
+  requestedTab,
+  canOpenOfficialTemplates = false,
   onNavigate,
 }: PresidencyStudioSectionProps) {
   const toast = useToast();
@@ -74,6 +78,12 @@ export function PresidencyStudioSection({
   });
 
   const [tab, setTab] = useState<PresidencyTab>('dashboard');
+  useEffect(() => {
+    const valid: PresidencyTab[] = ['dashboard', 'goals', 'handover', 'approvals'];
+    if (requestedTab && valid.includes(requestedTab as PresidencyTab)) {
+      setTab(requestedTab as PresidencyTab);
+    }
+  }, [requestedTab]);
   const [records, setRecords] = useState<StudioRecord[]>([]);
   const [loading, setLoading] = useState(false);
 
@@ -205,11 +215,9 @@ export function PresidencyStudioSection({
 
   const TABS: { id: PresidencyTab; label: string; icon: typeof BarChart3 }[] = [
     { id: 'dashboard', label: 'مقارنة أداء اللجان', icon: BarChart3 },
-    { id: 'minutes', label: 'محاضر الاجتماعات', icon: FileText },
     { id: 'goals', label: 'الأهداف الفصلية', icon: Target },
-    { id: 'decrees', label: 'اللوائح والقرارات', icon: BookOpenCheck },
-    { id: 'handover', label: 'ملخص التسليم والاستلام', icon: FolderSync },
-    { id: 'approvals', label: 'اعتماد الوثائق', icon: Inbox },
+    { id: 'handover', label: 'التسليم والاستلام', icon: FolderSync },
+    { id: 'approvals', label: 'الاعتمادات', icon: Inbox },
   ];
 
   const printSections =
@@ -282,17 +290,27 @@ export function PresidencyStudioSection({
       <SectionVisualBanner
         section="studio_presidency"
         icon={BarChart3}
-        kickerOverride="الحوكمة والقرارات · المكتب التنفيذي"
-        titleOverride="استوديو الرئاسة والمجلس التنفيذي"
-        subtitleOverride="لوحة قيادة شاملة تمنحك وصولاً فورياً لكل استوديوهات اللجان، مقارنة الأداء الفعلي، محاضر الاجتماعات الرسمية، الأهداف الفصلية، وجاهزية التسليم والاستلام."
+        kickerOverride="المتابعة والإشراف · المكتب التنفيذي"
+        titleOverride="متابعة الرئاسة واللجان"
+        subtitleOverride="نظرة قيادية مباشرة على أداء اللجان الستة والأهداف الفصلية وجاهزية التسليم، بينما تُصدر جميع المحاضر والقرارات الرسمية من قسم «القوالب الإدارية»."
       />
 
-      {/* Sovereign Switcher to ALL 6 Studios */}
+      {/* Sovereign Switcher to ALL 6 Committees */}
       <section className="rounded-xl border border-[#CBD5E1] dark:border-[#2B3F5E] bg-white dark:bg-[#0E1C2F] p-4 space-y-3">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-            دخول مباشر إلى استوديوهات اللجان (صلاحية الرئاسة الشاملة)
+            دخول مباشر إلى أدوات اللجان
           </h3>
+          {canOpenOfficialTemplates && (
+            <button
+              type="button"
+              onClick={() => onNavigate('official_templates')}
+              className="min-h-[34px] inline-flex items-center gap-1.5 px-3 rounded-lg border border-[#BAE6FD] dark:border-[#1E466C] bg-[#F0F9FF] dark:bg-[#0B2238] text-[#0369A1] dark:text-[#38BDF8] text-[11px] font-bold hover:bg-[#E0F2FE] dark:hover:bg-[#133254] transition-colors"
+            >
+              <FileText className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>فتح القوالب الإدارية الرسمية</span>
+            </button>
+          )}
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
           {STUDIO_REGISTRY.map((st) => (
@@ -337,10 +355,9 @@ export function PresidencyStudioSection({
         </div>
 
         <StudioPrintExportBar
-          documentTitle={`وثيقة رئاسية - ${TABS.find((t) => t.id === tab)?.label ?? ''}`}
-          committeeLabel="رئاسة الاتحاد والمكتب التنفيذي"
-          accentHex="#0F172A"
-          sections={printSections}
+          onOpenOfficialTemplates={
+            canOpenOfficialTemplates ? () => onNavigate('official_templates') : undefined
+          }
           csvFilename={`presidency-${tab}`}
           csvHeaders={
             tab === 'dashboard' || tab === 'handover'
@@ -442,18 +459,18 @@ export function PresidencyStudioSection({
                 {records.filter((r) => r.recordType === 'term_goal' && (r.amount ?? 0) >= 100).length}/
                 {records.filter((r) => r.recordType === 'term_goal').length} هدف مكتمل
               </div>
-              <div className="text-[#64748B] dark:text-[#94A3B8]">جاهز للمراجعة والطباعة A4</div>
+              <div className="text-[#64748B] dark:text-[#94A3B8]">جاهز للمراجعة والتصدير</div>
             </div>
             <div className="rounded-lg border border-[#E2E8F0] dark:border-[#203959] p-4 space-y-1">
               <div className="font-bold text-[#0F172A] dark:text-[#F1F5F9]">سجل الفعاليات والمبادرات</div>
               <div className="font-mono-tabular text-lg font-bold">
                 {events.length} فعالية · {initiatives.length} مبادرة
               </div>
-              <div className="text-[#64748B] dark:text-[#94A3B8]">متاح لتصدير CSV أو PDF رسمي</div>
+              <div className="text-[#64748B] dark:text-[#94A3B8]">متاح للتصدير كجدول Excel</div>
             </div>
           </div>
           <p className="text-[#475569] dark:text-[#CBD5E1]">
-            اضغط «طباعة A4 / PDF» بالأعلى لإصدار ملف التسليم والاستلام الرسمي الموثق برمز QR.
+            لإصدار محاضر الاجتماعات والقرارات والخطابات الرسمية بورق الاتحاد المعتمد، استخدم زر «القوالب الإدارية».
           </p>
         </div>
       )}

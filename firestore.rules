@@ -502,7 +502,7 @@ service cloud.firestore {
         && data.role in ['super_admin', 'executive', 'committee_head', 'committee_deputy', 'council_member', 'student']
         && (!('displayName' in data) || (data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 120))
         && (!('committeeId' in data) || (data.committeeId is string && data.committeeId.size() <= 64))
-        && (!('grantedPermissions' in data) || (data.grantedPermissions is list && data.grantedPermissions.size() <= 12 && data.grantedPermissions.hasOnly(['official_docs', 'templates', 'media_gallery', 'manage_committees', 'confidential_support', 'confidential_support_male', 'confidential_support_female', 'membership_approvals', 'print_official_cards'])))
+        && (!('grantedPermissions' in data) || (data.grantedPermissions is list && data.grantedPermissions.size() <= 12 && data.grantedPermissions.hasOnly(['official_docs', 'templates', 'media_gallery', 'manage_committees', 'confidential_support', 'confidential_support_male', 'confidential_support_female', 'membership_approvals', 'print_official_cards', 'print_official_docs'])))
         && (!('assignedBy' in data) || (data.assignedBy is string && data.assignedBy.size() <= 128))
         && (!('handoffToUid' in data) || isValidId(data.handoffToUid))
         && (!('lastActiveAt' in data) || data.lastActiveAt is timestamp)
@@ -584,7 +584,7 @@ service cloud.firestore {
 
     function isValidCommittee(data) {
       return data.keys().hasAll(['id', 'name', 'englishName', 'description', 'headName', 'plannedGoal', 'order', 'isActive'])
-        && data.keys().hasOnly(['id', 'name', 'englishName', 'description', 'headUid', 'headName', 'deputyHeadUid', 'deputyHeadName', 'plannedGoal', 'order', 'isActive'])
+        && data.keys().hasOnly(['id', 'name', 'englishName', 'description', 'headUid', 'headName', 'deputyHeadUid', 'deputyHeadName', 'plannedGoal', 'order', 'isActive', 'memberToolAccess'])
         && isValidId(data.id)
         && data.name is string && data.name.size() >= 2 && data.name.size() <= 100
         && data.englishName is string && data.englishName.size() >= 2 && data.englishName.size() <= 100
@@ -595,7 +595,8 @@ service cloud.firestore {
         && (!('deputyHeadName' in data) || (data.deputyHeadName is string && data.deputyHeadName.size() <= 100))
         && data.plannedGoal is number && data.plannedGoal >= 1 && data.plannedGoal <= 1000
         && data.order is number && data.order >= 1 && data.order <= 100
-        && data.isActive is bool;
+        && data.isActive is bool
+        && (!('memberToolAccess' in data) || (data.memberToolAccess is map && data.memberToolAccess.size() <= 200));
     }
 
     function isValidTaskForce(data) {
@@ -1496,10 +1497,21 @@ service cloud.firestore {
     match /committees/{committeeId} {
       allow get: if isValidId(committeeId);
       allow list: if true;
-      allow create, update: if isValidId(committeeId)
+      allow create: if isValidId(committeeId)
         && (isExecutiveOrAbove() || hasPermission('manage_committees'))
         && isValidCommittee(incoming())
         && incoming().id == committeeId;
+      allow update: if isValidId(committeeId)
+        && isValidCommittee(incoming())
+        && incoming().id == committeeId
+        && (
+          (isExecutiveOrAbove() || hasPermission('manage_committees'))
+          || (
+            isCommitteeHeadOrAbove()
+            && existing().headUid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['memberToolAccess'])
+          )
+        );
       allow delete: if isValidId(committeeId) && (isExecutiveOrAbove() || hasPermission('manage_committees'));
     }
 
@@ -1807,10 +1819,10 @@ service cloud.firestore {
 
     // 13. Centralized Cloud Archive (Strictly President & Explicit official_docs Grantees)
     match /archive_docs/{docId} {
-      allow get: if isValidId(docId) && hasPermission('official_docs');
-      allow list: if hasPermission('official_docs');
+      allow get: if isValidId(docId) && (hasPermission('official_docs') || hasPermission('print_official_docs'));
+      allow list: if hasPermission('official_docs') || hasPermission('print_official_docs');
       allow create: if isValidId(docId)
-        && hasPermission('official_docs')
+        && (hasPermission('official_docs') || isCommitteeDeputyOrAbove())
         && isValidArchiveDocument(incoming())
         && incoming().id == docId
         && incoming().authorUid == request.auth.uid

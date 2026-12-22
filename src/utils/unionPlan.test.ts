@@ -280,7 +280,7 @@ test('buildUnionPlanData counts real active members per department and committee
   assert.equal(data.membershipStats.activeCount, 3);
   assert.equal(data.membershipStats.pendingCount, 1);
   assert.equal(data.governance.permissionsCount, PERMISSION_DEFINITIONS.length);
-  assert.equal(data.governance.permissionsCount, 9);
+  assert.equal(data.governance.permissionsCount, 10);
   assert.equal(data.governance.delegatedCouncilUsersCount, 1);
 
   const csDept = data.membershipStats.byDepartment.find((d) => d.name === 'علوم الحاسوب');
@@ -317,7 +317,7 @@ test('buildUnionPlanData counts real active members per department and committee
   assert.doesNotMatch(md, /محمد علي/);
   assert.match(txt, /هيكلية المنصة/);
   assert.doesNotMatch(txt, /محمد علي/);
-  assert.match(md, /9 أذونات/);
+  assert.match(md, /10 أذونات/);
   assert.doesNotMatch(md, /7 أذونات/);
   assert.doesNotMatch(md, /UNION-STD/);
   assert.doesNotMatch(md, /foundational/i);
@@ -329,7 +329,7 @@ test('buildUnionPlanData counts real active members per department and committee
   assert.equal(json.identity.paletteColors, undefined);
   assert.equal(json.portalArchitecture.length, 5);
   assert.equal(json.kpis.activeMembersCount, 3);
-  assert.equal(json.governance.delegatedPermissionsCount, 9);
+  assert.equal(json.governance.delegatedPermissionsCount, 10);
 });
 
 test('buildUnionPlanData falls back to memberDirectory when full allUsers list is empty', () => {

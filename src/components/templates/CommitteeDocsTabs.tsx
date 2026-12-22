@@ -491,7 +491,7 @@ export function CommitteeDocsTabs({
                 brandName={brand.resolvedUnionName}
                 institutionSubtitle={brand.resolvedInstitution}
                 brandCode={brand.resolvedUnionCode}
-                committeeSubtitle="توثيق فعالية — نموذج الـ 3 دقائق"
+                committeeSubtitle="تقرير توثيق فعالية"
               />
               <div className="flex items-center gap-3 text-left shrink-0">
                 <div className="text-xs text-[#475569] space-y-0.5">
@@ -974,7 +974,7 @@ export function CommitteeDocsTabs({
             <form onSubmit={onQuickDocSubmit} className="space-y-4">
               <div className="border-b border-[#E2E8F0] dark:border-[#203959] pb-3">
                 <h2 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-                  نموذج التوثيق السريع للفعاليات (قاعدة الـ 3 دقائق)
+                  تقرير توثيق فعالية
                 </h2>
                 <p className="text-xs text-[#475569] dark:text-[#CBD5E1] mt-1">
                   توثيق فوري بعد انتهاء النشاط يتضمن عدد الحضور وملخص الخطة للطباعة A4 أو الحفظ السحابي.

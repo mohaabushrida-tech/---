@@ -1371,4 +1371,27 @@ test('approved committee members get committee_hub, temporary task sections, and
   );
 });
 
+test('print_official_docs grants archive-only access without official drafting tabs', () => {
+  assert.equal(canAccessExecutiveTemplates('council_member', ['print_official_docs']), false);
+  assert.equal(canAccessCommitteeTemplates('council_member', ['print_official_docs']), false);
+  assert.deepEqual(
+    getVisibleOfficialTemplateTabs('council_member', ['print_official_docs']),
+    ['archive']
+  );
+
+  // Committee head with print_official_docs gets committee tabs + archive, NOT letterhead/decision/minutes/budget_request
+  const headTabs = getVisibleOfficialTemplateTabs('committee_head', ['print_official_docs']);
+  assert.equal(headTabs.includes('archive'), true);
+  assert.equal(headTabs.includes('attendance'), true);
+  assert.equal(headTabs.includes('letterhead'), false);
+  assert.equal(headTabs.includes('decision'), false);
+  assert.equal(headTabs.includes('minutes'), false);
+  assert.equal(headTabs.includes('budget_request'), false);
+
+  // Official docs delegate still gets full executive + committee tabs
+  assert.equal(canAccessExecutiveTemplates('executive', ['official_docs']), true);
+  const execTabs = getVisibleOfficialTemplateTabs('executive', ['official_docs']);
+  assert.deepEqual(execTabs, [...EXECUTIVE_TEMPLATE_TABS, ...COMMITTEE_TEMPLATE_TABS]);
+});
+
 

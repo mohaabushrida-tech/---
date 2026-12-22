@@ -18,12 +18,11 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { createNotificationBroadcast, acceptCouncilTask } from '../services/operationsService';
 import type {
   AcademicEvent,
   Committee,
-  CommitteeResourceItem,
   CouncilTask,
   Initiative,
   MediaStudioPrefill,
@@ -32,7 +31,6 @@ import type {
   NavSection,
   NewsDraftPrefill,
   NotificationItem,
-  PrPartnerRecord,
   TaskForce,
   TaskPrefill,
   UserProfile,
@@ -60,7 +58,7 @@ import {
 } from '../utils/taskWorkflow';
 import { CommitteeEmblem } from './CommitteeEmblem';
 import { CommitteeHandoverModal } from './committees/CommitteeHandoverModal';
-import { CommitteeToolsPanel } from './committees/CommitteeToolsPanel';
+import { MemberToolAccessCard } from './committees/MemberToolAccessCard';
 import { VolunteerRecordModal } from './committees/VolunteerRecordModal';
 import { ContextHelpButton } from './ContextHelpButton';
 import { SectionVisualBanner } from './SectionVisualBanner';
@@ -183,9 +181,6 @@ export function CommitteeHubSection({
   const [acceptingTaskId, setAcceptingTaskId] = useState<string | null>(null);
   const [handoverOpen, setHandoverOpen] = useState(false);
   const [volunteerOpen, setVolunteerOpen] = useState(false);
-  const [loadedResources, setLoadedResources] = useState<CommitteeResourceItem[]>([]);
-  const [loadedPartners, setLoadedPartners] = useState<PrPartnerRecord[]>([]);
-  const toolsSectionRef = useRef<HTMLDivElement | null>(null);
   const quickStartKey = `itsu_hub_quickstart_dismissed_${userRole}`;
   const [quickStartVisible, setQuickStartVisible] = useState(() => {
     if (typeof window === 'undefined') return true;
@@ -220,9 +215,20 @@ export function CommitteeHubSection({
         case 'tasks':
           onNavigate('tasks');
           break;
-        case 'tools':
-          toolsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        case 'tools': {
+          const studioId = selectedCommittee?.id as StudioId | undefined;
+          if (
+            studioId &&
+            STUDIO_MAP[studioId] &&
+            studioId !== 'presidency' &&
+            canAccessStudio({ studioId, role: userRole, userCommitteeId })
+          ) {
+            onNavigate(STUDIO_MAP[studioId].section);
+          } else {
+            onNavigate('tasks');
+          }
           break;
+        }
         case 'events':
           onNavigate('events');
           break;
@@ -241,15 +247,8 @@ export function CommitteeHubSection({
           break;
       }
     },
-    [onNavigate, onSelectMediaStudioTab]
+    [onNavigate, onSelectMediaStudioTab, selectedCommittee, userRole, userCommitteeId]
   );
-
-  const handleResourcesLoaded = useCallback((items: CommitteeResourceItem[]) => {
-    setLoadedResources(items);
-  }, []);
-  const handlePartnersLoaded = useCallback((items: PrPartnerRecord[]) => {
-    setLoadedPartners(items);
-  }, []);
 
   const toolMode = selectedCommittee
     ? resolveCommitteeToolMode(selectedCommittee.id, selectedCommittee.name)
@@ -275,10 +274,10 @@ export function CommitteeHubSection({
       tasks,
       events,
       initiatives,
-      resources: loadedResources,
-      partners: loadedPartners,
+      resources: [],
+      partners: [],
     });
-  }, [selectedCommittee, memberDirectory, tasks, events, initiatives, loadedResources, loadedPartners]);
+  }, [selectedCommittee, memberDirectory, tasks, events, initiatives]);
 
   const volunteerSummary = useMemo(() => {
     if (!userUid || !selectedCommittee) return null;
@@ -812,24 +811,65 @@ export function CommitteeHubSection({
             </section>
           )}
 
-          {/* Committee Specialized Tools Panel */}
-          <div ref={toolsSectionRef}>
-            <CommitteeToolsPanel
-              committee={selectedCommittee}
-              userUid={userUid}
-              userName={userName || userProfile?.fullName || 'عضو اللجنة'}
-              userRole={userRole}
-              userCommitteeId={userCommitteeId}
-              onNavigate={onNavigate}
-              onOpenNewsDraft={onOpenNewsDraft}
-              onSelectMediaStudioTab={onSelectMediaStudioTab}
-              onOpenMediaRequest={
-                onOpenActivityTask && toolMode !== 'media' ? handleOpenMediaDesignRequest : undefined
-              }
-              onResourcesLoaded={handleResourcesLoaded}
-              onPartnersLoaded={handlePartnersLoaded}
-            />
-          </div>
+          {(() => {
+            const studioId = selectedCommittee.id as StudioId;
+            const meta = studioId !== 'presidency' ? STUDIO_MAP[studioId] : null;
+            const canOpenTools =
+              Boolean(meta) &&
+              canAccessStudio({
+                studioId,
+                role: userRole,
+                userCommitteeId,
+                hasMediaPermission: false,
+              });
+            if (!meta || !canOpenTools) return null;
+            return (
+              <div className="rounded-xl border border-[#E2E8F0] dark:border-[#203959] bg-white dark:bg-[#0E1C2F] px-5 py-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="space-y-0.5">
+                  <div className="font-display text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                    {meta.label}
+                  </div>
+                  <p className="text-xs text-[#475569] dark:text-[#CBD5E1]">
+                    {meta.description}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onNavigate(meta.section)}
+                  className="min-h-[40px] px-4 rounded-lg bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs font-bold whitespace-nowrap"
+                >
+                  فتح {meta.label}
+                </button>
+              </div>
+            );
+          })()}
+
+          {(() => {
+            const mappedStudioId = selectedCommittee.id as StudioId;
+            if (
+              mappedStudioId !== 'technical' &&
+              mappedStudioId !== 'academic' &&
+              mappedStudioId !== 'activities' &&
+              mappedStudioId !== 'pr'
+            ) {
+              return null;
+            }
+            const canManageTools =
+              userRole === 'super_admin' ||
+              hasMinRole(userRole, 'executive') ||
+              (hasMinRole(userRole, 'committee_head') &&
+                (selectedCommittee.headUid === userUid ||
+                  selectedCommittee.id === userCommitteeId));
+            if (!canManageTools) return null;
+            return (
+              <MemberToolAccessCard
+                committee={selectedCommittee}
+                studioId={mappedStudioId}
+                members={memberRosterRows}
+                canManage={canManageTools}
+              />
+            );
+          })()}
 
           {/* Directives Wall + Active Tasks */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">

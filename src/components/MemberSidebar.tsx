@@ -25,7 +25,7 @@ import {
 import { motion } from 'motion/react';
 import { useState } from 'react';
 import { useMotionPreference } from '../hooks/useMotionPreference';
-import type { MediaStudioTab, NavSection, UserRole } from '../types/itsu';
+import type { Committee, MediaStudioTab, NavSection, StudioId, UserRole } from '../types/itsu';
 import {
   DASHBOARD_TAB_META,
   MEDIA_STUDIO_TAB_META,
@@ -33,7 +33,8 @@ import {
   type DashboardSubTab,
   getRoleLabel,
 } from '../utils/rbac';
-import { STUDIO_REGISTRY } from '../utils/studioCore';
+import { canUseAdvancedStudioTools, STUDIO_REGISTRY } from '../utils/studioCore';
+import { getCommitteeFriendlyLabel, getVisibleStudioSubTools } from '../utils/studioNav';
 import { CommitteeEmblem } from './CommitteeEmblem';
 import type { WorkspaceTabItem } from './PortalStatusBanners';
 
@@ -80,6 +81,9 @@ interface MemberSidebarProps {
   activeSection: NavSection;
   visibleSections: NavSection[];
   userRole: UserRole;
+  userCommitteeId?: string;
+  memberUid?: string | null;
+  committees?: Committee[];
   workspaceTabs: WorkspaceTabItem[];
   visibleDashboardGroups: {
     id: DashboardNavGroupId;
@@ -91,9 +95,11 @@ interface MemberSidebarProps {
   pendingMembershipsCount: number;
   visibleMediaStudioTabs: MediaStudioTab[];
   activeMediaStudioTab: MediaStudioTab;
+  activeStudioTabs?: Partial<Record<Exclude<StudioId, 'media'>, string>>;
   onNavigate: (section: NavSection) => void;
   onSelectDashboardTool: (tab: DashboardSubTab) => void;
   onSelectMediaStudioTool: (tab: MediaStudioTab) => void;
+  onSelectStudioTool?: (studioId: Exclude<StudioId, 'media'>, tabId: string) => void;
   onOpenQuickJump: () => void;
 }
 
@@ -101,22 +107,25 @@ export function MemberSidebar({
   activeSection,
   visibleSections,
   userRole,
+  userCommitteeId,
+  memberUid = null,
+  committees = [],
   workspaceTabs,
   visibleDashboardGroups,
   activeDashboardSubTab,
   pendingMembershipsCount,
   visibleMediaStudioTabs,
   activeMediaStudioTab,
+  activeStudioTabs = {},
   onNavigate,
   onSelectDashboardTool,
   onSelectMediaStudioTool,
+  onSelectStudioTool,
   onOpenQuickJump,
 }: MemberSidebarProps) {
   const { isLiteMode } = useMotionPreference();
   const [collapsed, setCollapsed] = useState<boolean>(() => readInitialCollapsed());
-  const [mediaToolsExpanded, setMediaToolsExpanded] = useState<boolean>(
-    activeSection === 'media_studio' || activeSection === 'media_admin'
-  );
+  const [expandedStudioId, setExpandedStudioId] = useState<StudioId | null>(null);
   const [openDashboardGroup, setOpenDashboardGroup] = useState<DashboardNavGroupId | null>(null);
 
   const toggleCollapsed = () => {
@@ -258,23 +267,50 @@ export function MemberSidebar({
           </nav>
         )}
 
-        {/* Group 2: Unified 6 Committee Studios (Master Palette, Media Studio Included!) */}
+        {/* Group 2: Unified Permitted Committee Tools (All 6 share the exact same expandable arrow) */}
         {permittedStudios.length > 0 && (
           <nav
             className="space-y-1 pt-4 border-t border-[#E2E8F0]/80 dark:border-[#203959]/80"
-            aria-label="استوديوهات اللجان"
+            aria-label="أدوات اللجان المتاحة لك"
           >
             {!collapsed && (
               <div className="px-2.5 pb-1 flex items-center justify-between text-[11px] font-bold text-[#64748B] dark:text-[#94A3B8]">
-                <span>استوديوهات اللجان</span>
-                <span className="font-mono-tabular text-[10px] opacity-80">{permittedStudios.length}</span>
+                <span>{permittedStudios.length === 1 ? 'أدوات لجنتي' : 'أدوات اللجان'}</span>
+                {permittedStudios.length > 1 && (
+                  <span className="font-mono-tabular text-[10px] opacity-80">{permittedStudios.length}</span>
+                )}
               </div>
             )}
             {permittedStudios.map((studio) => {
               const isMedia = studio.id === 'media';
               const isSelected = isMedia ? isMediaActive : activeSection === studio.section;
-              const showMediaSubtools =
-                isMedia && !collapsed && visibleMediaStudioTabs.length > 0 && (mediaToolsExpanded || isMediaActive);
+              const friendlyLabel = getCommitteeFriendlyLabel(studio.id);
+              const genericSubTools =
+                studio.id === 'media'
+                  ? []
+                  : getVisibleStudioSubTools({
+                      studioId: studio.id,
+                      isAdvanced: canUseAdvancedStudioTools({
+                        studioId: studio.id,
+                        role: userRole,
+                        userCommitteeId,
+                      }),
+                      memberUid,
+                      memberToolAccess: committees.find((c) => c.id === studio.id)?.memberToolAccess,
+                    });
+              const hasSubTools =
+                studio.id === 'media'
+                  ? visibleMediaStudioTabs.length > 0
+                  : genericSubTools.length > 0;
+              const isExpanded =
+                !collapsed &&
+                hasSubTools &&
+                (expandedStudioId === studio.id ||
+                  (expandedStudioId === null && (isSelected || permittedStudios.length === 1)));
+              const activeGenericTab =
+                studio.id === 'media'
+                  ? undefined
+                  : activeStudioTabs[studio.id] ?? genericSubTools[0]?.id;
 
               return (
                 <div key={studio.id} className="space-y-0.5">
@@ -284,12 +320,12 @@ export function MemberSidebar({
                       onClick={() => {
                         if (isMedia && visibleMediaStudioTabs.length > 0) {
                           onSelectMediaStudioTool(activeMediaStudioTab);
-                          setMediaToolsExpanded(true);
                         } else {
                           onNavigate(studio.section);
                         }
+                        setExpandedStudioId(studio.id);
                       }}
-                      title={collapsed ? studio.label : undefined}
+                      title={collapsed ? friendlyLabel : undefined}
                       aria-current={isSelected ? 'page' : undefined}
                       className={`relative flex-1 min-h-[40px] flex items-center gap-2.5 rounded-lg text-[13px] transition-colors ${
                         collapsed ? 'justify-center px-2' : 'px-2.5 text-right'
@@ -315,25 +351,29 @@ export function MemberSidebar({
                         ))}
                       <CommitteeEmblem
                         committeeId={studio.id}
-                        committeeName={studio.label}
+                        committeeName={friendlyLabel}
                         size={24}
                       />
                       {!collapsed && (
-                        <span className="truncate flex-1">{studio.label}</span>
+                        <span className="truncate flex-1">{friendlyLabel}</span>
                       )}
                     </button>
 
-                    {isMedia && !collapsed && visibleMediaStudioTabs.length > 0 && (
+                    {!collapsed && hasSubTools && (
                       <button
                         type="button"
-                        onClick={() => setMediaToolsExpanded((prev) => !prev)}
-                        aria-expanded={showMediaSubtools}
-                        aria-label="إظهار أو إخفاء أدوات استوديو الإعلام"
+                        onClick={() =>
+                          setExpandedStudioId((prev) =>
+                            prev === studio.id || (prev === null && isExpanded) ? null : studio.id
+                          )
+                        }
+                        aria-expanded={isExpanded}
+                        aria-label={`إظهار أو إخفاء ${friendlyLabel}`}
                         className="min-h-[36px] min-w-[28px] inline-flex items-center justify-center rounded-md text-[#64748B] dark:text-[#94A3B8] hover:bg-[#F1F5F9] dark:hover:bg-[#13263E]"
                       >
                         <ChevronDown
                           className={`w-3.5 h-3.5 transition-transform duration-150 ${
-                            showMediaSubtools ? 'rotate-180' : ''
+                            isExpanded ? 'rotate-180' : ''
                           }`}
                           aria-hidden="true"
                         />
@@ -341,28 +381,58 @@ export function MemberSidebar({
                     )}
                   </div>
 
-                  {showMediaSubtools && (
+                  {isExpanded && (
                     <div className="mr-6 pr-2.5 py-1 border-r border-[#CBD5E1] dark:border-[#203959] space-y-0.5">
-                      {visibleMediaStudioTabs.map((tabId) => {
-                        const SubIcon = MEDIA_ICONS[tabId];
-                        const meta = MEDIA_STUDIO_TAB_META[tabId];
-                        const isSubActive = isMediaActive && activeMediaStudioTab === tabId;
-                        return (
-                          <button
-                            key={tabId}
-                            type="button"
-                            onClick={() => onSelectMediaStudioTool(tabId)}
-                            className={`w-full min-h-[34px] flex items-center gap-2 px-2.5 py-1 rounded-md text-xs transition-colors text-right ${
-                              isSubActive
-                                ? 'bg-[#0284C7]/12 dark:bg-[#38BDF8]/15 text-[#0369A1] dark:text-[#38BDF8] font-bold'
-                                : 'text-[#475569] dark:text-[#94A3B8] hover:bg-[#F1F5F9] dark:hover:bg-[#13263E] hover:text-[#0F172A] dark:hover:text-white'
-                            }`}
-                          >
-                            <SubIcon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                            <span className="truncate">{meta.label}</span>
-                          </button>
-                        );
-                      })}
+                      {isMedia
+                        ? visibleMediaStudioTabs.map((tabId) => {
+                            const SubIcon = MEDIA_ICONS[tabId];
+                            const meta = MEDIA_STUDIO_TAB_META[tabId];
+                            const isSubActive = isMediaActive && activeMediaStudioTab === tabId;
+                            return (
+                              <button
+                                key={tabId}
+                                type="button"
+                                onClick={() => onSelectMediaStudioTool(tabId)}
+                                className={`w-full min-h-[34px] flex items-center gap-2 px-2.5 py-1 rounded-md text-xs transition-colors text-right ${
+                                  isSubActive
+                                    ? 'bg-[#0284C7]/12 dark:bg-[#38BDF8]/15 text-[#0369A1] dark:text-[#38BDF8] font-bold'
+                                    : 'text-[#475569] dark:text-[#94A3B8] hover:bg-[#F1F5F9] dark:hover:bg-[#13263E] hover:text-[#0F172A] dark:hover:text-white'
+                                }`}
+                              >
+                                <SubIcon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                <span className="truncate">{meta.label}</span>
+                              </button>
+                            );
+                          })
+                        : genericSubTools.map((tool) => {
+                            const isSubActive = isSelected && activeGenericTab === tool.id;
+                            return (
+                              <button
+                                key={tool.id}
+                                type="button"
+                                onClick={() => {
+                                  if (onSelectStudioTool) {
+                                    onSelectStudioTool(studio.id as Exclude<StudioId, 'media'>, tool.id);
+                                  } else {
+                                    onNavigate(studio.section);
+                                  }
+                                }}
+                                className={`w-full min-h-[34px] flex items-center gap-2 px-2.5 py-1 rounded-md text-xs transition-colors text-right ${
+                                  isSubActive
+                                    ? 'bg-[#0284C7]/12 dark:bg-[#38BDF8]/15 text-[#0369A1] dark:text-[#38BDF8] font-bold'
+                                    : 'text-[#475569] dark:text-[#94A3B8] hover:bg-[#F1F5F9] dark:hover:bg-[#13263E] hover:text-[#0F172A] dark:hover:text-white'
+                                }`}
+                              >
+                                <span
+                                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                                    isSubActive ? 'bg-[#0284C7] dark:bg-[#38BDF8]' : 'bg-[#CBD5E1] dark:bg-[#334155]'
+                                  }`}
+                                  aria-hidden="true"
+                                />
+                                <span className="truncate">{tool.label}</span>
+                              </button>
+                            );
+                          })}
                     </div>
                   )}
                 </div>

@@ -43,7 +43,9 @@ import type {
   NewsDraftPrefill,
   NotificationItem,
   TaskPrefill,
+  StudioId,
 } from './types/itsu';
+import { getStudioSection } from './utils/studioCore';
 import {
   buildPortalSectionUrl,
   getSectionDocumentTitle,
@@ -99,6 +101,9 @@ function ItsuPortalApp() {
   const [activeSection, setActiveSection] = useState<NavSection>(deepLink.section ?? 'overview');
   const [dashboardSubTab, setDashboardSubTab] = useState<DashboardSubTab>('inbox');
   const [mediaStudioTab, setMediaStudioTab] = useState<MediaStudioTab>('certificates');
+  const [studioActiveTabs, setStudioActiveTabs] = useState<
+    Partial<Record<Exclude<StudioId, 'media'>, string>>
+  >({});
   const [mediaStudioPrefill, setMediaStudioPrefill] = useState<MediaStudioPrefill | null>(null);
   const [newsDraftPrefill, setNewsDraftPrefill] = useState<NewsDraftPrefill | null>(null);
   const [taskPrefill, setTaskPrefill] = useState<TaskPrefill | null>(null);
@@ -737,6 +742,13 @@ function ItsuPortalApp() {
     },
     [handleSelectMediaStudioTab]
   );
+  const handleSelectStudioTool = useCallback(
+    (studioId: Exclude<StudioId, 'media'>, tabId: string) => {
+      setStudioActiveTabs((prev) => ({ ...prev, [studioId]: tabId }));
+      navigateToSection(getStudioSection(studioId));
+    },
+    [navigateToSection]
+  );
   const handleClearMediaStudioPrefill = useCallback(() => setMediaStudioPrefill(null), []);
   const handleOpenNewsDraft = useCallback(
     (prefill: NewsDraftPrefill) => {
@@ -846,6 +858,7 @@ function ItsuPortalApp() {
       preselectedCommitteeName,
       mediaStudioTab: resolvedMediaStudioTab,
       visibleMediaStudioTabs,
+      studioActiveTabs,
       mediaStudioPrefill,
       newsDraftPrefill,
       taskPrefill,
@@ -864,6 +877,7 @@ function ItsuPortalApp() {
       onRefreshAcademicPasses: refreshAcademicSessionPasses,
       onRefreshEventRsvpState: refreshEventRsvpState,
       onSelectMediaStudioTab: handleSelectMediaStudioTab,
+      onSelectStudioTool: handleSelectStudioTool,
       onClearMediaStudioPrefill: handleClearMediaStudioPrefill,
       onOpenNewsDraft: handleOpenNewsDraft,
       onClearNewsDraftPrefill: handleClearNewsDraftPrefill,
@@ -945,6 +959,7 @@ function ItsuPortalApp() {
       preselectedCommitteeName,
       resolvedMediaStudioTab,
       visibleMediaStudioTabs,
+      studioActiveTabs,
       mediaStudioPrefill,
       newsDraftPrefill,
       taskPrefill,
@@ -962,6 +977,7 @@ function ItsuPortalApp() {
       refreshAcademicSessionPasses,
       refreshEventRsvpState,
       handleSelectMediaStudioTab,
+      handleSelectStudioTool,
       handleClearMediaStudioPrefill,
       handleOpenNewsDraft,
       handleClearNewsDraftPrefill,
@@ -1027,6 +1043,12 @@ function ItsuPortalApp() {
         visibleMediaStudioTabs={visibleMediaStudioTabs}
         activeMediaStudioTab={resolvedMediaStudioTab}
         onSelectMediaStudioTool={handleSelectMediaStudioTool}
+        userRole={userRole}
+        userCommitteeId={userCommitteeId}
+        memberUid={authUser?.uid ?? null}
+        committees={committees}
+        activeStudioTabs={studioActiveTabs}
+        onSelectStudioTool={handleSelectStudioTool}
         onOpenQuickJump={handleOpenQuickJump}
       />
 
@@ -1069,15 +1091,20 @@ function ItsuPortalApp() {
               activeSection={activeSection}
               visibleSections={visibleSections}
               userRole={userRole}
+              userCommitteeId={userCommitteeId}
+              memberUid={authUser?.uid ?? null}
+              committees={committees}
               workspaceTabs={workspaceTabs}
               visibleDashboardGroups={visibleDashboardGroups}
               activeDashboardSubTab={resolvedDashboardSubTab}
               pendingMembershipsCount={pendingMembershipsCount}
               visibleMediaStudioTabs={visibleMediaStudioTabs}
               activeMediaStudioTab={resolvedMediaStudioTab}
+              activeStudioTabs={studioActiveTabs}
               onNavigate={navigateToSection}
               onSelectDashboardTool={handleSelectDashboardTool}
               onSelectMediaStudioTool={handleSelectMediaStudioTool}
+              onSelectStudioTool={handleSelectStudioTool}
               onOpenQuickJump={handleOpenQuickJump}
             />
           )}

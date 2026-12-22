@@ -24,6 +24,7 @@ export function MemberDailyStrip({
 }: MemberDailyStripProps) {
   const normalized = (userCommitteeId ?? '').trim().toLowerCase() as StudioId;
   const assignedStudio =
+    normalized !== 'presidency' &&
     STUDIO_MAP[normalized] &&
     canAccessStudio({
       studioId: normalized,
@@ -32,9 +33,7 @@ export function MemberDailyStrip({
       hasMediaPermission,
     })
       ? STUDIO_MAP[normalized]
-      : userRole === 'super_admin' || userRole === 'executive'
-        ? STUDIO_MAP.presidency
-        : null;
+      : null;
 
   return (
     <section
@@ -77,7 +76,7 @@ export function MemberDailyStrip({
             onClick={() => onNavigate(assignedStudio.section)}
             className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 rounded-lg text-xs font-bold itsu-studio-btn-active whitespace-nowrap transition-colors"
           >
-            <span>فتح الاستوديو</span>
+            <span>فتح أدوات اللجنة</span>
             <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
         )}

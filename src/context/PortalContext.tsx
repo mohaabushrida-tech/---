@@ -27,6 +27,7 @@ import type {
   ProfileChangeRequest,
   RoleAssignment,
   SafetyValveGovernance,
+  StudioId,
   SupportTicket,
   TaskForce,
   TaskPrefill,
@@ -90,6 +91,7 @@ export interface PortalContextValue {
   preselectedCommitteeName: string | null;
   mediaStudioTab: MediaStudioTab;
   visibleMediaStudioTabs: MediaStudioTab[];
+  studioActiveTabs: Partial<Record<Exclude<StudioId, 'media'>, string>>;
   mediaStudioPrefill: MediaStudioPrefill | null;
   newsDraftPrefill: NewsDraftPrefill | null;
   taskPrefill: TaskPrefill | null;
@@ -110,6 +112,7 @@ export interface PortalContextValue {
   onRefreshAcademicPasses: (studentIdOverride?: string | null) => Promise<InitiativePass[]>;
   onRefreshEventRsvpState: () => Promise<void>;
   onSelectMediaStudioTab: (tab: MediaStudioTab, prefill?: MediaStudioPrefill | null) => void;
+  onSelectStudioTool: (studioId: Exclude<StudioId, 'media'>, tabId: string) => void;
   onClearMediaStudioPrefill: () => void;
   onOpenNewsDraft: (draft: NewsDraftPrefill) => void;
   onClearNewsDraftPrefill: () => void;

@@ -824,11 +824,11 @@ export function formatUnionPlanPlainText(data: UnionPlanSummaryData): string {
   lines.push('');
 
   lines.push(
-    `5. حوكمة الصلاحيات (${data.governance.rolesCount} أدوار و ${data.governance.permissionsCount} أذونات) وصمام الأمان`
+    `5. حوكمة الصلاحيات (${data.governance.rolesCount} أدوار و ${data.governance.permissionsCount} أذونات) واستمرارية الرئاسة`
   );
   lines.push(subSep);
   lines.push(
-    `صمام الأمان: ${data.safetyValve.guardiansCount}/${data.safetyValve.guardiansTargetCount} أمناء | المهلة ${data.safetyValve.inactivityDaysThreshold} يوماً`
+    `استمرارية الرئاسة: ${data.safetyValve.guardiansCount}/${data.safetyValve.guardiansTargetCount} مسؤولين | المهلة ${data.safetyValve.inactivityDaysThreshold} يوماً`
   );
   data.governance.permissionDefinitions.forEach((p, idx) => {
     lines.push(`${idx + 1}) ${p.label}: ${p.description}`);

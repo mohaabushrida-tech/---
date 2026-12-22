@@ -15,7 +15,8 @@ export type PermissionKey =
   | 'confidential_support_male'
   | 'confidential_support_female'
   | 'membership_approvals'
-  | 'print_official_cards';
+  | 'print_official_cards'
+  | 'print_official_docs';
 
 export type MembershipStatus = 'pending' | 'active' | 'rejected' | 'suspended';
 
@@ -541,6 +542,7 @@ export interface Committee {
   plannedGoal: number;
   order: number;
   isActive: boolean;
+  memberToolAccess?: Record<string, string[]>;
 }
 
 export interface TaskForce {

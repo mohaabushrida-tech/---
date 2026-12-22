@@ -89,7 +89,13 @@ export const PERMISSION_DEFINITIONS: {
     key: 'print_official_cards',
     label: 'طباعة وإصدار البطاقات الكاملة',
     description:
-      'الوصول الحصري للبطاقة الرسمية الكاملة وطباعتها للتسليم يداً بيد وإدارة بدل الفاقد.',
+      'الوصول إلى البطاقة الرسمية الكاملة وطباعتها للتسليم وإدارة بدل الفاقد.',
+  },
+  {
+    key: 'print_official_docs',
+    label: 'طباعة الوثائق الرسمية من الأرشيف',
+    description:
+      'السماح بطباعة وإصدار المراسلات والمحاضر وتقارير الميزانية المحفوظة في الأرشيف الرسمي.',
   },
 ];
 
@@ -162,6 +168,7 @@ export const PERMISSION_PRESETS: PermissionPreset[] = [
       'confidential_support',
       'print_official_cards',
       'official_docs',
+      'print_official_docs',
       'templates',
     ],
   },
@@ -396,6 +403,13 @@ export function canAccessCommitteeTemplates(
   );
 }
 
+export function canPrintOfficialDocs(
+  role: UserRole,
+  grantedPermissions?: PermissionKey[]
+): boolean {
+  return hasPermission(role, grantedPermissions, 'print_official_docs');
+}
+
 export function canAccessExecutiveTemplates(
   role: UserRole,
   grantedPermissions?: PermissionKey[]
@@ -409,13 +423,21 @@ export function getVisibleOfficialTemplateTabs(
 ): OfficialTemplateTabId[] {
   const hasExecutive = canAccessExecutiveTemplates(role, grantedPermissions);
   const hasCommittee = canAccessCommitteeTemplates(role, grantedPermissions);
-  if (!hasExecutive && !hasCommittee) {
+  const hasPrintArchive = canPrintOfficialDocs(role, grantedPermissions);
+  if (!hasExecutive && !hasCommittee && !hasPrintArchive) {
     return [];
   }
   if (hasExecutive) {
     return [...EXECUTIVE_TEMPLATE_TABS, ...COMMITTEE_TEMPLATE_TABS];
   }
-  return [...COMMITTEE_TEMPLATE_TABS];
+  const tabs: OfficialTemplateTabId[] = [];
+  if (hasCommittee) {
+    tabs.push(...COMMITTEE_TEMPLATE_TABS);
+  }
+  if (hasPrintArchive) {
+    tabs.push('archive');
+  }
+  return tabs;
 }
 
 export function getVisibleSections(params: {
@@ -465,9 +487,6 @@ export function getVisibleSections(params: {
   if (isExec || (hasMinRole(params.role, 'committee_deputy') && normCommittee === 'pr')) {
     sections.push('studio_pr');
   }
-  if (isExec) {
-    sections.push('studio_presidency');
-  }
   if (canAccessTasks(params.role) || Boolean(params.hasAssignedTasks)) {
     sections.push('tasks');
   }
@@ -488,7 +507,10 @@ export function getVisibleSections(params: {
   ) {
     sections.push('media_studio');
   }
-  if (canAccessCommitteeTemplates(params.role, params.grantedPermissions)) {
+  if (
+    canAccessCommitteeTemplates(params.role, params.grantedPermissions) ||
+    canPrintOfficialDocs(params.role, params.grantedPermissions)
+  ) {
     sections.push('official_templates');
   }
   if (
@@ -704,7 +726,7 @@ export const DASHBOARD_TAB_META: Record<
   rbac: {
     group: 'leadership',
     label: 'الصلاحيات والأمان',
-    description: 'توزيع الأدوار والأذونات ومتابعة صمام الأمان.',
+    description: 'توزيع الأدوار والأذونات وإعداد استمرارية الرئاسة عند الغياب.',
   },
   union_plan: {
     group: 'leadership',

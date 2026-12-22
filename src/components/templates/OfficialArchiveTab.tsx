@@ -16,6 +16,7 @@ import type { OfficialTab, TemplateBrandMeta } from './templateTypes';
 interface OfficialArchiveTabProps {
   activeTab: OfficialTab;
   canOfficialDocs: boolean;
+  canPrintDocs?: boolean;
   archiveDocs: ArchiveDocument[];
   previewDoc: ArchiveDocument | null;
   setPreviewDoc: (doc: ArchiveDocument | null) => void;
@@ -33,6 +34,7 @@ interface OfficialArchiveTabProps {
 export function OfficialArchiveTab({
   activeTab,
   canOfficialDocs,
+  canPrintDocs = true,
   archiveDocs,
   previewDoc,
   setPreviewDoc,
@@ -148,7 +150,7 @@ export function OfficialArchiveTab({
               icon={Archive}
               title="الأرشيف السحابي فارغ حالياً"
               description="تُحفظ هنا محاضر الاجتماعات الرسمية وملفات التوثيق السريع بعد حفظها مباشرة من القوالب."
-              actionLabel="توثيق نشاط خلال 3 دقائق"
+              actionLabel="إعداد تقرير توثيق فعالية"
               onAction={() => onNavigateTab('quick_doc')}
               secondaryActionLabel="إعداد محضر اجتماع"
               onSecondaryAction={() => onNavigateTab('minutes')}
@@ -208,23 +210,29 @@ export function OfficialArchiveTab({
             </DocumentDimensionFrame>
 
             <div className="print:hidden space-y-3 pt-4 border-t border-[#E2E8F0] dark:border-[#203959]">
-              <TemplatePrintToolbar
-                value={archivePaper}
-                defaultFormat="a4-portrait"
-                compact
-                inkSaver={inkSaver}
-                onToggleInkSaver={onToggleInkSaver}
-                onOpenFullPreview={() => setFullPreviewOpen(true)}
-                onOpenCalibration={onOpenCalibration}
-                onChange={setArchivePaper}
-                onPrint={() =>
-                  void onPrintTemplate(
-                    `الوثيقة المؤرشفة (${previewDoc.refNumber})`,
-                    archivePreviewRef.current,
-                    archivePaper
-                  )
-                }
-              />
+              {canPrintDocs ? (
+                <TemplatePrintToolbar
+                  value={archivePaper}
+                  defaultFormat="a4-portrait"
+                  compact
+                  inkSaver={inkSaver}
+                  onToggleInkSaver={onToggleInkSaver}
+                  onOpenFullPreview={() => setFullPreviewOpen(true)}
+                  onOpenCalibration={onOpenCalibration}
+                  onChange={setArchivePaper}
+                  onPrint={() =>
+                    void onPrintTemplate(
+                      `الوثيقة المؤرشفة (${previewDoc.refNumber})`,
+                      archivePreviewRef.current,
+                      archivePaper
+                    )
+                  }
+                />
+              ) : (
+                <div className="rounded-lg border border-[#E2E8F0] dark:border-[#203959] bg-[#F8FAFC] dark:bg-[#0B1726] px-3.5 py-2.5 text-xs text-[#475569] dark:text-[#CBD5E1]">
+                  الوثيقة محفوظة في الأرشيف. الطباعة الرسمية متاحة لمن لديه تصريح «طباعة الوثائق الرسمية من الأرشيف».
+                </div>
+              )}
               <div className="flex justify-end">
                 <button
                   type="button"
@@ -243,7 +251,7 @@ export function OfficialArchiveTab({
         </div>
       )}
 
-      {previewDoc && (
+      {previewDoc && canPrintDocs && (
         <DocumentPreviewModal
           isOpen={fullPreviewOpen}
           onClose={() => setFullPreviewOpen(false)}

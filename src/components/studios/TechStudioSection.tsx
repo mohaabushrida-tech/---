@@ -40,6 +40,7 @@ import {
   loadStudioDraft,
   saveStudioDraft,
 } from '../../utils/studioCore';
+import { getVisibleStudioSubTools } from '../../utils/studioNav';
 import { CommitteeEmblem } from '../CommitteeEmblem';
 import { SectionVisualBanner } from '../SectionVisualBanner';
 import { useToast } from '../ToastProvider';
@@ -47,16 +48,7 @@ import { StudioCrossInbox } from './StudioCrossInbox';
 import { StudioCrossRequestModal } from './StudioCrossRequestModal';
 import { StudioPrintExportBar } from './StudioPrintExportBar';
 
-type TechTab =
-  | 'projects'
-  | 'releases'
-  | 'labs'
-  | 'dev_library'
-  | 'automation'
-  | 'qr_studio'
-  | 'hackathons'
-  | 'workshops'
-  | 'inbox';
+type TechTab = 'projects' | 'labs' | 'qr_studio' | 'inbox';
 
 interface TechStudioSectionProps {
   tasks: CouncilTask[];
@@ -65,6 +57,8 @@ interface TechStudioSectionProps {
   userName: string | null;
   userRole: UserRole;
   userCommitteeId?: string;
+  memberToolAccess?: Record<string, string[]>;
+  requestedTab?: string;
   onOpenTask: (taskId: string) => void;
   onRequireAuth: () => void;
 }
@@ -83,6 +77,8 @@ export function TechStudioSection({
   userName,
   userRole,
   userCommitteeId,
+  memberToolAccess,
+  requestedTab,
   onOpenTask,
   onRequireAuth,
 }: TechStudioSectionProps) {
@@ -93,7 +89,36 @@ export function TechStudioSection({
     userCommitteeId,
   });
 
+  const allowedToolIds = useMemo(
+    () =>
+      new Set(
+        getVisibleStudioSubTools({
+          studioId: 'technical',
+          isAdvanced,
+          memberUid: userUid,
+          memberToolAccess,
+        }).map((item) => item.id)
+      ),
+    [isAdvanced, userUid, memberToolAccess]
+  );
+
   const [activeTab, setActiveTab] = useState<TechTab>('projects');
+  useEffect(() => {
+    const valid: TechTab[] = ['projects', 'labs', 'qr_studio', 'inbox'];
+    if (requestedTab && valid.includes(requestedTab as TechTab) && allowedToolIds.has(requestedTab)) {
+      setActiveTab(requestedTab as TechTab);
+    }
+  }, [requestedTab, allowedToolIds]);
+
+  useEffect(() => {
+    if (allowedToolIds.size === 0) return;
+    if (!allowedToolIds.has(activeTab)) {
+      const firstAllowed = (['projects', 'labs', 'qr_studio', 'inbox'] as TechTab[]).find((id) =>
+        allowedToolIds.has(id)
+      );
+      if (firstAllowed) setActiveTab(firstAllowed);
+    }
+  }, [allowedToolIds, activeTab]);
   const [projects, setProjects] = useState<CommitteeResourceItem[]>([]);
   const [records, setRecords] = useState<StudioRecord[]>([]);
   const [loading, setLoading] = useState(false);
@@ -237,12 +262,7 @@ export function TechStudioSection({
   };
 
   const tabRecordTypeMap: Partial<Record<TechTab, StudioRecordType>> = {
-    releases: 'release_note',
     labs: 'lab_device',
-    dev_library: 'dev_resource',
-    automation: 'automation_idea',
-    hackathons: 'hackathon_challenge',
-    workshops: 'workshop_signup',
   };
 
   const techTasks = useMemo(
@@ -344,16 +364,12 @@ export function TechStudioSection({
   }
 
   const tabs: { id: TechTab; label: string; Icon: typeof Code2 }[] = [
-    { id: 'projects', label: 'حاضنة المشاريع', Icon: Code2 },
-    { id: 'releases', label: 'الإصدارات والمهام', Icon: GitBranch },
+    { id: 'projects', label: 'مشاريع الاتحاد', Icon: Code2 },
     { id: 'labs', label: 'المعامل والأجهزة', Icon: Cpu },
-    { id: 'dev_library', label: 'مكتبة المطورين', Icon: Wrench },
-    { id: 'automation', label: 'أفكار الأتمتة', Icon: Lightbulb },
-    { id: 'qr_studio', label: 'مولّد QR بشعارنا', Icon: QrCode },
-    { id: 'hackathons', label: 'الهاكاثونات', Icon: Trophy },
-    { id: 'workshops', label: 'صفحات تسجيل الورش', Icon: Code2 },
-    { id: 'inbox', label: 'طلبات الدعم الواردة', Icon: Wrench },
+    { id: 'qr_studio', label: 'مولّد QR', Icon: QrCode },
+    { id: 'inbox', label: 'طلبات الدعم', Icon: Wrench },
   ];
+  const visibleTabs = tabs.filter((item) => allowedToolIds.has(item.id));
 
   const printSections = [
     {
@@ -409,36 +425,46 @@ export function TechStudioSection({
         </div>
       </SectionVisualBanner>
 
-      {/* Distinct Engineering Tab Rail */}
-      <nav
-        aria-label="أدوات الاستوديو التقني"
-        className="flex flex-wrap items-center gap-1.5 pb-3 border-b border-[#CBD5E1] dark:border-[#1E466C]"
-      >
-        {tabs.map(({ id, label, Icon }) => {
-          const isActive = activeTab === id;
-          return (
-            <button
-              key={id}
-              type="button"
-              onClick={() => {
-                setActiveTab(id);
-                setShowForm(false);
-              }}
-              className={`min-h-[40px] inline-flex items-center gap-1.5 px-3.5 rounded-lg text-xs font-bold transition-colors whitespace-nowrap ${
-                isActive
-                  ? 'bg-[#0284C7] text-white'
-                  : 'bg-[#F0F9FF] dark:bg-[#0B2238] text-[#0F172A] dark:text-[#CBD5E1] border border-[#BAE6FD] dark:border-[#1E466C] hover:border-[#0284C7]'
-              }`}
-            >
-              <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span>{label}</span>
-            </button>
-          );
-        })}
-      </nav>
+      {/* Core Tech Tool Tabs */}
+      {visibleTabs.length > 0 && (
+        <nav
+          aria-label="أدوات اللجنة التقنية"
+          className="flex flex-wrap items-center gap-1.5 pb-3 border-b border-[#CBD5E1] dark:border-[#1E466C]"
+        >
+          {visibleTabs.map(({ id, label, Icon }) => {
+            const isActive = activeTab === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => {
+                  setActiveTab(id);
+                  setShowForm(false);
+                }}
+                className={`min-h-[40px] inline-flex items-center gap-1.5 px-3.5 rounded-lg text-xs font-bold transition-colors whitespace-nowrap ${
+                  isActive
+                    ? 'bg-[#0284C7] text-white'
+                    : 'bg-[#F0F9FF] dark:bg-[#0B2238] text-[#0F172A] dark:text-[#CBD5E1] border border-[#BAE6FD] dark:border-[#1E466C] hover:border-[#0284C7]'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>{label}</span>
+              </button>
+            );
+          })}
+        </nav>
+      )}
 
-      {/* Branded QR Studio */}
-      {activeTab === 'qr_studio' ? (
+      {visibleTabs.length === 0 ? (
+        <div className="bg-white dark:bg-[#0E1C2F] border border-[#BAE6FD] dark:border-[#1E466C] rounded-xl p-8 text-center space-y-2">
+          <div className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+            لا توجد أدوات مفتوحة لحسابك حالياً
+          </div>
+          <p className="text-xs text-[#475569] dark:text-[#CBD5E1]">
+            يمكن لرئيس اللجنة التقنية فتح الأدوات المطلوبة لحسابك من صفحة «فريق لجنتي».
+          </p>
+        </div>
+      ) : activeTab === 'qr_studio' ? (
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-7 bg-white dark:bg-[#0E1C2F] border border-[#BAE6FD] dark:border-[#1E466C] rounded-xl p-5 sm:p-6 space-y-4">
             <h2 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
@@ -538,12 +564,7 @@ export function TechStudioSection({
                 </h2>
                 <p className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
                   {activeTab === 'projects' && 'سجل المشاريع البرمجية للكلية مع الحالة والروابط المباشرة.'}
-                  {activeTab === 'releases' && 'توثيق إصدارات المنصة والتحديثات التقنية المرتبطة بالمهام.'}
                   {activeTab === 'labs' && 'جرد المعامل والأجهزة وحالتها الفنية وجاهزيتها للورش.'}
-                  {activeTab === 'dev_library' && 'مراجع وأدوات المطورين والطلبة مصنّفة حسب المسار.'}
-                  {activeTab === 'automation' && 'بنك أفكار أتمتة إجراءات الكلية والاتحاد.'}
-                  {activeTab === 'hackathons' && 'بنك تحديات البرمجة وإدارة مسابقات الهاكاثون.'}
-                  {activeTab === 'workshops' && 'بطاقات تسجيل سريعة للورش التقنية مع روابط مباشرة.'}
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -593,7 +614,7 @@ export function TechStudioSection({
                       type="text"
                       value={fSubtitle}
                       onChange={(e) => setFSubtitle(e.target.value)}
-                      placeholder={activeTab === 'releases' ? 'رقم الإصدار (مثال: 2.4.0)' : 'ملاحظة قصيرة أو الفريق المسؤول'}
+                      placeholder="ملاحظة قصيرة أو الفريق المسؤول"
                       className="min-h-[42px] rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] px-3 text-[#0F172A] dark:text-[#F1F5F9]"
                     />
                     <input
@@ -780,7 +801,7 @@ export function TechStudioSection({
             )}
           </div>
 
-          {activeTab === 'releases' && techTasks.length > 0 && (
+          {activeTab === 'projects' && techTasks.length > 0 && (
             <section className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-5 space-y-3">
               <h3 className="font-display text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                 المهام التقنية المرتبطة من مجلس الاتحاد ({techTasks.length})

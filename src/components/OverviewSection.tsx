@@ -231,21 +231,6 @@ export function OverviewSection({
         </ArchitecturalReveal>
       ))}
 
-      {!isMemberView && (
-        <ArchitecturalReveal delay={0.06}>
-          <FeaturedStudiosStrip
-            isSignedIn={isSignedIn}
-            isApprovedMember={isApprovedMember}
-            isMemberView={false}
-            userRole={userRole}
-            userCommitteeId={userCommitteeId}
-            hasMediaPermission={hasMediaPermission}
-            onNavigate={onNavigate}
-            onRequireAuth={onRequireAuth}
-          />
-        </ArchitecturalReveal>
-      )}
-
       <OverviewPhotoLightbox photo={selectedPhoto} onClose={() => setSelectedPhoto(null)} />
     </div>
   );

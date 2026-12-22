@@ -296,7 +296,7 @@ export function canParticipateInSafetyValveVote(params: {
   if (!inactivity.isInactive14Days) {
     return {
       allowed: false,
-      reason: `حساب الرئيس نشط حالياً (متبقي ${inactivity.remainingDays} يوم من أصل 14 يوماً لتفعيل تصويت صمام الأمان).`,
+      reason: `حساب الرئيس نشط حالياً (متبقي ${inactivity.remainingDays} يوم من أصل 14 يوماً لتفعيل تصويت استمرارية الرئاسة).`,
       inactivity,
       electors,
       quorum,
@@ -305,7 +305,7 @@ export function canParticipateInSafetyValveVote(params: {
   if (electors.length === 0) {
     return {
       allowed: false,
-      reason: 'لا توجد حسابات مؤهلة ضمن قائمة صمام الأمان الثلاثية حالياً.',
+      reason: 'لا توجد حسابات مؤهلة ضمن قائمة مسؤولي استمرارية الرئاسة حالياً.',
       inactivity,
       electors,
       quorum,
@@ -314,7 +314,7 @@ export function canParticipateInSafetyValveVote(params: {
   if (!params.actorUid || !electors.some((e) => e.uid === params.actorUid)) {
     return {
       allowed: false,
-      reason: 'التصويت على تغيير الرئيس بعد أسبوعين متاح لأعضاء صمام الأمان الثلاثة المعتمدين فقط.',
+      reason: 'التصويت على استمرارية الرئاسة بعد أسبوعين متاح للمسؤولين الثلاثة المعتمدين فقط.',
       inactivity,
       electors,
       quorum,

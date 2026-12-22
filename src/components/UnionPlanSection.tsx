@@ -653,7 +653,7 @@ export function UnionPlanSection({
 
               <div className="grid grid-cols-3 gap-2.5 text-[11px]">
                 <div className="p-2.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC]">
-                  <div className="text-[#475569] text-[10px]">أمناء صمام الأمان</div>
+                  <div className="text-[#475569] text-[10px]">مسؤولو استمرارية الرئاسة</div>
                   <div className="font-mono-tabular font-bold text-[#0F172A]">
                     {planData.safetyValve.guardiansCount} / {planData.safetyValve.guardiansTargetCount} منتخبين
                   </div>
@@ -730,7 +730,7 @@ export function UnionPlanSection({
               خطة عمل {planData.unionName} ({planData.academicYear})
             </h2>
             <p className="text-xs text-[#475569] dark:text-[#CBD5E1] max-w-3xl leading-relaxed">
-              شرح هيكلية بوابة الاتحاد وآلية عملها التشغيلية، مقروناً بالبيانات الحية: الأعضاء المعتمدون، أهداف اللجان وإنجاز المهام، المبادرات وفرق العمل، الميزانية، ومنظومة الصلاحيات وصمام الأمان.
+              شرح هيكلية بوابة الاتحاد وآلية عملها التشغيلية، مقروناً بالبيانات الحية: الأعضاء المعتمدون، أهداف اللجان وإنجاز المهام، المبادرات وفرق العمل، الميزانية، والصلاحيات واستمرارية الرئاسة.
             </p>
           </div>
 

@@ -145,7 +145,7 @@ export function DashboardAnalyticsTab({
     String(unionSettings.publicMetricsConfig?.satisfactionScore ?? 4.7)
   );
   const [metricsHeadline, setMetricsHeadline] = useState<string>(
-    unionSettings.publicMetricsConfig?.headline ?? 'مؤشرات وتوقعات البداية للاتحاد'
+    unionSettings.publicMetricsConfig?.headline ?? 'أرقام الواجهة الرئيسية'
   );
   const [metricsNote, setMetricsNote] = useState<string>(
     unionSettings.publicMetricsConfig?.note ?? ''
@@ -404,7 +404,7 @@ export function DashboardAnalyticsTab({
               type="text"
               value={metricsHeadline}
               onChange={(e) => setMetricsHeadline(e.target.value)}
-              placeholder="مؤشرات وتوقعات البداية للاتحاد"
+              placeholder="أرقام الواجهة الرئيسية"
               className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-xs"
             />
           </div>

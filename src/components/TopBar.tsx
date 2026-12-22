@@ -47,7 +47,7 @@ import { motion } from 'motion/react';
 import { useRef, useState } from 'react';
 import { useAccessibleDialog } from '../hooks/useAccessibleDialog';
 import { useMotionPreference } from '../hooks/useMotionPreference';
-import type { HomeChromeStyle, MediaStudioTab, NavSection } from '../types/itsu';
+import type { Committee, HomeChromeStyle, MediaStudioTab, NavSection, StudioId, UserRole } from '../types/itsu';
 import type { ColorMode } from '../utils/colorMode';
 import {
   DASHBOARD_TAB_META,
@@ -56,6 +56,8 @@ import {
   type DashboardSubTab,
   getMobileBottomNavSections,
 } from '../utils/rbac';
+import { canUseAdvancedStudioTools, STUDIO_BY_SECTION } from '../utils/studioCore';
+import { getCommitteeFriendlyLabel, getVisibleStudioSubTools } from '../utils/studioNav';
 import { ItsuMark } from './ItsuBrand';
 import { ScrollProgressHairline } from './motion/MotionPrimitives';
 import { PWAInstallButton } from './PWAInstallButton';
@@ -95,6 +97,12 @@ interface TopBarProps {
   visibleMediaStudioTabs?: MediaStudioTab[];
   activeMediaStudioTab?: MediaStudioTab;
   onSelectMediaStudioTool?: (tab: MediaStudioTab) => void;
+  userRole?: UserRole;
+  userCommitteeId?: string;
+  memberUid?: string | null;
+  committees?: Committee[];
+  activeStudioTabs?: Partial<Record<Exclude<StudioId, 'media'>, string>>;
+  onSelectStudioTool?: (studioId: Exclude<StudioId, 'media'>, tabId: string) => void;
   onOpenQuickJump?: () => void;
 }
 
@@ -194,16 +202,15 @@ const WORKSPACE_NAV_ITEMS: {
 
 const STANDALONE_STUDIO_NAV_ITEMS: {
   id: NavSection;
+  studioId: StudioId;
   label: string;
   Icon: typeof Code2;
-  accentClass: string;
 }[] = [
-  { id: 'studio_tech', label: 'الاستوديو التقني', Icon: Code2, accentClass: 'text-[#0284C7] dark:text-[#38BDF8]' },
-  { id: 'studio_academic', label: 'الاستوديو العلمي والأكاديمي', Icon: BookMarked, accentClass: 'text-[#047857] dark:text-[#34D399]' },
-  { id: 'studio_activities', label: 'استوديو الأنشطة والفعاليات', Icon: CalendarClock, accentClass: 'text-[#B45309] dark:text-[#FBBF24]' },
-  { id: 'studio_pr', label: 'استوديو العلاقات العامة', Icon: Handshake, accentClass: 'text-[#0F766E] dark:text-[#2DD4BF]' },
-  { id: 'media_studio', label: 'استوديو الإعلام والهوية', Icon: Palette, accentClass: 'text-[#6D28D9] dark:text-[#C4B5FD]' },
-  { id: 'studio_presidency', label: 'استوديو الرئاسة والتنفيذ', Icon: Crown, accentClass: 'text-[#0F172A] dark:text-[#FBBF24]' },
+  { id: 'studio_tech', studioId: 'technical', label: 'أدوات اللجنة التقنية', Icon: Code2 },
+  { id: 'studio_academic', studioId: 'academic', label: 'أدوات اللجنة العلمية', Icon: BookMarked },
+  { id: 'studio_activities', studioId: 'activities', label: 'أدوات الأنشطة والفعاليات', Icon: CalendarClock },
+  { id: 'studio_pr', studioId: 'pr', label: 'أدوات العلاقات العامة', Icon: Handshake },
+  { id: 'media_studio', studioId: 'media', label: 'أدوات الإعلام والهوية', Icon: Palette },
 ];
 
 export function TopBar({
@@ -236,12 +243,18 @@ export function TopBar({
   visibleMediaStudioTabs = [],
   activeMediaStudioTab,
   onSelectMediaStudioTool,
+  userRole = 'student',
+  userCommitteeId,
+  memberUid = null,
+  committees = [],
+  activeStudioTabs = {},
+  onSelectStudioTool,
   onOpenQuickJump,
 }: TopBarProps) {
   const { isLiteMode } = useMotionPreference();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openDrawerAdminGroup, setOpenDrawerAdminGroup] = useState<
-    DashboardNavGroupId | 'media_studio' | null
+    DashboardNavGroupId | StudioId | null
   >(null);
   const drawerPanelRef = useRef<HTMLElement>(null);
   const isPrimaryHeader = chromeStyle === 'dual_primary';
@@ -690,23 +703,44 @@ export function TopBar({
             )}
 
             {visibleStandaloneStudios.length > 0 && (
-              <nav className="space-y-1 pt-4 border-t itsu-border-theme" aria-label="استوديوهات اللجان">
+              <nav className="space-y-1 pt-4 border-t itsu-border-theme" aria-label="أدوات اللجان المتاحة لك">
                 <div className="px-2 pb-1 flex items-center justify-between text-xs font-semibold itsu-accent-text">
-                  <span>استوديوهات اللجان</span>
-                  <span className="font-mono-tabular text-[11px] opacity-80">
-                    {visibleStandaloneStudios.length}
-                  </span>
+                  <span>{visibleStandaloneStudios.length === 1 ? 'أدوات لجنتي' : 'أدوات اللجان'}</span>
+                  {visibleStandaloneStudios.length > 1 && (
+                    <span className="font-mono-tabular text-[11px] opacity-80">
+                      {visibleStandaloneStudios.length}
+                    </span>
+                  )}
                 </div>
-                {visibleStandaloneStudios.map(({ id, label, Icon }) => {
-                  const isMedia = id === 'media_studio';
+                {visibleStandaloneStudios.map(({ id, studioId, Icon }) => {
+                  const isMedia = studioId === 'media';
+                  const friendlyLabel = getCommitteeFriendlyLabel(studioId);
                   const isActive = isMedia
                     ? activeSection === 'media_studio' || activeSection === 'media_admin'
                     : activeSection === id;
-                  const mediaExpanded =
-                    isMedia &&
-                    visibleMediaStudioTabs.length > 0 &&
-                    (openDrawerAdminGroup === 'media_studio' ||
-                      (openDrawerAdminGroup === null && isActive));
+                  const genericSubTools = isMedia
+                    ? []
+                    : getVisibleStudioSubTools({
+                        studioId,
+                        isAdvanced: canUseAdvancedStudioTools({
+                          studioId,
+                          role: userRole,
+                          userCommitteeId,
+                        }),
+                        memberUid,
+                        memberToolAccess: committees.find((c) => c.id === studioId)?.memberToolAccess,
+                      });
+                  const hasSubTools = isMedia
+                    ? visibleMediaStudioTabs.length > 0
+                    : genericSubTools.length > 0;
+                  const isExpanded =
+                    hasSubTools &&
+                    (openDrawerAdminGroup === studioId ||
+                      (openDrawerAdminGroup === null && (isActive || visibleStandaloneStudios.length === 1)));
+                  const activeGenericTab = isMedia
+                    ? undefined
+                    : activeStudioTabs[studioId] ?? genericSubTools[0]?.id;
+                  const resolvedStudio = STUDIO_BY_SECTION[id];
 
                   return (
                     <div key={id} className="space-y-1">
@@ -718,7 +752,7 @@ export function TopBar({
                               onSelectMediaStudioTool?.(activeMediaStudioTab ?? visibleMediaStudioTabs[0]);
                               setMobileOpen(false);
                             } else {
-                              handleNav(id);
+                              handleNav(resolvedStudio?.section ?? id);
                             }
                           }}
                           className={`flex-1 min-h-[44px] flex items-center justify-between px-3.5 py-2 rounded-lg text-sm font-semibold transition-colors ${
@@ -729,24 +763,24 @@ export function TopBar({
                         >
                           <span className="inline-flex items-center gap-2.5 min-w-0">
                             <Icon className="w-4 h-4 shrink-0 itsu-accent-text" aria-hidden="true" />
-                            <span className="truncate">{label}</span>
+                            <span className="truncate">{friendlyLabel}</span>
                           </span>
                         </button>
-                        {isMedia && visibleMediaStudioTabs.length > 0 && (
+                        {hasSubTools && (
                           <button
                             type="button"
-                            aria-expanded={mediaExpanded}
-                            aria-label="عرض أو إخفاء أدوات استوديو الإعلام"
+                            aria-expanded={isExpanded}
+                            aria-label={`عرض أو إخفاء ${friendlyLabel}`}
                             onClick={() =>
                               setOpenDrawerAdminGroup((prev) =>
-                                prev === 'media_studio' ? null : 'media_studio'
+                                prev === studioId || (prev === null && isExpanded) ? null : studioId
                               )
                             }
                             className="min-h-[44px] min-w-[40px] flex items-center justify-center rounded-lg border itsu-border-theme text-[#475569] dark:text-[#94A3B8]"
                           >
                             <ChevronDown
                               className={`w-4 h-4 transition-transform duration-150 ${
-                                mediaExpanded ? 'rotate-180' : ''
+                                isExpanded ? 'rotate-180' : ''
                               }`}
                               aria-hidden="true"
                             />
@@ -754,32 +788,59 @@ export function TopBar({
                         )}
                       </div>
 
-                      {mediaExpanded && (
+                      {isExpanded && (
                         <div className="mr-4 pr-2.5 py-1 border-r itsu-border-theme space-y-1">
-                          {visibleMediaStudioTabs.map((tabId) => {
-                            const SubIcon = MEDIA_SUBTAB_ICONS[tabId];
-                            const meta = MEDIA_STUDIO_TAB_META[tabId];
-                            const isSubActive =
-                              isActive && activeMediaStudioTab === tabId;
-                            return (
-                              <button
-                                key={tabId}
-                                type="button"
-                                onClick={() => {
-                                  onSelectMediaStudioTool?.(tabId);
-                                  setMobileOpen(false);
-                                }}
-                                className={`w-full min-h-[40px] flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                                  isSubActive
-                                    ? 'itsu-btn-theme'
-                                    : 'itsu-neutral-text hover:bg-[#F8FAFC] dark:hover:bg-[#13263E] hover:text-[var(--itsu-ink,#0F172A)]'
-                                }`}
-                              >
-                                <SubIcon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                                <span className="truncate">{meta.label}</span>
-                              </button>
-                            );
-                          })}
+                          {isMedia
+                            ? visibleMediaStudioTabs.map((tabId) => {
+                                const SubIcon = MEDIA_SUBTAB_ICONS[tabId];
+                                const meta = MEDIA_STUDIO_TAB_META[tabId];
+                                const isSubActive =
+                                  isActive && activeMediaStudioTab === tabId;
+                                return (
+                                  <button
+                                    key={tabId}
+                                    type="button"
+                                    onClick={() => {
+                                      onSelectMediaStudioTool?.(tabId);
+                                      setMobileOpen(false);
+                                    }}
+                                    className={`w-full min-h-[40px] flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                                      isSubActive
+                                        ? 'itsu-btn-theme'
+                                        : 'itsu-neutral-text hover:bg-[#F8FAFC] dark:hover:bg-[#13263E] hover:text-[var(--itsu-ink,#0F172A)]'
+                                    }`}
+                                  >
+                                    <SubIcon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                    <span className="truncate">{meta.label}</span>
+                                  </button>
+                                );
+                              })
+                            : genericSubTools.map((tool) => {
+                                const isSubActive = isActive && activeGenericTab === tool.id;
+                                return (
+                                  <button
+                                    key={tool.id}
+                                    type="button"
+                                    onClick={() => {
+                                      onSelectStudioTool?.(studioId, tool.id);
+                                      setMobileOpen(false);
+                                    }}
+                                    className={`w-full min-h-[40px] flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                                      isSubActive
+                                        ? 'itsu-btn-theme'
+                                        : 'itsu-neutral-text hover:bg-[#F8FAFC] dark:hover:bg-[#13263E] hover:text-[var(--itsu-ink,#0F172A)]'
+                                    }`}
+                                  >
+                                    <span
+                                      className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                                        isSubActive ? 'bg-white' : 'bg-[#CBD5E1] dark:bg-[#334155]'
+                                      }`}
+                                      aria-hidden="true"
+                                    />
+                                    <span className="truncate">{tool.label}</span>
+                                  </button>
+                                );
+                              })}
                         </div>
                       )}
                     </div>

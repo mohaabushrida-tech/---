@@ -6,7 +6,10 @@ import {
   FilePlus2,
   ListTodo,
   Plus,
+  Sparkles,
 } from 'lucide-react';
+import { useState } from 'react';
+import { usePortalContext } from '../../context/PortalContext';
 import type {
   CouncilTask,
   MediaStudioPrefill,
@@ -14,6 +17,9 @@ import type {
   NewsDraftPrefill,
   TaskPrefill,
 } from '../../types/itsu';
+import { computeActivityLifecycleStages } from '../../utils/activityPlaybook';
+import { ActivityLifecycleStrip } from './ActivityLifecycleStrip';
+import { ActivityPlaybookModal } from './ActivityPlaybookModal';
 
 interface LinkedActivityTasksPanelProps {
   kind: 'event' | 'initiative';
@@ -56,6 +62,9 @@ export function LinkedActivityTasksPanel({
   onOpenNewsDraft,
   onSelectMediaStudioTab,
 }: LinkedActivityTasksPanelProps) {
+  const { committees, authUser, userProfile, archiveDocs } = usePortalContext();
+  const [playbookOpen, setPlaybookOpen] = useState(false);
+
   const linkedTasks = tasks.filter((task) =>
     kind === 'event'
       ? task.linkedEventId === activityId
@@ -64,6 +73,15 @@ export function LinkedActivityTasksPanel({
 
   const activeTasks = linkedTasks.filter((t) => t.status !== 'cancelled');
   const completedCount = activeTasks.filter((t) => t.status === 'completed').length;
+  const hasArchiveReport = archiveDocs.some(
+    (doc) => doc.title.includes(activityTitle) || doc.summary.includes(activityTitle)
+  );
+  const stages = computeActivityLifecycleStages({
+    linkedTasks,
+    isPublishedToStudents: true,
+    isFinished: activeTasks.length > 0 && completedCount === activeTasks.length,
+    hasArchiveReport,
+  });
 
   if (!canManage && activeTasks.length === 0) {
     return null;
@@ -134,6 +152,16 @@ export function LinkedActivityTasksPanel({
 
         {canManage && (
           <div className="flex flex-wrap items-center gap-1.5">
+            {authUser?.uid && (
+              <button
+                type="button"
+                onClick={() => setPlaybookOpen(true)}
+                className="inline-flex items-center gap-1.5 min-h-[34px] px-2.5 rounded-lg bg-[#0284C7] hover:bg-[#0369A1] text-white text-[11px] font-bold transition-colors"
+              >
+                <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>خطة عمل تلقائية</span>
+              </button>
+            )}
             {onOpenActivityTask && (
               <button
                 type="button"
@@ -184,9 +212,11 @@ export function LinkedActivityTasksPanel({
         )}
       </div>
 
+      <ActivityLifecycleStrip stages={stages} />
+
       {activeTasks.length === 0 ? (
         <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8] leading-relaxed">
-          لا توجد مهام مرتبطة بهذا النشاط بعد. أضف أول مهمة تنفيذية لتوزيع الأدوار ومتابعة الإنجاز من غرفة اللجنة أو نظام المهام.
+          لا توجد مهام مرتبطة بهذا النشاط بعد. استخدم «خطة عمل تلقائية» لتوزيع المهام على اللجان المطلوبة دفعة واحدة.
         </p>
       ) : (
         <ul className="divide-y divide-[#E2E8F0] dark:divide-[#1E3A5F] rounded-lg border border-[#E2E8F0] dark:border-[#1E3A5F] bg-white dark:bg-[#0B192C]">
@@ -228,6 +258,19 @@ export function LinkedActivityTasksPanel({
             </li>
           )}
         </ul>
+      )}
+
+      {authUser?.uid && (
+        <ActivityPlaybookModal
+          open={playbookOpen}
+          activityType={kind}
+          activityId={activityId}
+          activityTitle={activityTitle}
+          committees={committees}
+          creatorUid={authUser.uid}
+          creatorName={userProfile?.fullName ?? authUser.displayName ?? 'منسّق النشاط'}
+          onClose={() => setPlaybookOpen(false)}
+        />
       )}
     </div>
   );
