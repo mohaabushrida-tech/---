@@ -93,9 +93,9 @@ export function createApiApp(options: CreateApiAppOptions = {}): Express {
   const verifyApprovalAuthorityFn =
     options.verifyApprovalAuthority ??
     (async (caller: VerifiedCaller, idToken: string): Promise<boolean> => {
-      if (caller.email && caller.email.trim().toLowerCase() === bootstrappedAdminEmail) {
-        return true;
-      }
+      const isBootstrapEmail = Boolean(
+        caller.email && caller.email.trim().toLowerCase() === bootstrappedAdminEmail
+      );
       if (!firebaseProjectId || !idToken) {
         return false;
       }
@@ -112,16 +112,21 @@ export function createApiApp(options: CreateApiAppOptions = {}): Express {
           },
         });
         if (!res.ok) {
-          return false;
+          return res.status === 404 && isBootstrapEmail;
         }
         const docData = (await res.json()) as {
           fields?: {
             role?: { stringValue?: string };
+            handoffToUid?: { stringValue?: string };
             grantedPermissions?: {
               arrayValue?: { values?: Array<{ stringValue?: string }> };
             };
           };
         };
+        const handoffToUid = docData.fields?.handoffToUid?.stringValue?.trim() ?? '';
+        if (isBootstrapEmail && !handoffToUid) {
+          return true;
+        }
         const role = docData.fields?.role?.stringValue ?? '';
         if (role === 'super_admin') {
           return true;
@@ -133,6 +138,9 @@ export function createApiApp(options: CreateApiAppOptions = {}): Express {
         return false;
       }
     });
+
+  let cachedSmtpKey = '';
+  let cachedTransporter: ReturnType<typeof nodemailer.createTransport> | null = null;
 
   const dispatchEmailFn =
     options.dispatchEmail ??
@@ -147,20 +155,25 @@ export function createApiApp(options: CreateApiAppOptions = {}): Express {
       const smtpPass = process.env.SMTP_PASS?.trim();
       const smtpPort = Number(process.env.SMTP_PORT || '587');
       const smtpFrom =
-        process.env.SMTP_FROM?.trim() || smtpUser || 'ITSU Portal <noreply@itsu.it.edu.ly>';
+        process.env.SMTP_FROM?.trim() || smtpUser || 'ITSU Portal <itsu@fit.sebhau.edu.ly>';
 
       if (smtpHost && smtpUser && smtpPass) {
         try {
-          const transporter = nodemailer.createTransport({
-            host: smtpHost,
-            port: Number.isFinite(smtpPort) ? smtpPort : 587,
-            secure: smtpPort === 465,
-            auth: {
-              user: smtpUser,
-              pass: smtpPass,
-            },
-          });
-          await transporter.sendMail({
+          const safePort = Number.isFinite(smtpPort) ? smtpPort : 587;
+          const smtpKey = `${smtpHost}:${safePort}:${smtpUser}`;
+          if (!cachedTransporter || cachedSmtpKey !== smtpKey) {
+            cachedTransporter = nodemailer.createTransport({
+              host: smtpHost,
+              port: safePort,
+              secure: safePort === 465,
+              auth: {
+                user: smtpUser,
+                pass: smtpPass,
+              },
+            });
+            cachedSmtpKey = smtpKey;
+          }
+          await cachedTransporter.sendMail({
             from: smtpFrom,
             to: payload.to,
             subject: payload.subject,

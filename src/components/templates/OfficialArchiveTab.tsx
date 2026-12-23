@@ -50,7 +50,7 @@ export function OfficialArchiveTab({
 }: OfficialArchiveTabProps) {
   const [fullPreviewOpen, setFullPreviewOpen] = useState(false);
 
-  if (!canOfficialDocs) {
+  if (!canOfficialDocs && !canPrintDocs) {
     return null;
   }
 
@@ -149,11 +149,11 @@ export function OfficialArchiveTab({
             <EmptyState
               icon={Archive}
               title="الأرشيف السحابي فارغ حالياً"
-              description="تُحفظ هنا محاضر الاجتماعات الرسمية وملفات التوثيق السريع بعد حفظها مباشرة من القوالب."
-              actionLabel="إعداد تقرير توثيق فعالية"
-              onAction={() => onNavigateTab('quick_doc')}
-              secondaryActionLabel="إعداد محضر اجتماع"
-              onSecondaryAction={() => onNavigateTab('minutes')}
+              description="تُحفظ هنا المراسلات والقرارات والمحاضر وطلبات الميزانية وكشوف الحضور وتقارير الفعاليات بعد حفظها من القوالب."
+              actionLabel={canOfficialDocs ? 'إعداد تقرير توثيق فعالية' : undefined}
+              onAction={canOfficialDocs ? () => onNavigateTab('quick_doc') : undefined}
+              secondaryActionLabel={canOfficialDocs ? 'إعداد محضر اجتماع' : undefined}
+              onSecondaryAction={canOfficialDocs ? () => onNavigateTab('minutes') : undefined}
             />
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

@@ -140,7 +140,7 @@ export function MemberSidebar({
     });
   };
 
-  // Unified list of ALL 6 studios (Media Studio included equally inside the same list!)
+  // Unified list of all active workspaces (4 committees + Media Studio)
   const permittedStudios = STUDIO_REGISTRY.filter((studio) => {
     if (studio.id === 'media') {
       return visibleSections.includes('media_studio') || visibleSections.includes('media_admin') || visibleMediaStudioTabs.length > 0;
@@ -395,7 +395,7 @@ export function MemberSidebar({
                                 onClick={() => onSelectMediaStudioTool(tabId)}
                                 className={`w-full min-h-[34px] flex items-center gap-2 px-2.5 py-1 rounded-md text-xs transition-colors text-right ${
                                   isSubActive
-                                    ? 'bg-[#0284C7]/12 dark:bg-[#38BDF8]/15 text-[#0369A1] dark:text-[#38BDF8] font-bold'
+                                    ? 'bg-[#0284C7] text-white font-bold'
                                     : 'text-[#475569] dark:text-[#94A3B8] hover:bg-[#F1F5F9] dark:hover:bg-[#13263E] hover:text-[#0F172A] dark:hover:text-white'
                                 }`}
                               >
@@ -419,13 +419,13 @@ export function MemberSidebar({
                                 }}
                                 className={`w-full min-h-[34px] flex items-center gap-2 px-2.5 py-1 rounded-md text-xs transition-colors text-right ${
                                   isSubActive
-                                    ? 'bg-[#0284C7]/12 dark:bg-[#38BDF8]/15 text-[#0369A1] dark:text-[#38BDF8] font-bold'
+                                    ? 'bg-[#0284C7] text-white font-bold'
                                     : 'text-[#475569] dark:text-[#94A3B8] hover:bg-[#F1F5F9] dark:hover:bg-[#13263E] hover:text-[#0F172A] dark:hover:text-white'
                                 }`}
                               >
                                 <span
                                   className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                                    isSubActive ? 'bg-[#0284C7] dark:bg-[#38BDF8]' : 'bg-[#CBD5E1] dark:bg-[#334155]'
+                                    isSubActive ? 'bg-white' : 'bg-[#CBD5E1] dark:bg-[#334155]'
                                   }`}
                                   aria-hidden="true"
                                 />

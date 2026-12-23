@@ -84,6 +84,12 @@ service cloud.firestore {
         && (
           request.auth.token.email == 'moha.abushrida@fit.sebhau.edu.ly'
           || request.auth.token.email.lower() == 'moha.abushrida@fit.sebhau.edu.ly'
+        )
+        && (
+          !exists(/databases/$(database)/documents/roles/$(request.auth.uid))
+          || !('handoffToUid' in get(/databases/$(database)/documents/roles/$(request.auth.uid)).data)
+          || !(get(/databases/$(database)/documents/roles/$(request.auth.uid)).data.handoffToUid is string)
+          || get(/databases/$(database)/documents/roles/$(request.auth.uid)).data.handoffToUid == ''
         );
     }
 
@@ -123,6 +129,28 @@ service cloud.firestore {
         );
     }
 
+    function hasCommitteeToolGrant(committeeId, toolId) {
+      return hasRoleDoc()
+        && 'committeeId' in getRoleData()
+        && getRoleData().committeeId == committeeId
+        && getUserRole() in ['council_member', 'committee_deputy', 'committee_head', 'executive', 'super_admin']
+        && exists(/databases/$(database)/documents/committees/$(committeeId))
+        && 'memberToolAccess' in get(/databases/$(database)/documents/committees/$(committeeId)).data
+        && request.auth.uid in get(/databases/$(database)/documents/committees/$(committeeId)).data.memberToolAccess
+        && get(/databases/$(database)/documents/committees/$(committeeId)).data.memberToolAccess[request.auth.uid] is list
+        && toolId in get(/databases/$(database)/documents/committees/$(committeeId)).data.memberToolAccess[request.auth.uid];
+    }
+
+    function canAccessCommitteeStudio(studioId) {
+      return isExecutiveOrAbove()
+        || (
+          hasRoleDoc()
+          && 'committeeId' in getRoleData()
+          && getRoleData().committeeId == studioId
+          && getUserRole() in ['council_member', 'committee_deputy', 'committee_head', 'executive', 'super_admin']
+        );
+    }
+
     function canAccessPrPartners() {
       return isExecutiveOrAbove()
         || (
@@ -130,7 +158,14 @@ service cloud.firestore {
           && hasRoleDoc()
           && 'committeeId' in getRoleData()
           && getRoleData().committeeId == 'pr'
-        );
+        )
+        || hasCommitteeToolGrant('pr', 'partners');
+    }
+
+    function canAccessPrRecords() {
+      return canAccessPrPartners()
+        || hasCommitteeToolGrant('pr', 'speakers')
+        || hasCommitteeToolGrant('pr', 'agreements');
     }
 
     function isValidHttpsResourceUrl(url) {
@@ -1313,7 +1348,7 @@ service cloud.firestore {
         && isValidId(data.id)
         && data.refNumber is string && data.refNumber.size() >= 3 && data.refNumber.size() <= 40
         && data.title is string && data.title.size() >= 3 && data.title.size() <= 160
-        && data.docType in ['مراسلة رسمية', 'محضر اجتماع', 'تقرير فعالية']
+        && data.docType in ['مراسلة رسمية', 'قرار إداري', 'محضر اجتماع', 'طلب ميزانية', 'تقرير فعالية', 'كشف حضور']
         && data.dateLabel is string && data.dateLabel.size() >= 3 && data.dateLabel.size() <= 60
         && data.summary is string && data.summary.size() >= 5 && data.summary.size() <= 800
         && data.committeeName is string && data.committeeName.size() >= 2 && data.committeeName.size() <= 100
@@ -1817,16 +1852,22 @@ service cloud.firestore {
       }
     }
 
-    // 13. Centralized Cloud Archive (Strictly President & Explicit official_docs Grantees)
+    // 13. Centralized Cloud Archive (sovereign docTypes strictly official_docs; operational docTypes committee_deputy+; print_official_docs is read-only)
     match /archive_docs/{docId} {
       allow get: if isValidId(docId) && (hasPermission('official_docs') || hasPermission('print_official_docs'));
       allow list: if hasPermission('official_docs') || hasPermission('print_official_docs');
       allow create: if isValidId(docId)
-        && (hasPermission('official_docs') || isCommitteeDeputyOrAbove())
         && isValidArchiveDocument(incoming())
         && incoming().id == docId
         && incoming().authorUid == request.auth.uid
-        && incoming().createdAt == request.time;
+        && incoming().createdAt == request.time
+        && (
+          hasPermission('official_docs')
+          || (
+            isCommitteeDeputyOrAbove()
+            && incoming().docType in ['تقرير فعالية', 'كشف حضور']
+          )
+        );
       allow update: if false;
       allow delete: if isValidId(docId) && isSuperAdmin();
     }
@@ -2472,15 +2513,15 @@ service cloud.firestore {
         && (isExecutiveOrAbove() || (isVerifiedUser() && existing().authorUid == request.auth.uid && existing().status == 'new'));
     }
 
-    // 33. Structured Studio Records (Tech, Academic, Activities, Presidency)
+    // 33. Structured Studio Records (Isolated per committee studio; Presidency strictly executive+)
     match /studio_records/{recordId} {
       allow get: if isValidId(recordId)
         && (
           (existing().studioId == 'presidency' && isExecutiveOrAbove())
-          || (existing().studioId != 'presidency' && (isApprovedMember() || isExecutiveOrAbove()))
+          || (existing().studioId != 'presidency' && canAccessCommitteeStudio(existing().studioId))
         );
       allow list: if (existing().studioId == 'presidency' && isExecutiveOrAbove())
-        || (existing().studioId != 'presidency' && (isApprovedMember() || isExecutiveOrAbove()));
+        || (existing().studioId != 'presidency' && canAccessCommitteeStudio(existing().studioId));
       allow create: if isValidId(recordId)
         && isVerifiedUser()
         && isValidStudioRecord(incoming())
@@ -2489,7 +2530,7 @@ service cloud.firestore {
         && incoming().updatedAt == request.time
         && (
           (incoming().studioId == 'presidency' && isExecutiveOrAbove())
-          || (incoming().studioId != 'presidency' && (isApprovedMember() || isExecutiveOrAbove()))
+          || (incoming().studioId != 'presidency' && canAccessCommitteeStudio(incoming().studioId))
         );
       allow update: if isValidId(recordId)
         && isVerifiedUser()
@@ -2527,13 +2568,13 @@ service cloud.firestore {
       allow get: if isValidId(recordId) && canAccessPrPartners();
       allow list: if canAccessPrPartners();
       allow create: if isValidId(recordId)
-        && canAccessPrPartners()
+        && canAccessPrRecords()
         && isValidPrRecord(incoming())
         && incoming().authorUid == request.auth.uid
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isValidId(recordId)
-        && canAccessPrPartners()
+        && canAccessPrRecords()
         && isValidPrRecord(incoming())
         && incoming().committeeId == existing().committeeId
         && incoming().recordType == existing().recordType

@@ -269,6 +269,18 @@ export function PortalMainContent() {
 
   const activeCommittees = committees.filter((c) => c.isActive !== false);
   const canOpenTeam = visibleSections.includes('committee_hub');
+  const metricsSnapshot = {
+    periodLabel: unionSettings.activeTermLabel || '2026 / 2027',
+    activeMembers: Math.max(
+      memberDirectory.length,
+      allUsers.filter((u) => u.membershipStatus === 'active').length
+    ),
+    eventsCount: events.length,
+    initiativesCount: initiatives.length,
+    completedTasks: report.completedTasksCount,
+    completionRatePercent: Math.round(report.activityAndCompletionRate),
+    committeesCount: activeCommittees.length,
+  };
 
   return (
     <>
@@ -590,6 +602,11 @@ export function PortalMainContent() {
                     onClearPrefill={onClearMediaStudioPrefill}
                     onRequireAuth={() => onOpenAuthModal()}
                     onSelectTab={(tab) => onSelectMediaStudioTab(tab)}
+                    newsPosts={newsPosts}
+                    events={events}
+                    initiatives={initiatives}
+                    metricsSnapshot={metricsSnapshot}
+                    unionName={brandIdentity?.unionName}
                   />
                 </StudioWorkspaceFrame>
               )}

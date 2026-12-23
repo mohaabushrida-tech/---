@@ -1,48 +1,9 @@
-import { Shirt } from 'lucide-react';
-import { useId, useState } from 'react';
+import { useId } from 'react';
 import { ItsuMarkSvgNodes } from '../ItsuBrand';
 
 export type LanyardRole = 'member' | 'guest' | 'participant';
 export type CapColor = 'navy' | 'white' | 'sky';
 export type OxfordColor = 'ice' | 'sky';
-
-export function StudioPhotoFrame({
-  src,
-  alt,
-  metaLine,
-  fallbackTitle,
-}: {
-  src: string;
-  alt: string;
-  metaLine: string;
-  fallbackTitle: string;
-}) {
-  const [failed, setFailed] = useState(false);
-
-  return (
-    <div className="relative w-full aspect-[4/3] rounded-xl overflow-hidden bg-[#F1F5F9] dark:bg-[#102238] border border-[#E2E8F0] dark:border-[#203959]">
-      {!failed ? (
-        <img
-          src={src}
-          alt={alt}
-          referrerPolicy="no-referrer"
-          loading="lazy"
-          onError={() => setFailed(true)}
-          className="w-full h-full object-cover object-top transition-transform duration-300 hover:scale-[1.02]"
-        />
-      ) : (
-        <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-[#0F172A] to-[#1E293B] text-white p-4 text-center">
-          <Shirt className="w-8 h-8 text-[#38BDF8]" aria-hidden="true" />
-          <div className="font-display text-sm font-bold">{fallbackTitle}</div>
-          <div className="text-[11px] text-[#CBD5E1]">{metaLine}</div>
-        </div>
-      )}
-      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0F172A]/85 via-[#0F172A]/45 to-transparent px-3.5 py-2.5 text-white">
-        <div className="text-[11px] font-medium text-[#E2E8F0] truncate">{metaLine}</div>
-      </div>
-    </div>
-  );
-}
 
 function MiniHexMark({
   monoLight = false,
@@ -69,28 +30,28 @@ function MiniHexMark({
 function GarmentTextureDefs({ uid }: { uid: string }) {
   return (
     <>
-      <pattern id={`twill-${uid}`} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-        <line x1="0" y1="0" x2="0" y2="6" stroke="#FFFFFF" strokeWidth="0.6" strokeOpacity="0.06" />
-        <line x1="3" y1="0" x2="3" y2="6" stroke="#000000" strokeWidth="0.6" strokeOpacity="0.12" />
+      <pattern id={`twill-${uid}`} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(42)">
+        <line x1="0" y1="0" x2="0" y2="5" stroke="#FFFFFF" strokeWidth="0.55" strokeOpacity="0.075" />
+        <line x1="2.5" y1="0" x2="2.5" y2="5" stroke="#020617" strokeWidth="0.55" strokeOpacity="0.14" />
       </pattern>
-      <pattern id={`pique-${uid}`} width="5" height="5" patternUnits="userSpaceOnUse">
-        <circle cx="1.5" cy="1.5" r="0.7" fill="#FFFFFF" fillOpacity="0.05" />
-        <circle cx="4" cy="4" r="0.7" fill="#000000" fillOpacity="0.14" />
+      <pattern id={`pique-${uid}`} width="4.5" height="4.5" patternUnits="userSpaceOnUse">
+        <circle cx="1.2" cy="1.2" r="0.6" fill="#FFFFFF" fillOpacity="0.065" />
+        <circle cx="3.4" cy="3.4" r="0.65" fill="#020617" fillOpacity="0.15" />
       </pattern>
       <pattern id={`ripstop-${uid}`} width="7" height="7" patternUnits="userSpaceOnUse">
-        <path d="M7 0 H0 V7" fill="none" stroke="#94A3B8" strokeWidth="0.5" strokeOpacity="0.14" />
+        <path d="M7 0 H0 V7" fill="none" stroke="#94A3B8" strokeWidth="0.55" strokeOpacity="0.17" />
       </pattern>
       <linearGradient id={`cylLight-${uid}`} x1="0%" y1="0%" x2="100%" y2="0%">
-        <stop offset="0%" stopColor="#000000" stopOpacity="0.16" />
-        <stop offset="22%" stopColor="#FFFFFF" stopOpacity="0.08" />
-        <stop offset="48%" stopColor="#FFFFFF" stopOpacity="0.04" />
-        <stop offset="82%" stopColor="#000000" stopOpacity="0.04" />
-        <stop offset="100%" stopColor="#000000" stopOpacity="0.2" />
+        <stop offset="0%" stopColor="#020617" stopOpacity="0.19" />
+        <stop offset="20%" stopColor="#FFFFFF" stopOpacity="0.1" />
+        <stop offset="46%" stopColor="#FFFFFF" stopOpacity="0.05" />
+        <stop offset="80%" stopColor="#020617" stopOpacity="0.05" />
+        <stop offset="100%" stopColor="#020617" stopOpacity="0.22" />
       </linearGradient>
-      <radialGradient id={`studioWall-${uid}`} cx="50%" cy="38%" r="65%">
+      <radialGradient id={`studioWall-${uid}`} cx="50%" cy="32%" r="72%">
         <stop offset="0%" stopColor="#FFFFFF" />
-        <stop offset="70%" stopColor="#F8FAFC" />
-        <stop offset="100%" stopColor="#E2E8F0" />
+        <stop offset="58%" stopColor="#F4F7FB" />
+        <stop offset="100%" stopColor="#E4EBF3" />
       </radialGradient>
     </>
   );
@@ -105,7 +66,7 @@ export function RealisticFormalBlazerSvg({ view }: { view: 'front' | 'back' }) {
   const shadowId = `clothShadow-${uid}`;
 
   return (
-    <svg viewBox="0 0 240 240" className="w-full h-56 select-none rounded-lg" role="img" aria-label="السترة الرسمية الكحلية للقاءات المؤسسية">
+    <svg viewBox="0 0 240 240" className="w-full h-full aspect-square select-none rounded-lg" role="img" aria-label="السترة الرسمية الكحلية للقاءات المؤسسية">
       <defs>
         <GarmentTextureDefs uid={uid} />
         <linearGradient id={navyId} x1="0%" y1="0%" x2="100%" y2="100%">
@@ -228,7 +189,7 @@ export function RealisticSashAndShirtSvg() {
   const shadowId = `softDrop-${uid}`;
 
   return (
-    <svg viewBox="0 0 240 240" className="w-full h-56 select-none rounded-lg" role="img" aria-label="القميص الأبيض الرسمي ووشاح التمثيل المؤسسي">
+    <svg viewBox="0 0 240 240" className="w-full h-full aspect-square select-none rounded-lg" role="img" aria-label="القميص الأبيض الرسمي ووشاح التمثيل المؤسسي">
       <defs>
         <GarmentTextureDefs uid={uid} />
         <linearGradient id={crispId} x1="0%" y1="0%" x2="100%" y2="100%">
@@ -292,7 +253,7 @@ export function RealisticPoloSvg({ view }: { view: 'front' | 'back' }) {
   const shadowId = `poloShadow-${uid}`;
 
   return (
-    <svg viewBox="0 0 240 240" className="w-full h-56 select-none rounded-lg" role="img" aria-label="القميص الرسمي للجان التنظيمية">
+    <svg viewBox="0 0 240 240" className="w-full h-full aspect-square select-none rounded-lg" role="img" aria-label="القميص الرسمي للجان التنظيمية">
       <defs>
         <GarmentTextureDefs uid={uid} />
         <linearGradient id={poloId} x1="0%" y1="0%" x2="100%" y2="100%">
@@ -363,7 +324,7 @@ export function RealisticOrganizerVestSvg({ view }: { view: 'front' | 'back' }) 
   const shadowId = `vestShadow-${uid}`;
 
   return (
-    <svg viewBox="0 0 240 240" className="w-full h-56 select-none rounded-lg" role="img" aria-label="صديري التنظيم الميداني">
+    <svg viewBox="0 0 240 240" className="w-full h-full aspect-square select-none rounded-lg" role="img" aria-label="صديري التنظيم الميداني">
       <defs>
         <GarmentTextureDefs uid={uid} />
         <linearGradient id={slateId} x1="0%" y1="0%" x2="100%" y2="100%">
@@ -434,7 +395,7 @@ export function RealisticEmbroideredCapSvg({ color }: { color: CapColor }) {
   const isMonoLight = color !== 'white';
 
   return (
-    <svg viewBox="0 0 240 240" className="w-full h-56 select-none rounded-lg" role="img" aria-label="القبعة الرسمية المطرزة بالشعار السداسي">
+    <svg viewBox="0 0 240 240" className="w-full h-full aspect-square select-none rounded-lg" role="img" aria-label="القبعة الرسمية المطرزة بالشعار السداسي">
       <defs>
         <GarmentTextureDefs uid={uid} />
         <filter id={shadowId} x="-12%" y="-12%" width="124%" height="124%">
@@ -497,7 +458,7 @@ export function RealisticLanyardSvg({ role }: { role: LanyardRole }) {
     role === 'member' ? 'عضو مجلس / لجنة' : role === 'guest' ? 'ضيف / مدرب' : 'مشارك فعالية';
 
   return (
-    <svg viewBox="0 0 240 240" className="w-full h-56 select-none rounded-lg" role="img" aria-label="شريط التعليق وحامل البطاقة">
+    <svg viewBox="0 0 240 240" className="w-full h-full aspect-square select-none rounded-lg" role="img" aria-label="شريط التعليق وحامل البطاقة">
       <defs>
         <GarmentTextureDefs uid={uid} />
         <linearGradient id={metalId} x1="0%" y1="0%" x2="100%" y2="0%">
@@ -566,7 +527,7 @@ export function RealisticTechHoodieSvg({
   const textCol = isWhite ? '#0F172A' : '#FFFFFF';
 
   return (
-    <svg viewBox="0 0 240 240" className="w-full h-56 select-none rounded-lg" role="img" aria-label="سويتشيرت وهودي الهاكاثون التقني">
+    <svg viewBox="0 0 240 240" className="w-full h-full aspect-square select-none rounded-lg" role="img" aria-label="سويتشيرت وهودي الهاكاثون التقني">
       <defs>
         <GarmentTextureDefs uid={uid} />
         <filter id={shadowId} x="-12%" y="-12%" width="124%" height="124%">
@@ -638,7 +599,7 @@ export function RealisticFieldCrewAndKitSvg() {
   const shadowId = `kitShadow-${uid}`;
 
   return (
-    <svg viewBox="0 0 240 240" className="w-full h-56 select-none rounded-lg" role="img" aria-label="تيشيرت العمل التقني وحزمة المقتنيات">
+    <svg viewBox="0 0 240 240" className="w-full h-full aspect-square select-none rounded-lg" role="img" aria-label="تيشيرت العمل التقني وحزمة المقتنيات">
       <defs>
         <GarmentTextureDefs uid={uid} />
         <linearGradient id={crewId} x1="0%" y1="0%" x2="100%" y2="100%">
@@ -698,7 +659,7 @@ export function RealisticTechLabCoatSvg() {
   const shadowId = `coatShadow-${uid}`;
 
   return (
-    <svg viewBox="0 0 240 240" className="w-full h-56 select-none rounded-lg" role="img" aria-label="معطف المختبرات والورش التقنية">
+    <svg viewBox="0 0 240 240" className="w-full h-full aspect-square select-none rounded-lg" role="img" aria-label="معطف المختبرات والورش التقنية">
       <defs>
         <GarmentTextureDefs uid={uid} />
         <linearGradient id={coatId} x1="0%" y1="0%" x2="100%" y2="100%">
@@ -747,7 +708,7 @@ export function RealisticFieldWindbreakerSvg() {
   const shadowId = `windShadow-${uid}`;
 
   return (
-    <svg viewBox="0 0 240 240" className="w-full h-56 select-none rounded-lg" role="img" aria-label="سترة ميدانية واقية وشارة الذراع">
+    <svg viewBox="0 0 240 240" className="w-full h-full aspect-square select-none rounded-lg" role="img" aria-label="سترة ميدانية واقية وشارة الذراع">
       <defs>
         <GarmentTextureDefs uid={uid} />
         <linearGradient id={windId} x1="0%" y1="0%" x2="100%" y2="100%">
@@ -790,7 +751,7 @@ export function RealisticMediaCrewVestSvg() {
   const shadowId = `mediaShadow-${uid}`;
 
   return (
-    <svg viewBox="0 0 240 240" className="w-full h-56 select-none rounded-lg" role="img" aria-label="سترة فريق الإعلام والتغطية الميدانية">
+    <svg viewBox="0 0 240 240" className="w-full h-full aspect-square select-none rounded-lg" role="img" aria-label="سترة فريق الإعلام والتغطية الميدانية">
       <defs>
         <GarmentTextureDefs uid={uid} />
         <linearGradient id={slateId} x1="0%" y1="0%" x2="100%" y2="100%">
@@ -833,7 +794,7 @@ export function RealisticPinAndKeychainSvg() {
   const shadowId = `accShadow1-${uid}`;
 
   return (
-    <svg viewBox="0 0 240 240" className="w-full h-56 select-none rounded-lg" role="img" aria-label="دبوس السترة المعدني وميدالية المفاتيح">
+    <svg viewBox="0 0 240 240" className="w-full h-full aspect-square select-none rounded-lg" role="img" aria-label="دبوس السترة المعدني وميدالية المفاتيح">
       <defs>
         <GarmentTextureDefs uid={uid} />
         <linearGradient id={metalId} x1="0%" y1="0%" x2="100%" y2="100%">
@@ -882,7 +843,7 @@ export function RealisticTechBackpackSvg() {
   const shadowId = `bagShadow-${uid}`;
 
   return (
-    <svg viewBox="0 0 240 240" className="w-full h-56 select-none rounded-lg" role="img" aria-label="حقيبة الظهر التقنية للابتوب">
+    <svg viewBox="0 0 240 240" className="w-full h-full aspect-square select-none rounded-lg" role="img" aria-label="حقيبة الظهر التقنية للابتوب">
       <defs>
         <GarmentTextureDefs uid={uid} />
         <linearGradient id={bagId} x1="0%" y1="0%" x2="100%" y2="100%">
@@ -928,7 +889,7 @@ export function RealisticFlaskAndStickersSvg() {
   const shadowId = `flaskShadow-${uid}`;
 
   return (
-    <svg viewBox="0 0 240 240" className="w-full h-56 select-none rounded-lg" role="img" aria-label="الزمزمية الحرارية ومحفظة البطاقات والملصقات">
+    <svg viewBox="0 0 240 240" className="w-full h-full aspect-square select-none rounded-lg" role="img" aria-label="الزمزمية الحرارية ومحفظة البطاقات والملصقات">
       <defs>
         <GarmentTextureDefs uid={uid} />
         <linearGradient id={flaskId} x1="0%" y1="0%" x2="100%" y2="0%">
@@ -990,7 +951,7 @@ export function RealisticExecutiveOxfordShirtSvg({ color }: { color: OxfordColor
   const isIce = color === 'ice';
 
   return (
-    <svg viewBox="0 0 240 240" className="w-full h-56 select-none rounded-lg" role="img" aria-label="القميص التنفيذي بأكمام مطوية للمؤتمرات">
+    <svg viewBox="0 0 240 240" className="w-full h-full aspect-square select-none rounded-lg" role="img" aria-label="القميص التنفيذي بأكمام مطوية للمؤتمرات">
       <defs>
         <GarmentTextureDefs uid={uid} />
         <linearGradient id={fabricId} x1="0%" y1="0%" x2="100%" y2="100%">
@@ -1051,7 +1012,7 @@ export function RealisticExecutiveLeatherFolioSvg() {
   const shadowId = `folioShadow-${uid}`;
 
   return (
-    <svg viewBox="0 0 240 240" className="w-full h-56 select-none rounded-lg" role="img" aria-label="حافظة المستندات الجلدية الرسمية والقلم المعدني">
+    <svg viewBox="0 0 240 240" className="w-full h-full aspect-square select-none rounded-lg" role="img" aria-label="حافظة المستندات الجلدية الرسمية والقلم المعدني">
       <defs>
         <GarmentTextureDefs uid={uid} />
         <linearGradient id={leatherId} x1="0%" y1="0%" x2="100%" y2="100%">

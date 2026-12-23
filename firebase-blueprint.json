@@ -498,7 +498,7 @@
         "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "refNumber": { "type": "string", "minLength": 3, "maxLength": 40 },
         "title": { "type": "string", "minLength": 3, "maxLength": 160 },
-        "docType": { "type": "string", "enum": ["مراسلة رسمية", "محضر اجتماع", "تقرير فعالية"] },
+        "docType": { "type": "string", "enum": ["مراسلة رسمية", "قرار إداري", "محضر اجتماع", "طلب ميزانية", "تقرير فعالية", "كشف حضور"] },
         "dateLabel": { "type": "string", "minLength": 3, "maxLength": 60 },
         "summary": { "type": "string", "minLength": 5, "maxLength": 800 },
         "committeeName": { "type": "string", "minLength": 2, "maxLength": 100 },

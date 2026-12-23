@@ -11,10 +11,13 @@ import { formatCmDimensions } from '../../utils/studioSpecs';
 import { EmbeddedDynamicQrSlot } from '../ItsuBrand';
 import {
   ArchitecturalSignageStage,
+  computeAutoFitFontSize,
   CropMarksOverlay,
   EmbeddedSignageLogoMark,
   exportSignageBannerPng,
+  getSignageStylePalette,
   SignageDimensionToolbar,
+  type SignageDesignStyle,
 } from './SignageStagePrimitives';
 
 interface StageHallSignagePanelsProps {
@@ -22,6 +25,10 @@ interface StageHallSignagePanelsProps {
   isStaged: boolean;
   showCropMarks: boolean;
   readOnlyShowcase: boolean;
+  designStyle?: SignageDesignStyle;
+  sponsorLogoUrl?: string;
+  backdropPhotoUrl?: string;
+  backdropOpacity?: number;
   onPrintElement?: (
     el: HTMLElement | null,
     format: PrintFormatId,
@@ -35,8 +42,14 @@ export function StageHallSignagePanels({
   isStaged,
   showCropMarks,
   readOnlyShowcase,
+  designStyle = 'navy_formal',
+  sponsorLogoUrl = '',
+  backdropPhotoUrl = '',
+  backdropOpacity = 62,
   onPrintElement,
 }: StageHallSignagePanelsProps) {
+  const palette = getSignageStylePalette(designStyle);
+  const scrimAlpha = Math.max(0.2, Math.min(0.92, backdropOpacity / 100));
   // 1. Stage Backdrop State
   const [backdropTitle, setBackdropTitle] = useState('المؤتمر الطلابي السنوي لتقنية المعلومات');
   const [backdropSub, setBackdropSub] = useState('كلية تقنية المعلومات — جامعة سبها');
@@ -199,46 +212,70 @@ export function StageHallSignagePanels({
             >
               <defs>
                 <linearGradient id={`stageBg-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#070D19" />
-                  <stop offset="55%" stopColor="#0F172A" />
-                  <stop offset="100%" stopColor="#072B47" />
+                  <stop offset="0%" stopColor={palette.bgStart} />
+                  <stop offset="100%" stopColor={palette.bgEnd} />
                 </linearGradient>
                 <linearGradient id={`stageBeam-${uid}`} x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%" stopColor="#0284C7" stopOpacity="0" />
-                  <stop offset="50%" stopColor="#38BDF8" stopOpacity="0.28" />
-                  <stop offset="100%" stopColor="#10B981" stopOpacity="0" />
+                  <stop offset="0%" stopColor={palette.accent} stopOpacity="0" />
+                  <stop offset="50%" stopColor={palette.accent} stopOpacity="0.45" />
+                  <stop offset="100%" stopColor={palette.secondary} stopOpacity="0" />
                 </linearGradient>
                 <radialGradient id={`stageSpot-${uid}`} cx="50%" cy="22%" r="62%">
-                  <stop offset="0%" stopColor="#38BDF8" stopOpacity="0.14" />
-                  <stop offset="100%" stopColor="#070D19" stopOpacity="0" />
+                  <stop offset="0%" stopColor={palette.accent} stopOpacity="0.12" />
+                  <stop offset="100%" stopColor={palette.bgStart} stopOpacity="0" />
                 </radialGradient>
                 <pattern id={`stageDots-${uid}`} width="24" height="24" patternUnits="userSpaceOnUse">
-                  <circle cx="2" cy="2" r="1.1" fill="#38BDF8" fillOpacity="0.18" />
+                  <circle cx="2" cy="2" r="1.1" fill={palette.accent} fillOpacity="0.18" />
                 </pattern>
               </defs>
 
               <rect width="600" height="440" fill={`url(#stageBg-${uid})`} />
+              {backdropPhotoUrl && (
+                <>
+                  <image
+                    href={backdropPhotoUrl}
+                    x="0"
+                    y="0"
+                    width="600"
+                    height="440"
+                    preserveAspectRatio="xMidYMid slice"
+                  />
+                  <rect
+                    width="600"
+                    height="440"
+                    fill={palette.isLight ? '#FFFFFF' : '#0B172A'}
+                    fillOpacity={scrimAlpha}
+                  />
+                </>
+              )}
               <rect width="600" height="440" fill={`url(#stageDots-${uid})`} />
               <rect width="600" height="440" fill={`url(#stageSpot-${uid})`} />
-              <polygon points="0,0 240,0 130,440 0,440" fill="#0B182E" fillOpacity="0.55" />
-              <polygon points="480,0 600,0 600,320 420,320" fill="#0284C7" fillOpacity="0.12" />
               <rect x="0" y="96" width="600" height="2" fill={`url(#stageBeam-${uid})`} />
 
-              <EmbeddedSignageLogoMark appearance="mono-light" x={516} y={24} scale={0.88} />
-              <text x="502" y="48" textAnchor="end" fill="#FFFFFF" fontSize="15" fontWeight="800" fontFamily="Cairo, sans-serif">
+              <EmbeddedSignageLogoMark appearance={palette.logoAppearance} x={516} y={24} scale={0.88} />
+              <text x="502" y="48" textAnchor="end" fill={palette.ink} fontSize="15" fontWeight="800" fontFamily="Cairo, sans-serif">
                 اتحاد طلبة كلية تقنية المعلومات
               </text>
-              <text x="502" y="66" textAnchor="end" fill="#CBD5E1" fontSize="11" fontFamily="Cairo, sans-serif">
+              <text x="502" y="66" textAnchor="end" fill={palette.muted} fontSize="11" fontFamily="Cairo, sans-serif">
                 جامعة سبها · الهيئة التنفيذية للأنشطة والمؤتمرات
               </text>
 
-              <rect x="28" y="34" width="194" height="24" rx="5" fill="#0B243D" stroke="#38BDF8" strokeOpacity="0.45" strokeWidth="1" />
-              <text x="125" y="49.5" textAnchor="middle" fill="#38BDF8" fontSize="9.5" fontWeight="700" fontFamily="JetBrains Mono, monospace">
-                {backdropBadge}
-              </text>
+              {sponsorLogoUrl ? (
+                <g>
+                  <rect x="28" y="28" width="94" height="44" rx="6" fill="#FFFFFF" fillOpacity="0.94" />
+                  <image href={sponsorLogoUrl} x="34" y="34" width="82" height="32" preserveAspectRatio="xMidYMid meet" />
+                </g>
+              ) : (
+                <>
+                  <rect x="28" y="34" width="194" height="24" rx="5" fill={palette.surface} stroke={palette.accent} strokeOpacity="0.45" strokeWidth="1" />
+                  <text x="125" y="49.5" textAnchor="middle" fill={palette.accent} fontSize="9.5" fontWeight="700" fontFamily="JetBrains Mono, monospace">
+                    {backdropBadge}
+                  </text>
+                </>
+              )}
 
-              <rect x="44" y="114" width="512" height="176" rx="12" fill="#0F172A" fillOpacity="0.58" stroke="#334155" strokeWidth="1.2" />
-              <rect x="256" y="128" width="88" height="4" rx="2" fill="#10B981" />
+              <rect x="44" y="114" width="512" height="176" rx="12" fill={palette.surface} fillOpacity={palette.isLight ? 0.88 : 0.62} stroke={palette.surfaceBorder} strokeWidth="1.2" />
+              <rect x="256" y="128" width="88" height="4" rx="2" fill={palette.secondary} />
 
               {backdropTitleLines.map((line, idx) => (
                 <text
@@ -246,21 +283,21 @@ export function StageHallSignagePanels({
                   x="300"
                   y={176 + idx * 34}
                   textAnchor="middle"
-                  fill="#FFFFFF"
-                  fontSize="24"
+                  fill={palette.ink}
+                  fontSize={computeAutoFitFontSize(backdropTitle, 24, 28, 17)}
                   fontWeight="800"
                   fontFamily="Cairo, sans-serif"
                 >
                   {line}
                 </text>
               ))}
-              <text x="300" y={194 + backdropTitleLines.length * 34} textAnchor="middle" fill="#38BDF8" fontSize="12.5" fontWeight="600" fontFamily="Cairo, sans-serif">
+              <text x="300" y={194 + backdropTitleLines.length * 34} textAnchor="middle" fill={palette.accent} fontSize="12.5" fontWeight="600" fontFamily="Cairo, sans-serif">
                 {backdropSub}
               </text>
 
-              <rect x="0" y="308" width="600" height="132" fill="#060B15" fillOpacity="0.9" />
-              <rect x="0" y="308" width="600" height="3" fill="#10B981" />
-              <text x="300" y="346" textAnchor="middle" fill="#94A3B8" fontSize="10" fontFamily="JetBrains Mono, monospace" letterSpacing="2">
+              <rect x="0" y="308" width="600" height="132" fill={palette.isLight ? '#0F172A' : '#060B15'} fillOpacity="0.92" />
+              <rect x="0" y="308" width="600" height="3" fill={palette.secondary} />
+              <text x="300" y="346" textAnchor="middle" fill="#CBD5E1" fontSize="10" fontFamily="JetBrains Mono, monospace" letterSpacing="2">
                 ITSU · SEBHA UNIVERSITY · FACULTY OF INFORMATION TECHNOLOGY
               </text>
 
@@ -419,11 +456,17 @@ export function StageHallSignagePanels({
                 </pattern>
               </defs>
 
-              <rect width="640" height="240" fill="#F8FAFC" />
+              <rect width="640" height="240" fill={palette.isLight ? '#FFFFFF' : palette.bgStart} />
+              {backdropPhotoUrl && (
+                <>
+                  <image href={backdropPhotoUrl} x="0" y="0" width="640" height="240" preserveAspectRatio="xMidYMid slice" />
+                  <rect width="640" height="240" fill={palette.isLight ? '#FFFFFF' : '#0B172A'} fillOpacity={scrimAlpha} />
+                </>
+              )}
               <rect width="640" height="240" fill={`url(#entGrid-${uid})`} />
               <polygon points="455,0 640,0 640,240 420,240" fill={`url(#entSide-${uid})`} />
-              <polygon points="444,0 458,0 423,240 409,240" fill="#0284C7" />
-              <polygon points="436,0 444,0 409,240 401,240" fill="#10B981" />
+              <polygon points="444,0 458,0 423,240 409,240" fill={palette.accent} />
+              <polygon points="436,0 444,0 409,240 401,240" fill={palette.secondary} />
 
               <EmbeddedSignageLogoMark appearance="mono-light" x={508} y={56} scale={1.18} />
               <text x="546" y="156" textAnchor="middle" fill="#FFFFFF" fontSize="14" fontWeight="800" fontFamily="Cairo, sans-serif">
@@ -436,8 +479,15 @@ export function StageHallSignagePanels({
                 ITSU · SEBHA
               </text>
 
-              <rect x="266" y="34" width="126" height="22" rx="4" fill="#ECFDF5" stroke="#A7F3D0" strokeWidth="1" />
-              <text x="329" y="48.5" textAnchor="middle" fill="#047857" fontSize="10.5" fontWeight="800" fontFamily="Cairo, sans-serif">
+              {sponsorLogoUrl && (
+                <g>
+                  <rect x="134" y="24" width="76" height="36" rx="5" fill="#FFFFFF" fillOpacity="0.95" />
+                  <image href={sponsorLogoUrl} x="140" y="28" width="64" height="28" preserveAspectRatio="xMidYMid meet" />
+                </g>
+              )}
+
+              <rect x="266" y="34" width="126" height="22" rx="4" fill={palette.isLight ? '#ECFDF5' : palette.surface} stroke={palette.secondary} strokeWidth="1" />
+              <text x="329" y="48.5" textAnchor="middle" fill={palette.secondary} fontSize="10.5" fontWeight="800" fontFamily="Cairo, sans-serif">
                 مدخل الفعالية الرئيسي
               </text>
 
@@ -447,15 +497,15 @@ export function StageHallSignagePanels({
                   x="390"
                   y={94 + idx * 30}
                   textAnchor="end"
-                  fill="#0F172A"
-                  fontSize="20"
+                  fill={palette.ink}
+                  fontSize={computeAutoFitFontSize(entranceTitle, 20, 24, 15)}
                   fontWeight="800"
                   fontFamily="Cairo, sans-serif"
                 >
                   {line}
                 </text>
               ))}
-              <text x="390" y={114 + entranceTitleLines.length * 30} textAnchor="end" fill="#475569" fontSize="11.5" fontWeight="600" fontFamily="Cairo, sans-serif">
+              <text x="390" y={114 + entranceTitleLines.length * 30} textAnchor="end" fill={palette.muted} fontSize="11.5" fontWeight="600" fontFamily="Cairo, sans-serif">
                 {entranceVenue}
               </text>
 
@@ -580,32 +630,37 @@ export function StageHallSignagePanels({
             >
               <defs>
                 <linearGradient id={`podBg-${uid}`} x1="0%" y1="0%" x2="0%" y2="100%">
-                  <stop offset="0%" stopColor="#17233B" />
-                  <stop offset="50%" stopColor="#0F172A" />
-                  <stop offset="100%" stopColor="#09101D" />
+                  <stop offset="0%" stopColor={palette.bgStart} />
+                  <stop offset="100%" stopColor={palette.bgEnd} />
                 </linearGradient>
               </defs>
               <rect width="600" height="250" fill={`url(#podBg-${uid})`} />
-              <rect x="0" y="0" width="600" height="8" fill="#0284C7" />
-              <rect x="0" y="242" width="600" height="8" fill="#10B981" />
-              <rect x="18" y="18" width="564" height="214" rx="10" fill="none" stroke="#334155" strokeWidth="1" />
+              {backdropPhotoUrl && (
+                <>
+                  <image href={backdropPhotoUrl} x="0" y="0" width="600" height="250" preserveAspectRatio="xMidYMid slice" />
+                  <rect width="600" height="250" fill={palette.isLight ? '#FFFFFF' : '#0B172A'} fillOpacity={scrimAlpha} />
+                </>
+              )}
+              <rect x="0" y="0" width="600" height="8" fill={palette.accent} />
+              <rect x="0" y="242" width="600" height="8" fill={palette.secondary} />
+              <rect x="18" y="18" width="564" height="214" rx="10" fill="none" stroke={palette.surfaceBorder} strokeWidth="1" />
 
-              <line x1="70" y1="64" x2="246" y2="64" stroke="#38BDF8" strokeOpacity="0.4" strokeWidth="1.2" />
-              <line x1="354" y1="64" x2="530" y2="64" stroke="#38BDF8" strokeOpacity="0.4" strokeWidth="1.2" />
-              <EmbeddedSignageLogoMark appearance="mono-light" x={268} y={32} scale={1.0} />
+              <line x1="70" y1="64" x2="246" y2="64" stroke={palette.accent} strokeOpacity="0.45" strokeWidth="1.2" />
+              <line x1="354" y1="64" x2="530" y2="64" stroke={palette.accent} strokeOpacity="0.45" strokeWidth="1.2" />
+              <EmbeddedSignageLogoMark appearance={palette.logoAppearance} x={268} y={32} scale={1.0} />
 
-              <text x="300" y="138" textAnchor="middle" fill="#FFFFFF" fontSize="24" fontWeight="800" fontFamily="Cairo, sans-serif">
+              <text x="300" y="138" textAnchor="middle" fill={palette.ink} fontSize={computeAutoFitFontSize(podiumTitle, 24, 24, 17)} fontWeight="800" fontFamily="Cairo, sans-serif">
                 {podiumTitle}
               </text>
-              <rect x="145" y="156" width="310" height="28" rx="6" fill="#062925" stroke="#10B981" strokeOpacity="0.55" strokeWidth="1" />
-              <text x="300" y="174.5" textAnchor="middle" fill="#10B981" fontSize="13.5" fontWeight="700" fontFamily="Cairo, sans-serif">
+              <rect x="145" y="156" width="310" height="28" rx="6" fill={palette.surface} stroke={palette.secondary} strokeOpacity="0.55" strokeWidth="1" />
+              <text x="300" y="174.5" textAnchor="middle" fill={palette.secondary} fontSize="13.5" fontWeight="700" fontFamily="Cairo, sans-serif">
                 {podiumMeta}
               </text>
-              <text x="300" y="212" textAnchor="middle" fill="#94A3B8" fontSize="10" fontFamily="JetBrains Mono, monospace" letterSpacing="1.8">
+              <text x="300" y="212" textAnchor="middle" fill={palette.muted} fontSize="10" fontFamily="JetBrains Mono, monospace" letterSpacing="1.8">
                 ITSU · SEBHA UNIVERSITY · ACADEMIC SYMPOSIUMS
               </text>
               {showCropMarks && (
-                <CropMarksOverlay width={600} height={250} label={`${podW} × ${podH} CM`} />
+                <CropMarksOverlay width={600} height={250} label={`${podW} × ${podH} CM`} lightStroke={palette.isLight ? '#0284C7' : '#38BDF8'} />
               )}
             </svg>
           </div>
@@ -743,8 +798,8 @@ export function StageHallSignagePanels({
               role="img"
               aria-label="معاينة لافتة مكتب الاستقبال والتسجيل"
             >
-              <rect width="600" height="300" fill="#FFFFFF" />
-              <rect x="0" y="0" width="600" height="68" fill="#0F172A" />
+              <rect width="600" height="300" fill={palette.isLight ? '#FFFFFF' : palette.bgStart} />
+              <rect x="0" y="0" width="600" height="68" fill={palette.isLight ? '#0F172A' : palette.surface} />
               <EmbeddedSignageLogoMark appearance="mono-light" x={534} y={12} scale={0.72} />
               <text x="520" y="34" textAnchor="end" fill="#FFFFFF" fontSize="14.5" fontWeight="800" fontFamily="Cairo, sans-serif">
                 اتحاد الطلبة · كلية تقنية المعلومات
@@ -752,32 +807,32 @@ export function StageHallSignagePanels({
               <text x="520" y="51" textAnchor="end" fill="#CBD5E1" fontSize="10" fontFamily="Cairo, sans-serif">
                 جامعة سبها · خدمة الطلبة والمشاركين
               </text>
-              <rect x="24" y="21" width="160" height="24" rx="5" fill="#047857" />
+              <rect x="24" y="21" width="160" height="24" rx="5" fill={palette.secondary} />
               <text x="104" y="36.5" textAnchor="middle" fill="#FFFFFF" fontSize="11" fontWeight="700" fontFamily="Cairo, sans-serif">
                 {deskLane}
               </text>
 
-              <rect x="192" y="94" width="380" height="162" rx="10" fill="#F8FAFC" stroke="#E2E8F0" strokeWidth="1.2" />
-              <rect x="564" y="112" width="8" height="126" rx="3" fill="#0284C7" />
-              <text x="546" y="148" textAnchor="end" fill="#0F172A" fontSize="21.5" fontWeight="800" fontFamily="Cairo, sans-serif">
+              <rect x="192" y="94" width="380" height="162" rx="10" fill={palette.isLight ? '#F8FAFC' : palette.surface} stroke={palette.surfaceBorder} strokeWidth="1.2" />
+              <rect x="564" y="112" width="8" height="126" rx="3" fill={palette.accent} />
+              <text x="546" y="148" textAnchor="end" fill={palette.ink} fontSize={computeAutoFitFontSize(deskTitle, 21.5, 22, 16)} fontWeight="800" fontFamily="Cairo, sans-serif">
                 {deskTitle}
               </text>
-              <text x="546" y="184" textAnchor="end" fill="#475569" fontSize="13" fontWeight="600" fontFamily="Cairo, sans-serif">
+              <text x="546" y="184" textAnchor="end" fill={palette.muted} fontSize="13" fontWeight="600" fontFamily="Cairo, sans-serif">
                 {deskHint}
               </text>
-              <text x="546" y="232" textAnchor="end" fill="#0369A1" fontSize="10.5" fontWeight="700" fontFamily="JetBrains Mono, monospace">
+              <text x="546" y="232" textAnchor="end" fill={palette.accent} fontSize="10.5" fontWeight="700" fontFamily="JetBrains Mono, monospace">
                 CHECK-IN · BADGE PICKUP · HELP DESK
               </text>
 
-              <rect x="28" y="94" width="144" height="162" rx="10" fill="#FFFFFF" stroke="#0F172A" strokeWidth="1.6" />
+              <rect x="28" y="94" width="144" height="162" rx="10" fill="#FFFFFF" stroke={palette.surfaceBorder} strokeWidth="1.6" />
               <EmbeddedDynamicQrSlot x={52} y={110} size={96} value={deskQrData} />
               <text x="100" y="232" textAnchor="middle" fill="#0F172A" fontSize="10" fontWeight="800" fontFamily="Cairo, sans-serif">
                 امسح الرمز لتسجيل الحضور
               </text>
 
-              <rect x="0" y="286" width="600" height="14" fill="#0284C7" />
+              <rect x="0" y="286" width="600" height="14" fill={palette.accent} />
               {showCropMarks && (
-                <CropMarksOverlay width={600} height={300} label={`${deskW} × ${deskH} CM`} lightStroke="#0284C7" />
+                <CropMarksOverlay width={600} height={300} label={`${deskW} × ${deskH} CM`} lightStroke={palette.isLight ? '#0284C7' : '#38BDF8'} />
               )}
             </svg>
           </div>

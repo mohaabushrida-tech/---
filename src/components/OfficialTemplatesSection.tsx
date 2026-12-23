@@ -621,7 +621,7 @@ export function OfficialTemplatesSection({
       await createArchiveDocument({
         refNumber: decRef.trim(),
         title: `قرار إداري: ${decTitle.trim()}`,
-        docType: 'مراسلة رسمية',
+        docType: 'قرار إداري',
         dateLabel: decDate.trim(),
         summary: summary.slice(0, 790),
         committeeName: decAssignee.trim() || 'المكتب التنفيذي والرئاسة',
@@ -630,6 +630,48 @@ export function OfficialTemplatesSection({
       setFeedback('تم حفظ القرار الإداري في الأرشيف السحابي بنجاح.');
     } catch (err) {
       setErrorMsg(formatFirestoreUiError(err, 'تعذر حفظ القرار الإداري.'));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleSaveBudgetToArchive = async () => {
+    setFeedback(null);
+    setErrorMsg(null);
+    if (!userUid) {
+      onRequireAuth();
+      return;
+    }
+    if (bgActivityTitle.trim().length < 3 || bgItems.length === 0) {
+      setErrorMsg('يرجى إدخال عنوان النشاط وبند تكلفة واحد على الأقل قبل الحفظ في الأرشيف.');
+      return;
+    }
+    const confirmed = await confirm({
+      title: 'تأكيد أرشفة طلب الميزانية',
+      message: `سيتم حفظ طلب ميزانية «${bgActivityTitle.trim()}» بإجمالي (${budgetTotal.toFixed(2)} د.ل) بالرقم الإشاري (${bgRef.trim()}).`,
+      confirmLabel: 'حفظ الطلب في الأرشيف',
+    });
+    if (!confirmed) return;
+
+    setSubmitting(true);
+    try {
+      const itemsPreview = bgItems
+        .slice(0, 6)
+        .map((it) => `${it.label} (${it.quantity}×${it.unitPrice})`)
+        .join(' | ');
+      const summary = `الإجمالي: ${budgetTotal.toFixed(2)} د.ل · المبرر: ${bgJustification.trim()} · البنود: ${itemsPreview}`;
+      await createArchiveDocument({
+        refNumber: bgRef.trim(),
+        title: `طلب ميزانية: ${bgActivityTitle.trim()}`,
+        docType: 'طلب ميزانية',
+        dateLabel: bgDate.trim(),
+        summary: summary.slice(0, 790),
+        committeeName: bgCommittee.trim() || 'المكتب التنفيذي والرئاسة',
+        authorUid: userUid,
+      });
+      setFeedback('تم حفظ طلب الميزانية في الأرشيف السحابي بنجاح.');
+    } catch (err) {
+      setErrorMsg(formatFirestoreUiError(err, 'تعذر حفظ طلب الميزانية.'));
     } finally {
       setSubmitting(false);
     }
@@ -786,7 +828,7 @@ export function OfficialTemplatesSection({
       await createArchiveDocument({
         refNumber: attRef.trim(),
         title: attTitle.trim(),
-        docType: 'تقرير فعالية',
+        docType: 'كشف حضور',
         dateLabel: attDate.trim(),
         summary: summary.slice(0, 790),
         committeeName: scopedCommitteeName || 'المكتب التنفيذي والرئاسة',
@@ -1475,6 +1517,7 @@ export function OfficialTemplatesSection({
             onAddBudgetRow={handleAddBudgetRow}
             onUpdateBudgetRow={updateBudgetRow}
             onRemoveBudgetRow={removeBudgetRow}
+            onSaveBudget={handleSaveBudgetToArchive}
           />
         )}
 

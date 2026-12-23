@@ -18,10 +18,11 @@ test('STUDIO_REGISTRY registers all 6 standalone committee studios with unique s
   assert.equal(sections.size, 6);
 });
 
-test('canAccessStudio enforces super_admin universal access and strict PR isolation', () => {
+test('canAccessStudio enforces super_admin universal access and PR committee scoping', () => {
   assert.equal(canAccessStudio({ studioId: 'pr', role: 'super_admin' }), true);
   assert.equal(canAccessStudio({ studioId: 'presidency', role: 'super_admin' }), true);
-  assert.equal(canAccessStudio({ studioId: 'pr', role: 'council_member', userCommitteeId: 'pr' }), false);
+  assert.equal(canAccessStudio({ studioId: 'pr', role: 'council_member', userCommitteeId: 'pr' }), true);
+  assert.equal(canAccessStudio({ studioId: 'pr', role: 'council_member', userCommitteeId: 'technical' }), false);
   assert.equal(canAccessStudio({ studioId: 'pr', role: 'committee_head', userCommitteeId: 'pr' }), true);
   assert.equal(canAccessStudio({ studioId: 'pr', role: 'committee_head', userCommitteeId: 'technical' }), false);
   assert.equal(canAccessStudio({ studioId: 'presidency', role: 'committee_head', userCommitteeId: 'academic' }), false);

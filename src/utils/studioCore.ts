@@ -112,9 +112,9 @@ export const STUDIO_REGISTRY: StudioMeta[] = [
     id: 'presidency',
     section: 'studio_presidency',
     shortLabel: 'الرئاسة',
-    label: 'استوديو الرئاسة والتنفيذ',
-    kicker: 'الحوكمة والقرارات ومقارنة الأداء',
-    description: 'محاضر الاجتماعات، مقارنة مؤشرات اللجان، الأهداف الفصلية، والتسليم والاستلام.',
+    label: 'المكتب التنفيذي والرئاسة',
+    kicker: 'اعتماد الوثائق والمتابعة التنفيذية',
+    description: 'تُوجَّه طلبات اعتماد الوثائق والقرارات إلى صندوق القيادة داخل لوحة التحكم.',
     accentHex: '#0F172A',
     accentDarkHex: '#E2E8F0',
     surfaceTintClass: 'bg-[#F1F5F9] dark:bg-[#101C30]',
@@ -161,7 +161,7 @@ export function canAccessStudio(params: {
     return false;
   }
   if (studioId === 'pr') {
-    return hasMinRole(role, 'committee_deputy') && normalizedCommittee === 'pr';
+    return hasMinRole(role, 'council_member') && normalizedCommittee === 'pr';
   }
   if (studioId === 'media') {
     return Boolean(hasMediaPermission) || (hasMinRole(role, 'council_member') && normalizedCommittee === 'media');

@@ -125,6 +125,7 @@ interface SovereignDocsTabsProps {
     patch: Partial<Pick<BudgetTemplateItem, 'label' | 'quantity' | 'unitPrice'>>
   ) => void;
   onRemoveBudgetRow: (id: string) => void;
+  onSaveBudget?: () => Promise<void>;
 }
 
 export function SovereignDocsTabs({
@@ -224,6 +225,7 @@ export function SovereignDocsTabs({
   onAddBudgetRow,
   onUpdateBudgetRow,
   onRemoveBudgetRow,
+  onSaveBudget,
 }: SovereignDocsTabsProps) {
   const [lhBlankMode, setLhBlankMode] = useState(false);
 
@@ -1412,6 +1414,18 @@ export function SovereignDocsTabs({
                 )
               }
             />
+
+            {onSaveBudget && (
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => void onSaveBudget()}
+                className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#047857] text-white text-xs font-semibold hover:bg-[#065F46] disabled:opacity-50"
+              >
+                <Archive className="w-4 h-4" aria-hidden="true" />
+                <span>{submitting ? 'جارٍ الحفظ...' : 'حفظ طلب الميزانية في الأرشيف'}</span>
+              </button>
+            )}
           </div>
 
           <div className={`lg:col-span-7 ${previewPaneClass}`}>

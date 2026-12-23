@@ -61,10 +61,15 @@ export function OverviewHeroSection({
   const { isLiteMode } = useMotionPreference();
   const touchStartXRef = useRef<number | null>(null);
 
+  const slidesKey = useMemo(
+    () => slides.map((s) => `${s.id}:${s.imageUrl}`).join('|'),
+    [slides]
+  );
+
   useEffect(() => {
     setActiveIndex(0);
     setFailedSlideIds({});
-  }, [slides]);
+  }, [slidesKey]);
 
   useEffect(() => {
     if (!hasSlideshow || intervalMs <= 0 || isInteracting || isLiteMode) {
@@ -540,10 +545,13 @@ export function OverviewHeroSection({
                 {renderHeroButtons()}
                 {hasSlideshow && (
                   <div className="px-3 py-1 rounded-lg bg-black/25 border border-white/10 backdrop-blur-[2px] flex flex-nowrap items-center justify-between gap-2 text-[11px] sm:text-xs text-white/95">
-                    {activeSlide?.caption ? (
+                    {activeSlide?.caption &&
+                    !(hasSlideshow && activeSlide.caption === 'مختبرات الكلية · مشاريع وأنشطة الطلبة') ? (
                       <span className="min-w-0 truncate font-semibold">{activeSlide.caption}</span>
                     ) : (
-                      <span />
+                      <span className="min-w-0 truncate font-semibold opacity-90">
+                        شريحة {safeIndex + 1} من {slides.length}
+                      </span>
                     )}
                     {renderSlideDots()}
                   </div>

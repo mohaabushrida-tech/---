@@ -132,7 +132,7 @@ export const PERMISSION_PRESETS: PermissionPreset[] = [
   {
     id: 'media_unit',
     label: 'حزمة مسؤول الإعلام والتوثيق',
-    description: 'إدارة معرض فريق الإعلام واستوديو الشهادات والهوية البصرية وتخصيص الواجهة.',
+    description: 'إدارة معرض فريق الإعلام واستوديو الشهادات والهوية البصرية.',
     recommendedRole: 'council_member',
     permissions: ['media_gallery', 'templates'],
   },
@@ -484,7 +484,7 @@ export function getVisibleSections(params: {
   if (isExec || (hasMinRole(params.role, 'council_member') && normCommittee === 'activities')) {
     sections.push('studio_activities');
   }
-  if (isExec || (hasMinRole(params.role, 'committee_deputy') && normCommittee === 'pr')) {
+  if (isExec || (hasMinRole(params.role, 'council_member') && normCommittee === 'pr')) {
     sections.push('studio_pr');
   }
   if (canAccessTasks(params.role) || Boolean(params.hasAssignedTasks)) {
@@ -502,6 +502,7 @@ export function getVisibleSections(params: {
     params.role === 'super_admin' ||
     hasTemplates ||
     hasMediaGallery ||
+    (hasMinRole(params.role, 'council_member') && normCommittee === 'media') ||
     capSet.has('media_upload') ||
     capSet.has('certificates_issue')
   ) {
@@ -792,8 +793,8 @@ export function isMediaStudioTabVisible(params: {
     case 'gallery':
       return params.role === 'super_admin' || hasGallery || Boolean(params.hasMediaUploadTaskGrant);
     case 'appearance':
-      // Strictly permanent media/template/president permissions only — never temporary task grants
-      return params.role === 'super_admin' || hasGallery || hasTemplates;
+      // Strictly president and explicit templates grantees — never media_gallery-only or temporary task grants
+      return params.role === 'super_admin' || hasTemplates;
     case 'certificates':
       return (
         params.role === 'super_admin' ||

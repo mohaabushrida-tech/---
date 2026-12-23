@@ -1,13 +1,19 @@
 import { Building2, Eye, Layers } from 'lucide-react';
 import { useId, useState } from 'react';
 import type { PrintFormatId } from '../utils/printSystem';
+import { ExtraSignagePanels } from './studio/ExtraSignagePanels';
+import {
+  SIGNAGE_STYLE_PRESETS,
+  SignageOptionalMediaControls,
+  type SignageDesignStyle,
+} from './studio/SignageStagePrimitives';
 import { StageHallSignagePanels } from './studio/StageHallSignagePanels';
 import {
   AcrylicDoorPlatePanel,
   StandsWayfindingPanels,
 } from './studio/StandsWayfindingPanels';
 
-type SignageFilter = 'all' | 'stage_hall' | 'stands_wayfinding';
+type SignageFilter = 'all' | 'stage_hall' | 'stands_wayfinding' | 'tables_badges';
 type SignageViewMode = 'staged' | 'press';
 
 interface SignageStudioSectionProps {
@@ -28,24 +34,28 @@ export function SignageStudioSection({
   const [signageFilter, setSignageFilter] = useState<SignageFilter>('all');
   const [viewMode, setViewMode] = useState<SignageViewMode>('staged');
   const [showGuides, setShowGuides] = useState(!readOnlyShowcase);
+  const [designStyle, setDesignStyle] = useState<SignageDesignStyle>('navy_formal');
+  const [sponsorLogoUrl, setSponsorLogoUrl] = useState('');
+  const [backdropPhotoUrl, setBackdropPhotoUrl] = useState('');
+  const [backdropOpacity, setBackdropOpacity] = useState(62);
 
   const isStaged = viewMode === 'staged';
   const showCropMarks = showGuides && !isStaged;
 
   return (
     <div className="space-y-6">
-      {/* Control & View Mode Header */}
+      {/* Unified Control & Style Header */}
       <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-5 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1">
-            <div className="text-xs font-semibold text-[#0369A1] dark:text-[#38BDF8]">
-              اللافتات المعمارية والبنرات المطبوعة · 7 قوالب ميدانية واقعية
+            <div className="text-xs font-medium text-[#64748B] dark:text-[#94A3B8]">
+              9 قوالب ميدانية · 3 أنماط تصميم · حدود القص والأمان للمطبعة
             </div>
             <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#0F172A] dark:text-[#F1F5F9]">
-              منظومة اللافتات والمسرح والاستاندات والتوجيه الميداني
+              اللافتات والمسرح والاستاندات وشارات الفعاليات
             </h2>
             <p className="text-xs text-[#475569] dark:text-[#CBD5E1]">
-              معاينة تركيبية واقعية داخل قاعة المسرح وبهو الكلية على حوامل الألمنيوم والأكريليك، مع الحفاظ على ملف التصدير المطبعي الصافي بأبعاده الحقيقية.
+              بدّل بين الأنماط اللونية وأضف شعار راعٍ أو صورة خلفية عند الحاجة، مع ضبط تلقائي للعناوين الطويلة وإظهار خطوط القص والأمان (Bleed &amp; Safe Zone) للمطبعة.
             </p>
           </div>
 
@@ -61,7 +71,7 @@ export function SignageStudioSection({
                 }`}
               >
                 <Building2 className="w-3.5 h-3.5 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
-                <span>معاينة واقعية في الموقع</span>
+                <span>معاينة في الموقع</span>
               </button>
               <button
                 type="button"
@@ -88,26 +98,71 @@ export function SignageStudioSection({
                 }`}
               >
                 <Eye className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>{showGuides ? 'خطوط القص مفعلة' : 'خطوط القص والأمان'}</span>
+                <span>{showGuides ? 'خطوط القص مفعلة' : 'إظهار خطوط القص'}</span>
               </button>
             )}
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#E2E8F0] dark:border-[#203959]">
+        {/* Style Presets + Optional Media Row */}
+        {!readOnlyShowcase && (
+          <div className="space-y-3 pt-2 border-t border-[#E2E8F0] dark:border-[#203959]">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-semibold text-[#475569] dark:text-[#94A3B8]">
+                نمط التصميم:
+              </span>
+              {SIGNAGE_STYLE_PRESETS.map((st) => {
+                const active = st.id === designStyle;
+                return (
+                  <button
+                    key={st.id}
+                    type="button"
+                    onClick={() => setDesignStyle(st.id)}
+                    className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors whitespace-nowrap ${
+                      active
+                        ? 'bg-[#0F172A] dark:bg-[#0284C7] text-white border-[#0F172A] dark:border-[#0284C7]'
+                        : 'bg-[#F8FAFC] dark:bg-[#102238] text-[#0F172A] dark:text-[#E2E8F0] border-[#E2E8F0] dark:border-[#203959]'
+                    }`}
+                  >
+                    <span
+                      className="w-3.5 h-3.5 rounded-sm border border-white/40 shrink-0"
+                      style={{
+                        background: `linear-gradient(135deg, ${st.bgStart} 50%, ${st.accent} 50%)`,
+                      }}
+                      aria-hidden="true"
+                    />
+                    <span>{st.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <SignageOptionalMediaControls
+              sponsorLogoUrl={sponsorLogoUrl}
+              onSponsorLogoChange={setSponsorLogoUrl}
+              backdropPhotoUrl={backdropPhotoUrl}
+              onBackdropPhotoChange={setBackdropPhotoUrl}
+              backdropOpacity={backdropOpacity}
+              onBackdropOpacityChange={setBackdropOpacity}
+            />
+          </div>
+        )}
+
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 pt-2 border-t border-[#E2E8F0] dark:border-[#203959]">
           {[
-            { id: 'all' as SignageFilter, label: 'الكل (7 قوالب)' },
+            { id: 'all' as SignageFilter, label: 'الكل (9)' },
             { id: 'stage_hall' as SignageFilter, label: 'المسرح والقاعات والمداخل (4)' },
             { id: 'stands_wayfinding' as SignageFilter, label: 'الاستاندات والأبواب والتوجيه (3)' },
+            { id: 'tables_badges' as SignageFilter, label: 'بطاقات الطاولة والشارات (2)' },
           ].map((f) => (
             <button
               key={f.id}
               type="button"
               onClick={() => setSignageFilter(f.id)}
-              className={`px-3.5 py-1.5 rounded-lg border text-xs font-semibold whitespace-nowrap transition-colors ${
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
                 signageFilter === f.id
-                  ? 'bg-[#0F172A] dark:bg-[#0284C7] text-white border-[#0F172A] dark:border-[#0284C7]'
-                  : 'bg-white dark:bg-[#102238] text-[#475569] dark:text-[#CBD5E1] border-[#CBD5E1] dark:border-[#334155] hover:text-[#0F172A] dark:hover:text-white'
+                  ? 'bg-[#0F172A] dark:bg-[#0284C7] text-white'
+                  : 'bg-[#F8FAFC] dark:bg-[#102238] text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-white'
               }`}
             >
               {f.label}
@@ -116,41 +171,75 @@ export function SignageStudioSection({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className={signageFilter === 'stands_wayfinding' ? 'lg:col-span-6 space-y-6' : 'lg:col-span-7 space-y-6'}>
-          {(signageFilter === 'all' || signageFilter === 'stage_hall') && (
-            <StageHallSignagePanels
-              uid={uid}
-              isStaged={isStaged}
-              showCropMarks={showCropMarks}
-              readOnlyShowcase={readOnlyShowcase}
-              onPrintElement={onPrintElement}
-            />
-          )}
+      {(signageFilter === 'all' ||
+        signageFilter === 'stage_hall' ||
+        signageFilter === 'stands_wayfinding') && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div
+            className={
+              signageFilter === 'stands_wayfinding'
+                ? 'lg:col-span-6 space-y-6'
+                : 'lg:col-span-7 space-y-6'
+            }
+          >
+            {(signageFilter === 'all' || signageFilter === 'stage_hall') && (
+              <StageHallSignagePanels
+                uid={uid}
+                isStaged={isStaged}
+                showCropMarks={showCropMarks}
+                readOnlyShowcase={readOnlyShowcase}
+                designStyle={designStyle}
+                sponsorLogoUrl={sponsorLogoUrl}
+                backdropPhotoUrl={backdropPhotoUrl}
+                backdropOpacity={backdropOpacity}
+                onPrintElement={onPrintElement}
+              />
+            )}
+
+            {(signageFilter === 'all' || signageFilter === 'stands_wayfinding') && (
+              <AcrylicDoorPlatePanel
+                uid={uid}
+                isStaged={isStaged}
+                showCropMarks={showCropMarks}
+                readOnlyShowcase={readOnlyShowcase}
+                onPrintElement={onPrintElement}
+              />
+            )}
+          </div>
 
           {(signageFilter === 'all' || signageFilter === 'stands_wayfinding') && (
-            <AcrylicDoorPlatePanel
-              uid={uid}
-              isStaged={isStaged}
-              showCropMarks={showCropMarks}
-              readOnlyShowcase={readOnlyShowcase}
-              onPrintElement={onPrintElement}
-            />
+            <div
+              className={
+                signageFilter === 'stands_wayfinding'
+                  ? 'lg:col-span-6 space-y-6'
+                  : 'lg:col-span-5 space-y-6'
+              }
+            >
+              <StandsWayfindingPanels
+                uid={uid}
+                isStaged={isStaged}
+                showCropMarks={showCropMarks}
+                readOnlyShowcase={readOnlyShowcase}
+                onPrintElement={onPrintElement}
+              />
+            </div>
           )}
         </div>
+      )}
 
-        {(signageFilter === 'all' || signageFilter === 'stands_wayfinding') && (
-          <div className={signageFilter === 'stands_wayfinding' ? 'lg:col-span-6 space-y-6' : 'lg:col-span-5 space-y-6'}>
-            <StandsWayfindingPanels
-              uid={uid}
-              isStaged={isStaged}
-              showCropMarks={showCropMarks}
-              readOnlyShowcase={readOnlyShowcase}
-              onPrintElement={onPrintElement}
-            />
-          </div>
-        )}
-      </div>
+      {(signageFilter === 'all' || signageFilter === 'tables_badges') && (
+        <ExtraSignagePanels
+          uid={uid}
+          isStaged={isStaged}
+          showCropMarks={showCropMarks}
+          readOnlyShowcase={readOnlyShowcase}
+          designStyle={designStyle}
+          sponsorLogoUrl={sponsorLogoUrl}
+          backdropPhotoUrl={backdropPhotoUrl}
+          backdropOpacity={backdropOpacity}
+          onPrintElement={onPrintElement}
+        />
+      )}
     </div>
   );
 }

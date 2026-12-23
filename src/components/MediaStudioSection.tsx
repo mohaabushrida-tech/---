@@ -28,15 +28,19 @@ import {
   updateCertificateVerificationStatus,
 } from '../services/itsuService';
 import type {
+  AcademicEvent,
   CertificateVerification,
   Committee,
+  Initiative,
   MediaPhoto,
   MediaStudioPrefill,
   MediaStudioTab,
+  NewsPost,
   PermissionKey,
   UnionSettings,
   UserRole,
 } from '../types/itsu';
+import type { PortalMetricsSnapshot } from '../utils/socialCampaign';
 import { parseBatchCertificateRecipients } from '../utils/batchCertificates';
 import {
   buildCardVerificationQrUrl,
@@ -122,6 +126,11 @@ interface MediaStudioSectionProps {
   onClearPrefill?: () => void;
   onRequireAuth?: () => void;
   onSelectTab?: (tab: MediaStudioTab) => void;
+  newsPosts?: NewsPost[];
+  events?: AcademicEvent[];
+  initiatives?: Initiative[];
+  metricsSnapshot?: PortalMetricsSnapshot;
+  unionName?: string;
 }
 
 const STUDIO_TAB_ICONS: Record<MediaStudioTab, typeof Award> = {
@@ -164,6 +173,11 @@ export function MediaStudioSection({
   onClearPrefill,
   onRequireAuth = () => {},
   onSelectTab,
+  newsPosts = [],
+  events = [],
+  initiatives = [],
+  metricsSnapshot,
+  unionName,
 }: MediaStudioSectionProps) {
   const confirm = useConfirm();
   const hasPermanentStudioAccess =
@@ -203,7 +217,7 @@ export function MediaStudioSection({
   const [certRole, setCertRole] = useState(
     'تقديراً لجهوده المتميزة في دعم الأنشطة الطلابية والتقنية'
   );
-  const [certEvent, setCertEvent] = useState('منظومة التحول الرقمي ITSU 2026');
+  const [certEvent, setCertEvent] = useState('ملتقى تقنية المعلومات الطلابي 2026');
   const [certPresidentName, setCertPresidentName] = useState('');
   const [certCommitteeHead, setCertCommitteeHead] = useState('رئيس اللجنة المختصة');
   const [certCommitteeName, setCertCommitteeName] = useState(
@@ -1409,6 +1423,19 @@ export function MediaStudioSection({
           <SocialAndSlidesStudio
             onPrintElement={handleStudioPrintElement}
             onFeedback={(msg) => setFeedback(msg)}
+            newsPosts={newsPosts}
+            events={events}
+            initiatives={initiatives}
+            metricsSnapshot={metricsSnapshot}
+            unionName={unionName || resolvedUnionName}
+            brandMeta={{
+              unionName: resolvedUnionName,
+              unionCode: resolvedUnionCode,
+              institutionLabel: resolvedInstitution,
+              universityLabel: resolvedUniversity,
+              officialDomain: brandIdentity?.officialDomain?.trim() || 'itsu.fit.sebhau.edu.ly',
+              officialEmail: brandIdentity?.officialEmail?.trim() || 'itsu@fit.sebhau.edu.ly',
+            }}
           />
         )}
 

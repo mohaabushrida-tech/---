@@ -45,7 +45,10 @@ test('filterVisibleOverviewStudios hides locked studios from visitors and other 
     role: 'council_member',
     userCommitteeId: 'pr',
   });
-  assert.equal(prMember.length, 0);
+  assert.deepEqual(
+    prMember.map((s) => s.id),
+    ['pr']
+  );
 
   const execMember = filterVisibleOverviewStudios({
     isSignedIn: true,
@@ -77,7 +80,7 @@ test('STUDIO_SUBTOOLS excludes duplicated official paper templates and filters a
   assert.equal(academicLead.some((i) => i.id === 'review_queue'), true);
 });
 
-test('getVisibleStudioSubTools enforces committee head memberToolAccess for regular members only', () => {
+test('getVisibleStudioSubTools enforces committee head memberToolAccess default-closed for regular members only', () => {
   const accessMap = { u1: ['courses', 'sessions'] };
   const restrictedMember = getVisibleStudioSubTools({
     studioId: 'academic',
@@ -89,6 +92,14 @@ test('getVisibleStudioSubTools enforces committee head memberToolAccess for regu
     restrictedMember.map((t) => t.id),
     ['courses', 'sessions']
   );
+
+  const unlistedMember = getVisibleStudioSubTools({
+    studioId: 'academic',
+    isAdvanced: false,
+    memberUid: 'u_new',
+    memberToolAccess: accessMap,
+  });
+  assert.deepEqual(unlistedMember, []);
 
   const unrestrictedLeader = getVisibleStudioSubTools({
     studioId: 'academic',

@@ -1,5 +1,5 @@
-import { Ruler } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { ImagePlus, Ruler, X } from 'lucide-react';
+import { useRef, useState, type ReactNode } from 'react';
 import acrylicDoorWallImg from '../../assets/images/signage_acrylic_door_wall.webp';
 import atriumRollupSceneImg from '../../assets/images/signage_atrium_rollup_scene.webp';
 import stageHallMockupImg from '../../assets/images/signage_stage_hall_mockup.webp';
@@ -11,6 +11,88 @@ import {
 } from '../../utils/printSystem';
 import { calculateSignageExportPixels } from '../../utils/studioSpecs';
 import { ItsuMarkSvgNodes, type ItsuMarkAppearance } from '../ItsuBrand';
+
+export type SignageDesignStyle = 'navy_formal' | 'academic_light' | 'tech_gradient';
+
+export interface SignageStylePalette {
+  id: SignageDesignStyle;
+  label: string;
+  bgStart: string;
+  bgEnd: string;
+  surface: string;
+  surfaceBorder: string;
+  ink: string;
+  muted: string;
+  accent: string;
+  accentInk: string;
+  secondary: string;
+  logoAppearance: ItsuMarkAppearance;
+  isLight: boolean;
+}
+
+export const SIGNAGE_STYLE_PRESETS: SignageStylePalette[] = [
+  {
+    id: 'navy_formal',
+    label: 'داكن رسمي',
+    bgStart: '#0B172A',
+    bgEnd: '#0F2544',
+    surface: '#0F172A',
+    surfaceBorder: '#334155',
+    ink: '#FFFFFF',
+    muted: '#CBD5E1',
+    accent: '#0284C7',
+    accentInk: '#FFFFFF',
+    secondary: '#10B981',
+    logoAppearance: 'mono-light',
+    isLight: false,
+  },
+  {
+    id: 'academic_light',
+    label: 'فاتح جامعي',
+    bgStart: '#FFFFFF',
+    bgEnd: '#F1F5F9',
+    surface: '#FFFFFF',
+    surfaceBorder: '#CBD5E1',
+    ink: '#0F172A',
+    muted: '#475569',
+    accent: '#0F172A',
+    accentInk: '#FFFFFF',
+    secondary: '#047857',
+    logoAppearance: 'color',
+    isLight: true,
+  },
+  {
+    id: 'tech_gradient',
+    label: 'تقني متدرج',
+    bgStart: '#082F49',
+    bgEnd: '#064E3B',
+    surface: '#0B243D',
+    surfaceBorder: '#38BDF8',
+    ink: '#F8FAFC',
+    muted: '#BAE6FD',
+    accent: '#38BDF8',
+    accentInk: '#082F49',
+    secondary: '#34D399',
+    logoAppearance: 'mono-light',
+    isLight: false,
+  },
+];
+
+export function getSignageStylePalette(id: SignageDesignStyle): SignageStylePalette {
+  return SIGNAGE_STYLE_PRESETS.find((s) => s.id === id) ?? SIGNAGE_STYLE_PRESETS[0];
+}
+
+export function computeAutoFitFontSize(
+  text: string,
+  baseSize: number,
+  maxCharsBeforeShrink: number,
+  minSize = 11
+): number {
+  const len = text.trim().length;
+  if (len <= maxCharsBeforeShrink || len === 0) return baseSize;
+  const ratio = maxCharsBeforeShrink / len;
+  return Math.max(minSize, Math.round(baseSize * Math.max(0.62, ratio)));
+}
 
 export async function exportSignageBannerPng(
   svgEl: SVGSVGElement | null,
@@ -52,10 +134,24 @@ export function CropMarksOverlay({
   label: string;
   lightStroke?: string;
 }) {
-  const m = 12;
-  const arm = 10;
+  const bleed = 6;
+  const m = 14;
+  const arm = 9;
   return (
-    <g pointerEvents="none" opacity="0.88">
+    <g pointerEvents="none" opacity="0.9">
+      {/* Outer bleed guide */}
+      <rect
+        x={bleed}
+        y={bleed}
+        width={width - bleed * 2}
+        height={height - bleed * 2}
+        fill="none"
+        stroke="#F43F5E"
+        strokeWidth="0.7"
+        strokeDasharray="3 3"
+        opacity="0.55"
+      />
+      {/* Inner safe zone */}
       <rect
         x={m}
         y={m}
@@ -65,7 +161,7 @@ export function CropMarksOverlay({
         stroke={lightStroke}
         strokeWidth="0.9"
         strokeDasharray="4 4"
-        opacity="0.55"
+        opacity="0.65"
       />
       <path d={`M${m - arm} ${m} H${m + 4} M${m} ${m - arm} V${m + 4}`} stroke={lightStroke} strokeWidth="1.2" />
       <path
@@ -83,17 +179,17 @@ export function CropMarksOverlay({
         stroke={lightStroke}
         strokeWidth="1.2"
       />
-      <rect x={m + 6} y={m + 4} width={96} height={14} rx="3" fill="#0F172A" fillOpacity="0.82" />
+      <rect x={m + 6} y={m + 4} width={118} height={14} rx="3" fill="#0F172A" fillOpacity="0.86" />
       <text
-        x={m + 54}
-        y={m + 14}
+        x={m + 65}
+        y={m + 13.5}
         textAnchor="middle"
         fill="#E2E8F0"
-        fontSize="8"
+        fontSize="7.4"
         fontWeight="700"
         fontFamily="JetBrains Mono, monospace"
       >
-        {label}
+        {label} · SAFE
       </text>
     </g>
   );
@@ -136,7 +232,16 @@ export function ArchitecturalSignageStage({
   dimensionsText,
   children,
 }: {
-  kind: 'backdrop' | 'entrance' | 'podium' | 'desk' | 'door' | 'rollup' | 'wayfinding';
+  kind:
+    | 'backdrop'
+    | 'entrance'
+    | 'podium'
+    | 'desk'
+    | 'door'
+    | 'rollup'
+    | 'wayfinding'
+    | 'table_tent'
+    | 'badge';
   staged: boolean;
   dimensionsText: string;
   children: ReactNode;
@@ -344,6 +449,40 @@ export function ArchitecturalSignageStage({
     );
   }
 
+  if (kind === 'table_tent') {
+    return (
+      <div className="relative rounded-xl overflow-hidden border border-[#CBD5E1] dark:border-[#334155] bg-[#E2E8F0] dark:bg-[#102238] p-5 sm:p-7">
+        <div className="flex flex-col items-center">
+          <div className="w-full max-w-[92%] h-2 rounded-t bg-gradient-to-b from-[#94A3B8] to-[#CBD5E1] opacity-70" />
+          <div className="w-full max-w-[94%] shadow-[0_22px_34px_rgba(15,23,42,0.28)] rounded-b-lg overflow-hidden border border-white/50">
+            {children}
+          </div>
+          <div className="w-[96%] h-3 rounded-full bg-[#0F172A]/20 blur-[4px] -mt-0.5" aria-hidden="true" />
+          <div className="mt-2 text-[10px] font-mono-tabular text-[#334155] dark:text-[#CBD5E1]">
+            بطاقة طاولة مطوية بوجهين · ورق مقوى 350 جم · {dimensionsText}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (kind === 'badge') {
+    return (
+      <div className="relative rounded-xl overflow-hidden border border-[#CBD5E1] dark:border-[#334155] bg-[#E2E8F0] dark:bg-[#102238] p-5 sm:p-6">
+        <div className="flex flex-col items-center">
+          <div className="w-10 h-4 rounded-t-sm bg-gradient-to-r from-[#0F172A] via-[#0284C7] to-[#0F172A]" />
+          <div className="w-6 h-3 rounded-b bg-[#94A3B8] border border-[#475569]" />
+          <div className="w-full max-w-[260px] rounded-xl p-1.5 bg-white/70 dark:bg-white/10 ring-1 ring-[#94A3B8]/50 shadow-[0_20px_36px_rgba(15,23,42,0.32)]">
+            <div className="rounded-lg overflow-hidden">{children}</div>
+          </div>
+          <div className="mt-2.5 text-[10px] font-mono-tabular text-[#334155] dark:text-[#CBD5E1]">
+            بطاقة تنظيم وصحافة · حامل شفاف · {dimensionsText}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="relative rounded-xl overflow-hidden border border-[#CBD5E1] bg-[#E2E8F0] p-4 sm:p-6">
       <ArchitecturalSceneLayer
@@ -361,6 +500,107 @@ export function ArchitecturalSignageStage({
         <div className="mt-1.5 px-2.5 py-0.5 rounded bg-[#0F172A]/85 text-[10px] text-[#E2E8F0] font-mono-tabular">
           توتيم إرشاد معدني ثابت · {dimensionsText}
         </div>
+      </div>
+    </div>
+  );
+}
+
+export function SignageOptionalMediaControls({
+  sponsorLogoUrl,
+  onSponsorLogoChange,
+  backdropPhotoUrl,
+  onBackdropPhotoChange,
+  backdropOpacity,
+  onBackdropOpacityChange,
+}: {
+  sponsorLogoUrl: string;
+  onSponsorLogoChange: (url: string) => void;
+  backdropPhotoUrl: string;
+  onBackdropPhotoChange: (url: string) => void;
+  backdropOpacity: number;
+  onBackdropOpacityChange: (val: number) => void;
+}) {
+  const sponsorInputRef = useRef<HTMLInputElement>(null);
+  const bgInputRef = useRef<HTMLInputElement>(null);
+
+  const readFileAsDataUrl = (file: File | undefined, cb: (url: string) => void) => {
+    if (!file || !file.type.startsWith('image/')) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') cb(reader.result);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  return (
+    <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-[#E2E8F0] dark:border-[#203959] text-xs">
+      <div className="flex items-center gap-1.5">
+        <input
+          ref={sponsorInputRef}
+          type="file"
+          accept="image/png,image/jpeg,image/webp,image/svg+xml"
+          className="hidden"
+          onChange={(e) => readFileAsDataUrl(e.target.files?.[0], onSponsorLogoChange)}
+        />
+        <button
+          type="button"
+          onClick={() => sponsorInputRef.current?.click()}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-[#F8FAFC] dark:bg-[#102238] text-[#0F172A] dark:text-[#E2E8F0] font-semibold hover:border-[#0284C7] whitespace-nowrap"
+        >
+          <ImagePlus className="w-3.5 h-3.5 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
+          <span>{sponsorLogoUrl ? 'تغيير شعار الشريك/الراعي' : 'إضافة شعار راعٍ/شريك'}</span>
+        </button>
+        {sponsorLogoUrl && (
+          <button
+            type="button"
+            onClick={() => onSponsorLogoChange('')}
+            className="p-1.5 rounded-lg text-[#64748B] hover:text-[#DC2626] hover:bg-[#FEF2F2] dark:hover:bg-[#7F1D1D]/20"
+            aria-label="إزالة شعار الراعي"
+          >
+            <X className="w-3.5 h-3.5" aria-hidden="true" />
+          </button>
+        )}
+      </div>
+
+      <div className="flex items-center gap-1.5">
+        <input
+          ref={bgInputRef}
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          className="hidden"
+          onChange={(e) => readFileAsDataUrl(e.target.files?.[0], onBackdropPhotoChange)}
+        />
+        <button
+          type="button"
+          onClick={() => bgInputRef.current?.click()}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-[#F8FAFC] dark:bg-[#102238] text-[#0F172A] dark:text-[#E2E8F0] font-semibold hover:border-[#0284C7] whitespace-nowrap"
+        >
+          <ImagePlus className="w-3.5 h-3.5 text-[#047857] dark:text-[#34D399]" aria-hidden="true" />
+          <span>{backdropPhotoUrl ? 'تغيير صورة الخلفية' : 'صورة خلفية اختيارية'}</span>
+        </button>
+        {backdropPhotoUrl && (
+          <>
+            <label className="inline-flex items-center gap-1.5 text-[11px] text-[#475569] dark:text-[#CBD5E1] whitespace-nowrap">
+              <span>تعتيم</span>
+              <input
+                type="range"
+                min={20}
+                max={90}
+                value={backdropOpacity}
+                onChange={(e) => onBackdropOpacityChange(Number(e.target.value))}
+                className="w-20 accent-[#0284C7]"
+              />
+            </label>
+            <button
+              type="button"
+              onClick={() => onBackdropPhotoChange('')}
+              className="p-1.5 rounded-lg text-[#64748B] hover:text-[#DC2626] hover:bg-[#FEF2F2] dark:hover:bg-[#7F1D1D]/20"
+              aria-label="إزالة صورة الخلفية"
+            >
+              <X className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+          </>
+        )}
       </div>
     </div>
   );

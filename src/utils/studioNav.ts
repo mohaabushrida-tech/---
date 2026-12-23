@@ -106,13 +106,16 @@ export function getVisibleStudioSubTools(params: {
   const roleFiltered = list.filter((item) => !item.advancedOnly || params.isAdvanced);
 
   // Leaders always see all permitted tools of their committee.
-  // Regular members obey the committee head's tool map when configured.
-  if (params.isAdvanced || !params.memberUid || !params.memberToolAccess) {
+  // Regular members default to CLOSED until the committee head explicitly enables tools for them.
+  if (params.isAdvanced) {
+    return roleFiltered;
+  }
+  if (!params.memberUid || !params.memberToolAccess) {
     return roleFiltered;
   }
   const allowedIds = params.memberToolAccess[params.memberUid];
   if (!Array.isArray(allowedIds)) {
-    return roleFiltered;
+    return [];
   }
   return roleFiltered.filter((item) => allowedIds.includes(item.id));
 }

@@ -820,7 +820,7 @@ export function CommitteeHubSection({
                 studioId,
                 role: userRole,
                 userCommitteeId,
-                hasMediaPermission: false,
+                hasMediaPermission: studioId === 'media' && userCommitteeId === 'media',
               });
             if (!meta || !canOpenTools) return null;
             return (
@@ -858,8 +858,8 @@ export function CommitteeHubSection({
               userRole === 'super_admin' ||
               hasMinRole(userRole, 'executive') ||
               (hasMinRole(userRole, 'committee_head') &&
-                (selectedCommittee.headUid === userUid ||
-                  selectedCommittee.id === userCommitteeId));
+                Boolean(userUid) &&
+                selectedCommittee.headUid === userUid);
             if (!canManageTools) return null;
             return (
               <MemberToolAccessCard

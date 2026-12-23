@@ -884,7 +884,7 @@ export function AuthModal({
               <div className="p-3.5 rounded-lg bg-[#FFFBEB] dark:bg-[#2E210A] border border-[#FDE68A] dark:border-[#78350F] text-xs text-[#92400E] dark:text-[#FDE68A] leading-relaxed flex items-start gap-2.5">
                 <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
                 <span>
-                  بروتوكول الاسترداد السري للرئاسة: إذا فُقد الوصول لحساب الرئيس، يمكن لحساب موثوق مسجل الدخول إدخال رمز الاسترداد السري المعتمد لاستلام كامل صلاحيات رئيس الاتحاد فوراً.
+                  استعادة صلاحية الرئاسة: إذا فُقد الوصول لحساب الرئيس، يمكن لحساب موثوق مسجّل الدخول إدخال رمز الاسترداد المعتمد لاستلام صلاحيات رئيس الاتحاد.
                 </span>
               </div>
 

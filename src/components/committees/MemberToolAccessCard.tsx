@@ -38,15 +38,13 @@ export function MemberToolAccessCard({
 
   const isToolEnabled = (memberUid: string, toolId: string): boolean => {
     const list = draft[memberUid];
-    if (!Array.isArray(list)) return true;
+    if (!Array.isArray(list)) return false;
     return list.includes(toolId);
   };
 
   const toggleTool = (memberUid: string, toolId: string) => {
     setDraft((prev) => {
-      const current = Array.isArray(prev[memberUid])
-        ? prev[memberUid]
-        : availableTools.map((t) => t.id);
+      const current = Array.isArray(prev[memberUid]) ? prev[memberUid] : [];
       const next = current.includes(toolId)
         ? current.filter((id) => id !== toolId)
         : [...current, toolId];
@@ -79,7 +77,7 @@ export function MemberToolAccessCard({
             <span>صلاحيات الأدوات لأعضاء اللجنة</span>
           </h3>
           <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8] mt-0.5">
-            حدد الأدوات التي تظهر لكل عضو داخل لجنتك.
+            تبدأ الأدوات مغلقة للأعضاء الجدد حتى تفعّل لهم المطلوب ثم تضغط حفظ.
           </p>
         </div>
         {regularMembers.length > 0 && (

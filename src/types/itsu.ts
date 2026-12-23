@@ -766,7 +766,13 @@ export interface ArchiveDocument {
   id: string;
   refNumber: string;
   title: string;
-  docType: 'مراسلة رسمية' | 'محضر اجتماع' | 'تقرير فعالية';
+  docType:
+    | 'مراسلة رسمية'
+    | 'قرار إداري'
+    | 'محضر اجتماع'
+    | 'طلب ميزانية'
+    | 'تقرير فعالية'
+    | 'كشف حضور';
   dateLabel: string;
   summary: string;
   committeeName: string;

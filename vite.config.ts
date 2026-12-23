@@ -92,6 +92,7 @@ export default defineConfig(({command}) => {
             'pwa-*.png',
             'assets/index-*.{js,css}',
             'assets/vendor-react-*.js',
+            'assets/vendor-motion-*.js',
             'assets/vendor-icons-*.js',
             'assets/vendor-firestore*.js',
             'assets/vendor-auth-*.js',
@@ -201,8 +202,13 @@ export default defineConfig(({command}) => {
             groups: [
               {
                 name: 'vendor-react',
-                test: /node_modules\/(react|react-dom|scheduler|motion|framer-motion)\//,
+                test: /node_modules\/(react|react-dom|scheduler)\//,
                 priority: 40,
+              },
+              {
+                name: 'vendor-motion',
+                test: /node_modules\/(motion|framer-motion)\//,
+                priority: 38,
               },
               {
                 name: 'vendor-charts',

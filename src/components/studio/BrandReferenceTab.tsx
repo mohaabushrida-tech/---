@@ -48,7 +48,7 @@ export function BrandReferenceTab({
       <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div className="space-y-1">
           <div className="text-xs font-bold text-[#0369A1] dark:text-[#38BDF8]">
-            منظومة طباعة وحفظ الشعار والختم الرسمي (A4 / PDF)
+            طباعة وحفظ الشعار والختم الرسمي (A4 / PDF)
           </div>
           <p className="text-xs text-[#475569] dark:text-[#CBD5E1]">
             تُعالج الصفحات المعزولة الأبعاد والخطوط والانحناءات النصية للختم والشعارات بالكامل دون أي اقتطاع، مع خيار الحفظ بصيغة PDF.

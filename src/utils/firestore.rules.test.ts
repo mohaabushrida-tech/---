@@ -501,3 +501,43 @@ test('split committee_resources and pr_partners rules enforce strict isolation a
   assert.doesNotMatch(prRecordsBlock, /committeeInterest/);
 });
 
+test('latest hardening: handoff revokes bootstrap admin, storage requires email verification, archive supports 6 docTypes, and studio_records isolates per committee', () => {
+  const rules = readRulesSource();
+
+  // 1) isBootstrappedAdmin checks handoffToUid is not set
+  const bootstrapStart = rules.indexOf('function isBootstrappedAdmin()');
+  assert.notEqual(bootstrapStart, -1);
+  const bootstrapBlock = rules.slice(bootstrapStart, bootstrapStart + 600);
+  assert.match(bootstrapBlock, /handoffToUid/);
+
+  // 2) storage.rules strictly requires email_verified and removes password-provider bypass
+  const storageRules = fs.readFileSync(path.resolve(process.cwd(), 'storage.rules'), 'utf8');
+  assert.match(storageRules, /email_verified == true/);
+  assert.doesNotMatch(storageRules, /sign_in_provider == 'password'/);
+
+  // 3) archive_docs supports all 6 docTypes and gates sovereign docs behind official_docs permission
+  for (const docType of [
+    'مراسلة رسمية',
+    'قرار إداري',
+    'محضر اجتماع',
+    'طلب ميزانية',
+    'تقرير فعالية',
+    'كشف حضور',
+  ]) {
+    assert.ok(rules.includes(`'${docType}'`), `Missing archive docType: ${docType}`);
+  }
+  const archiveStart = rules.indexOf('match /archive_docs/{docId}');
+  assert.notEqual(archiveStart, -1);
+  const archiveBlock = rules.slice(archiveStart, archiveStart + 900);
+  assert.match(archiveBlock, /hasPermission\('official_docs'\)/);
+  assert.match(archiveBlock, /'تقرير فعالية',\s*'كشف حضور'/);
+
+  // 4) studio_records isolates access per committee via canAccessCommitteeStudio
+  assert.match(rules, /function canAccessCommitteeStudio\(/);
+  const studioRecordsStart = rules.indexOf('match /studio_records/{recordId}');
+  assert.notEqual(studioRecordsStart, -1);
+  const studioRecordsBlock = rules.slice(studioRecordsStart, studioRecordsStart + 800);
+  assert.match(studioRecordsBlock, /canAccessCommitteeStudio\(/);
+  assert.match(rules, /function hasCommitteeToolGrant\(/);
+});
+
