@@ -17,14 +17,18 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  buildAutoProTransitionSequence,
   formatDurationClock,
   getCampaignStylePalette,
   getTotalCampaignDurationSec,
   resolveSlideDurationSec,
+  resolveSlideMotionPreset,
   resolveSlideTransition,
+  SLIDE_MOTION_PRESETS,
   SLIDE_TRANSITIONS,
   type CampaignFormatId,
   type OfficialBrandMeta,
+  type SlideMotionPresetId,
   type SlideTransitionId,
   type SocialCampaign,
 } from '../../utils/socialCampaign';
@@ -40,6 +44,12 @@ import {
   exportCapCutStingerVideo,
   prerenderCampaignSlides,
 } from '../../utils/socialMotionEngine';
+import {
+  BUILT_IN_MUSIC_TRACKS,
+  playLiveTransitionSfx,
+  renderBuiltInMusicBuffer,
+  type BuiltInMusicId,
+} from '../../utils/transitionAudioEngine';
 
 interface VideoAndCapCutStudioProps {
   campaign: SocialCampaign;
@@ -78,7 +88,12 @@ export function VideoAndCapCutStudio({
 
   // Audio track shared across video export & assembler
   const [audioFile, setAudioFile] = useState<File | null>(null);
+  const [builtInMusicId, setBuiltInMusicId] = useState<BuiltInMusicId>('tech_pulse');
+  const [sfxEnabled, setSfxEnabled] = useState(true);
   const [audioVolume, setAudioVolume] = useState(0.7);
+  const [samplingMusic, setSamplingMusic] = useState(false);
+  const musicCtxRef = useRef<AudioContext | null>(null);
+  const musicSrcRef = useRef<AudioBufferSourceNode | null>(null);
 
   // Export status
   const [busyLabel, setBusyLabel] = useState('');
@@ -192,7 +207,8 @@ export function VideoAndCapCutStudio({
       const seg = timelineSegments[i];
       if (sec <= seg.start + seg.dur || i === timelineSegments.length - 1) {
         const holdP = Math.max(0, Math.min(1, (sec - seg.start) / Math.max(0.1, seg.dur)));
-        drawSlideHoldFrame(ctx, w, h, slides[i], holdP, i, slides.length, palette, showStoryBar);
+        const preset = resolveSlideMotionPreset(campaign.slides[i], campaign);
+        drawSlideHoldFrame(ctx, w, h, slides[i], holdP, i, slides.length, palette, showStoryBar, preset);
         if (activeTimelineIdx !== i) setActiveTimelineIdx(i);
         return;
       }
@@ -256,7 +272,10 @@ export function VideoAndCapCutStudio({
     renderAtTime(seg.start + 0.15);
   };
 
-  const updateSlideProp = (idx: number, patch: { transitionId?: SlideTransitionId; durationSec?: number }) => {
+  const updateSlideProp = (
+    idx: number,
+    patch: { transitionId?: SlideTransitionId; motionPreset?: SlideMotionPresetId; durationSec?: number }
+  ) => {
     onUpdateCampaign({
       ...campaign,
       slides: campaign.slides.map((s, i) => (i === idx ? { ...s, ...patch } : s)),
@@ -274,7 +293,101 @@ export function VideoAndCapCutStudio({
     onFeedback(`تم تطبيق الانتقال على جميع الشرائح (${campaign.slides.length}).`);
   };
 
+  const applyAutoProSequence = () => {
+    const seq = buildAutoProTransitionSequence(campaign.slides.length);
+    onUpdateCampaign({
+      ...campaign,
+      defaultTransition: 'itsu_morph',
+      defaultMotionPreset: 'kinetic_entrance',
+      slides: campaign.slides.map((s, i) => ({
+        ...s,
+        transitionId: seq[i],
+        motionPreset: 'kinetic_entrance',
+      })),
+      updatedAt: new Date().toISOString(),
+    });
+    onFeedback('تم توزيع الانتقالات الاحترافية وحركات الدخول والخروج تلقائياً على جميع الشرائح.');
+    previewTransitionNow('itsu_morph');
+  };
+
+  const previewTransitionNow = (transId: SlideTransitionId) => {
+    const canvas = canvasRef.current;
+    const slides = renderedRef.current;
+    if (!canvas || slides.length < 2) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    setIsPlaying(false);
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
+
+    const fromIdx = activeTimelineIdx > 0 ? activeTimelineIdx - 1 : 0;
+    const toIdx = activeTimelineIdx > 0 ? activeTimelineIdx : Math.min(1, slides.length - 1);
+    const { w, h } = dimsRef.current;
+    const duration = 880;
+    const start = performance.now();
+
+    if (sfxEnabled) playLiveTransitionSfx(transId, 0.72);
+    const step = (now: number) => {
+      const p = Math.min(1, (now - start) / duration);
+      drawMotionTransitionFrame(ctx, w, h, slides[fromIdx], slides[toIdx], transId, p, palette);
+      if (p < 1) {
+        rafRef.current = requestAnimationFrame(step);
+      } else {
+        drawSlideHoldFrame(
+          ctx,
+          w,
+          h,
+          slides[toIdx],
+          0.3,
+          toIdx,
+          slides.length,
+          palette,
+          showStoryBar,
+          resolveSlideMotionPreset(campaign.slides[toIdx], campaign)
+        );
+      }
+    };
+    rafRef.current = requestAnimationFrame(step);
+  };
+
+  const stopMusicSample = () => {
+    try { musicSrcRef.current?.stop(); } catch { /* ignore */ }
+    musicSrcRef.current = null;
+    if (musicCtxRef.current) {
+      musicCtxRef.current.close().catch(() => {});
+      musicCtxRef.current = null;
+    }
+    setSamplingMusic(false);
+  };
+
+  const toggleMusicSample = async () => {
+    if (samplingMusic) {
+      stopMusicSample();
+      return;
+    }
+    if (builtInMusicId === 'none') return;
+    setSamplingMusic(true);
+    const buf = await renderBuiltInMusicBuffer(builtInMusicId, 10);
+    if (!buf) {
+      setSamplingMusic(false);
+      return;
+    }
+    const ctx = new AudioContext();
+    const gain = ctx.createGain();
+    gain.gain.value = audioVolume * 0.75;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(gain);
+    gain.connect(ctx.destination);
+    src.onended = () => setSamplingMusic(false);
+    musicCtxRef.current = ctx;
+    musicSrcRef.current = src;
+    src.start();
+  };
+
+  useEffect(() => () => stopMusicSample(), []);
+
   const handleExportFullVideo = async () => {
+    stopMusicSample();
     setIsPlaying(false);
     setBusyLabel('تجهيز محرك الفيديو...');
     setBusyPct(5);
@@ -282,6 +395,8 @@ export function VideoAndCapCutStudio({
       formatId,
       brand,
       audioFile,
+      builtInMusicId,
+      sfxEnabled,
       audioVolume,
       showStoryBar,
       onProgress: (label, pct) => {
@@ -434,39 +549,123 @@ export function VideoAndCapCutStudio({
               </p>
             </div>
 
-            {/* Transition picker */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <label className="text-xs font-bold text-[#334155] dark:text-[#E2E8F0]">نوع الانتقال للشريحة</label>
-                <button
-                  type="button"
-                  onClick={() => applyTransitionToAll(resolveSlideTransition(selectedSlide, campaign))}
-                  className="text-[11px] font-bold text-[#0284C7] hover:underline cursor-pointer"
-                >
-                  تطبيق على الكل
-                </button>
+            {/* Transition picker grouped into PRO & Classic */}
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="text-xs font-bold text-[#334155] dark:text-[#E2E8F0]">مكتبة الانتقالات (12 انتقالاً)</label>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={applyAutoProSequence}
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-gradient-to-l from-[#10B981] to-[#0284C7] text-white text-[10px] font-extrabold cursor-pointer hover:brightness-110"
+                  >
+                    <Sparkles className="w-3 h-3" />
+                    <span>توزيع احترافي تلقائي</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => applyTransitionToAll(resolveSlideTransition(selectedSlide, campaign))}
+                    className="text-[11px] font-bold text-[#0284C7] hover:underline cursor-pointer"
+                  >
+                    تطبيق على الكل
+                  </button>
+                </div>
               </div>
-              <div className="grid grid-cols-2 gap-1.5">
-                {SLIDE_TRANSITIONS.map((tr) => {
-                  const active = resolveSlideTransition(selectedSlide, campaign) === tr.id;
-                  return (
-                    <button
-                      key={tr.id}
-                      type="button"
-                      onClick={() => updateSlideProp(activeTimelineIdx, { transitionId: tr.id })}
-                      className={`px-2.5 py-2 rounded-lg border text-right transition-colors cursor-pointer ${
-                        active
-                          ? 'bg-[#0284C7] border-[#0284C7] text-white'
-                          : 'bg-[#F8FAFC] dark:bg-[#0B1526] border-[#E2E8F0] dark:border-[#1E293B] text-[#0F172A] dark:text-[#E2E8F0]'
-                      }`}
-                    >
-                      <div className="text-xs font-bold">{tr.label}</div>
-                      <div className={`text-[10px] truncate ${active ? 'text-white/80' : 'text-[#64748B] dark:text-[#94A3B8]'}`}>
-                        {tr.shortLabel}
-                      </div>
-                    </button>
-                  );
-                })}
+
+              {/* PRO Cinematic Choreography Transitions */}
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-1.5 text-[10px] font-extrabold text-[#059669] dark:text-[#34D399]">
+                  <Sparkles className="w-3 h-3" />
+                  <span>انتقالات احترافية سينمائية (PRO) — انقر للتجربة الفورية</span>
+                </div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {SLIDE_TRANSITIONS.filter((t) => t.group === 'pro').map((tr) => {
+                    const active = resolveSlideTransition(selectedSlide, campaign) === tr.id;
+                    return (
+                      <button
+                        key={tr.id}
+                        type="button"
+                        onClick={() => {
+                          updateSlideProp(activeTimelineIdx, { transitionId: tr.id });
+                          previewTransitionNow(tr.id);
+                        }}
+                        title={tr.hint}
+                        className={`px-2.5 py-2 rounded-lg border text-right transition-all cursor-pointer ${
+                          active
+                            ? 'bg-gradient-to-l from-[#0F172A] to-[#0284C7] border-[#38BDF8] text-white shadow-sm'
+                            : 'bg-[#F0F9FF]/60 dark:bg-[#0B1E36] border-[#BAE6FD] dark:border-[#1E3A5F] text-[#0F172A] dark:text-[#E2E8F0] hover:border-[#0284C7]'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="text-[11px] font-extrabold truncate">{tr.label}</span>
+                          <span className={`text-[8px] font-mono-tabular px-1 rounded shrink-0 ${active ? 'bg-[#34D399] text-[#05121D]' : 'bg-[#0284C7]/15 text-[#0284C7] dark:text-[#38BDF8]'}`}>
+                            PRO
+                          </span>
+                        </div>
+                        <div className={`text-[9px] truncate mt-0.5 ${active ? 'text-white/80' : 'text-[#64748B] dark:text-[#94A3B8]'}`}>
+                          {tr.shortLabel}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Classic Smooth Transitions */}
+              <div className="space-y-1.5">
+                <div className="text-[10px] font-bold text-[#64748B] dark:text-[#94A3B8]">
+                  انتقالات قياسية ناعمة
+                </div>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {SLIDE_TRANSITIONS.filter((t) => t.group === 'classic').map((tr) => {
+                    const active = resolveSlideTransition(selectedSlide, campaign) === tr.id;
+                    return (
+                      <button
+                        key={tr.id}
+                        type="button"
+                        onClick={() => {
+                          updateSlideProp(activeTimelineIdx, { transitionId: tr.id });
+                          previewTransitionNow(tr.id);
+                        }}
+                        title={tr.hint}
+                        className={`px-2 py-1.5 rounded-lg border text-center transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-[#0284C7] border-[#0284C7] text-white'
+                            : 'bg-[#F8FAFC] dark:bg-[#0B1526] border-[#E2E8F0] dark:border-[#1E293B] text-[#0F172A] dark:text-[#E2E8F0]'
+                        }`}
+                      >
+                        <div className="text-[11px] font-bold truncate">{tr.shortLabel}</div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Entrance & Exit Choreography Preset */}
+              <div className="pt-1 space-y-1.5">
+                <label className="block text-[11px] font-bold text-[#334155] dark:text-[#E2E8F0]">
+                  حركة دخول وخروج القالب (Inside-Slide Motion)
+                </label>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {SLIDE_MOTION_PRESETS.map((mp) => {
+                    const active = resolveSlideMotionPreset(selectedSlide, campaign) === mp.id;
+                    return (
+                      <button
+                        key={mp.id}
+                        type="button"
+                        onClick={() => updateSlideProp(activeTimelineIdx, { motionPreset: mp.id })}
+                        title={mp.hint}
+                        className={`px-2.5 py-1.5 rounded-lg border text-right text-[11px] font-bold cursor-pointer transition-colors ${
+                          active
+                            ? 'bg-[#0F172A] dark:bg-[#10B981] border-[#0F172A] dark:border-[#10B981] text-white dark:text-[#05121D]'
+                            : 'bg-[#F8FAFC] dark:bg-[#0B1526] border-[#E2E8F0] dark:border-[#1E293B] text-[#334155] dark:text-[#CBD5E1]'
+                        }`}
+                      >
+                        {mp.label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
 
@@ -489,12 +688,12 @@ export function VideoAndCapCutStudio({
               />
             </div>
 
-            {/* Background audio mixer */}
-            <div className="p-3 rounded-lg bg-[#F8FAFC] dark:bg-[#0B1526] border border-[#E2E8F0] dark:border-[#1E293B] space-y-2">
+            {/* Built-in Pro Transition SFX & Music Bed Mixer */}
+            <div className="p-3 rounded-lg bg-[#F8FAFC] dark:bg-[#0B1526] border border-[#E2E8F0] dark:border-[#1E293B] space-y-2.5">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-[#0F172A] dark:text-white inline-flex items-center gap-1.5">
                   <Music className="w-3.5 h-3.5 text-[#10B981]" />
-                  <span>موسيقى خلفية / تعليق صوتي</span>
+                  <span>موسيقى ومؤثرات الانتقالات الاحترافية</span>
                 </span>
                 {audioFile && (
                   <button
@@ -502,13 +701,54 @@ export function VideoAndCapCutStudio({
                     onClick={() => setAudioFile(null)}
                     className="text-[11px] text-rose-500 font-bold cursor-pointer"
                   >
-                    إزالة
+                    إزالة الملف
                   </button>
                 )}
               </div>
+
+              <label className="flex items-center gap-2 text-[11px] font-bold text-[#0369A1] dark:text-[#7DD3FC] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={sfxEnabled}
+                  onChange={(e) => setSfxEnabled(e.target.checked)}
+                  className="accent-[#0284C7]"
+                />
+                <span>تفعيل المؤثرات الصوتية الخاصة بكل انتقال احترافي (SFX)</span>
+              </label>
+
+              {/* Built-in Music Beds */}
+              <div className="flex items-center gap-1.5">
+                <select
+                  value={builtInMusicId}
+                  onChange={(e) => {
+                    stopMusicSample();
+                    setBuiltInMusicId(e.target.value as BuiltInMusicId);
+                  }}
+                  aria-label="اختيار موسيقى خلفية مدمجة"
+                  className="flex-1 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0F1B2E] px-2.5 py-2 text-xs font-bold text-[#0F172A] dark:text-white"
+                >
+                  {BUILT_IN_MUSIC_TRACKS.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.label}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  disabled={builtInMusicId === 'none'}
+                  onClick={() => void toggleMusicSample()}
+                  className={`inline-flex items-center gap-1 px-2.5 py-2 rounded-lg text-[11px] font-bold cursor-pointer shrink-0 disabled:opacity-40 ${
+                    samplingMusic ? 'bg-rose-500 text-white' : 'bg-[#0284C7] text-white'
+                  }`}
+                >
+                  {samplingMusic ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
+                  <span>{samplingMusic ? 'إيقاف' : 'استماع'}</span>
+                </button>
+              </div>
+
               <label className="inline-flex items-center justify-center w-full gap-2 px-3 py-2 rounded-lg border border-dashed border-[#0284C7]/50 bg-white dark:bg-[#0F1B2E] text-xs font-bold text-[#0284C7] cursor-pointer hover:bg-[#F0F9FF] dark:hover:bg-[#13233B]">
                 <Upload className="w-3.5 h-3.5" />
-                <span className="truncate">{audioFile ? audioFile.name : 'ارفع ملف صوت (MP3 / WAV / OGG)'}</span>
+                <span className="truncate">{audioFile ? audioFile.name : 'أو ارفع ملف صوت خاص (MP3 / WAV / OGG)'}</span>
                 <input
                   type="file"
                   accept="audio/*"
@@ -516,21 +756,20 @@ export function VideoAndCapCutStudio({
                   onChange={(e) => setAudioFile(e.target.files?.[0] ?? null)}
                 />
               </label>
-              {audioFile && (
-                <div className="flex items-center gap-2 text-xs">
-                  <Volume2 className="w-3.5 h-3.5 text-[#64748B]" />
-                  <input
-                    type="range"
-                    min={0.1}
-                    max={1}
-                    step={0.05}
-                    value={audioVolume}
-                    onChange={(e) => setAudioVolume(Number(e.target.value))}
-                    className="flex-1 accent-[#10B981]"
-                  />
-                  <span className="font-mono-tabular font-bold w-9 text-left">{Math.round(audioVolume * 100)}%</span>
-                </div>
-              )}
+
+              <div className="flex items-center gap-2 text-xs">
+                <Volume2 className="w-3.5 h-3.5 text-[#64748B]" />
+                <input
+                  type="range"
+                  min={0.1}
+                  max={1}
+                  step={0.05}
+                  value={audioVolume}
+                  onChange={(e) => setAudioVolume(Number(e.target.value))}
+                  className="flex-1 accent-[#10B981]"
+                />
+                <span className="font-mono-tabular font-bold w-9 text-left">{Math.round(audioVolume * 100)}%</span>
+              </div>
             </div>
 
             <label className="flex items-center gap-2 text-xs font-semibold text-[#334155] dark:text-[#CBD5E1] cursor-pointer">

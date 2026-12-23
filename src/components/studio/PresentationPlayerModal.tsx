@@ -8,6 +8,8 @@ import {
   Play,
   RotateCcw,
   StickyNote,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -15,9 +17,11 @@ import {
   formatDurationClock,
   getCampaignStylePalette,
   resolveSlideDurationSec,
+  resolveSlideMotionPreset,
   resolveSlideTransition,
   SLIDE_TRANSITIONS,
   type OfficialBrandMeta,
+  type SlideTransitionId,
   type SocialCampaign,
 } from '../../utils/socialCampaign';
 import {
@@ -25,6 +29,7 @@ import {
   drawSlideHoldFrame,
   prerenderCampaignSlides,
 } from '../../utils/socialMotionEngine';
+import { playLiveTransitionSfx } from '../../utils/transitionAudioEngine';
 
 interface PresentationPlayerModalProps {
   open: boolean;
@@ -55,6 +60,8 @@ export function PresentationPlayerModal({
   const [autoPlay, setAutoPlay] = useState(false);
   const [elapsedSec, setElapsedSec] = useState(0);
   const [timerPaused, setTimerPaused] = useState(false);
+  const [sfxOn, setSfxOn] = useState(true);
+  const [liveTransitionOverride, setLiveTransitionOverride] = useState<'auto' | SlideTransitionId>('auto');
 
   const palette = getCampaignStylePalette(campaign.styleId, campaign.accentOverride);
   const totalSlides = campaign.slides.length;
@@ -126,9 +133,15 @@ export function PresentationPlayerModal({
       }
 
       const { w, h } = dimsRef.current;
-      const transId = resolveSlideTransition(campaign.slides[targetIdx], campaign);
+      const transId =
+        liveTransitionOverride === 'auto'
+          ? resolveSlideTransition(campaign.slides[targetIdx], campaign)
+          : liveTransitionOverride;
+      const isPro = SLIDE_TRANSITIONS.find((t) => t.id === transId)?.group === 'pro';
+      const motionPreset = resolveSlideMotionPreset(campaign.slides[targetIdx], campaign);
+      if (sfxOn) playLiveTransitionSfx(transId, 0.72);
       const start = performance.now();
-      const duration = 560;
+      const duration = isPro ? 860 : 580;
       animatingRef.current = true;
       setIndex(targetIdx);
 
@@ -138,13 +151,13 @@ export function PresentationPlayerModal({
         if (p < 1) {
           rafRef.current = requestAnimationFrame(step);
         } else {
-          drawSlideHoldFrame(ctx, w, h, toC, 1, targetIdx, totalSlides, palette, false);
+          drawSlideHoldFrame(ctx, w, h, toC, 0.25, targetIdx, totalSlides, palette, false, motionPreset);
           animatingRef.current = false;
         }
       };
       rafRef.current = requestAnimationFrame(step);
     },
-    [index, totalSlides, campaign, palette]
+    [index, totalSlides, campaign, palette, liveTransitionOverride, sfxOn]
   );
 
   // Auto-advance timer when autoPlay is enabled
@@ -217,6 +230,16 @@ export function PresentationPlayerModal({
           >
             <Clock className="w-3.5 h-3.5 text-[#34D399]" />
             <span>{formatDurationClock(elapsedSec)}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setSfxOn((p) => !p)}
+            className={`p-1.5 rounded-lg cursor-pointer transition-colors ${
+              sfxOn ? 'bg-[#0284C7]/30 text-[#38BDF8]' : 'bg-white/5 text-white/45 hover:bg-white/10'
+            }`}
+            title={sfxOn ? 'كتم صوت الانتقالات' : 'تفعيل صوت الانتقالات'}
+          >
+            {sfxOn ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
           </button>
           <button
             type="button"
@@ -339,16 +362,36 @@ export function PresentationPlayerModal({
           ))}
         </div>
 
-        <button
-          type="button"
-          onClick={() => setAutoPlay((p) => !p)}
-          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
-            autoPlay ? 'bg-[#10B981] text-[#050A14]' : 'bg-white/10 hover:bg-white/20 text-white'
-          }`}
-        >
-          {autoPlay ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-          <span>{autoPlay ? 'إيقاف التشغيل التلقائي' : 'تشغيل تلقائي بالانتقالات'}</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <select
+            value={liveTransitionOverride}
+            onChange={(e) => setLiveTransitionOverride(e.target.value as 'auto' | SlideTransitionId)}
+            aria-label="اختيار انتقال العرض المباشر"
+            className="hidden sm:block rounded-lg bg-white/10 border border-white/15 px-2.5 py-1.5 text-[11px] font-bold text-white cursor-pointer"
+          >
+            <option value="auto" className="text-[#0F172A]">انتقال الشريحة التلقائي</option>
+            <optgroup label="انتقالات احترافية (PRO)" className="text-[#0F172A]">
+              {SLIDE_TRANSITIONS.filter((t) => t.group === 'pro').map((t) => (
+                <option key={t.id} value={t.id}>★ {t.label}</option>
+              ))}
+            </optgroup>
+            <optgroup label="انتقالات قياسية" className="text-[#0F172A]">
+              {SLIDE_TRANSITIONS.filter((t) => t.group === 'classic').map((t) => (
+                <option key={t.id} value={t.id}>{t.label}</option>
+              ))}
+            </optgroup>
+          </select>
+          <button
+            type="button"
+            onClick={() => setAutoPlay((p) => !p)}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+              autoPlay ? 'bg-[#10B981] text-[#050A14]' : 'bg-white/10 hover:bg-white/20 text-white'
+            }`}
+          >
+            {autoPlay ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+            <span>{autoPlay ? 'إيقاف التشغيل التلقائي' : 'تشغيل تلقائي بالانتقالات'}</span>
+          </button>
+        </div>
       </div>
     </div>
   );

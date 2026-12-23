@@ -172,12 +172,14 @@ test('createStarterCampaign supports quote layout and clampSlideValue handles ed
 });
 
 test('Slide transitions, duration clamping, total runtime, and clock formatting work reliably', () => {
-  assert.equal(SLIDE_TRANSITIONS.length, 6);
+  assert.equal(SLIDE_TRANSITIONS.length, 12);
+  assert.equal(SLIDE_TRANSITIONS.filter((t) => t.group === 'pro').length, 6);
+  assert.equal(SLIDE_TRANSITIONS.filter((t) => t.group === 'classic').length, 6);
   const camp = createStarterCampaign('event', 'https://itsu.fit.sebhau.edu.ly');
   const first = camp.slides[0];
-  assert.equal(resolveSlideTransition(first, camp), 'wipe_diagonal');
+  assert.equal(resolveSlideTransition(first, camp), 'itsu_morph');
   assert.equal(resolveSlideTransition({ ...first, transitionId: 'circle_reveal' }, camp), 'circle_reveal');
-  assert.equal(resolveSlideTransition({ ...first, transitionId: 'unknown' as never }, camp), 'wipe_diagonal');
+  assert.equal(resolveSlideTransition({ ...first, transitionId: 'unknown' as never }, camp), 'itsu_morph');
 
   assert.equal(resolveSlideDurationSec(first, camp), 3.4);
   assert.equal(resolveSlideDurationSec({ ...first, durationSec: 0.2 }, camp), 1.5);

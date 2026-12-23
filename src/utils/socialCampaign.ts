@@ -65,27 +65,63 @@ export type CampaignFontId = 'cairo_plex' | 'cairo_bold' | 'plex_editorial';
 export type StudioModeId = 'posts' | 'presentations' | 'video';
 
 export type SlideTransitionId =
-  | 'fade'
+  | 'itsu_morph'
+  | 'hex_mosaic'
+  | 'cube_3d'
+  | 'parallax_curtain'
+  | 'iris_prism'
+  | 'ribbon_sweep'
+  | 'wipe_diagonal'
   | 'slide_rtl'
   | 'zoom_brand'
-  | 'wipe_diagonal'
   | 'circle_reveal'
-  | 'blur_lift';
+  | 'blur_lift'
+  | 'fade';
+
+export type SlideTransitionGroup = 'pro' | 'classic';
 
 export interface SlideTransitionMeta {
   id: SlideTransitionId;
+  group: SlideTransitionGroup;
   label: string;
   shortLabel: string;
   hint: string;
 }
 
 export const SLIDE_TRANSITIONS: SlideTransitionMeta[] = [
-  { id: 'wipe_diagonal', label: 'مسح قطري بالهوية', shortLabel: 'قطري', hint: 'شريط ألوان ITSU يمسح الشريحة بزاوية سينمائية' },
-  { id: 'slide_rtl', label: 'انزلاق جانبي', shortLabel: 'انزلاق', hint: 'حركة عرض تقديمي سلسة من اليمين إلى اليسار' },
-  { id: 'zoom_brand', label: 'تكبير سينمائي', shortLabel: 'تكبير', hint: 'دخول ناعم مع تكبير عميق وملاصق للعين' },
-  { id: 'circle_reveal', label: 'كشف دائري', shortLabel: 'دائري', hint: 'فتح الشريحة الجديدة من المركز بهالة دائرية' },
-  { id: 'blur_lift', label: 'رفع وتركيز', shortLabel: 'رفع', hint: 'صعود هادئ للشريحة مع تلاشي ضبابي أنيق' },
-  { id: 'fade', label: 'تلاشي ناعم', shortLabel: 'تلاشي', hint: 'انتقال رسمي هادئ يناسب البيانات والأخبار' },
+  // PRO Broadcast / Keynote Choreography Transitions
+  { id: 'itsu_morph', group: 'pro', label: 'تحوّل الشعار السداسي', shortLabel: 'مورف الشعار', hint: 'شعار ITSU الأصلي ينتقل للمركز ويدور ويفتح الشريحة الجديدة ثم يعود لمكانه' },
+  { id: 'hex_mosaic', group: 'pro', label: 'فسيفساء الخلايا السداسية', shortLabel: 'سداسي موجي', hint: 'شبكة خلايا سداسية مستوحاة من الشعار تتفتح بموجة قطرية مضيئة' },
+  { id: 'cube_3d', group: 'pro', label: 'دوران المكعب ثلاثي الأبعاد', shortLabel: 'مكعب 3D', hint: 'دوران منظور 3D واقعي مع تدرّج إضاءة وظلال جانبية' },
+  { id: 'parallax_curtain', group: 'pro', label: 'ستارة الطبقات المتعاكسة', shortLabel: 'بارالاكس', hint: 'تقسيم الشريحة إلى 3 طبقات معمارية تتحرك بسرعات متعاكسة' },
+  { id: 'iris_prism', group: 'pro', label: 'فتح المنشور السداسي', shortLabel: 'منشور', hint: 'حلقات سداسية متداخلة بألوان الاتحاد تدور عكسياً وتكشف الشريحة' },
+  { id: 'ribbon_sweep', group: 'pro', label: 'موجة الأشرطة السينمائية', shortLabel: 'أشرطة', hint: '5 أشرطة هوية سريعة تعبر الشاشة مع شعار ITSU طائر بالوسط' },
+  // Classic Smooth Transitions
+  { id: 'wipe_diagonal', group: 'classic', label: 'مسح قطري بالهوية', shortLabel: 'قطري', hint: 'شريط ألوان ITSU يمسح الشريحة بزاوية سينمائية' },
+  { id: 'slide_rtl', group: 'classic', label: 'انزلاق جانبي', shortLabel: 'انزلاق', hint: 'حركة عرض تقديمي سلسة من اليمين إلى اليسار' },
+  { id: 'zoom_brand', group: 'classic', label: 'تكبير سينمائي', shortLabel: 'تكبير', hint: 'دخول ناعم مع تكبير عميق وملاصق للعين' },
+  { id: 'circle_reveal', group: 'classic', label: 'كشف دائري', shortLabel: 'دائري', hint: 'فتح الشريحة الجديدة من المركز بهالة دائرية' },
+  { id: 'blur_lift', group: 'classic', label: 'رفع وتركيز', shortLabel: 'رفع', hint: 'صعود هادئ للشريحة مع تلاشي ضبابي أنيق' },
+  { id: 'fade', group: 'classic', label: 'تلاشي ناعم', shortLabel: 'تلاشي', hint: 'انتقال رسمي هادئ يناسب البيانات والأخبار' },
+];
+
+export type SlideMotionPresetId =
+  | 'kinetic_entrance'
+  | 'pulse_showcase'
+  | 'ken_burns'
+  | 'editorial_calm';
+
+export interface SlideMotionPresetMeta {
+  id: SlideMotionPresetId;
+  label: string;
+  hint: string;
+}
+
+export const SLIDE_MOTION_PRESETS: SlideMotionPresetMeta[] = [
+  { id: 'kinetic_entrance', label: 'دخول وخروج حركي كامل', hint: 'رسم الإطارات والزوايا + لمعان ضوئي + نبض الشعار + خروج ناعم' },
+  { id: 'pulse_showcase', label: 'إيقاع ريلز ديناميكي', hint: 'تكبير حيوي + مسح ضوئي لامع + حركة شريط علوي سريعة' },
+  { id: 'ken_burns', label: 'حركة كاميرا ناعمة', hint: 'تقريب سينمائي هادئ للشريحة بدون مؤثرات إضافية' },
+  { id: 'editorial_calm', label: 'ثبات رسمي أنيق', hint: 'مثالي للبيانات والقرارات الرسمية مع بريق خفيف جداً' },
 ];
 
 export type CampaignSlideKind =
@@ -161,6 +197,7 @@ export interface CampaignSlide {
   titleScale: number; // 0.75..1.25
   textAlign: 'right' | 'center';
   transitionId?: SlideTransitionId;
+  motionPreset?: SlideMotionPresetId;
   durationSec?: number; // 1.5..12
   speakerNotes?: string;
   show: CampaignSlideVisibility;
@@ -178,6 +215,7 @@ export interface SocialCampaign {
   fontId?: CampaignFontId;
   accentOverride?: string;
   defaultTransition?: SlideTransitionId;
+  defaultMotionPreset?: SlideMotionPresetId;
   defaultDurationSec?: number;
   formatId: CampaignFormatId;
   sponsorLogoUrl: string;
@@ -773,8 +811,32 @@ export function resolveSlideTransition(
   slide: CampaignSlide,
   campaign: Pick<SocialCampaign, 'defaultTransition'>
 ): SlideTransitionId {
-  const candidate = slide.transitionId ?? campaign.defaultTransition ?? 'wipe_diagonal';
-  return SLIDE_TRANSITIONS.some((t) => t.id === candidate) ? candidate : 'wipe_diagonal';
+  const candidate = slide.transitionId ?? campaign.defaultTransition ?? 'itsu_morph';
+  return SLIDE_TRANSITIONS.some((t) => t.id === candidate) ? candidate : 'itsu_morph';
+}
+
+export function resolveSlideMotionPreset(
+  slide: CampaignSlide,
+  campaign: Pick<SocialCampaign, 'defaultMotionPreset'>
+): SlideMotionPresetId {
+  const candidate = slide.motionPreset ?? campaign.defaultMotionPreset ?? 'kinetic_entrance';
+  return SLIDE_MOTION_PRESETS.some((m) => m.id === candidate) ? candidate : 'kinetic_entrance';
+}
+
+const PRO_CHOREOGRAPHY_ORDER: SlideTransitionId[] = [
+  'itsu_morph',
+  'hex_mosaic',
+  'cube_3d',
+  'ribbon_sweep',
+  'iris_prism',
+  'parallax_curtain',
+];
+
+export function buildAutoProTransitionSequence(count: number): SlideTransitionId[] {
+  const safeCount = Math.max(0, Math.floor(count));
+  return Array.from({ length: safeCount }, (_, i) =>
+    PRO_CHOREOGRAPHY_ORDER[i % PRO_CHOREOGRAPHY_ORDER.length]
+  );
 }
 
 export function resolveSlideDurationSec(
