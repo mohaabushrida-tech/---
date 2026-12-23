@@ -66,7 +66,7 @@ import {
   extractFrameFromVideoFile,
   renderCampaignSlideToCanvas,
 } from '../utils/socialCanvasRenderer';
-import { exportCampaignMotionVideo } from '../utils/socialMotionEngine';
+import { exportChoreographedMotionVideo } from '../utils/elementMotionEngine';
 import {
   CampaignPreviewStage,
   type PreviewFrameMode,
@@ -439,8 +439,8 @@ export function SocialAndSlidesStudio({
   };
 
   const handleExportVideo = async () => {
-    setBusyMessage('جارٍ تجهيز محرك الفيديو بالانتقالات...');
-    const res = await exportCampaignMotionVideo(campaign, {
+    setBusyMessage('جارٍ تجهيز فيديو حركة العناصر المستقلة والموسيقى...');
+    const res = await exportChoreographedMotionVideo(campaign, {
       brand: resolvedBrand,
       onProgress: (label) => setBusyMessage(label),
     });

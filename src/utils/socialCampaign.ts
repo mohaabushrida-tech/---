@@ -216,6 +216,7 @@ export interface SocialCampaign {
   accentOverride?: string;
   defaultTransition?: SlideTransitionId;
   defaultMotionPreset?: SlideMotionPresetId;
+  motionSystemId?: import('./motionChoreography').MotionShowSystemId;
   defaultDurationSec?: number;
   formatId: CampaignFormatId;
   sponsorLogoUrl: string;

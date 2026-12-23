@@ -4,6 +4,7 @@ import {
   Clock,
   FileDown,
   Maximize2,
+  Music,
   Pause,
   Play,
   RotateCcw,
@@ -12,24 +13,28 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  preloadChoreoAssets,
+  renderChoreographedFrame,
+  type ChoreoAssetBundle,
+} from '../../utils/elementMotionEngine';
+import {
+  buildChoreographyTimeline,
+  getMotionShowSystem,
+  MOTION_SHOW_SYSTEMS,
+  type MotionShowSystemId,
+} from '../../utils/motionChoreography';
 import {
   formatDurationClock,
-  getCampaignStylePalette,
   resolveSlideDurationSec,
-  resolveSlideMotionPreset,
-  resolveSlideTransition,
-  SLIDE_TRANSITIONS,
   type OfficialBrandMeta,
-  type SlideTransitionId,
   type SocialCampaign,
 } from '../../utils/socialCampaign';
 import {
-  drawMotionTransitionFrame,
-  drawSlideHoldFrame,
-  prerenderCampaignSlides,
-} from '../../utils/socialMotionEngine';
-import { playLiveTransitionSfx } from '../../utils/transitionAudioEngine';
+  playLiveShowHandOffSfx,
+  renderBuiltInMusicBuffer,
+} from '../../utils/transitionAudioEngine';
 
 interface PresentationPlayerModalProps {
   open: boolean;
@@ -49,10 +54,11 @@ export function PresentationPlayerModal({
   onExportPptx,
 }: PresentationPlayerModalProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const slidesRef = useRef<HTMLCanvasElement[]>([]);
-  const dimsRef = useRef<{ w: number; h: number }>({ w: 1280, h: 720 });
+  const assetsRef = useRef<ChoreoAssetBundle | null>(null);
   const rafRef = useRef<number | null>(null);
   const animatingRef = useRef(false);
+  const musicCtxRef = useRef<AudioContext | null>(null);
+  const musicSrcRef = useRef<AudioBufferSourceNode | null>(null);
 
   const [ready, setReady] = useState(false);
   const [index, setIndex] = useState(initialSlideIndex);
@@ -61,41 +67,72 @@ export function PresentationPlayerModal({
   const [elapsedSec, setElapsedSec] = useState(0);
   const [timerPaused, setTimerPaused] = useState(false);
   const [sfxOn, setSfxOn] = useState(true);
-  const [liveTransitionOverride, setLiveTransitionOverride] = useState<'auto' | SlideTransitionId>('auto');
+  const [musicOn, setMusicOn] = useState(false);
+  const [systemId, setSystemId] = useState<MotionShowSystemId>(
+    campaign.motionSystemId ?? 'magic_morph'
+  );
 
-  const palette = getCampaignStylePalette(campaign.styleId, campaign.accentOverride);
+  const activeSystem = useMemo(() => getMotionShowSystem(systemId), [systemId]);
   const totalSlides = campaign.slides.length;
   const activeSlide = campaign.slides[index] ?? campaign.slides[0];
   const nextSlide = index < totalSlides - 1 ? campaign.slides[index + 1] : null;
 
-  // Prerender crisp 16:9 slide canvases when opening
+  const { segments } = useMemo(() => {
+    const durations = campaign.slides.map((s) =>
+      resolveSlideDurationSec(s, { defaultDurationSec: activeSystem.defaultHoldSec })
+    );
+    return buildChoreographyTimeline(durations, activeSystem.transitionSec);
+  }, [campaign.slides, activeSystem.defaultHoldSec, activeSystem.transitionSec]);
+
+  const stopMusic = useCallback(() => {
+    try {
+      musicSrcRef.current?.stop();
+    } catch {
+      // ignore
+    }
+    musicSrcRef.current = null;
+    if (musicCtxRef.current) {
+      musicCtxRef.current.close().catch(() => {});
+      musicCtxRef.current = null;
+    }
+  }, []);
+
+  // Load real authentic logo & media assets when opened
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
     setReady(false);
-    setIndex(Math.min(initialSlideIndex, Math.max(0, totalSlides - 1)));
+    setSystemId(campaign.motionSystemId ?? 'keynote_kinetic');
+    const startIdx = Math.min(initialSlideIndex, Math.max(0, totalSlides - 1));
+    setIndex(startIdx);
     setElapsedSec(0);
     setTimerPaused(false);
     setAutoPlay(false);
 
     (async () => {
-      const { canvases, width, height } = await prerenderCampaignSlides(
-        campaign,
-        'slides_16_9',
-        brand,
-        0.8
-      );
+      const assets = await preloadChoreoAssets(campaign);
       if (cancelled) return;
-      slidesRef.current = canvases;
-      dimsRef.current = { w: width, h: height };
+      assetsRef.current = assets;
       const canvas = canvasRef.current;
-      if (canvas && canvases.length > 0) {
-        canvas.width = width;
-        canvas.height = height;
+      if (canvas) {
+        canvas.width = 1280;
+        canvas.height = 720;
         const ctx = canvas.getContext('2d');
-        const startIdx = Math.min(initialSlideIndex, canvases.length - 1);
         if (ctx) {
-          drawSlideHoldFrame(ctx, width, height, canvases[startIdx], 0.5, startIdx, canvases.length, palette, false);
+          const seg = segments[startIdx];
+          renderChoreographedFrame({
+            ctx,
+            w: 1280,
+            h: 720,
+            campaign,
+            systemId: campaign.motionSystemId ?? 'keynote_kinetic',
+            brand,
+            assets,
+            timeSec: seg ? seg.startSec + 0.65 : 0.65,
+            globalSec: 0.65,
+            showStoryBar: false,
+            segments,
+          });
         }
       }
       setReady(true);
@@ -104,25 +141,55 @@ export function PresentationPlayerModal({
     return () => {
       cancelled = true;
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      stopMusic();
     };
-  }, [open, campaign, brand, initialSlideIndex, totalSlides, palette]);
+  }, [open, campaign, brand, initialSlideIndex, totalSlides]);
 
-  // Live presentation elapsed timer
+  // Toggle dedicated Show System soundtrack inside Presenter Mode
+  useEffect(() => {
+    if (!open || !musicOn) {
+      stopMusic();
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      stopMusic();
+      const buf = await renderBuiltInMusicBuffer(activeSystem.musicId, 18);
+      if (cancelled || !buf) return;
+      const ctx = new AudioContext();
+      const gain = ctx.createGain();
+      gain.gain.value = 0.42;
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      src.connect(gain);
+      gain.connect(ctx.destination);
+      musicCtxRef.current = ctx;
+      musicSrcRef.current = src;
+      src.start();
+    })();
+    return () => {
+      cancelled = true;
+      stopMusic();
+    };
+  }, [open, musicOn, activeSystem.musicId, stopMusic]);
+
+  // Elapsed presenter timer
   useEffect(() => {
     if (!open || timerPaused) return;
-    const id = window.setInterval(() => {
-      setElapsedSec((prev) => prev + 1);
-    }, 1000);
+    const id = window.setInterval(() => setElapsedSec((prev) => prev + 1), 1000);
     return () => window.clearInterval(id);
   }, [open, timerPaused]);
 
+  // True element-by-element animated hand-off between slides!
   const animateToSlide = useCallback(
     (targetIdx: number) => {
-      if (targetIdx < 0 || targetIdx >= totalSlides || targetIdx === index || animatingRef.current) return;
+      if (targetIdx < 0 || targetIdx >= totalSlides || targetIdx === index || animatingRef.current) {
+        return;
+      }
       const canvas = canvasRef.current;
-      const fromC = slidesRef.current[index];
-      const toC = slidesRef.current[targetIdx];
-      if (!canvas || !fromC || !toC) {
+      const assets = assetsRef.current;
+      if (!canvas || !assets) {
         setIndex(targetIdx);
         return;
       }
@@ -132,47 +199,75 @@ export function PresentationPlayerModal({
         return;
       }
 
-      const { w, h } = dimsRef.current;
-      const transId =
-        liveTransitionOverride === 'auto'
-          ? resolveSlideTransition(campaign.slides[targetIdx], campaign)
-          : liveTransitionOverride;
-      const isPro = SLIDE_TRANSITIONS.find((t) => t.id === transId)?.group === 'pro';
-      const motionPreset = resolveSlideMotionPreset(campaign.slides[targetIdx], campaign);
-      if (sfxOn) playLiveTransitionSfx(transId, 0.72);
-      const start = performance.now();
-      const duration = isPro ? 860 : 580;
+      if (sfxOn) playLiveShowHandOffSfx(activeSystem.id, 0.72);
       animatingRef.current = true;
+      const fromSeg = segments[index];
+      const toSeg = segments[targetIdx];
       setIndex(targetIdx);
 
+      // Build a quick 2-slide virtual timeline so even non-adjacent jumps choreograph cleanly!
+      const pairSegs = buildChoreographyTimeline([2.0, 2.0], activeSystem.transitionSec).segments;
+      const pairCampaign: SocialCampaign = {
+        ...campaign,
+        slides: [campaign.slides[index], campaign.slides[targetIdx]],
+      };
+      const startTime = pairSegs[0].endHoldSec;
+      const durationMs = activeSystem.transitionSec * 1000;
+      const startWall = performance.now();
+      const baseClock = fromSeg?.endHoldSec ?? 0;
+
       const step = (now: number) => {
-        const p = Math.min(1, (now - start) / duration);
-        drawMotionTransitionFrame(ctx, w, h, fromC, toC, transId, p, palette);
-        if (p < 1) {
+        const dt = Math.min(durationMs, now - startWall);
+        const simSec = startTime + dt / 1000;
+        renderChoreographedFrame({
+          ctx,
+          w: 1280,
+          h: 720,
+          campaign: pairCampaign,
+          systemId: activeSystem.id,
+          brand,
+          assets,
+          timeSec: simSec,
+          globalSec: baseClock + dt / 1000,
+          showStoryBar: false,
+          segments: pairSegs,
+        });
+        if (dt < durationMs) {
           rafRef.current = requestAnimationFrame(step);
         } else {
-          drawSlideHoldFrame(ctx, w, h, toC, 0.25, targetIdx, totalSlides, palette, false, motionPreset);
+          // Snap cleanly onto true full-deck counter & hold frame
+          renderChoreographedFrame({
+            ctx,
+            w: 1280,
+            h: 720,
+            campaign,
+            systemId: activeSystem.id,
+            brand,
+            assets,
+            timeSec: toSeg ? toSeg.startSec + 0.5 : 0.5,
+            globalSec: (toSeg?.startSec ?? 0) + 0.5,
+            showStoryBar: false,
+            segments,
+          });
           animatingRef.current = false;
         }
       };
       rafRef.current = requestAnimationFrame(step);
     },
-    [index, totalSlides, campaign, palette, liveTransitionOverride, sfxOn]
+    [index, totalSlides, campaign, activeSystem, brand, sfxOn, segments]
   );
 
   // Auto-advance timer when autoPlay is enabled
   useEffect(() => {
     if (!open || !autoPlay || !ready) return;
-    const holdMs = resolveSlideDurationSec(activeSlide, campaign) * 1000;
+    const holdMs =
+      resolveSlideDurationSec(activeSlide, { defaultDurationSec: activeSystem.defaultHoldSec }) * 1000;
     const timer = window.setTimeout(() => {
-      if (index < totalSlides - 1) {
-        animateToSlide(index + 1);
-      } else {
-        setAutoPlay(false);
-      }
+      if (index < totalSlides - 1) animateToSlide(index + 1);
+      else setAutoPlay(false);
     }, holdMs);
     return () => window.clearTimeout(timer);
-  }, [open, autoPlay, ready, index, totalSlides, activeSlide, campaign, animateToSlide]);
+  }, [open, autoPlay, ready, index, totalSlides, activeSlide, activeSystem.defaultHoldSec, animateToSlide]);
 
   // Keyboard navigation (RTL: ArrowLeft = Next, ArrowRight = Prev)
   useEffect(() => {
@@ -194,10 +289,6 @@ export function PresentationPlayerModal({
 
   if (!open) return null;
 
-  const activeTransMeta = SLIDE_TRANSITIONS.find(
-    (t) => t.id === resolveSlideTransition(activeSlide, campaign)
-  );
-
   return (
     <div
       className="fixed inset-0 z-[120] bg-[#050A14] text-white flex flex-col select-none"
@@ -214,11 +305,9 @@ export function PresentationPlayerModal({
             <span>وضع العرض المباشر</span>
           </span>
           <span className="text-sm font-bold truncate text-white/90">{campaign.name}</span>
-          {activeTransMeta && (
-            <span className="hidden md:inline-block text-[11px] text-white/55 px-2 py-0.5 rounded bg-white/5">
-              الانتقال: {activeTransMeta.label}
-            </span>
-          )}
+          <span className="hidden md:inline-block text-[11px] text-[#34D399] px-2 py-0.5 rounded bg-white/5">
+            {activeSystem.name}
+          </span>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
@@ -233,11 +322,22 @@ export function PresentationPlayerModal({
           </button>
           <button
             type="button"
+            onClick={() => setMusicOn((p) => !p)}
+            className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+              musicOn ? 'bg-[#10B981]/30 text-[#6EE7B7]' : 'bg-white/5 text-white/60 hover:bg-white/10'
+            }`}
+            title="تشغيل موسيقى النظام الخاصة"
+          >
+            <Music className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">{musicOn ? 'الموسيقى تعمل' : 'موسيقى'}</span>
+          </button>
+          <button
+            type="button"
             onClick={() => setSfxOn((p) => !p)}
             className={`p-1.5 rounded-lg cursor-pointer transition-colors ${
               sfxOn ? 'bg-[#0284C7]/30 text-[#38BDF8]' : 'bg-white/5 text-white/45 hover:bg-white/10'
             }`}
-            title={sfxOn ? 'كتم صوت الانتقالات' : 'تفعيل صوت الانتقالات'}
+            title={sfxOn ? 'كتم صوت حركة العناصر' : 'تفعيل صوت حركة العناصر'}
           >
             {sfxOn ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
           </button>
@@ -285,7 +385,7 @@ export function PresentationPlayerModal({
         <div className="flex-1 flex items-center justify-center p-4 sm:p-6 relative min-h-0">
           {!ready && (
             <div className="absolute inset-0 flex items-center justify-center bg-[#050A14]/85 z-10 text-sm text-[#38BDF8] font-bold">
-              جارٍ تجهيز الشرائح والانتقالات السينمائية...
+              جارٍ تجهيز نظام العرض وحركة العناصر...
             </div>
           )}
           <div className="w-full h-full flex items-center justify-center">
@@ -313,7 +413,7 @@ export function PresentationPlayerModal({
                 <div className="text-[10px] font-bold text-white/50 mb-1">الشريحة التالية</div>
                 <div className="text-xs font-bold text-white/85 line-clamp-2">{nextSlide.title}</div>
                 <div className="text-[10px] text-[#34D399] mt-1">
-                  انتقال: {SLIDE_TRANSITIONS.find((t) => t.id === resolveSlideTransition(nextSlide, campaign))?.label}
+                  النظام: {activeSystem.name}
                 </div>
               </div>
             )}
@@ -347,7 +447,6 @@ export function PresentationPlayerModal({
           </button>
         </div>
 
-        {/* Slide quick jump pills */}
         <div className="hidden md:flex items-center gap-1.5 overflow-x-auto max-w-md">
           {campaign.slides.map((s, idx) => (
             <button
@@ -364,22 +463,16 @@ export function PresentationPlayerModal({
 
         <div className="flex items-center gap-2">
           <select
-            value={liveTransitionOverride}
-            onChange={(e) => setLiveTransitionOverride(e.target.value as 'auto' | SlideTransitionId)}
-            aria-label="اختيار انتقال العرض المباشر"
+            value={systemId}
+            onChange={(e) => setSystemId(e.target.value as MotionShowSystemId)}
+            aria-label="اختيار نظام العرض الثابت"
             className="hidden sm:block rounded-lg bg-white/10 border border-white/15 px-2.5 py-1.5 text-[11px] font-bold text-white cursor-pointer"
           >
-            <option value="auto" className="text-[#0F172A]">انتقال الشريحة التلقائي</option>
-            <optgroup label="انتقالات احترافية (PRO)" className="text-[#0F172A]">
-              {SLIDE_TRANSITIONS.filter((t) => t.group === 'pro').map((t) => (
-                <option key={t.id} value={t.id}>★ {t.label}</option>
-              ))}
-            </optgroup>
-            <optgroup label="انتقالات قياسية" className="text-[#0F172A]">
-              {SLIDE_TRANSITIONS.filter((t) => t.group === 'classic').map((t) => (
-                <option key={t.id} value={t.id}>{t.label}</option>
-              ))}
-            </optgroup>
+            {MOTION_SHOW_SYSTEMS.map((sys) => (
+              <option key={sys.id} value={sys.id} className="text-[#0F172A]">
+                {sys.name}
+              </option>
+            ))}
           </select>
           <button
             type="button"
@@ -389,7 +482,7 @@ export function PresentationPlayerModal({
             }`}
           >
             {autoPlay ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-            <span>{autoPlay ? 'إيقاف التشغيل التلقائي' : 'تشغيل تلقائي بالانتقالات'}</span>
+            <span>{autoPlay ? 'إيقاف التشغيل التلقائي' : 'تشغيل تلقائي بالصوت'}</span>
           </button>
         </div>
       </div>
