@@ -62,6 +62,32 @@ export type CampaignFrameId =
 
 export type CampaignFontId = 'cairo_plex' | 'cairo_bold' | 'plex_editorial';
 
+export type StudioModeId = 'posts' | 'presentations' | 'video';
+
+export type SlideTransitionId =
+  | 'fade'
+  | 'slide_rtl'
+  | 'zoom_brand'
+  | 'wipe_diagonal'
+  | 'circle_reveal'
+  | 'blur_lift';
+
+export interface SlideTransitionMeta {
+  id: SlideTransitionId;
+  label: string;
+  shortLabel: string;
+  hint: string;
+}
+
+export const SLIDE_TRANSITIONS: SlideTransitionMeta[] = [
+  { id: 'wipe_diagonal', label: 'مسح قطري بالهوية', shortLabel: 'قطري', hint: 'شريط ألوان ITSU يمسح الشريحة بزاوية سينمائية' },
+  { id: 'slide_rtl', label: 'انزلاق جانبي', shortLabel: 'انزلاق', hint: 'حركة عرض تقديمي سلسة من اليمين إلى اليسار' },
+  { id: 'zoom_brand', label: 'تكبير سينمائي', shortLabel: 'تكبير', hint: 'دخول ناعم مع تكبير عميق وملاصق للعين' },
+  { id: 'circle_reveal', label: 'كشف دائري', shortLabel: 'دائري', hint: 'فتح الشريحة الجديدة من المركز بهالة دائرية' },
+  { id: 'blur_lift', label: 'رفع وتركيز', shortLabel: 'رفع', hint: 'صعود هادئ للشريحة مع تلاشي ضبابي أنيق' },
+  { id: 'fade', label: 'تلاشي ناعم', shortLabel: 'تلاشي', hint: 'انتقال رسمي هادئ يناسب البيانات والأخبار' },
+];
+
 export type CampaignSlideKind =
   | 'cover'
   | 'photo_story'
@@ -134,6 +160,9 @@ export interface CampaignSlide {
   overlayOpacity: number; // 0..92
   titleScale: number; // 0.75..1.25
   textAlign: 'right' | 'center';
+  transitionId?: SlideTransitionId;
+  durationSec?: number; // 1.5..12
+  speakerNotes?: string;
   show: CampaignSlideVisibility;
 }
 
@@ -148,6 +177,8 @@ export interface SocialCampaign {
   frameId?: CampaignFrameId;
   fontId?: CampaignFontId;
   accentOverride?: string;
+  defaultTransition?: SlideTransitionId;
+  defaultDurationSec?: number;
   formatId: CampaignFormatId;
   sponsorLogoUrl: string;
   caption: string;
@@ -736,6 +767,37 @@ export function resolveSlideLayout(slide: CampaignSlide): CampaignLayoutId {
     return slide.layoutId;
   }
   return SLIDE_KIND_META[slide.kind]?.defaultLayout ?? 'editorial_hero';
+}
+
+export function resolveSlideTransition(
+  slide: CampaignSlide,
+  campaign: Pick<SocialCampaign, 'defaultTransition'>
+): SlideTransitionId {
+  const candidate = slide.transitionId ?? campaign.defaultTransition ?? 'wipe_diagonal';
+  return SLIDE_TRANSITIONS.some((t) => t.id === candidate) ? candidate : 'wipe_diagonal';
+}
+
+export function resolveSlideDurationSec(
+  slide: CampaignSlide,
+  campaign: Pick<SocialCampaign, 'defaultDurationSec'>
+): number {
+  const raw = slide.durationSec ?? campaign.defaultDurationSec ?? 3.4;
+  return clampSlideValue(Math.round(raw * 10) / 10, 1.5, 12);
+}
+
+export function getTotalCampaignDurationSec(
+  campaign: Pick<SocialCampaign, 'slides' | 'defaultDurationSec'>
+): number {
+  return Math.round(
+    campaign.slides.reduce((sum, s) => sum + resolveSlideDurationSec(s, campaign), 0) * 10
+  ) / 10;
+}
+
+export function formatDurationClock(totalSec: number): string {
+  const safe = Math.max(0, Math.floor(totalSec));
+  const m = Math.floor(safe / 60);
+  const s = safe % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
 export function clampSlideValue(val: number, min: number, max: number): number {

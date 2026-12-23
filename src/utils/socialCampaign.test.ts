@@ -17,9 +17,14 @@ import {
   CAMPAIGN_STYLES,
   clampSlideValue,
   createStarterCampaign,
+  formatDurationClock,
   getCampaignStylePalette,
+  getTotalCampaignDurationSec,
   PREVIEW_PLATFORMS,
   resolveCampaignStyleId,
+  resolveSlideDurationSec,
+  resolveSlideTransition,
+  SLIDE_TRANSITIONS,
 } from './socialCampaign';
 
 test('Creative identity registries cover 10 layouts, 7 styles, 6 platforms, and 10 formats', () => {
@@ -164,4 +169,28 @@ test('createStarterCampaign supports quote layout and clampSlideValue handles ed
     extraTags: ['#اختبار'],
   });
   assert.ok(caption.includes('#اختبار'));
+});
+
+test('Slide transitions, duration clamping, total runtime, and clock formatting work reliably', () => {
+  assert.equal(SLIDE_TRANSITIONS.length, 6);
+  const camp = createStarterCampaign('event', 'https://itsu.fit.sebhau.edu.ly');
+  const first = camp.slides[0];
+  assert.equal(resolveSlideTransition(first, camp), 'wipe_diagonal');
+  assert.equal(resolveSlideTransition({ ...first, transitionId: 'circle_reveal' }, camp), 'circle_reveal');
+  assert.equal(resolveSlideTransition({ ...first, transitionId: 'unknown' as never }, camp), 'wipe_diagonal');
+
+  assert.equal(resolveSlideDurationSec(first, camp), 3.4);
+  assert.equal(resolveSlideDurationSec({ ...first, durationSec: 0.2 }, camp), 1.5);
+  assert.equal(resolveSlideDurationSec({ ...first, durationSec: 99 }, camp), 12);
+
+  const customCamp = {
+    ...camp,
+    defaultDurationSec: 4,
+    slides: camp.slides.map((s, idx) => ({ ...s, durationSec: idx === 0 ? 5.5 : undefined })),
+  };
+  const expectedTotal = 5.5 + (customCamp.slides.length - 1) * 4;
+  assert.equal(getTotalCampaignDurationSec(customCamp), expectedTotal);
+  assert.equal(formatDurationClock(0), '00:00');
+  assert.equal(formatDurationClock(75.9), '01:15');
+  assert.equal(formatDurationClock(-5), '00:00');
 });

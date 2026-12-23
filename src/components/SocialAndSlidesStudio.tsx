@@ -1,15 +1,19 @@
 import {
   Bookmark,
   Check,
+  Clapperboard,
   Copy,
   Download,
+  FileDown,
   Film,
   ImagePlus,
   LayoutGrid,
   LayoutTemplate,
   Newspaper,
   Palette,
+  Play,
   Plus,
+  Presentation,
   Printer,
   RotateCcw,
   Trash2,
@@ -41,7 +45,9 @@ import {
   loadCampaignDrafts,
   PREVIEW_PLATFORMS,
   resolveSlideLayout,
+  resolveSlideTransition,
   saveCampaignDraft,
+  SLIDE_TRANSITIONS,
   type CampaignLayoutId,
   type CampaignSlide,
   type CampaignSlideVisibility,
@@ -50,19 +56,23 @@ import {
   type PreviewPlatformId,
   type SocialCampaign,
   type StarterCampaignKind,
+  type StudioModeId,
 } from '../utils/socialCampaign';
+import { exportCampaignAsPptx } from '../utils/pptxExporter';
 import {
   exportAllCarouselSlidesAsPng,
-  exportCampaignAnimatedVideo,
   exportCampaignPlatformKit,
   exportCanvasSlideAsPng,
   extractFrameFromVideoFile,
   renderCampaignSlideToCanvas,
 } from '../utils/socialCanvasRenderer';
+import { exportCampaignMotionVideo } from '../utils/socialMotionEngine';
 import {
   CampaignPreviewStage,
   type PreviewFrameMode,
 } from './studio/CampaignPreviewStage';
+import { PresentationPlayerModal } from './studio/PresentationPlayerModal';
+import { VideoAndCapCutStudio } from './studio/VideoAndCapCutStudio';
 
 export interface SocialAndSlidesStudioProps {
   onPrintElement?: (
@@ -224,6 +234,8 @@ export function SocialAndSlidesStudio({
     createStarterCampaign('event', OFFICIAL_PORTAL_URL, resolvedBrand)
   );
   const [activeSlideIndex, setActiveSlideIndex] = useState(0);
+  const [studioMode, setStudioMode] = useState<StudioModeId>('posts');
+  const [presenterOpen, setPresenterOpen] = useState(false);
   const [editorTab, setEditorTab] = useState<EditorTabId>('template');
   const [previewMode, setPreviewMode] = useState<PreviewFrameMode>('clean');
   const [previewPlatform, setPreviewPlatform] = useState<PreviewPlatformId>('instagram');
@@ -411,13 +423,27 @@ export function SocialAndSlidesStudio({
     notify(`تم تنزيل حزمة الحملة كاملة (${count} مقاسات لجميع المنصات).`);
   };
 
+  const handleSwitchStudioMode = (mode: StudioModeId) => {
+    setStudioMode(mode);
+    if (mode === 'presentations' && campaign.formatId !== 'slides_16_9') {
+      setCampaign((prev) => ({ ...prev, formatId: 'slides_16_9' }));
+      setPreviewMode('clean');
+    }
+  };
+
+  const handleExportPptx = async () => {
+    setBusyMessage('جارٍ تجهيز ملف PowerPoint (.pptx)...');
+    const res = await exportCampaignAsPptx(campaign, resolvedBrand, (msg) => setBusyMessage(msg));
+    setBusyMessage(null);
+    notify(res.message);
+  };
+
   const handleExportVideo = async () => {
-    setBusyMessage('جارٍ تجهيز محرك الفيديو...');
-    const res = await exportCampaignAnimatedVideo(
-      campaign,
-      (label) => setBusyMessage(label),
-      resolvedBrand
-    );
+    setBusyMessage('جارٍ تجهيز محرك الفيديو بالانتقالات...');
+    const res = await exportCampaignMotionVideo(campaign, {
+      brand: resolvedBrand,
+      onProgress: (label) => setBusyMessage(label),
+    });
     setBusyMessage(null);
     notify(res.message);
   };
@@ -503,6 +529,103 @@ export function SocialAndSlidesStudio({
         </div>
       </div>
 
+      {/* Dedicated 3-Mode Studio Architecture Switcher */}
+      <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-2 grid grid-cols-1 md:grid-cols-3 gap-2">
+        {(
+          [
+            {
+              id: 'posts' as StudioModeId,
+              title: 'منشورات وحملات التواصل',
+              subtitle: '10 قوالب · 6 منصات · حزمة كاملة PNG',
+              icon: LayoutGrid,
+            },
+            {
+              id: 'presentations' as StudioModeId,
+              title: 'العروض التقديمية الحية',
+              subtitle: 'عرض مباشر بالانتقالات · ملاحظات · تصدير PPTX',
+              icon: Presentation,
+            },
+            {
+              id: 'video' as StudioModeId,
+              title: 'استوديو الفيديو وقوالب CapCut',
+              subtitle: 'معاينة حركة · صوت · Chroma Key · دمج مقاطع',
+              icon: Clapperboard,
+            },
+          ]
+        ).map((m) => {
+          const Icon = m.icon;
+          const active = studioMode === m.id;
+          return (
+            <button
+              key={m.id}
+              type="button"
+              onClick={() => handleSwitchStudioMode(m.id)}
+              className={`flex items-center gap-3 p-3 rounded-lg border text-right transition-all cursor-pointer ${
+                active
+                  ? 'bg-[#0F172A] dark:bg-[#0284C7] border-[#0F172A] dark:border-[#0284C7] text-white shadow-sm'
+                  : 'bg-[#F8FAFC] dark:bg-[#0B1526] border-transparent hover:border-[#0284C7]/40 text-[#0F172A] dark:text-[#E2E8F0]'
+              }`}
+            >
+              <div
+                className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
+                  active ? 'bg-white/15 text-[#38BDF8] dark:text-white' : 'bg-[#0284C7]/12 text-[#0284C7] dark:text-[#38BDF8]'
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-xs sm:text-sm font-extrabold truncate">{m.title}</div>
+                <div className={`text-[11px] truncate ${active ? 'text-white/75' : 'text-[#64748B] dark:text-[#94A3B8]'}`}>
+                  {m.subtitle}
+                </div>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Presentation Mode Quick Action Bar */}
+      {studioMode === 'presentations' && (
+        <div className="bg-gradient-to-l from-[#0F172A] to-[#0C4A6E] text-white rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div className="space-y-0.5">
+            <div className="text-xs font-extrabold flex items-center gap-1.5">
+              <Presentation className="w-4 h-4 text-[#34D399]" />
+              <span>وضع العروض التقديمية (16:9 PowerPoint)</span>
+            </div>
+            <p className="text-[11px] text-white/75">
+              عدّل الشرائح أو أضف ملاحظات المتحدث ثم اعرضها بملء الشاشة أو نزّلها كملف PowerPoint قابل للتعديل.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setPresenterOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#10B981] hover:bg-[#059669] text-[#05121D] text-xs font-extrabold cursor-pointer"
+            >
+              <Play className="w-3.5 h-3.5" />
+              <span>تشغيل العرض المباشر</span>
+            </button>
+            <button
+              type="button"
+              disabled={Boolean(busyMessage)}
+              onClick={() => void handleExportPptx()}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+            >
+              <FileDown className="w-3.5 h-3.5" />
+              <span>تصدير PowerPoint (.pptx)</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSwitchStudioMode('video')}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs font-bold cursor-pointer"
+            >
+              <Film className="w-3.5 h-3.5" />
+              <span>تحويل لفيديو بالانتقالات</span>
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Drafts Drawer */}
       {draftsOpen && (
         <div className="bg-white dark:bg-[#0E1C2F] border border-[#0284C7]/40 rounded-xl p-4 space-y-3">
@@ -572,7 +695,16 @@ export function SocialAndSlidesStudio({
         </div>
       )}
 
-      {/* Main Two-Column Studio Workspace */}
+      {/* Dedicated Video, Live Motion Transitions & CapCut Assets Factory */}
+      {studioMode === 'video' ? (
+        <VideoAndCapCutStudio
+          campaign={campaign}
+          brand={resolvedBrand}
+          onUpdateCampaign={setCampaign}
+          onFeedback={notify}
+        />
+      ) : (
+      /* Main Two-Column Studio Workspace */
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
         {/* Live Preview Stage */}
         <div className="xl:col-span-7 xl:sticky xl:top-20 order-1">
@@ -1132,6 +1264,49 @@ export function SocialAndSlidesStudio({
                   </div>
                 )}
 
+                {/* Presentation Transition & Speaker Notes (available in Presentations & Content) */}
+                <div className="rounded-lg border border-[#BAE6FD] dark:border-[#1E3A5F] bg-[#F0F9FF]/70 dark:bg-[#0B1E36]/60 p-3 space-y-2.5">
+                  <div className="text-[11px] font-bold text-[#0369A1] dark:text-[#7DD3FC]">
+                    الانتقال وملاحظات المتحدث (للعرض المباشر وPowerPoint والفيديو)
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <label className="block space-y-1 text-[11px]">
+                      <span className="font-semibold text-[#475569] dark:text-[#94A3B8]">حركة دخول الشريحة</span>
+                      <select
+                        value={resolveSlideTransition(activeSlide, campaign)}
+                        onChange={(e) => updateSlide({ transitionId: e.target.value as typeof activeSlide.transitionId })}
+                        className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#102238] px-2.5 py-1.5 text-xs text-[#0F172A] dark:text-[#F1F5F9]"
+                      >
+                        {SLIDE_TRANSITIONS.map((t) => (
+                          <option key={t.id} value={t.id}>{t.label}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="block space-y-1 text-[11px]">
+                      <span className="font-semibold text-[#475569] dark:text-[#94A3B8]">المدة في الفيديو (ثانية)</span>
+                      <input
+                        type="number"
+                        min={1.5}
+                        max={12}
+                        step={0.5}
+                        value={activeSlide.durationSec ?? campaign.defaultDurationSec ?? 3.4}
+                        onChange={(e) => updateSlide({ durationSec: Number(e.target.value) })}
+                        className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#102238] px-2.5 py-1.5 text-xs font-mono-tabular text-[#0F172A] dark:text-[#F1F5F9]"
+                      />
+                    </label>
+                  </div>
+                  <label className="block space-y-1 text-[11px]">
+                    <span className="font-semibold text-[#475569] dark:text-[#94A3B8]">ملاحظات المتحدث (Speaker Notes)</span>
+                    <textarea
+                      rows={2}
+                      value={activeSlide.speakerNotes ?? ''}
+                      onChange={(e) => updateSlide({ speakerNotes: e.target.value })}
+                      placeholder="اكتب نقاط الحديث الخاصة بهذه الشريحة — ستظهر في وضع العرض المباشر وداخل PowerPoint..."
+                      className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#102238] px-2.5 py-1.5 text-xs text-[#0F172A] dark:text-[#F1F5F9]"
+                    />
+                  </label>
+                </div>
+
                 {activeLayout === 'timeline_flow' && (
                   <div className="space-y-2">
                     <span className="text-xs font-semibold text-[#475569] dark:text-[#94A3B8]">
@@ -1587,12 +1762,22 @@ export function SocialAndSlidesStudio({
 
                   <button
                     type="button"
+                    onClick={() => void handleExportPptx()}
+                    disabled={Boolean(busyMessage)}
+                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#0284C7] text-white text-xs font-semibold hover:bg-[#0369A1] disabled:opacity-50"
+                  >
+                    <FileDown className="w-4 h-4" aria-hidden="true" />
+                    <span>تصدير عرض PowerPoint قابل للتعديل (.pptx)</span>
+                  </button>
+
+                  <button
+                    type="button"
                     onClick={() => void handleExportVideo()}
                     disabled={Boolean(busyMessage)}
                     className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#047857] text-white text-xs font-semibold hover:bg-[#065F46] disabled:opacity-50"
                   >
                     <Film className="w-4 h-4" aria-hidden="true" />
-                    <span>تصدير فيديو متحرك (Reels / Story / YouTube)</span>
+                    <span>تصدير فيديو كامل بالانتقالات</span>
                   </button>
 
                   {onPrintElement && (
@@ -1612,6 +1797,17 @@ export function SocialAndSlidesStudio({
           </div>
         </div>
       </div>
+      )}
+
+      {/* Full-Screen Live Presentation Player Modal */}
+      <PresentationPlayerModal
+        open={presenterOpen}
+        onClose={() => setPresenterOpen(false)}
+        campaign={campaign}
+        brand={resolvedBrand}
+        initialSlideIndex={safeIndex}
+        onExportPptx={() => void handleExportPptx()}
+      />
 
       {/* Offscreen Print Sheet */}
       <div className="hidden print:block" ref={printSheetRef}>
