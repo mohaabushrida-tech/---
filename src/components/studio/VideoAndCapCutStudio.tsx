@@ -199,11 +199,18 @@ export function VideoAndCapCutStudio({
     };
   }, [campaign, formatId, aspect, brand, activeSystem.id]);
 
-  // Redraw when visual options change while paused
+  // Clamp activeTimelineIdx if slides count shrinks
+  useEffect(() => {
+    if (activeTimelineIdx >= campaign.slides.length) {
+      setActiveTimelineIdx(Math.max(0, campaign.slides.length - 1));
+    }
+  }, [campaign.slides.length, activeTimelineIdx]);
+
+  // Redraw when visual options or slide durations change while paused
   useEffect(() => {
     if (!assetsReady || isPlaying) return;
-    drawAtTime(playheadSec || 0.65, playheadSec || 0.65);
-  }, [showStoryBar, activeSystem.id, stageW, stageH, assetsReady]);
+    drawAtTime(playheadSec || 0.9, playheadSec || 0.9);
+  }, [showStoryBar, activeSystem.id, stageW, stageH, assetsReady, segments]);
 
   // Manage uploaded audio object URL
   useEffect(() => {
@@ -343,12 +350,18 @@ export function VideoAndCapCutStudio({
       ...(applyRecommendedPalette ? { styleId: sys.recommendedStyleId } : {}),
       updatedAt: new Date().toISOString(),
     });
+    // Build fresh segments for the NEW system so timing/morph matches instantly!
+    const sysDurations = campaign.slides.map((s) =>
+      resolveSlideDurationSec(s, { defaultDurationSec: sys.defaultHoldSec })
+    );
+    const sysSegments = buildChoreographyTimeline(sysDurations, sys.transitionSec).segments;
+
     // Jump immediately into a live preview of the overlapping element hand-off!
     if (assetsRef.current && canvasRef.current) {
       setIsPlaying(false);
       if (sfxEnabled) playLiveShowHandOffSfx(sys.id, 0.68);
-      const startTime = segments.length > 1 ? Math.max(0, segments[0].endHoldSec - 0.1) : 0;
-      const demoSpan = segments.length > 1 ? sys.transitionSec + 0.65 : 1.0;
+      const startTime = sysSegments.length > 1 ? Math.max(0, sysSegments[0].endHoldSec - 0.1) : 0;
+      const demoSpan = sysSegments.length > 1 ? sys.transitionSec + 0.65 : 1.0;
       const wallStart = performance.now();
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
 
@@ -375,6 +388,7 @@ export function VideoAndCapCutStudio({
               timeSec: simSec,
               globalSec: simSec,
               showStoryBar,
+              segments: sysSegments,
             });
           }
         }

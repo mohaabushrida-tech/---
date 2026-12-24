@@ -532,8 +532,9 @@ function drawGhostWatermark(
   anchor: MorphAnchorState
 ) {
   if (!system.showGhostType) return;
+  const effLayout = activeSlide.layoutId || 'editorial_hero';
   const ghostText = (
-    activeSlide.dateBig ||
+    (effLayout === 'ticket_event' ? activeSlide.dateBig : '') ||
     activeSlide.refCode ||
     brand.unionCode ||
     'ITSU'
@@ -1153,7 +1154,13 @@ function drawPersistentBrandChrome(
   ctx.fillText(brandFoot, pad, lineY + 34);
 
   const metaParts: string[] = [];
-  if (activeSlide.show.date && activeSlide.dateLabel.trim()) metaParts.push(activeSlide.dateLabel.trim());
+  if (
+    activeSlide.show.date &&
+    activeSlide.dateLabel.trim() &&
+    activeSlide.layoutId !== 'official_decree'
+  ) {
+    metaParts.push(activeSlide.dateLabel.trim());
+  }
   if (activeSlide.show.location && activeSlide.locationLabel.trim()) metaParts.push(activeSlide.locationLabel.trim());
   const rawMeta = metaParts.join(' · ') || `${brand.institutionLabel} — ${brand.universityLabel}`;
   ctx.direction = 'rtl';
@@ -1364,17 +1371,23 @@ function drawSlideElements(ctx: CanvasRenderingContext2D, dc: SlideDrawContext) 
       cy += heroH + gap;
       const rest = stats.slice(1);
       const cols = rest.length >= 2 ? 2 : 1;
+      const rows = Math.max(1, Math.ceil(rest.length / cols));
       const cellW = (contentW - gap * (cols - 1)) / cols;
-      const cellH = Math.min(230, Math.max(170, bodyBottom - cy - 12));
+      const availGridH = Math.max(180, bodyBottom - cy - 12);
+      const cellH = Math.min(220, Math.max(130, (availGridH - gap * (rows - 1)) / rows));
 
       rest.forEach((st, idx) => {
         const col = idx % cols;
+        const row = Math.floor(idx / cols);
         const rx = w - pad - (col + 1) * cellW - col * gap;
+        const ry = cy + row * (cellH + gap);
         const ct = getEl(dc, 4 + idx, totalOrders, idx % 2 === 0 ? 1 : -1);
         const cp = dc.mode === 'enter' && system.animateCounters ? ct.drawProgress : 1;
+        const valLen = Math.max(2, (st.value || '').length);
+        const valFont = Math.max(44, Math.min(72, Math.floor((cellW - 44) / (valLen * 0.62)), Math.floor(cellH * 0.42)));
 
-        withElementTransform(ctx, ct, rx + cellW / 2, cy + cellH / 2, () => {
-          roundedRectPath(ctx, rx, cy, cellW, cellH, 24);
+        withElementTransform(ctx, ct, rx + cellW / 2, ry + cellH / 2, () => {
+          roundedRectPath(ctx, rx, ry, cellW, cellH, 24);
           ctx.fillStyle = palette.surface;
           ctx.fill();
           ctx.strokeStyle = palette.surfaceBorder;
@@ -1390,26 +1403,27 @@ function drawSlideElements(ctx: CanvasRenderingContext2D, dc: SlideDrawContext) 
               ctx,
               st.value,
               rx + cellW / 2,
-              cy + cellH * 0.48,
-              76,
+              ry + cellH * 0.46,
+              valFont,
               idx % 2 === 0 ? palette.secondary : palette.accent,
               cp,
               'center'
             );
           } else {
-            ctx.font = '800 76px "JetBrains Mono", monospace';
-            ctx.fillText(interpolateStatValue(st.value, cp), rx + cellW / 2, cy + cellH * 0.48);
+            ctx.font = `800 ${valFont}px "JetBrains Mono", monospace`;
+            ctx.fillText(interpolateStatValue(st.value, cp), rx + cellW / 2, ry + cellH * 0.46);
           }
           ctx.restore();
+          ctx.textAlign = 'center';
           ctx.fillStyle = palette.ink;
-          ctx.font = `700 25px ${fonts.displayFamily}`;
-          ctx.fillText(st.label, rx + cellW / 2, cy + cellH * 0.72);
+          ctx.font = `700 ${Math.max(19, Math.min(24, Math.floor(cellH * 0.14)))}px ${fonts.displayFamily}`;
+          ctx.fillText(fitLine(ctx, st.label, cellW - 36), rx + cellW / 2, ry + cellH * 0.72);
 
           const pVal = (Math.max(12, Math.min(100, st.progress ?? 78)) / 100) * cp;
-          roundedRectPath(ctx, rx + 30, cy + cellH - 28, cellW - 60, 10, 5);
+          roundedRectPath(ctx, rx + 30, ry + cellH - 24, cellW - 60, 9, 5);
           ctx.fillStyle = palette.surfaceAlt;
           ctx.fill();
-          roundedRectPath(ctx, rx + 30, cy + cellH - 28, (cellW - 60) * pVal, 10, 5);
+          roundedRectPath(ctx, rx + 30, ry + cellH - 24, (cellW - 60) * pVal, 9, 5);
           ctx.fillStyle = idx % 2 === 0 ? palette.secondary : palette.accent;
           ctx.fill();
         });
@@ -1417,14 +1431,16 @@ function drawSlideElements(ctx: CanvasRenderingContext2D, dc: SlideDrawContext) 
     } else {
       const cols = Math.max(1, stats.length);
       const cellW = (contentW - gap * (cols - 1)) / cols;
-      const cellH = Math.min(300, bodyBottom - cy - 18);
+      const cellH = Math.min(280, Math.max(160, bodyBottom - cy - 16));
       stats.forEach((st, idx) => {
         const cx = w - pad - (idx + 1) * cellW - idx * gap;
         const ct = getEl(dc, 3 + idx, totalOrders, idx % 2 === 0 ? 1 : -1);
         const cp = dc.mode === 'enter' && system.animateCounters ? ct.drawProgress : 1;
+        const valLen = Math.max(2, (st.value || '').length);
+        const valFont = Math.max(38, Math.min(72, Math.floor((cellW - 36) / (valLen * 0.64)), Math.floor(cellH * 0.34)));
 
         withElementTransform(ctx, ct, cx + cellW / 2, cy + cellH / 2, () => {
-          roundedRectPath(ctx, cx, cy, cellW, cellH, 26);
+          roundedRectPath(ctx, cx, cy, cellW, cellH, 24);
           ctx.fillStyle = idx === 0 ? palette.accent : palette.surface;
           ctx.fill();
           if (idx !== 0) {
@@ -1441,26 +1457,28 @@ function drawSlideElements(ctx: CanvasRenderingContext2D, dc: SlideDrawContext) 
               ctx,
               st.value,
               cx + cellW / 2,
-              cy + cellH * 0.48,
-              84,
+              cy + cellH * 0.46,
+              valFont,
               idx === 0 ? palette.accentInk : palette.secondary,
               cp,
               'center'
             );
           } else {
-            ctx.font = '800 84px "JetBrains Mono", monospace';
-            ctx.fillText(interpolateStatValue(st.value, cp), cx + cellW / 2, cy + cellH * 0.48);
+            ctx.font = `800 ${valFont}px "JetBrains Mono", monospace`;
+            ctx.fillText(interpolateStatValue(st.value, cp), cx + cellW / 2, cy + cellH * 0.46);
           }
           ctx.restore();
+          ctx.textAlign = 'center';
           ctx.fillStyle = idx === 0 ? palette.accentInk : palette.ink;
-          ctx.font = `700 25px ${fonts.displayFamily}`;
-          ctx.fillText(st.label, cx + cellW / 2, cy + cellH * 0.72);
+          const lblFont = Math.max(17, Math.min(23, Math.floor(cellW * 0.088)));
+          ctx.font = `700 ${lblFont}px ${fonts.displayFamily}`;
+          ctx.fillText(fitLine(ctx, st.label, cellW - 28), cx + cellW / 2, cy + cellH * 0.71);
 
           const pVal = (Math.max(12, Math.min(100, st.progress ?? 82)) / 100) * cp;
-          roundedRectPath(ctx, cx + 32, cy + cellH - 34, cellW - 64, 10, 5);
+          roundedRectPath(ctx, cx + 26, cy + cellH - 30, cellW - 52, 9, 5);
           ctx.fillStyle = idx === 0 ? 'rgba(0,0,0,0.2)' : palette.surfaceAlt;
           ctx.fill();
-          roundedRectPath(ctx, cx + 32, cy + cellH - 34, (cellW - 64) * pVal, 10, 5);
+          roundedRectPath(ctx, cx + 26, cy + cellH - 30, (cellW - 52) * pVal, 9, 5);
           ctx.fillStyle = idx === 0 ? palette.accentInk : palette.accent;
           ctx.fill();
         });
@@ -1484,9 +1502,15 @@ function drawSlideElements(ctx: CanvasRenderingContext2D, dc: SlideDrawContext) 
     });
     cy += 42 + tLines.length * Math.round(baseTitleSize * 0.96) + 28;
 
-    const gap = isWide ? 16 : 22;
-    const itemH = Math.min(126, Math.floor((bodyBottom - cy - gap * Math.max(0, items.length - 1)) / Math.max(1, items.length)));
-    const railX = w - pad - 32;
+    const gap = isWide ? (items.length >= 4 ? 12 : 16) : 20;
+    const availListH = Math.max(120, bodyBottom - cy - 10);
+    const itemH = Math.min(
+      isWide ? 94 : 126,
+      Math.max(46, Math.floor((availListH - gap * Math.max(0, items.length - 1)) / Math.max(1, items.length)))
+    );
+    const railX = w - pad - 30;
+    const nodeR = Math.max(18, Math.min(25, Math.floor(itemH * 0.36)));
+    const itemFont = isWide ? (itemH < 64 ? 20 : 23) : 26;
 
     if (items.length > 1) {
       const railT = getEl(dc, 2, totalOrders, 0);
@@ -1509,11 +1533,11 @@ function drawSlideElements(ctx: CanvasRenderingContext2D, dc: SlideDrawContext) 
 
     items.forEach((item, idx) => {
       const iy = cy + idx * (itemH + gap);
-      const cardW = contentW - 84;
+      const cardW = contentW - 78;
       const cardT = getEl(dc, 3 + idx, totalOrders, 1);
 
       withElementTransform(ctx, cardT, pad + cardW / 2, iy + itemH / 2, () => {
-        roundedRectPath(ctx, pad, iy, cardW, itemH, 20);
+        roundedRectPath(ctx, pad, iy, cardW, itemH, Math.min(18, itemH * 0.3));
         ctx.fillStyle = palette.surface;
         ctx.fill();
         ctx.strokeStyle = palette.surfaceBorder;
@@ -1521,33 +1545,40 @@ function drawSlideElements(ctx: CanvasRenderingContext2D, dc: SlideDrawContext) 
         ctx.stroke();
 
         // Highlight accent side notch
-        roundedRectPath(ctx, pad + cardW - 7, iy + 14, 7, itemH - 28, 3);
+        const notchPad = Math.min(14, Math.floor(itemH * 0.2));
+        roundedRectPath(ctx, pad + cardW - 7, iy + notchPad, 7, itemH - notchPad * 2, 3);
         ctx.fillStyle = idx === 0 ? palette.accent : palette.secondary;
         ctx.fill();
 
         ctx.textAlign = 'right';
         ctx.fillStyle = palette.ink;
-        ctx.font = `600 ${isWide ? 25 : 27}px ${fonts.bodyFamily}`;
-        const lines = wrapLines(ctx, item, cardW - 58, 2);
+        ctx.font = `600 ${itemFont}px ${fonts.bodyFamily}`;
+        const maxLines = itemH >= 74 ? 2 : 1;
+        const lines = wrapLines(ctx, item, cardW - 54, maxLines);
+        const lh = itemFont + 8;
         lines.forEach((line, li) => {
-          ctx.fillText(line, pad + cardW - 28, iy + itemH / 2 + (lines.length === 1 ? 9 : -8 + li * 34));
+          const base =
+            lines.length === 1
+              ? iy + itemH / 2 + Math.round(itemFont * 0.34)
+              : iy + itemH / 2 - Math.round(lh * 0.22) + li * lh;
+          ctx.fillText(line, pad + cardW - 26, base);
         });
       });
 
       // Numbered circle pops in independently right after rail hits it
       withElementTransform(ctx, cardT, railX, iy + itemH / 2, () => {
         ctx.beginPath();
-        ctx.arc(railX, iy + itemH / 2, 26, 0, Math.PI * 2);
+        ctx.arc(railX, iy + itemH / 2, nodeR, 0, Math.PI * 2);
         ctx.fillStyle = idx === 0 ? palette.accent : palette.secondary;
         ctx.fill();
-        ctx.lineWidth = 4;
+        ctx.lineWidth = 3.5;
         ctx.strokeStyle = palette.bgMid;
         ctx.stroke();
         ctx.direction = 'ltr';
         ctx.textAlign = 'center';
         ctx.fillStyle = palette.accentInk;
-        ctx.font = '800 22px "JetBrains Mono", monospace';
-        ctx.fillText(String(idx + 1).padStart(2, '0'), railX, iy + itemH / 2 + 8);
+        ctx.font = `800 ${Math.max(15, Math.min(21, Math.round(nodeR * 0.88)))}px "JetBrains Mono", monospace`;
+        ctx.fillText(String(idx + 1).padStart(2, '0'), railX, iy + itemH / 2 + Math.round(nodeR * 0.32));
       });
     });
 
@@ -1620,17 +1651,17 @@ function drawSlideElements(ctx: CanvasRenderingContext2D, dc: SlideDrawContext) 
     const ctaTopY = ticketY + ticketH - (compactTicket ? 82 : 96);
     let cy = ticketY + (compactTicket ? 28 : 44);
     cy = drawKicker(ctx, dc, innerRight, cy, 'right', getEl(dc, 2, totalOrders, 1));
-    const tSize = Math.round(baseTitleSize * (compactTicket ? 0.72 : 0.8));
+    const tSize = Math.round(baseTitleSize * (compactTicket ? 0.7 : isWide ? 0.78 : 0.64));
     ctx.font = `800 ${tSize}px ${fonts.displayFamily}`;
-    const tLines = wrapLines(ctx, slide.title, innerW, 2);
+    const tLines = wrapLines(ctx, slide.title, innerW, isWide ? 2 : 4);
     tLines.forEach((line, i) => {
       drawMaskedLine(ctx, line, innerRight, cy + tSize * 0.82 + i * (tSize + 10), tSize, getEl(dc, 2 + i, totalOrders, 1), 'right', palette.ink, system);
     });
-    cy += tSize * 0.82 + tLines.length * (tSize + 10) + 8;
+    cy += tSize * 0.82 + tLines.length * (tSize + 10) + 12;
 
     if (slide.subtitle.trim() && cy < ctaTopY - 22) {
-      const subFont = compactTicket ? 21 : isWide ? 23 : 26;
-      const maxSubLines = Math.max(1, Math.min(2, Math.floor((ctaTopY - cy - 10) / (subFont + 12))));
+      const subFont = compactTicket ? 21 : isWide ? 23 : 25;
+      const maxSubLines = Math.max(1, Math.min(isWide ? 2 : 3, Math.floor((ctaTopY - cy - 12) / (subFont + 12))));
       ctx.font = `500 ${subFont}px ${fonts.bodyFamily}`;
       wrapLines(ctx, slide.subtitle, innerW, maxSubLines).forEach((line, i) => {
         drawMaskedLine(ctx, line, innerRight, cy + i * (subFont + 12), subFont, getEl(dc, 4, totalOrders, 1), 'right', palette.muted, system);
@@ -1644,9 +1675,9 @@ function drawSlideElements(ctx: CanvasRenderingContext2D, dc: SlideDrawContext) 
 
   // ---------------- SPOTLIGHT SPEAKER: Orbiting Rings + Side Fly-In Text ----------------
   if (layoutId === 'spotlight_speaker') {
-    const cx = isWide ? pad + 210 : w / 2;
-    const cy = isWide ? bodyTop + availableH * 0.44 : bodyTop + 160;
-    const r = isWide ? 140 : 130;
+    const r = isWide ? Math.min(138, Math.max(96, Math.floor(availableH * 0.3))) : 126;
+    const cx = isWide ? pad + r + 52 : w / 2;
+    const cy = isWide ? bodyTop + availableH * 0.48 : bodyTop + r + 42;
     const totalOrders = 6;
 
     const ringT = getEl(dc, 0, totalOrders, -1);
@@ -1658,7 +1689,7 @@ function drawSlideElements(ctx: CanvasRenderingContext2D, dc: SlideDrawContext) 
       ctx.lineWidth = 3;
       ctx.setLineDash([14, 10]);
       ctx.beginPath();
-      ctx.arc(0, 0, r + 24, 0, Math.PI * 2);
+      ctx.arc(0, 0, r + 22, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
 
@@ -1668,7 +1699,7 @@ function drawSlideElements(ctx: CanvasRenderingContext2D, dc: SlideDrawContext) 
       ctx.strokeStyle = palette.secondary;
       ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.arc(0, 0, r + 42, 0, Math.PI * 1.15);
+      ctx.arc(0, 0, r + 38, 0, Math.PI * 1.15);
       ctx.stroke();
       ctx.restore();
 
@@ -1684,7 +1715,8 @@ function drawSlideElements(ctx: CanvasRenderingContext2D, dc: SlideDrawContext) 
         mg.addColorStop(1, '#10B981');
         ctx.fillStyle = mg;
         ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
-        if (assets.markLight) ctx.drawImage(assets.markLight, cx - 64, cy - 64, 128, 128);
+        const mk = Math.round(r * 0.9);
+        if (assets.markLight) ctx.drawImage(assets.markLight, cx - mk / 2, cy - mk / 2, mk, mk);
       }
       ctx.restore();
 
@@ -1696,22 +1728,26 @@ function drawSlideElements(ctx: CanvasRenderingContext2D, dc: SlideDrawContext) 
     });
 
     const tx = isWide ? w - pad : w / 2;
-    const tMaxW = isWide ? contentW - 440 : contentW - 40;
+    const tMaxW = isWide ? contentW - (r * 2 + 135) : contentW - 40;
     const ta: 'right' | 'center' = isWide ? 'right' : 'center';
-    let ty = isWide ? bodyTop + 42 : cy + r + 68;
+    const ctaY = bodyBottom - (isWide ? 72 : 92);
+    let ty = isWide ? bodyTop + 18 : cy + r + 72;
     ty = drawKicker(ctx, dc, tx, ty, ta, getEl(dc, 1, totalOrders, 1));
 
-    ctx.font = `800 34px ${fonts.displayFamily}`;
-    drawMaskedLine(ctx, slide.speakerName, tx, ty + 34, 34, getEl(dc, 2, totalOrders, 1), ta, palette.accent, system);
-    ctx.font = `500 22px ${fonts.bodyFamily}`;
-    drawMaskedLine(ctx, slide.speakerRole, tx, ty + 68, 22, getEl(dc, 3, totalOrders, 1), ta, palette.muted, system);
+    ctx.font = `800 32px ${fonts.displayFamily}`;
+    drawMaskedLine(ctx, slide.speakerName, tx, ty + 34, 32, getEl(dc, 2, totalOrders, 1), ta, palette.accent, system);
+    ctx.font = `500 20px ${fonts.bodyFamily}`;
+    drawMaskedLine(ctx, slide.speakerRole, tx, ty + 68, 20, getEl(dc, 3, totalOrders, 1), ta, palette.muted, system);
 
-    const ts = Math.round(baseTitleSize * 0.76);
+    const headlineTop = ty + 132;
+    const maxHeadlineLines = isWide ? 2 : 3;
+    const availForTitle = Math.max(80, ctaY - headlineTop - 22);
+    const ts = Math.max(28, Math.min(Math.round(baseTitleSize * 0.72), Math.floor(availForTitle / (maxHeadlineLines * 1.28))));
     ctx.font = `800 ${ts}px ${fonts.displayFamily}`;
-    wrapLines(ctx, slide.title, tMaxW, 3).forEach((line, i) => {
-      drawMaskedLine(ctx, line, tx, ty + 140 + i * (ts + 14), ts, getEl(dc, 3 + i, totalOrders, 1), ta, palette.ink, system);
+    wrapLines(ctx, slide.title, tMaxW, maxHeadlineLines).forEach((line, i) => {
+      drawMaskedLine(ctx, line, tx, headlineTop + i * (ts + 14), ts, getEl(dc, 3 + i, totalOrders, 1), ta, palette.ink, system);
     });
-    drawCtaButton(ctx, dc, tx, bodyBottom - 90, tMaxW, ta, getEl(dc, 5, totalOrders, 1));
+    drawCtaButton(ctx, dc, tx, ctaY, tMaxW, ta, getEl(dc, 5, totalOrders, 1));
 
     ctx.restore();
     return;
@@ -1755,8 +1791,13 @@ function drawSlideElements(ctx: CanvasRenderingContext2D, dc: SlideDrawContext) 
     ctx.fillRect(w / 2 - ruleW / 2, startY + qLines.length * (qs + 16) + 12, ruleW, 6);
     ctx.restore();
 
-    ctx.font = `700 26px ${fonts.bodyFamily}`;
-    drawMaskedLine(ctx, slide.speakerName || brand.unionName, w / 2, startY + qLines.length * (qs + 16) + 64, 26, getEl(dc, 4, totalOrders, 1), 'center', palette.muted, system);
+    const rawQuoteAuthor = (slide.speakerName || '').trim();
+    const quoteAuthor =
+      rawQuoteAuthor && rawQuoteAuthor !== 'د. اسم المتحدث'
+        ? rawQuoteAuthor
+        : slide.subtitle.trim() || brand.unionName;
+    ctx.font = `700 25px ${fonts.bodyFamily}`;
+    drawMaskedLine(ctx, fitLine(ctx, quoteAuthor, contentW - 80), w / 2, startY + qLines.length * (qs + 16) + 64, 25, getEl(dc, 4, totalOrders, 1), 'center', palette.muted, system);
 
     ctx.restore();
     return;
@@ -1799,22 +1840,26 @@ function drawSlideElements(ctx: CanvasRenderingContext2D, dc: SlideDrawContext) 
 
       const rx = w - pad;
       const rw = w - splitX - pad - 24;
-      let cy = bodyTop + 34;
+      const ctaY = bodyBottom - 72;
+      let cy = bodyTop + 18;
       cy = drawKicker(ctx, dc, rx, cy, 'right', getEl(dc, 1, totalOrders, 1));
-      const ts = Math.round(baseTitleSize * 0.92);
+      const ts = Math.round(baseTitleSize * 0.84);
       ctx.font = `800 ${ts}px ${fonts.displayFamily}`;
-      const tLines = wrapLines(ctx, slide.title, rw, 3);
+      const tLines = wrapLines(ctx, slide.title, rw, 2);
       tLines.forEach((line, i) => {
-        drawMaskedLine(ctx, line, rx, cy + 48 + i * (ts + 12), ts, getEl(dc, 2 + i, totalOrders, 1), 'right', palette.ink, system);
+        drawMaskedLine(ctx, line, rx, cy + Math.round(ts * 0.84) + i * (ts + 12), ts, getEl(dc, 2 + i, totalOrders, 1), 'right', palette.ink, system);
       });
-      cy += 48 + tLines.length * (ts + 12) + 18;
-      if (slide.subtitle.trim()) {
-        ctx.font = `500 25px ${fonts.bodyFamily}`;
-        wrapLines(ctx, slide.subtitle, rw, 3).forEach((line, i) => {
-          drawMaskedLine(ctx, line, rx, cy + i * 38, 25, getEl(dc, 4, totalOrders, 1), 'right', palette.muted, system);
+      cy += Math.round(ts * 0.84) + tLines.length * (ts + 12) + 12;
+      if (slide.subtitle.trim() && cy < ctaY - 22) {
+        const subFont = 23;
+        const subLH = 34;
+        const maxSubLines = Math.max(1, Math.min(3, Math.floor((ctaY - cy - 12) / subLH)));
+        ctx.font = `500 ${subFont}px ${fonts.bodyFamily}`;
+        wrapLines(ctx, slide.subtitle, rw, maxSubLines).forEach((line, i) => {
+          drawMaskedLine(ctx, line, rx, cy + i * subLH, subFont, getEl(dc, 4, totalOrders, 1), 'right', palette.muted, system);
         });
       }
-      drawCtaButton(ctx, dc, rx, bodyBottom - 84, rw, 'right', getEl(dc, 5, totalOrders, 1));
+      drawCtaButton(ctx, dc, rx, ctaY, rw, 'right', getEl(dc, 5, totalOrders, 1));
       ctx.restore();
       return;
     }
@@ -1905,7 +1950,8 @@ function drawSlideElements(ctx: CanvasRenderingContext2D, dc: SlideDrawContext) 
       drawMaskedLine(ctx, line, w - pad - innerPad, boxY + 138 + i * (ts + 12), ts, getEl(dc, 2 + i, totalOrders, 1), 'right', palette.ink, system);
     });
 
-    const ruleY = boxY + 162 + stLines.length * (ts + 8);
+    const footerY = boxY + boxH - 36;
+    const ruleY = boxY + 132 + stLines.length * (ts + 8);
     const rt = getEl(dc, 3, totalOrders, 1);
     ctx.save();
     ctx.fillStyle = palette.secondary;
@@ -1913,21 +1959,35 @@ function drawSlideElements(ctx: CanvasRenderingContext2D, dc: SlideDrawContext) 
     ctx.restore();
 
     const bodyText = slide.body.trim() || slide.subtitle.trim();
-    ctx.font = `500 ${isWide ? 26 : 28}px ${fonts.bodyFamily}`;
-    wrapLines(ctx, bodyText, contentW - innerPad * 2, 6).forEach((line, i) => {
-      drawMaskedLine(ctx, line, w - pad - innerPad, ruleY + 56 + i * 44, 27, getEl(dc, 4, totalOrders, 1), 'right', palette.muted, system);
-    });
+    const bFont = isWide ? 22 : 26;
+    const bLH = isWide ? 36 : 42;
+    const bodyStartY = ruleY + 46;
+    const maxBodyLines = Math.max(1, Math.min(isWide ? 4 : 6, Math.floor((footerY - 30 - bodyStartY) / bLH)));
+    ctx.font = `500 ${bFont}px ${fonts.bodyFamily}`;
+    if (bodyStartY < footerY - 26) {
+      wrapLines(ctx, bodyText, contentW - innerPad * 2, maxBodyLines).forEach((line, i) => {
+        drawMaskedLine(ctx, line, w - pad - innerPad, bodyStartY + i * bLH, bFont, getEl(dc, 4, totalOrders, 1), 'right', palette.muted, system);
+      });
+    }
 
-    withElementTransform(ctx, getEl(dc, 5, totalOrders, 0), w / 2, boxY + boxH - 42, () => {
+    withElementTransform(ctx, getEl(dc, 5, totalOrders, 0), w / 2, footerY, () => {
+      ctx.save();
+      ctx.strokeStyle = palette.surfaceBorder;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(pad + innerPad, footerY - 26);
+      ctx.lineTo(w - pad - innerPad, footerY - 26);
+      ctx.stroke();
+      ctx.restore();
       ctx.direction = 'rtl';
       ctx.textAlign = 'left';
       ctx.fillStyle = palette.ink;
-      ctx.font = `800 22px ${fonts.displayFamily}`;
-      ctx.fillText(`المكتب التنفيذي — ${brand.unionCode}`, pad + innerPad, boxY + boxH - 40);
+      ctx.font = `800 ${isWide ? 20 : 22}px ${fonts.displayFamily}`;
+      ctx.fillText(`المكتب التنفيذي — ${brand.unionCode}`, pad + innerPad, footerY + 2);
       ctx.textAlign = 'right';
       ctx.fillStyle = palette.muted;
-      ctx.font = `500 18px ${fonts.bodyFamily}`;
-      ctx.fillText(`صدر في: \u2066${slide.dateLabel || ''}\u2069`, w - pad - innerPad, boxY + boxH - 40);
+      ctx.font = `500 17px ${fonts.bodyFamily}`;
+      ctx.fillText(`صدر في: \u2066${slide.dateLabel || ''}\u2069`, w - pad - innerPad, footerY + 2);
     });
 
     ctx.restore();
@@ -1958,9 +2018,44 @@ function drawSlideElements(ctx: CanvasRenderingContext2D, dc: SlideDrawContext) 
     ctx.restore();
   }
 
+  // Special clean layout for poster_frame (zero overlap between title, QR & CTA!)
+  if (layoutId === 'poster_frame') {
+    const ctaY = bodyBottom - (isWide ? 72 : 104);
+    let py = bodyTop + (isWide ? 10 : 42);
+    py = drawKicker(ctx, dc, w / 2, py, 'center', getEl(dc, 0, totalOrders, 1));
+    const ts = Math.round(baseTitleSize * (isWide ? 0.78 : 0.9));
+    ctx.font = `800 ${ts}px ${fonts.displayFamily}`;
+    const ptLines = wrapLines(ctx, slide.title, contentW - 60, isWide ? 2 : 3);
+    ptLines.forEach((line, i) => {
+      drawMaskedLine(ctx, line, w / 2, py + Math.round(ts * 0.84) + i * (ts + 12), ts, getEl(dc, 1 + i, totalOrders, 1), 'center', palette.ink, system);
+    });
+    py += Math.round(ts * 0.84) + ptLines.length * (ts + 12) + 8;
+
+    const subText = (slide.subtitle || slide.body).trim();
+    if (subText) {
+      const sf = isWide ? 22 : 26;
+      ctx.font = `500 ${sf}px ${fonts.bodyFamily}`;
+      wrapLines(ctx, subText, contentW - 100, isWide ? 1 : 2).forEach((line, i) => {
+        drawMaskedLine(ctx, line, w / 2, py + sf * 0.6 + i * (sf + 12), sf, getEl(dc, 3, totalOrders, 1), 'center', palette.muted, system);
+      });
+      py += (isWide ? 1 : 2) * (sf + 12) + 10;
+    }
+
+    if (qrImg) {
+      const spaceForQr = Math.max(88, ctaY - py - 42);
+      const qs = Math.min(isWide ? 168 : 220, spaceForQr);
+      const qy = py + Math.max(0, (ctaY - py - (qs + 28)) / 2);
+      drawQrCard(ctx, qrImg, w / 2 - qs / 2, qy, qs, 'امسح عبر كاميرا الهاتف', fonts, getEl(dc, 5, totalOrders, 0));
+    }
+
+    drawCtaButton(ctx, dc, w / 2, ctaY, contentW - 80, 'center', getEl(dc, 6, totalOrders, 1));
+    ctx.restore();
+    return;
+  }
+
   const contentRight = layoutId === 'minimal_swiss' ? w - pad - 44 : textX;
   const maxW = contentW - (layoutId === 'minimal_swiss' ? 56 : 0) - (qrImg && isWide ? 230 : 0);
-  const effAlign: 'right' | 'center' = layoutId === 'poster_frame' ? 'center' : align;
+  const effAlign: 'right' | 'center' = align;
   const anchorX = effAlign === 'center' ? w / 2 : contentRight;
 
   const compactHero = isWide && availableH < 430;
@@ -2003,15 +2098,10 @@ function drawSlideElements(ctx: CanvasRenderingContext2D, dc: SlideDrawContext) 
     });
   }
 
-  // Optional QR card (for poster_frame centered above CTA, else bottom-left)
+  // Optional QR card (bottom-left)
   if (qrImg) {
-    if (layoutId === 'poster_frame') {
-      const qs = isWide ? 160 : 210;
-      drawQrCard(ctx, qrImg, w / 2 - qs / 2, Math.min(bodyBottom - qs - 102, cy + 110), qs, 'امسح عبر كاميرا الهاتف', fonts, getEl(dc, 5, totalOrders, 0));
-    } else {
-      const qs = compactHero ? 148 : 172;
-      drawQrCard(ctx, qrImg, pad, bodyBottom - qs - 34, qs, 'امسح للتفاصيل', fonts, getEl(dc, 5, totalOrders, -1));
-    }
+    const qs = compactHero ? 148 : 172;
+    drawQrCard(ctx, qrImg, pad, bodyBottom - qs - 34, qs, 'امسح للتفاصيل', fonts, getEl(dc, 5, totalOrders, -1));
   }
 
   drawCtaButton(
@@ -2046,6 +2136,16 @@ export interface RenderChoreoFrameOptions {
   showStoryBar?: boolean;
   /** Precomputed timeline segments (optional fast path) */
   segments?: ReturnType<typeof buildChoreographyTimeline>['segments'];
+  /**
+   * Optional direct transition override between ANY two real deck slide indices.
+   * Preserves authentic deck counter (e.g. 03 / 10 -> 04 / 10) and real hero logo
+   * first/last state during manual presenter jumps!
+   */
+  transitionPair?: {
+    fromIndex: number;
+    toIndex: number;
+    progress: number; // 0..1
+  };
 }
 
 export function renderChoreographedFrame(opts: RenderChoreoFrameOptions): {
@@ -2054,26 +2154,51 @@ export function renderChoreographedFrame(opts: RenderChoreoFrameOptions): {
 } {
   const {
     ctx,
-    w,
-    h,
+    w: rawW,
+    h: rawH,
     campaign,
     brand,
     assets,
     timeSec,
     globalSec = timeSec,
     showStoryBar = true,
+    transitionPair,
   } = opts;
   const system = getMotionShowSystem(opts.systemId ?? campaign.motionSystemId);
   const palette = getCampaignStylePalette(campaign.styleId, campaign.accentOverride);
   const fonts = getCampaignFontMeta(campaign.fontId);
-  const isWide = w / h >= 1.45;
+
+  // Virtual coordinate space scaling guarantees IDENTICAL typography, spacing,
+  // and zero clipping across EVERY resolution (thumbnails, live stage, presenter, HD export)!
+  const isWide = rawW / Math.max(1, rawH) >= 1.45;
+  const w = isWide ? 1280 : 720;
+  const h = Math.max(360, Math.round(w * (rawH / Math.max(1, rawW))));
+  const scaleX = rawW / w;
+  const scaleY = rawH / h;
+
   const pad = isWide ? Math.round(w * 0.055) : Math.round(w * 0.068);
-  const safeTop = isWide ? Math.round(h * 0.075) : Math.round(h * 0.082);
-  const safeBottom = isWide ? Math.round(h * 0.045) : Math.round(h * 0.07);
+  const safeTop = isWide ? Math.round(h * 0.072) : Math.round(h * 0.08);
+  const safeBottom = isWide ? Math.round(h * 0.042) : Math.round(h * 0.066);
 
   const durations = campaign.slides.map((s) => resolveSlideDurationSec(s, { defaultDurationSec: system.defaultHoldSec }));
   const segments = opts.segments ?? buildChoreographyTimeline(durations, system.transitionSec).segments;
-  const moment = resolveChoreographyAtTime(timeSec, segments);
+  const moment = transitionPair
+    ? {
+        primaryIndex: Math.max(0, Math.min(campaign.slides.length - 1, transitionPair.fromIndex)),
+        primaryMode: 'exit' as const,
+        primaryProgress: clamp01(transitionPair.progress / 0.58),
+        incomingIndex: Math.max(0, Math.min(campaign.slides.length - 1, transitionPair.toIndex)),
+        incomingProgress:
+          transitionPair.progress >= 0.22
+            ? clamp01((transitionPair.progress - 0.22) / 0.78)
+            : 0,
+        transitionProgress: clamp01(transitionPair.progress),
+        storyBarProgress: 1,
+      }
+    : resolveChoreographyAtTime(timeSec, segments);
+
+  ctx.save();
+  ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
 
   // Layer 0: Living Background (continuous, never cuts like paper)
   ctx.clearRect(0, 0, w, h);
@@ -2204,6 +2329,8 @@ export function renderChoreographedFrame(opts: RenderChoreoFrameOptions): {
       globalSec,
     });
   }
+
+  ctx.restore();
 
   return {
     activeSlideIndex:

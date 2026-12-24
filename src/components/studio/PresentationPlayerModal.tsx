@@ -102,7 +102,8 @@ export function PresentationPlayerModal({
     if (!open) return;
     let cancelled = false;
     setReady(false);
-    setSystemId(campaign.motionSystemId ?? 'magic_morph');
+    const initialSysId: MotionShowSystemId = campaign.motionSystemId ?? 'magic_morph';
+    setSystemId(initialSysId);
     const startIdx = Math.min(initialSlideIndex, Math.max(0, totalSlides - 1));
     setIndex(startIdx);
     setElapsedSec(0);
@@ -113,25 +114,32 @@ export function PresentationPlayerModal({
       const assets = await preloadChoreoAssets(campaign);
       if (cancelled) return;
       assetsRef.current = assets;
+      const sys = getMotionShowSystem(initialSysId);
+      const initSegs = buildChoreographyTimeline(
+        campaign.slides.map((s) =>
+          resolveSlideDurationSec(s, { defaultDurationSec: sys.defaultHoldSec })
+        ),
+        sys.transitionSec
+      ).segments;
       const canvas = canvasRef.current;
       if (canvas) {
         canvas.width = 1280;
         canvas.height = 720;
         const ctx = canvas.getContext('2d');
         if (ctx) {
-          const seg = segments[startIdx];
+          const seg = initSegs[startIdx];
           renderChoreographedFrame({
             ctx,
             w: 1280,
             h: 720,
             campaign,
-            systemId: campaign.motionSystemId ?? 'magic_morph',
+            systemId: sys.id,
             brand,
             assets,
-            timeSec: seg ? seg.startSec + 0.65 : 0.65,
-            globalSec: 0.65,
+            timeSec: seg ? seg.startSec + Math.min(1.0, seg.holdSec * 0.45) : 0.9,
+            globalSec: 0.9,
             showStoryBar: false,
-            segments,
+            segments: initSegs,
           });
         }
       }
@@ -143,7 +151,31 @@ export function PresentationPlayerModal({
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
       stopMusic();
     };
-  }, [open, campaign, brand, initialSlideIndex, totalSlides]);
+  }, [open, campaign, brand, initialSlideIndex, totalSlides, stopMusic]);
+
+  // Immediately re-render live stage whenever the presenter switches the Show System!
+  useEffect(() => {
+    if (!open || !ready || animatingRef.current) return;
+    const canvas = canvasRef.current;
+    const assets = assetsRef.current;
+    if (!canvas || !assets) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const seg = segments[index];
+    renderChoreographedFrame({
+      ctx,
+      w: 1280,
+      h: 720,
+      campaign,
+      systemId: activeSystem.id,
+      brand,
+      assets,
+      timeSec: seg ? seg.startSec + Math.min(1.0, seg.holdSec * 0.45) : 0.9,
+      globalSec: seg ? seg.startSec + 0.9 : 0.9,
+      showStoryBar: false,
+      segments,
+    });
+  }, [open, ready, activeSystem.id, segments, index, campaign, brand]);
 
   // Toggle dedicated Show System soundtrack inside Presenter Mode
   useEffect(() => {
@@ -201,41 +233,40 @@ export function PresentationPlayerModal({
 
       if (sfxOn) playLiveShowHandOffSfx(activeSystem.id, 0.72);
       animatingRef.current = true;
-      const fromSeg = segments[index];
+      const fromIndex = index;
+      const fromSeg = segments[fromIndex];
       const toSeg = segments[targetIdx];
       setIndex(targetIdx);
 
-      // Build a quick 2-slide virtual timeline so even non-adjacent jumps choreograph cleanly!
-      const pairSegs = buildChoreographyTimeline([2.0, 2.0], activeSystem.transitionSec).segments;
-      const pairCampaign: SocialCampaign = {
-        ...campaign,
-        slides: [campaign.slides[index], campaign.slides[targetIdx]],
-      };
-      const startTime = pairSegs[0].endHoldSec;
       const durationMs = activeSystem.transitionSec * 1000;
       const startWall = performance.now();
       const baseClock = fromSeg?.endHoldSec ?? 0;
 
       const step = (now: number) => {
         const dt = Math.min(durationMs, now - startWall);
-        const simSec = startTime + dt / 1000;
+        const progress = Math.min(1, dt / Math.max(1, durationMs));
         renderChoreographedFrame({
           ctx,
           w: 1280,
           h: 720,
-          campaign: pairCampaign,
+          campaign,
           systemId: activeSystem.id,
           brand,
           assets,
-          timeSec: simSec,
+          timeSec: baseClock + dt / 1000,
           globalSec: baseClock + dt / 1000,
           showStoryBar: false,
-          segments: pairSegs,
+          segments,
+          transitionPair: {
+            fromIndex,
+            toIndex: targetIdx,
+            progress,
+          },
         });
         if (dt < durationMs) {
           rafRef.current = requestAnimationFrame(step);
         } else {
-          // Snap cleanly onto true full-deck counter & hold frame
+          // Snap cleanly onto true full-deck hold frame
           renderChoreographedFrame({
             ctx,
             w: 1280,
@@ -244,8 +275,8 @@ export function PresentationPlayerModal({
             systemId: activeSystem.id,
             brand,
             assets,
-            timeSec: toSeg ? toSeg.startSec + 0.5 : 0.5,
-            globalSec: (toSeg?.startSec ?? 0) + 0.5,
+            timeSec: toSeg ? toSeg.startSec + Math.min(1.0, toSeg.holdSec * 0.45) : 0.9,
+            globalSec: (toSeg?.startSec ?? 0) + 0.9,
             showStoryBar: false,
             segments,
           });
