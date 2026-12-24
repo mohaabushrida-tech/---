@@ -102,7 +102,7 @@ export function PresentationPlayerModal({
     if (!open) return;
     let cancelled = false;
     setReady(false);
-    setSystemId(campaign.motionSystemId ?? 'keynote_kinetic');
+    setSystemId(campaign.motionSystemId ?? 'magic_morph');
     const startIdx = Math.min(initialSlideIndex, Math.max(0, totalSlides - 1));
     setIndex(startIdx);
     setElapsedSec(0);
@@ -125,7 +125,7 @@ export function PresentationPlayerModal({
             w: 1280,
             h: 720,
             campaign,
-            systemId: campaign.motionSystemId ?? 'keynote_kinetic',
+            systemId: campaign.motionSystemId ?? 'magic_morph',
             brand,
             assets,
             timeSec: seg ? seg.startSec + 0.65 : 0.65,

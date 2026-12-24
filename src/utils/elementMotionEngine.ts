@@ -382,7 +382,7 @@ function drawLivingBackground(
 
   // Continuously drifting geometric pattern tied to the show system
   ctx.save();
-  if (system.chromeStyle === 'matrix' || system.chromeStyle === 'keynote') {
+  if (system.chromeStyle === 'matrix' || system.chromeStyle === 'magic') {
     const size = Math.max(46, Math.min(80, Math.round(w / 15)));
     const dx = size * 1.5;
     const dy = size * Math.sqrt(3);
@@ -424,9 +424,9 @@ function drawLivingBackground(
       ctx.closePath();
       ctx.fill();
     }
-  } else if (system.chromeStyle === 'editorial') {
-    // Crisp editorial architectural grid slowly breathing
-    ctx.strokeStyle = palette.isLight ? 'rgba(15, 23, 42, 0.05)' : 'rgba(255, 255, 255, 0.045)';
+  } else if (system.chromeStyle === 'swiss') {
+    // Crisp Swiss architectural grid slowly breathing
+    ctx.strokeStyle = palette.isLight ? 'rgba(15, 23, 42, 0.055)' : 'rgba(255, 255, 255, 0.045)';
     ctx.lineWidth = 1;
     const step = Math.round(Math.min(w, h) / 10);
     const drift = (globalSec * 5 * s) % step;
@@ -434,6 +434,12 @@ function drawLivingBackground(
       ctx.beginPath();
       ctx.moveTo(gx, 0);
       ctx.lineTo(gx, h);
+      ctx.stroke();
+    }
+    for (let gy = (globalSec * 3 * s) % step; gy < h; gy += step) {
+      ctx.beginPath();
+      ctx.moveTo(0, gy);
+      ctx.lineTo(w, gy);
       ctx.stroke();
     }
   } else {
@@ -446,6 +452,379 @@ function drawLivingBackground(
     ctx.fillStyle = beam;
     ctx.fillRect(0, 0, w, h);
   }
+  ctx.restore();
+}
+
+// ============================================================================
+// LAYER 0.5: DEPTH PARTICLES, GHOST WATERMARK, MORPHING ANCHOR, CROSSHAIRS
+//            & MORPHING VISUAL FRAME (Video 1 & Video 2 Choreography!)
+// ============================================================================
+
+/**
+ * Starry bokeh depth particles + slow-rotating faint luminous hex outlines
+ * for Magic Morph / Tech Matrix / Ceremony atmospheric depth.
+ */
+function drawDepthParticles(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  palette: CampaignStylePalette,
+  system: MotionShowSystemMeta,
+  globalSec: number,
+  anchor: MorphAnchorState
+) {
+  if (!system.showDepthParticles) return;
+  ctx.save();
+  const s = system.ambientSpeed;
+
+  // 28 deterministic starry parallax specks
+  for (let i = 0; i < 28; i++) {
+    const seed = (i + 1) * 1.6180339;
+    const baseX = (Math.sin(seed * 12.9898) * 43758.5453) % 1;
+    const baseY = (Math.cos(seed * 78.233) * 12345.6789) % 1;
+    const px = (((Math.abs(baseX) + (anchor.ghostX - 0.5) * 0.08 * ((i % 3) + 1) + globalSec * 0.006 * s * (i % 2 === 0 ? 1 : -1)) % 1) + 1) % 1;
+    const py = (((Math.abs(baseY) - globalSec * 0.008 * s * (0.4 + (i % 3) * 0.25)) % 1) + 1) % 1;
+    const twinkle = 0.2 + 0.65 * Math.abs(Math.sin(globalSec * (0.8 + (i % 4) * 0.35) + seed * 5));
+    const radius = 1.4 + (i % 3) * 1.1;
+
+    ctx.fillStyle = i % 3 === 0 ? palette.accent : i % 3 === 1 ? palette.secondary : '#FFFFFF';
+    ctx.globalAlpha = palette.isLight ? twinkle * 0.18 : twinkle * 0.42;
+    ctx.beginPath();
+    ctx.arc(px * w, py * h, radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Two large slow-rotating luminous geometric hex outlines floating in deep parallax
+  const cx = w * (0.5 + (anchor.x - 0.5) * 0.22);
+  const cy = h * (0.5 + (anchor.y - 0.5) * 0.18);
+  const baseR = Math.min(w, h) * 0.46;
+
+  ctx.strokeStyle = palette.accent;
+  ctx.lineWidth = 1.4;
+  ctx.globalAlpha = palette.isLight ? 0.09 : 0.16;
+  hexPath(ctx, cx, cy, baseR, globalSec * 0.08 * s + anchor.rotation * 0.3);
+  ctx.stroke();
+
+  ctx.strokeStyle = palette.secondary;
+  ctx.lineWidth = 1;
+  ctx.globalAlpha = palette.isLight ? 0.07 : 0.12;
+  ctx.setLineDash([12, 16]);
+  hexPath(ctx, cx, cy, baseR * 1.18, -globalSec * 0.06 * s - anchor.rotation * 0.2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.restore();
+}
+
+/**
+ * Giant faint rotated ghost watermark text drifting in parallax behind content
+ * (inspired by Video 1's giant vertical/rotated editorial typography!).
+ */
+function drawGhostWatermark(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  brand: OfficialBrandMeta,
+  palette: CampaignStylePalette,
+  fonts: CampaignFontMeta,
+  system: MotionShowSystemMeta,
+  activeSlide: CampaignSlide,
+  anchor: MorphAnchorState
+) {
+  if (!system.showGhostType) return;
+  const ghostText = (
+    activeSlide.dateBig ||
+    activeSlide.refCode ||
+    brand.unionCode ||
+    'ITSU'
+  )
+    .trim()
+    .slice(0, 14);
+  if (!ghostText) return;
+
+  const gx = w * anchor.ghostX;
+  const gy = h * 0.52;
+  const fontSize = Math.round(Math.min(w, h) * (ghostText.length <= 4 ? 0.46 : 0.26));
+
+  ctx.save();
+  ctx.translate(gx, gy);
+  ctx.rotate(system.chromeStyle === 'swiss' ? -Math.PI / 2 : -0.14);
+  ctx.direction = 'ltr';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = `900 ${fontSize}px ${fonts.displayFamily}`;
+  ctx.fillStyle = palette.accent;
+  ctx.globalAlpha = palette.isLight ? 0.055 : 0.065;
+  ctx.fillText(ghostText, 0, 0);
+  // Crisp outer ghost stroke for documentary architectural depth
+  ctx.strokeStyle = palette.ink;
+  ctx.lineWidth = 1.6;
+  ctx.globalAlpha = palette.isLight ? 0.05 : 0.07;
+  ctx.strokeText(ghostText, 0, 0);
+  ctx.restore();
+}
+
+/**
+ * Persistent geometric morphing anchor shape (circle / hexagon / diamond_hex).
+ * NEVER vanishes across slide boundaries — physically glides, scales, arcs,
+ * and rotates smoothly from Slide A's destination slot to Slide B's slot!
+ */
+function drawMorphingHeroAnchor(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  palette: CampaignStylePalette,
+  system: MotionShowSystemMeta,
+  anchor: MorphAnchorState,
+  transitionProgress: number | null,
+  globalSec: number
+) {
+  const cx = w * anchor.x;
+  const cy = h * anchor.y;
+  const r = Math.min(w, h) * anchor.r;
+  const transPulse =
+    transitionProgress !== null ? Math.sin(clamp01(transitionProgress) * Math.PI) : 0;
+
+  ctx.save();
+  // Soft ambient halo behind the morphing anchor
+  const halo = ctx.createRadialGradient(cx, cy, r * 0.15, cx, cy, r * 1.45);
+  halo.addColorStop(0, `${palette.accent}${palette.isLight ? '1E' : '32'}`);
+  halo.addColorStop(1, 'transparent');
+  ctx.fillStyle = halo;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r * 1.45, 0, Math.PI * 2);
+  ctx.fill();
+
+  const fillAlpha = anchor.opacity * (palette.isLight ? 0.2 : 0.24) + transPulse * 0.08;
+  const strokeAlpha = anchor.opacity * (palette.isLight ? 0.45 : 0.58) + transPulse * 0.18;
+
+  const traceShape = (radius: number, rot: number) => {
+    if (system.anchorShape === 'circle') {
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    } else if (system.anchorShape === 'diamond_hex') {
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - radius * 1.05);
+      ctx.lineTo(cx + radius * 0.92, cy - radius * 0.35);
+      ctx.lineTo(cx + radius * 0.92, cy + radius * 0.35);
+      ctx.lineTo(cx, cy + radius * 1.05);
+      ctx.lineTo(cx - radius * 0.92, cy + radius * 0.35);
+      ctx.lineTo(cx - radius * 0.92, cy - radius * 0.35);
+      ctx.closePath();
+    } else {
+      hexPath(ctx, cx, cy, radius, rot);
+    }
+  };
+
+  // Primary bold morphing fill (Video 1's iconic bold traveling shape!)
+  const fg = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+  fg.addColorStop(0, palette.accent);
+  fg.addColorStop(1, palette.secondary);
+  ctx.fillStyle = fg;
+  ctx.globalAlpha = Math.min(0.42, fillAlpha);
+  traceShape(r, anchor.rotation + globalSec * 0.04);
+  ctx.fill();
+
+  // Sharp vector rim + outer echo ring that expands during mid-morph
+  ctx.strokeStyle = palette.accent;
+  ctx.lineWidth = 2.4 + transPulse * 1.6;
+  ctx.globalAlpha = Math.min(0.85, strokeAlpha);
+  traceShape(r, anchor.rotation + globalSec * 0.04);
+  ctx.stroke();
+
+  if (transPulse > 0.04 || system.anchorShape === 'circle') {
+    ctx.strokeStyle = palette.secondary;
+    ctx.lineWidth = 1.4;
+    ctx.globalAlpha = Math.min(0.55, 0.2 + transPulse * 0.35);
+    traceShape(r * (1.09 + transPulse * 0.09), anchor.rotation - globalSec * 0.06);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+/**
+ * Razor-thin architectural crosshair lines sliding continuously to frame the
+ * active anchor slot (signature look of Video 1 `@madar_team`!).
+ */
+function drawSlidingCrosshairs(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  palette: CampaignStylePalette,
+  system: MotionShowSystemMeta,
+  anchor: MorphAnchorState
+) {
+  if (!system.showCrosshairs) return;
+  const cx = w * anchor.crossX;
+  const cy = h * anchor.crossY;
+
+  ctx.save();
+  ctx.strokeStyle = palette.isLight ? 'rgba(15, 23, 42, 0.16)' : 'rgba(255, 255, 255, 0.18)';
+  ctx.lineWidth = 1.1;
+
+  // Full-bleed vertical hairline
+  ctx.beginPath();
+  ctx.moveTo(cx, 0);
+  ctx.lineTo(cx, h);
+  ctx.stroke();
+
+  // Full-bleed horizontal hairline
+  ctx.beginPath();
+  ctx.moveTo(0, cy);
+  ctx.lineTo(w, cy);
+  ctx.stroke();
+
+  // Crisp glowing intersection reticle + tiny tick marks
+  ctx.strokeStyle = palette.accent;
+  ctx.lineWidth = 2.2;
+  ctx.globalAlpha = 0.85;
+  ctx.beginPath();
+  ctx.moveTo(cx - 12, cy);
+  ctx.lineTo(cx + 12, cy);
+  ctx.moveTo(cx, cy - 12);
+  ctx.lineTo(cx, cy + 12);
+  ctx.stroke();
+
+  ctx.fillStyle = palette.accent;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+/**
+ * Persistent morphing visual frame outline that smoothly glides & resizes across
+ * slides and cross-wipes between outgoing/incoming slide photography!
+ */
+function drawMorphingVisualFrame(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  palette: CampaignStylePalette,
+  assets: ChoreoAssetBundle,
+  primarySlide: CampaignSlide,
+  incomingSlide: CampaignSlide | null,
+  transitionProgress: number | null,
+  anchor: MorphAnchorState,
+  globalSec: number
+) {
+  const fx = anchor.frameX * w;
+  const fy = anchor.frameY * h;
+  const fw = Math.max(8, anchor.frameW * w);
+  const fh = Math.max(8, anchor.frameH * h);
+  const fr = anchor.frameRadius;
+  const tp = transitionProgress ?? 0;
+  const imgA = assets.slideImages.get(primarySlide.id) ?? null;
+  const imgB = incomingSlide ? assets.slideImages.get(incomingSlide.id) ?? null : null;
+
+  ctx.save();
+  // Cross-wipe only when actively morphing between two slides that have photos
+  if (transitionProgress !== null && (imgA || imgB) && fw > 60 && fh > 60) {
+    roundedRectPath(ctx, fx, fy, fw, fh, fr);
+    ctx.save();
+    ctx.clip();
+    ctx.globalAlpha = 0.22;
+    if (imgA) {
+      drawCover(ctx, imgA, fx, fy, fw, fh, 1.04 + tp * 0.06);
+    }
+    if (imgB) {
+      // Wipe reveal from right to left inside the morphing frame!
+      const wipeW = fw * easeInOutQuart(clamp01(tp));
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(fx + fw - wipeW, fy, wipeW, fh);
+      ctx.clip();
+      ctx.globalAlpha = 0.34;
+      drawCover(ctx, imgB, fx, fy, fw, fh, 1.08 - tp * 0.05);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  // Subtle architectural frame border echoing the morphing destination slot
+  const frameAlpha =
+    transitionProgress !== null
+      ? 0.22 + Math.sin(clamp01(tp) * Math.PI) * 0.38
+      : 0.08 + 0.03 * Math.sin(globalSec * 1.4);
+  if (fw > 40 && fh > 40) {
+    roundedRectPath(ctx, fx, fy, fw, fh, fr);
+    ctx.strokeStyle = palette.accent;
+    ctx.lineWidth = transitionProgress !== null ? 2 : 1.1;
+    ctx.globalAlpha = palette.isLight ? frameAlpha * 0.7 : frameAlpha;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/**
+ * Mechanical spinning vertical odometer reel renderer (inspired directly by
+ * Video 1's `0000 -> 1905 -> 1975` spinning digit counter!).
+ */
+function drawOdometerText(
+  ctx: CanvasRenderingContext2D,
+  targetStr: string,
+  centerX: number,
+  baselineY: number,
+  fontSize: number,
+  color: string,
+  progress: number,
+  align: 'center' | 'right' | 'left' = 'center',
+  fontFamily = '"JetBrains Mono", monospace'
+) {
+  const clean = targetStr || '';
+  if (!clean) return;
+  const reels = computeOdometerReels(clean, progress);
+
+  ctx.save();
+  ctx.direction = 'ltr';
+  ctx.font = `800 ${fontSize}px ${fontFamily}`;
+  ctx.fillStyle = color;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+
+  const digitAdvance = Math.max(fontSize * 0.62, ctx.measureText('8').width * 1.04);
+  const widths = reels.map((r) => (r.isDigit ? digitAdvance : ctx.measureText(r.char).width + 2));
+  const totalW = widths.reduce((sum, item) => sum + item, 0);
+  let cursorX =
+    align === 'center' ? centerX - totalW / 2 : align === 'right' ? centerX - totalW : centerX;
+
+  const lineH = Math.ceil(fontSize * 1.08);
+  const clipTop = baselineY - Math.ceil(fontSize * 0.88);
+  const clipH = Math.ceil(fontSize * 1.12);
+
+  const baseAlpha = ctx.globalAlpha;
+  reels.forEach((reel, idx) => {
+    const cw = widths[idx];
+    const cx = cursorX + cw / 2;
+    cursorX += cw;
+
+    if (!reel.isDigit) {
+      ctx.globalAlpha = baseAlpha;
+      ctx.fillText(reel.char, cx, baselineY);
+      return;
+    }
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(cx - cw * 0.56, clipTop, cw * 1.12, clipH);
+    ctx.clip();
+
+    if (reel.frac <= 0.001) {
+      ctx.globalAlpha = baseAlpha;
+      ctx.fillText(String(reel.floorDigit), cx, baselineY);
+    } else {
+      const yOut = baselineY - reel.frac * lineH;
+      const yIn = baselineY + (1 - reel.frac) * lineH;
+      ctx.globalAlpha = baseAlpha * (1 - reel.frac * 0.35);
+      ctx.fillText(String(reel.floorDigit), cx, yOut);
+      ctx.globalAlpha = baseAlpha;
+      ctx.fillText(String(reel.nextDigit), cx, yIn);
+    }
+    ctx.restore();
+  });
+
   ctx.restore();
 }
 
@@ -473,7 +852,8 @@ function drawPersistentBrandChrome(
   activeSlide: CampaignSlide,
   storyProgress: number,
   showStoryBar: boolean,
-  globalSec: number
+  globalSec: number,
+  anchor: MorphAnchorState
 ): number {
   const mark = palette.isLight ? assets.markColor : assets.markLight;
 
@@ -518,8 +898,8 @@ function drawPersistentBrandChrome(
     }
   }
 
-  // 3. Anchored corner reticle ticks (matrix/keynote subtle elegance)
-  if (system.chromeStyle === 'matrix' || system.chromeStyle === 'keynote') {
+  // 3. Anchored corner reticle ticks (matrix/magic subtle elegance)
+  if (system.chromeStyle === 'matrix' || system.chromeStyle === 'magic') {
     const inset = Math.round(Math.min(w, h) * 0.024);
     const len = Math.max(24, Math.round(Math.min(w, h) * 0.036));
     ctx.save();
@@ -542,57 +922,140 @@ function drawPersistentBrandChrome(
     ctx.restore();
   }
 
-  // 4. Anchored authentic ITSU logo mark (subtle arrival pulse ONLY during transition!)
-  const markSize = isWide ? 66 : 72;
+  // 4. Authentic ITSU logo mark — Magic-Move GLIDE when system.morphHeroLogo is true!
+  const baseMarkSize = isWide ? 66 : 72;
   const topY = safeTop;
   const pulse =
     transitionProgress !== null
       ? Math.sin(clamp01(transitionProgress) * Math.PI)
       : 0;
-  const markCx = w - pad - markSize / 2;
-  const markCy = topY + markSize / 2;
 
-  if (pulse > 0.02) {
+  let bodyTop = topY + baseMarkSize + (isWide ? 24 : 32);
+
+  if (system.morphHeroLogo) {
+    // Glides smoothly from large hero prominence (Slide 0 & Closing Slide)
+    // to sleek compact top-center dock (Content Slides)!
+    const markCx = anchor.logoX * w;
+    const markCy = anchor.logoY * h;
+    const drawSize = baseMarkSize * anchor.logoScale;
+    const heroFactor = clamp01((anchor.logoScale - 0.96) / 0.52);
+
+    // Expanding luminous hex halo during morph glide or hero prominence
+    if (pulse > 0.02 || heroFactor > 0.1) {
+      ctx.save();
+      ctx.strokeStyle = palette.accent;
+      ctx.lineWidth = 2.2;
+      ctx.globalAlpha = Math.max(pulse * 0.65, heroFactor * 0.3);
+      hexPath(
+        ctx,
+        markCx,
+        markCy,
+        drawSize * (0.62 + pulse * 0.22 + 0.03 * Math.sin(globalSec * 2)),
+        pulse * 0.45 + globalSec * 0.12
+      );
+      ctx.stroke();
+      ctx.restore();
+    }
+
     ctx.save();
-    ctx.strokeStyle = palette.accent;
-    ctx.lineWidth = 2.5;
-    ctx.globalAlpha = pulse * 0.65;
-    hexPath(ctx, markCx, markCy, markSize * (0.6 + pulse * 0.25), pulse * 0.45);
-    ctx.stroke();
+    if (pulse > 0) {
+      ctx.translate(markCx, markCy);
+      ctx.scale(1 + pulse * 0.06, 1 + pulse * 0.06);
+      ctx.translate(-markCx, -markCy);
+    }
+    if (mark) {
+      ctx.drawImage(mark, markCx - drawSize / 2, markCy - drawSize / 2, drawSize, drawSize);
+    } else {
+      hexPath(ctx, markCx, markCy, drawSize * 0.42, -Math.PI / 2);
+      ctx.strokeStyle = palette.ink;
+      ctx.lineWidth = 3.5;
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Centered Union Name beneath the gliding logo
+    ctx.save();
+    ctx.direction = 'rtl';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = palette.ink;
+    ctx.font = `800 ${Math.round((isWide ? 18 : 20) + heroFactor * 5)}px ${fonts.displayFamily}`;
+    const labelY = markCy + drawSize / 2 + Math.round(20 + heroFactor * 6);
+    ctx.fillText(brand.unionName, markCx, labelY);
+    if (heroFactor > 0.25) {
+      ctx.globalAlpha = heroFactor * 0.85;
+      ctx.fillStyle = palette.muted;
+      ctx.font = `500 ${isWide ? 14 : 16}px ${fonts.bodyFamily}`;
+      ctx.fillText(
+        `${brand.institutionLabel} · ${brand.universityLabel} · \u2066${brand.unionCode}\u2069`,
+        markCx,
+        labelY + 21
+      );
+    }
+    ctx.restore();
+
+    // Small pinned union code chip on top-right so header stays balanced
+    ctx.save();
+    ctx.direction = 'ltr';
+    ctx.textAlign = 'right';
+    ctx.fillStyle = palette.accent;
+    ctx.font = '800 18px "JetBrains Mono", monospace';
+    ctx.fillText(brand.unionCode, w - pad, topY + 28);
+    ctx.restore();
+
+    // Ensure slide headlines start cleanly BELOW the gliding hero logo & caption!
+    const clearance = labelY + (heroFactor > 0.25 ? 36 : 16);
+    bodyTop = Math.max(bodyTop, clearance);
+  } else {
+    // Classic anchored top-right lockup (Swiss Editorial / Broadcast News)
+    const markSize = baseMarkSize;
+    const markCx = w - pad - markSize / 2;
+    const markCy = topY + markSize / 2;
+
+    if (pulse > 0.02) {
+      ctx.save();
+      ctx.strokeStyle = palette.accent;
+      ctx.lineWidth = 2.5;
+      ctx.globalAlpha = pulse * 0.65;
+      hexPath(ctx, markCx, markCy, markSize * (0.6 + pulse * 0.25), pulse * 0.45);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.save();
+    if (pulse > 0) {
+      ctx.translate(markCx, markCy);
+      ctx.scale(1 + pulse * 0.08, 1 + pulse * 0.08);
+      ctx.translate(-markCx, -markCy);
+    }
+    if (mark) {
+      ctx.drawImage(mark, w - pad - markSize, topY, markSize, markSize);
+    } else {
+      hexPath(ctx, markCx, markCy, markSize * 0.42, -Math.PI / 2);
+      ctx.strokeStyle = palette.ink;
+      ctx.lineWidth = 3.5;
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Official exact Union Name + Institution (pinned!)
+    ctx.save();
+    ctx.direction = 'rtl';
+    ctx.textAlign = 'right';
+    ctx.fillStyle = palette.ink;
+    ctx.font = `800 ${isWide ? 24 : 25}px ${fonts.displayFamily}`;
+    ctx.fillText(brand.unionName, w - pad - markSize - 16, topY + markSize * 0.44);
+    ctx.fillStyle = palette.muted;
+    ctx.font = `500 ${isWide ? 17 : 18}px ${fonts.bodyFamily}`;
+    ctx.fillText(
+      `${brand.institutionLabel} · ${brand.universityLabel} · \u2066${brand.unionCode}\u2069`,
+      w - pad - markSize - 16,
+      topY + markSize * 0.8
+    );
     ctx.restore();
   }
 
-  ctx.save();
-  if (pulse > 0) {
-    ctx.translate(markCx, markCy);
-    ctx.scale(1 + pulse * 0.08, 1 + pulse * 0.08);
-    ctx.translate(-markCx, -markCy);
-  }
-  if (mark) {
-    ctx.drawImage(mark, w - pad - markSize, topY, markSize, markSize);
-  } else {
-    hexPath(ctx, markCx, markCy, markSize * 0.42, -Math.PI / 2);
-    ctx.strokeStyle = palette.ink;
-    ctx.lineWidth = 3.5;
-    ctx.stroke();
-  }
-  ctx.restore();
-
-  // Official exact Union Name + Institution (pinned!)
-  ctx.save();
-  ctx.direction = 'rtl';
-  ctx.textAlign = 'right';
-  ctx.fillStyle = palette.ink;
-  ctx.font = `800 ${isWide ? 24 : 25}px ${fonts.displayFamily}`;
-  ctx.fillText(brand.unionName, w - pad - markSize - 16, topY + markSize * 0.44);
-  ctx.fillStyle = palette.muted;
-  ctx.font = `500 ${isWide ? 17 : 18}px ${fonts.bodyFamily}`;
-  ctx.fillText(
-    `${brand.institutionLabel} · ${brand.universityLabel} · \u2066${brand.unionCode}\u2069`,
-    w - pad - markSize - 16,
-    topY + markSize * 0.8
-  );
-  ctx.restore();
+  // Convenience alias for counter vertical alignment below
+  const markSize = baseMarkSize;
 
   // Broadcast live badge indicator (left side) OR rolling odometer slide counter!
   if (totalSlides > 1) {
@@ -700,7 +1163,7 @@ function drawPersistentBrandChrome(
   ctx.fillText(fitLine(ctx, rawMeta, Math.max(160, w - pad * 2 - bfw - 40)), w - pad, lineY + 34);
   ctx.restore();
 
-  return topY + markSize + (isWide ? 24 : 32);
+  return bodyTop;
 }
 
 // ============================================================================
@@ -877,8 +1340,17 @@ function drawSlideElements(ctx: CanvasRenderingContext2D, dc: SlideDrawContext) 
         ctx.fillStyle = palette.accentInk;
         ctx.font = `700 30px ${fonts.displayFamily}`;
         ctx.fillText(hero.label, w - pad - 44, cy + 72);
-        ctx.font = '800 102px "JetBrains Mono", monospace';
-        ctx.fillText(interpolateStatValue(hero.value, countP), w - pad - 44, cy + heroH - 64);
+        ctx.save();
+        ctx.direction = 'ltr';
+        ctx.textAlign = 'right';
+        ctx.fillStyle = palette.accentInk;
+        if (dc.mode === 'enter' && system.animateCounters) {
+          drawOdometerText(ctx, hero.value, w - pad - 44, cy + heroH - 64, 102, palette.accentInk, countP, 'right');
+        } else {
+          ctx.font = '800 102px "JetBrains Mono", monospace';
+          ctx.fillText(interpolateStatValue(hero.value, countP), w - pad - 44, cy + heroH - 64);
+        }
+        ctx.restore();
 
         const prog = (Math.max(8, Math.min(100, hero.progress ?? 86)) / 100) * countP;
         roundedRectPath(ctx, pad + 44, cy + heroH - 36, contentW - 88, 12, 6);
@@ -909,10 +1381,26 @@ function drawSlideElements(ctx: CanvasRenderingContext2D, dc: SlideDrawContext) 
           ctx.lineWidth = 2;
           ctx.stroke();
 
+          ctx.save();
+          ctx.direction = 'ltr';
           ctx.textAlign = 'center';
           ctx.fillStyle = idx % 2 === 0 ? palette.secondary : palette.accent;
-          ctx.font = '800 76px "JetBrains Mono", monospace';
-          ctx.fillText(interpolateStatValue(st.value, cp), rx + cellW / 2, cy + cellH * 0.48);
+          if (dc.mode === 'enter' && system.animateCounters) {
+            drawOdometerText(
+              ctx,
+              st.value,
+              rx + cellW / 2,
+              cy + cellH * 0.48,
+              76,
+              idx % 2 === 0 ? palette.secondary : palette.accent,
+              cp,
+              'center'
+            );
+          } else {
+            ctx.font = '800 76px "JetBrains Mono", monospace';
+            ctx.fillText(interpolateStatValue(st.value, cp), rx + cellW / 2, cy + cellH * 0.48);
+          }
+          ctx.restore();
           ctx.fillStyle = palette.ink;
           ctx.font = `700 25px ${fonts.displayFamily}`;
           ctx.fillText(st.label, rx + cellW / 2, cy + cellH * 0.72);
@@ -944,10 +1432,26 @@ function drawSlideElements(ctx: CanvasRenderingContext2D, dc: SlideDrawContext) 
             ctx.lineWidth = 2;
             ctx.stroke();
           }
+          ctx.save();
+          ctx.direction = 'ltr';
           ctx.textAlign = 'center';
           ctx.fillStyle = idx === 0 ? palette.accentInk : palette.secondary;
-          ctx.font = '800 84px "JetBrains Mono", monospace';
-          ctx.fillText(interpolateStatValue(st.value, cp), cx + cellW / 2, cy + cellH * 0.48);
+          if (dc.mode === 'enter' && system.animateCounters) {
+            drawOdometerText(
+              ctx,
+              st.value,
+              cx + cellW / 2,
+              cy + cellH * 0.48,
+              84,
+              idx === 0 ? palette.accentInk : palette.secondary,
+              cp,
+              'center'
+            );
+          } else {
+            ctx.font = '800 84px "JetBrains Mono", monospace';
+            ctx.fillText(interpolateStatValue(st.value, cp), cx + cellW / 2, cy + cellH * 0.48);
+          }
+          ctx.restore();
           ctx.fillStyle = idx === 0 ? palette.accentInk : palette.ink;
           ctx.font = `700 25px ${fonts.displayFamily}`;
           ctx.fillText(st.label, cx + cellW / 2, cy + cellH * 0.72);
@@ -1053,11 +1557,12 @@ function drawSlideElements(ctx: CanvasRenderingContext2D, dc: SlideDrawContext) 
 
   // ---------------- TICKET EVENT: Stub slides from Left, Body from Right! ----------------
   if (layoutId === 'ticket_event') {
-    const ticketY = bodyTop + (isWide ? 18 : 34);
-    const ticketH = Math.min(availableH - 28, isWide ? 450 : 740);
+    const ticketY = bodyTop + (isWide ? 10 : 28);
+    const ticketH = Math.min(availableH - (isWide ? 18 : 28), isWide ? 420 : 740);
     const stubW = isWide ? 300 : Math.round(contentW * 0.34);
     const bodyW = contentW - stubW;
     const totalOrders = 6;
+    const compactTicket = ticketH < 395;
 
     const stubT = getEl(dc, 0, totalOrders, -1); // Left side joins from LEFT!
     const mainT = getEl(dc, 1, totalOrders, 1);  // Right side joins from RIGHT!
@@ -1071,16 +1576,30 @@ function drawSlideElements(ctx: CanvasRenderingContext2D, dc: SlideDrawContext) 
       ctx.fillStyle = sg;
       ctx.fill();
 
+      const qs = qrImg ? Math.min(stubW - 64, compactTicket ? 122 : isWide ? 142 : 182) : 0;
+      const qrY = qrImg ? ticketY + ticketH - qs - (compactTicket ? 42 : 48) : 0;
+      const dateNum = slide.dateBig || '29';
+      const dateProg = dc.mode === 'enter' ? stubT.drawProgress : 1;
+      const dateSize = compactTicket ? 86 : isWide ? 100 : 118;
+      const dateY = qrImg ? ticketY + Math.max(dateSize * 0.92, (qrY - ticketY) * 0.56) : ticketY + ticketH * 0.48;
+
+      drawOdometerText(
+        ctx,
+        dateNum,
+        pad + stubW / 2,
+        dateY,
+        dateSize,
+        palette.accentInk,
+        dateProg,
+        'center'
+      );
       ctx.textAlign = 'center';
       ctx.fillStyle = palette.accentInk;
-      ctx.font = `800 ${isWide ? 108 : 118}px "JetBrains Mono", monospace`;
-      ctx.fillText(slide.dateBig || '29', pad + stubW / 2, ticketY + (qrImg ? ticketH * 0.34 : ticketH * 0.48));
-      ctx.font = `800 ${isWide ? 34 : 36}px ${fonts.displayFamily}`;
-      ctx.fillText(slide.dateMonth || 'ديسمبر', pad + stubW / 2, ticketY + (qrImg ? ticketH * 0.45 : ticketH * 0.6));
+      ctx.font = `800 ${compactTicket ? 28 : isWide ? 32 : 36}px ${fonts.displayFamily}`;
+      ctx.fillText(slide.dateMonth || 'ديسمبر', pad + stubW / 2, dateY + (compactTicket ? 36 : 44));
 
       if (qrImg) {
-        const qs = Math.min(stubW - 56, isWide ? 156 : 182);
-        drawQrCard(ctx, qrImg, pad + (stubW - qs) / 2, ticketY + ticketH - qs - 52, qs, 'بطاقة التسجيل', fonts, getEl(dc, 4, totalOrders, -1));
+        drawQrCard(ctx, qrImg, pad + (stubW - qs) / 2, qrY, qs, 'بطاقة التسجيل', fonts, getEl(dc, 4, totalOrders, -1));
       }
     });
 
@@ -1097,24 +1616,27 @@ function drawSlideElements(ctx: CanvasRenderingContext2D, dc: SlideDrawContext) 
       ctx.stroke();
     });
 
-    // Elements INSIDE the ticket body animate individually!
-    let cy = ticketY + 50;
+    // Elements INSIDE the ticket body animate individually with safe vertical fit!
+    const ctaTopY = ticketY + ticketH - (compactTicket ? 82 : 96);
+    let cy = ticketY + (compactTicket ? 28 : 44);
     cy = drawKicker(ctx, dc, innerRight, cy, 'right', getEl(dc, 2, totalOrders, 1));
-    const tSize = Math.round(baseTitleSize * 0.84);
+    const tSize = Math.round(baseTitleSize * (compactTicket ? 0.72 : 0.8));
     ctx.font = `800 ${tSize}px ${fonts.displayFamily}`;
-    const tLines = wrapLines(ctx, slide.title, innerW, 3);
+    const tLines = wrapLines(ctx, slide.title, innerW, 2);
     tLines.forEach((line, i) => {
-      drawMaskedLine(ctx, line, innerRight, cy + 44 + i * (tSize + 12), tSize, getEl(dc, 2 + i, totalOrders, 1), 'right', palette.ink, system);
+      drawMaskedLine(ctx, line, innerRight, cy + tSize * 0.82 + i * (tSize + 10), tSize, getEl(dc, 2 + i, totalOrders, 1), 'right', palette.ink, system);
     });
-    cy += 44 + tLines.length * (tSize + 12) + 16;
+    cy += tSize * 0.82 + tLines.length * (tSize + 10) + 8;
 
-    if (slide.subtitle.trim()) {
-      ctx.font = `500 ${isWide ? 24 : 26}px ${fonts.bodyFamily}`;
-      wrapLines(ctx, slide.subtitle, innerW, 3).forEach((line, i) => {
-        drawMaskedLine(ctx, line, innerRight, cy + i * 38, 25, getEl(dc, 4, totalOrders, 1), 'right', palette.muted, system);
+    if (slide.subtitle.trim() && cy < ctaTopY - 22) {
+      const subFont = compactTicket ? 21 : isWide ? 23 : 26;
+      const maxSubLines = Math.max(1, Math.min(2, Math.floor((ctaTopY - cy - 10) / (subFont + 12))));
+      ctx.font = `500 ${subFont}px ${fonts.bodyFamily}`;
+      wrapLines(ctx, slide.subtitle, innerW, maxSubLines).forEach((line, i) => {
+        drawMaskedLine(ctx, line, innerRight, cy + i * (subFont + 12), subFont, getEl(dc, 4, totalOrders, 1), 'right', palette.muted, system);
       });
     }
-    drawCtaButton(ctx, dc, innerRight, ticketY + ticketH - 100, innerW, 'right', getEl(dc, 5, totalOrders, 1));
+    drawCtaButton(ctx, dc, innerRight, ctaTopY, innerW, 'right', getEl(dc, 5, totalOrders, 1));
 
     ctx.restore();
     return;
@@ -1441,17 +1963,19 @@ function drawSlideElements(ctx: CanvasRenderingContext2D, dc: SlideDrawContext) 
   const effAlign: 'right' | 'center' = layoutId === 'poster_frame' ? 'center' : align;
   const anchorX = effAlign === 'center' ? w / 2 : contentRight;
 
-  let cy = bodyTop + (isWide ? 46 : 86);
+  const compactHero = isWide && availableH < 430;
+  let cy = bodyTop + (compactHero ? 10 : isWide ? 34 : 78);
   cy = drawKicker(ctx, dc, anchorX, cy, effAlign, getEl(dc, 0, totalOrders, 1));
-  cy += 14;
+  cy += compactHero ? 4 : 12;
 
-  const tSize = Math.round(baseTitleSize * (layoutId === 'minimal_swiss' ? 1.04 : 1.0));
+  const tSize = Math.round(baseTitleSize * (compactHero ? 0.82 : layoutId === 'minimal_swiss' ? 1.04 : 0.96));
+  const lineStep = tSize + (compactHero ? 10 : 14);
   ctx.font = `800 ${tSize}px ${fonts.displayFamily}`;
-  const tLines = wrapLines(ctx, slide.title, maxW, 3);
+  const tLines = wrapLines(ctx, slide.title, maxW, compactHero ? 2 : 3);
   tLines.forEach((line, i) => {
-    drawMaskedLine(ctx, line, anchorX, cy + 52 + i * (tSize + 16), tSize, getEl(dc, 1 + i, totalOrders, 1), effAlign, palette.ink, system);
+    drawMaskedLine(ctx, line, anchorX, cy + Math.round(tSize * 0.84) + i * lineStep, tSize, getEl(dc, 1 + i, totalOrders, 1), effAlign, palette.ink, system);
   });
-  cy += 52 + tLines.length * (tSize + 16) + 12;
+  cy += Math.round(tSize * 0.84) + tLines.length * lineStep + (compactHero ? 4 : 10);
 
   // Drawing accent divider bar right beneath headline
   const ruleT = getEl(dc, 3, totalOrders, effAlign === 'center' ? 0 : 1);
@@ -1462,26 +1986,31 @@ function drawSlideElements(ctx: CanvasRenderingContext2D, dc: SlideDrawContext) 
     ctx.globalAlpha = ruleT.alpha;
     ctx.fillStyle = palette.accent;
     const rx = effAlign === 'center' ? w / 2 - rw / 2 : anchorX - rw;
-    ctx.fillRect(rx, cy - 10, rw, 6);
+    ctx.fillRect(rx, cy - 8, rw, 5);
     ctx.restore();
   }
-  cy += 22;
+  cy += compactHero ? 12 : 20;
 
+  const ctaY = bodyBottom - (isWide ? 74 : 108);
   const subText = (slide.subtitle || slide.body).trim();
-  if (subText) {
-    ctx.font = `500 ${isWide ? 28 : 30}px ${fonts.bodyFamily}`;
-    wrapLines(ctx, subText, maxW, 3).forEach((line, i) => {
-      drawMaskedLine(ctx, line, anchorX, cy + 28 + i * 44, 29, getEl(dc, 4, totalOrders, 1), effAlign, palette.muted, system);
+  if (subText && cy < ctaY - 18) {
+    const subFont = compactHero ? 23 : isWide ? 26 : 30;
+    const subLineH = subFont + 12;
+    const maxSubLines = Math.max(1, Math.min(3, Math.floor((ctaY - cy - 12) / subLineH)));
+    ctx.font = `500 ${subFont}px ${fonts.bodyFamily}`;
+    wrapLines(ctx, subText, maxW, maxSubLines).forEach((line, i) => {
+      drawMaskedLine(ctx, line, anchorX, cy + subFont + i * subLineH, subFont, getEl(dc, 4, totalOrders, 1), effAlign, palette.muted, system);
     });
   }
 
   // Optional QR card (for poster_frame centered above CTA, else bottom-left)
   if (qrImg) {
     if (layoutId === 'poster_frame') {
-      const qs = isWide ? 168 : 210;
-      drawQrCard(ctx, qrImg, w / 2 - qs / 2, Math.min(bodyBottom - qs - 110, cy + 120), qs, 'امسح عبر كاميرا الهاتف', fonts, getEl(dc, 5, totalOrders, 0));
+      const qs = isWide ? 160 : 210;
+      drawQrCard(ctx, qrImg, w / 2 - qs / 2, Math.min(bodyBottom - qs - 102, cy + 110), qs, 'امسح عبر كاميرا الهاتف', fonts, getEl(dc, 5, totalOrders, 0));
     } else {
-      drawQrCard(ctx, qrImg, pad, bodyBottom - 208, 174, 'امسح للتفاصيل', fonts, getEl(dc, 5, totalOrders, -1));
+      const qs = compactHero ? 148 : 172;
+      drawQrCard(ctx, qrImg, pad, bodyBottom - qs - 34, qs, 'امسح للتفاصيل', fonts, getEl(dc, 5, totalOrders, -1));
     }
   }
 
@@ -1489,7 +2018,7 @@ function drawSlideElements(ctx: CanvasRenderingContext2D, dc: SlideDrawContext) 
     ctx,
     dc,
     anchorX,
-    bodyBottom - (isWide ? 94 : 108),
+    ctaY,
     maxW,
     effAlign,
     getEl(dc, 6, totalOrders, 1)
@@ -1552,8 +2081,60 @@ export function renderChoreographedFrame(opts: RenderChoreoFrameOptions): {
 
   const primarySlide = campaign.slides[moment.primaryIndex] ?? campaign.slides[0];
   const incomingSlide = moment.incomingIndex !== null ? campaign.slides[moment.incomingIndex] : null;
+  const totalSlides = campaign.slides.length;
 
-  // Layer 1: Persistent Anchored Brand Chrome (authentic ITSU mark, union name, odometer, footer)
+  // Compute persistent Morph/Magic-Move anchor interpolated smoothly across slide transitions!
+  const anchorA = computeAnchorStateForLayout(
+    resolveSlideLayout(primarySlide),
+    moment.primaryIndex,
+    totalSlides,
+    isWide,
+    system.morphHeroLogo
+  );
+  const anchorB = incomingSlide
+    ? computeAnchorStateForLayout(
+        resolveSlideLayout(incomingSlide),
+        moment.incomingIndex ?? moment.primaryIndex,
+        totalSlides,
+        isWide,
+        system.morphHeroLogo
+      )
+    : anchorA;
+  const activeAnchor =
+    moment.transitionProgress !== null
+      ? lerpAnchorState(anchorA, anchorB, moment.transitionProgress)
+      : anchorA;
+
+  // Layer 0.5: Living depth particles, ghost watermark, morphing anchor shape,
+  // sliding architectural crosshairs & morphing image frame (Video 1 & Video 2!)
+  drawDepthParticles(ctx, w, h, palette, system, globalSec, activeAnchor);
+  drawGhostWatermark(
+    ctx,
+    w,
+    h,
+    brand,
+    palette,
+    fonts,
+    system,
+    incomingSlide && (moment.transitionProgress ?? 0) > 0.45 ? incomingSlide : primarySlide,
+    activeAnchor
+  );
+  drawMorphingHeroAnchor(ctx, w, h, palette, system, activeAnchor, moment.transitionProgress, globalSec);
+  drawMorphingVisualFrame(
+    ctx,
+    w,
+    h,
+    palette,
+    assets,
+    primarySlide,
+    incomingSlide,
+    moment.transitionProgress,
+    activeAnchor,
+    globalSec
+  );
+  drawSlidingCrosshairs(ctx, w, h, palette, system, activeAnchor);
+
+  // Layer 1: Persistent Brand Chrome (authentic ITSU mark with optional Magic-Move glide, union name, odometer, footer)
   const bodyTop = drawPersistentBrandChrome(
     ctx,
     w,
@@ -1570,11 +2151,12 @@ export function renderChoreographedFrame(opts: RenderChoreoFrameOptions): {
     moment.primaryIndex,
     moment.incomingIndex,
     moment.transitionProgress,
-    campaign.slides.length,
+    totalSlides,
     incomingSlide && (moment.transitionProgress ?? 0) > 0.45 ? incomingSlide : primarySlide,
     moment.storyBarProgress,
     showStoryBar,
-    globalSec
+    globalSec,
+    activeAnchor
   );
 
   const bodyBottom = h - safeBottom - 76;

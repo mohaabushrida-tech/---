@@ -12,8 +12,8 @@ export interface BuiltInMusicMeta {
 
 export const BUILT_IN_MUSIC_TRACKS: BuiltInMusicMeta[] = [
   { id: 'none', label: 'بدون موسيقى مدمجة', hint: 'يستخدم المؤثرات الصوتية فقط أو ملفك المرفوع' },
-  { id: 'keynote_horizon', label: 'أفق الإلهام — كي نوت (104 BPM)', hint: 'موسيقى مخصصة لنظام عرض كي نوت الحركي', systemId: 'keynote_kinetic' },
-  { id: 'editorial_groove', label: 'إيقاع تحريري حديث (112 BPM)', hint: 'موسيقى مخصصة لنظام السرد الصحفي السريع', systemId: 'editorial_vox' },
+  { id: 'keynote_horizon', label: 'أفق الإلهام — سحر التشكّل (104 BPM)', hint: 'موسيقى مخصصة لنظام سحر التشكّل السينمائي', systemId: 'magic_morph' },
+  { id: 'editorial_groove', label: 'إيقاع تحريري حديث (112 BPM)', hint: 'موسيقى مخصصة لنظام الوثائقي السويسري المتحرك', systemId: 'swiss_editorial' },
   { id: 'broadcast_pulse', label: 'نبض نشرة إخبارية (122 BPM)', hint: 'موسيقى مخصصة لنظام البث الإخباري الاحترافي', systemId: 'broadcast_news' },
   { id: 'tech_synthwave', label: 'موجة تقنية ذكية (118 BPM)', hint: 'موسيقى مخصصة لنظام التقنية والبيانات', systemId: 'tech_matrix' },
   { id: 'ceremony_symphony', label: 'سمفونية مراسم رسمية (84 BPM)', hint: 'موسيقى مخصصة لنظام التكريم والمراسم', systemId: 'ceremony_luxury' },
@@ -155,8 +155,8 @@ export function scheduleShowSystemHandOffSfx(
     return;
   }
 
-  if (systemId === 'editorial_vox') {
-    // Crisp paper-slide micro whoosh + muted woodblock-like pops
+  if (systemId === 'swiss_editorial' || (systemId as string) === 'editorial_vox') {
+    // Crisp editorial sliding micro-whoosh + mechanical odometer clicks
     scheduleWhoosh(ctx, dest, startTime, 0.34, 520, 1550, 420, 0.11 * v, 0.4, -0.4);
     [392, 493.88, 587.33].forEach((f, idx) => {
       scheduleTone(ctx, dest, f, startTime + 0.18 + idx * 0.09, 0.12, 'triangle', 0.07 * v, f * 0.85);
@@ -173,7 +173,7 @@ export function scheduleShowSystemHandOffSfx(
     return;
   }
 
-  // Default: keynote_kinetic — airy dual-phase whoosh (exit → enter) + warm element chimes
+  // Default: magic_morph (and legacy keynote_kinetic) — airy dual-phase whoosh (exit → enter) + warm element chimes
   scheduleWhoosh(ctx, dest, startTime, 0.42, 320, 1300, 300, 0.14 * v, 0.55, -0.55);
   scheduleWhoosh(ctx, dest, startTime + 0.18, 0.48, 260, 1650, 380, 0.12 * v, -0.4, 0.4);
   [523.25, 659.25, 783.99].forEach((f, idx) => {

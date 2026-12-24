@@ -319,10 +319,10 @@ export function computeAnchorStateForLayout(
   // Magic-Move Logo slot: BIG near center-top on first/last slide, docked cleanly at top-center on content slides!
   const logoSlot = morphHeroLogo
     ? isFirst
-      ? { logoX: isWide ? 0.5 : 0.5, logoY: isWide ? 0.24 : 0.2, logoScale: 1.55 }
+      ? { logoX: 0.5, logoY: isWide ? 0.165 : 0.18, logoScale: isWide ? 1.26 : 1.48 }
       : isLast
-        ? { logoX: 0.5, logoY: isWide ? 0.25 : 0.22, logoScale: 1.48 }
-        : { logoX: 0.5, logoY: isWide ? 0.1 : 0.095, logoScale: 0.88 }
+        ? { logoX: 0.5, logoY: isWide ? 0.165 : 0.18, logoScale: isWide ? 1.22 : 1.42 }
+        : { logoX: 0.5, logoY: isWide ? 0.085 : 0.09, logoScale: isWide ? 0.76 : 0.86 }
     : { logoX: isWide ? 0.905 : 0.865, logoY: isWide ? 0.115 : 0.11, logoScale: 0.96 };
 
   // Layout-specific persistent geometric anchor + crosshair + visual frame morph destinations!
