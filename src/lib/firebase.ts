@@ -6,8 +6,7 @@ import {
   getDocFromServer,
   getFirestore,
   initializeFirestore,
-  persistentLocalCache,
-  persistentMultipleTabManager,
+  memoryLocalCache,
   type Firestore,
 } from 'firebase/firestore';
 import defaultFirebaseConfig from '../../firebase-applet-config.json';
@@ -37,30 +36,21 @@ const firebaseConfig = {
 
 export const app = initializeApp(firebaseConfig);
 
-function createPersistentFirestore(): Firestore {
+function createFirestoreInstance(): Firestore {
   try {
     return initializeFirestore(
       app,
       {
-        experimentalAutoDetectLongPolling: true,
-        localCache: persistentLocalCache({
-          tabManager: persistentMultipleTabManager(),
-        }),
+        experimentalForceLongPolling: true,
+        experimentalLongPollingOptions: {
+          timeoutSeconds: 15,
+        },
+        localCache: memoryLocalCache(),
       },
       firebaseConfig.firestoreDatabaseId
     );
   } catch {
-    try {
-      return initializeFirestore(
-        app,
-        {
-          experimentalAutoDetectLongPolling: true,
-        },
-        firebaseConfig.firestoreDatabaseId
-      );
-    } catch {
-      return getFirestore(app, firebaseConfig.firestoreDatabaseId);
-    }
+    return getFirestore(app, firebaseConfig.firestoreDatabaseId);
   }
 }
 
@@ -80,7 +70,7 @@ export const appCheckReady: Promise<AppCheck | null> = (async () => {
   }
 })();
 
-export const db = createPersistentFirestore();
+export const db = createFirestoreInstance();
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
@@ -157,7 +147,7 @@ function isOfflineOrUnavailableError(error: unknown): boolean {
   );
 }
 
-async function testConnection(retried = false): Promise<void> {
+async function testConnection(attempt = 0): Promise<void> {
   if (!firebaseConfig.projectId?.trim() || !firebaseConfig.firestoreDatabaseId?.trim()) {
     console.error('Please check your Firebase configuration.');
     return;
@@ -175,9 +165,10 @@ async function testConnection(retried = false): Promise<void> {
       return;
     }
 
-    if (!retried) {
-      await new Promise((resolve) => setTimeout(resolve, 2500));
-      await testConnection(true);
+    if (attempt < 2) {
+      const delayMs = attempt === 0 ? 2500 : 5000;
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+      await testConnection(attempt + 1);
       return;
     }
 

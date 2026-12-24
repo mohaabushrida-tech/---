@@ -1,6 +1,8 @@
 import {
   ArrowLeft,
   BookOpen,
+  ChevronLeft,
+  ChevronRight,
   IdCard,
   LogIn,
   MessageSquareWarning,
@@ -173,10 +175,18 @@ export function OverviewHeroSection({
 
   const renderSlideDots = () => (
     <div
-      className="flex items-center shrink-0"
+      className="flex items-center gap-0.5 shrink-0"
       role="group"
       aria-label="اختيار الشريحة"
     >
+      <button
+        type="button"
+        onClick={() => setActiveIndex((prev) => (prev - 1 + slides.length) % slides.length)}
+        aria-label="الشريحة السابقة"
+        className="min-w-[32px] min-h-[34px] flex items-center justify-center rounded-md text-white/80 hover:text-white hover:bg-white/10 transition-colors focus-visible:ring-2 focus-visible:ring-white/80"
+      >
+        <ChevronRight className="w-4 h-4" aria-hidden="true" />
+      </button>
       {slides.map((slide, idx) => (
         <button
           key={slide.id}
@@ -184,7 +194,7 @@ export function OverviewHeroSection({
           onClick={() => setActiveIndex(idx)}
           aria-label={`الانتقال للشريحة ${idx + 1}`}
           aria-current={idx === safeIndex ? 'true' : undefined}
-          className="min-w-[26px] sm:min-w-[36px] min-h-[36px] sm:min-h-[40px] flex items-center justify-center rounded-full focus-visible:ring-2 focus-visible:ring-white/80"
+          className="min-w-[22px] sm:min-w-[30px] min-h-[34px] flex items-center justify-center rounded-full focus-visible:ring-2 focus-visible:ring-white/80"
         >
           <span
             className={`block h-1.5 rounded-full transition-all ${
@@ -195,6 +205,14 @@ export function OverviewHeroSection({
           />
         </button>
       ))}
+      <button
+        type="button"
+        onClick={() => setActiveIndex((prev) => (prev + 1) % slides.length)}
+        aria-label="الشريحة التالية"
+        className="min-w-[32px] min-h-[34px] flex items-center justify-center rounded-md text-white/80 hover:text-white hover:bg-white/10 transition-colors focus-visible:ring-2 focus-visible:ring-white/80"
+      >
+        <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+      </button>
     </div>
   );
 
@@ -246,11 +264,13 @@ export function OverviewHeroSection({
             <button
               type="button"
               onClick={onNavigateSupport}
-              className={`min-h-[44px] inline-flex items-center gap-1.5 text-[13px] font-semibold hover:underline whitespace-nowrap ${
-                isPrimaryBandHero ? 'text-white' : 'itsu-accent-text'
+              className={`min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs sm:text-[13px] font-semibold transition-colors whitespace-nowrap ${
+                isPrimaryBandHero
+                  ? 'border-white/20 bg-white/10 text-white hover:bg-white/18'
+                  : 'border-[#CBD5E1] dark:border-[#244062] bg-white/75 dark:bg-[#102238] itsu-accent-text hover:border-[#0284C7]'
               }`}
             >
-              <MessageSquareWarning className="w-3.5 h-3.5" aria-hidden="true" />
+              <MessageSquareWarning className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>تقديم شكوى أو مقترح سري</span>
             </button>
           </div>
@@ -297,29 +317,8 @@ export function OverviewHeroSection({
     );
   };
 
-  if (isSettingsLoading) {
-    return (
-      <section
-        aria-busy="true"
-        aria-label="جارٍ تحميل تخطيط الواجهة الرئيسية"
-        className={`relative overflow-hidden itsu-gradient-bg border border-white/15 ${heroRadiusClass} shadow-[0_8px_28px_rgba(15,23,42,0.14)] min-h-[320px] sm:min-h-[380px] p-5 sm:p-10 lg:p-12 flex flex-col justify-end`}
-      >
-        <div className="pointer-events-none absolute inset-0 itsu-hex-grid opacity-20" aria-hidden="true" />
-        <div className="relative max-w-2xl space-y-4">
-          <div className="h-4 w-44 rounded-full itsu-skeleton-on-dark" />
-          <div className="h-9 sm:h-11 w-4/5 rounded-xl itsu-skeleton-on-dark" />
-          <div className="h-4 w-full max-w-lg rounded-lg itsu-skeleton-on-dark" />
-          <div className="flex flex-wrap gap-3 pt-2">
-            <div className="h-11 w-40 rounded-lg itsu-skeleton-on-dark" />
-            <div className="h-11 w-44 rounded-lg itsu-skeleton-on-dark" />
-          </div>
-        </div>
-      </section>
-    );
-  }
-
   return (
-    <>
+    <div aria-busy={isSettingsLoading || undefined} className="contents">
       {resolvedHome.spotlightBanner.enabled && resolvedHome.spotlightBanner.text && (
         <div
           className={`itsu-gradient-bg ${radiusClass} px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 border border-white/15 shadow-xs`}
@@ -711,6 +710,6 @@ export function OverviewHeroSection({
           </div>
         </section>
       )}
-    </>
+    </div>
   );
 }

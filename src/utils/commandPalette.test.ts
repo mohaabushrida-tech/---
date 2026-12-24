@@ -66,3 +66,15 @@ test('buildQuickJumpCatalog omits content slices when user cannot view those sec
     false
   );
 });
+
+test('buildQuickJumpCatalog includes semester showcase when visible', () => {
+  const catalog = buildQuickJumpCatalog({
+    visibleSections: ['overview', 'showcase', 'support'],
+    visibleMediaStudioTabs: [],
+    visibleDashboardTabs: [],
+  });
+
+  const matches = filterQuickJumpItems(catalog, 'انجازات');
+  assert.ok(matches.some((item) => item.section === 'showcase'));
+  assert.ok(catalog.some((item) => item.section === 'support'));
+});

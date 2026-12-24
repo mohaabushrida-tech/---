@@ -1447,7 +1447,6 @@ export function MediaStudioSection({
             brandIdentity={brandIdentity}
             activeTermLabel={unionSettings.activeTermLabel}
             onFeedback={(msg) => setFeedback(msg)}
-            onlyIdentityTools
           />
         )}
       </Suspense>

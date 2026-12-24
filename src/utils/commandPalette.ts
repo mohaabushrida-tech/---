@@ -99,6 +99,14 @@ const PUBLIC_ITEMS: QuickJumpItem[] = [
     section: 'membership',
   },
   {
+    id: 'nav_showcase',
+    label: 'حصاد الفصل الدراسي',
+    description: 'أبرز المنجزات والأرقام والتغطيات الطلابية للفصل',
+    keywords: ['حصاد', 'فصل', 'انجازات', 'إنجازات', 'تقرير', 'showcase'],
+    group: 'public',
+    section: 'showcase',
+  },
+  {
     id: 'nav_support',
     label: 'الشكاوى والمقترحات السرية',
     description: 'إرسال رسالة سرية أو متابعة رد برقم الإيصال',

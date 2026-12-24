@@ -240,7 +240,9 @@ export function OverviewPublicSections({
                 onClick={() => onNavigate('initiatives')}
                 className="min-h-[40px] inline-flex items-center gap-1 itsu-accent-text hover:underline"
               >
-                <span>جميع المبادرات ({initiatives.length})</span>
+                <span>
+                  {initiatives.length > 0 ? `جميع المبادرات (${initiatives.length})` : 'جميع المبادرات'}
+                </span>
                 <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
               <button
@@ -353,7 +355,7 @@ export function OverviewPublicSections({
               onClick={() => onNavigate('events')}
               className="min-h-[40px] inline-flex items-center gap-1 itsu-accent-text hover:underline"
             >
-              <span>الفعاليات ({events.length})</span>
+              <span>{events.length > 0 ? `الفعاليات (${events.length})` : 'الفعاليات'}</span>
               <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
           </div>

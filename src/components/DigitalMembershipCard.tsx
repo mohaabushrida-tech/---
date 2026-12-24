@@ -343,14 +343,14 @@ export function DigitalMembershipCard({
         </div>
 
         {/* Zone 5: Quiet Institutional Footer */}
-        <footer className="pt-2 border-t border-white/10 flex items-center justify-between gap-2 text-[10.5px] text-[#94A3B8]">
+        <div className="pt-2 border-t border-white/10 flex items-center justify-between gap-2 text-[10.5px] text-[#94A3B8]">
           <span className="font-mono-tabular truncate" dir="ltr">
             {officialEmail}
           </span>
           <span className="font-mono-tabular font-semibold text-[#BAE6FD] shrink-0 whitespace-nowrap">
             {unionCode} Digital Pass
           </span>
-        </footer>
+        </div>
       </div>
     </article>
   );

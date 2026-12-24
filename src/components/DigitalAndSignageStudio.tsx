@@ -1,9 +1,7 @@
 import {
   Mail,
-  MonitorPlay,
   Palette,
   Printer,
-  Signpost,
 } from 'lucide-react';
 import { Suspense, useId, useState } from 'react';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
@@ -24,29 +22,21 @@ const CardsAndEnvelopeTab = lazyWithRetry(() =>
 const EmailSignatureTab = lazyWithRetry(() =>
   import('./studio/EmailSignatureTab').then((m) => ({ default: m.EmailSignatureTab }))
 );
-const SignageStudioSection = lazyWithRetry(() =>
-  import('./SignageStudioSection').then((m) => ({ default: m.SignageStudioSection }))
-);
-const SocialAndSlidesStudio = lazyWithRetry(() =>
-  import('./SocialAndSlidesStudio').then((m) => ({ default: m.SocialAndSlidesStudio }))
-);
 
 interface DigitalAndSignageStudioProps {
   presidentName?: string;
   brandIdentity?: BrandIdentityConfig;
   activeTermLabel?: string;
-  onlyIdentityTools?: boolean;
   isPresident?: boolean;
   onFeedback?: (msg: string) => void;
 }
 
-type StudioSubView = 'brand_ref' | 'cards_envelope' | 'social_slides' | 'signage' | 'email_sig';
+type StudioSubView = 'brand_ref' | 'cards_envelope' | 'email_sig';
 
 export function DigitalAndSignageStudio({
   presidentName = 'رئيس اتحاد الطلبة',
   brandIdentity,
   activeTermLabel,
-  onlyIdentityTools = false,
   isPresident = false,
   onFeedback,
 }: DigitalAndSignageStudioProps) {
@@ -87,21 +77,15 @@ export function DigitalAndSignageStudio({
     }
   };
 
-  const allTabs: { id: StudioSubView; label: string; icon: typeof Palette }[] = [
+  const tabs: { id: StudioSubView; label: string; icon: typeof Palette }[] = [
     {
       id: 'brand_ref',
       label: isPresident ? 'الشعار المرجعي والختم (PDF/SVG)' : 'دليل الشعارات والهوية (PDF/SVG)',
       icon: Palette,
     },
     { id: 'cards_envelope', label: 'بطاقة التعريف والظرف (CR80 / DL)', icon: Printer },
-    { id: 'social_slides', label: 'منشورات التواصل والعروض (21 قالب)', icon: MonitorPlay },
-    { id: 'signage', label: 'اللافتات الميدانية والبنرات (7 قوالب)', icon: Signpost },
     { id: 'email_sig', label: 'توقيع البريد الموحد', icon: Mail },
   ];
-
-  const tabs = onlyIdentityTools
-    ? allTabs.filter((t) => t.id !== 'social_slides' && t.id !== 'signage')
-    : allTabs;
 
   return (
     <div className="space-y-6">
@@ -173,20 +157,7 @@ export function DigitalAndSignageStudio({
           />
         )}
 
-        {/* 3. Redesigned Social Media & Multi-Slide Presentation Studio */}
-        {subView === 'social_slides' && (
-          <SocialAndSlidesStudio
-            onPrintElement={handlePrintElement}
-            onFeedback={notify}
-          />
-        )}
-
-        {/* 4. Overhauled Architectural Signage & Banners */}
-        {subView === 'signage' && (
-          <SignageStudioSection onPrintElement={handlePrintElement} />
-        )}
-
-        {/* 5. Unified Email Signature */}
+        {/* 3. Unified Email Signature */}
         {subView === 'email_sig' && (
           <EmailSignatureTab presidentName={presidentName} onNotify={notify} />
         )}

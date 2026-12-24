@@ -39,6 +39,7 @@ const FOOTER_PORTAL_LINKS: { label: string; section: NavSection }[] = [
   { label: 'العضوية والبطاقة الرقمية', section: 'membership' },
   { label: 'الشكاوى والمقترحات السرية', section: 'support' },
   { label: 'التقويم الموحّد', section: 'calendar' },
+  { label: 'حصاد الفصل الدراسي', section: 'showcase' },
 ];
 
 function LiteMotionToggle({ inverted = false }: { inverted?: boolean }) {
@@ -55,7 +56,7 @@ function LiteMotionToggle({ inverted = false }: { inverted?: boolean }) {
       onClick={toggleLiteMode}
       aria-pressed={isLiteMode}
       title="يخفّف الحركات والـ 3D لتوفير البطارية وتسريع الهواتف البطيئة"
-      className={`min-h-[34px] inline-flex items-center gap-1.5 px-2.5 rounded-lg border text-[11px] font-semibold transition-colors whitespace-nowrap ${
+      className={`min-h-[40px] inline-flex items-center gap-1.5 px-3 rounded-lg border text-[11px] font-semibold transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284C7] ${
         inverted
           ? 'border-white/25 bg-white/10 text-white hover:bg-white/20'
           : 'border-[#CBD5E1] dark:border-[#244166] bg-white/80 dark:bg-[#0E1C2F] text-[#334155] dark:text-[#CBD5E1] hover:border-[#0284C7]'
@@ -104,18 +105,47 @@ export function PortalFooter({
   }
 
   if (activeSection !== 'overview') {
+    const compactLinks = [...FOOTER_QUICK_LINKS, ...FOOTER_PORTAL_LINKS].filter(
+      (link) => link.section !== activeSection
+    );
     return (
       <footer className="mt-10 border-t border-[#C8DFEF] dark:border-[#203959] bg-gradient-to-l from-[#EEF7FF]/80 via-white/70 to-[#ECFDF5]/80 dark:from-[#0C2138]/90 dark:via-[#0E1C2F]/90 dark:to-[#0A2925]/90 backdrop-blur-xs print:hidden">
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-8 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs font-medium text-[#475569] dark:text-[#94A3B8]">
-          <span>
-            اتحاد طلبة كلية تقنية المعلومات — جامعة سبها © {new Date().getFullYear()} · تصميم وتطوير: محمد أبوشريدة
-          </span>
-          <div className="flex flex-wrap items-center justify-center gap-3">
-            <LiteMotionToggle />
-            <div className="font-mono-tabular flex flex-wrap items-center justify-center gap-2 text-[#0369A1] dark:text-[#38BDF8]">
-              <span dir="ltr">{resolvedEmail}</span>
-              <span aria-hidden="true" className="text-[#94A3B8] dark:text-[#64748B]">·</span>
-              <span dir="ltr">{resolvedDomain}</span>
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-8 py-4 space-y-3 text-xs font-medium text-[#475569] dark:text-[#94A3B8]">
+          {onNavigate && (
+            <nav
+              aria-label="روابط سريعة للأقسام"
+              className="flex flex-wrap items-center gap-x-4 gap-y-2 pb-3 border-b border-[#C8DFEF]/70 dark:border-[#203959]/80"
+            >
+              <button
+                type="button"
+                onClick={() => onNavigate('overview')}
+                className="min-h-[40px] px-1 rounded-md font-bold text-[#0F172A] dark:text-[#F1F5F9] hover:text-[#0284C7] dark:hover:text-[#38BDF8] transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284C7]"
+              >
+                الرئيسية
+              </button>
+              {compactLinks.map((item) => (
+                <button
+                  key={item.section}
+                  type="button"
+                  onClick={() => onNavigate(item.section)}
+                  className="min-h-[40px] px-1 rounded-md hover:text-[#0284C7] dark:hover:text-[#38BDF8] hover:underline transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284C7]"
+                >
+                  {item.label}
+                </button>
+              ))}
+            </nav>
+          )}
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-2.5">
+            <span>
+              اتحاد طلبة كلية تقنية المعلومات — جامعة سبها © {new Date().getFullYear()} · تصميم وتطوير: محمد أبوشريدة
+            </span>
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <LiteMotionToggle />
+              <div className="font-mono-tabular flex flex-wrap items-center justify-center gap-2 text-[#0369A1] dark:text-[#38BDF8]">
+                <span dir="ltr">{resolvedEmail}</span>
+                <span aria-hidden="true" className="text-[#94A3B8] dark:text-[#64748B]">·</span>
+                <span dir="ltr">{resolvedDomain}</span>
+              </div>
             </div>
           </div>
         </div>

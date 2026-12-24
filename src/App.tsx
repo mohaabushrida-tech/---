@@ -26,7 +26,13 @@ import { PortalProvider, type PortalContextValue } from './context/PortalContext
 import { MotionConfig } from 'motion/react';
 import { ToastProvider } from './components/ToastProvider';
 import { TopBar } from './components/TopBar';
-import { MotionPreferenceProvider } from './hooks/useMotionPreference';
+import { WelcomeIntroOverlay } from './components/WelcomeIntroOverlay';
+import { MotionPreferenceProvider, useMotionPreference } from './hooks/useMotionPreference';
+import {
+  readPrefersReducedMotion,
+  readWelcomeIntroSeen,
+  shouldShowWelcomeIntro,
+} from './utils/welcomeIntro';
 import type { QuickJumpItem } from './utils/commandPalette';
 import { registerGlobalErrorListeners } from './utils/clientTelemetry';
 import { usePortalAuth } from './hooks/usePortalAuth';
@@ -113,6 +119,31 @@ function ItsuPortalApp() {
   const [broadcastPrefillCommitteeId, setBroadcastPrefillCommitteeId] = useState<string | null>(null);
   const [focusedTaskId, setFocusedTaskId] = useState<string | null>(() => deepLink.taskId ?? null);
   const [colorMode, setColorMode] = useState<ColorMode>(() => resolveInitialColorMode());
+  const { isManualLite } = useMotionPreference();
+  const [showWelcomeIntro, setShowWelcomeIntro] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    const initialDeepLink = parsePortalDeepLink(window.location.search);
+    return shouldShowWelcomeIntro({
+      hasSeenInSession: readWelcomeIntroSeen(),
+      isManualLite,
+      prefersReducedMotion: readPrefersReducedMotion(),
+      initialSection: initialDeepLink.section ?? 'overview',
+      hasVerifyDeepLink: Boolean(initialDeepLink.verifyCardCode),
+    });
+  });
+
+  const handleFinishWelcomeIntro = useCallback(() => {
+    setShowWelcomeIntro(false);
+  }, []);
+
+  useEffect(() => {
+    if (!showWelcomeIntro || typeof document === 'undefined') return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [showWelcomeIntro]);
 
   const clearDeepLinkFocus = useCallback(() => {
     setDeepLink((prev) => ({
@@ -362,6 +393,7 @@ function ItsuPortalApp() {
 
   useEffect(() => {
     const onGlobalKeyDown = (e: KeyboardEvent) => {
+      if (showWelcomeIntro) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setQuickJumpOpen((prev) => !prev);
@@ -369,7 +401,7 @@ function ItsuPortalApp() {
     };
     window.addEventListener('keydown', onGlobalKeyDown);
     return () => window.removeEventListener('keydown', onGlobalKeyDown);
-  }, []);
+  }, [showWelcomeIntro]);
 
   const adminInboxItems = useMemo(
     () =>
@@ -1013,6 +1045,14 @@ function ItsuPortalApp() {
 
   return (
     <div className="min-h-screen itsu-theme-bg flex flex-col overflow-x-clip pb-[calc(3.75rem+env(safe-area-inset-bottom))] lg:pb-0">
+      {showWelcomeIntro && (
+        <WelcomeIntroOverlay
+          brandName={brandIdentity?.unionName}
+          institutionSubtitle={brandIdentity?.institutionLabel}
+          brandCode={brandIdentity?.unionCode}
+          onFinish={handleFinishWelcomeIntro}
+        />
+      )}
       <TopBar
         activeSection={activeSection}
         onNavigate={navigateToSection}
