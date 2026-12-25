@@ -146,7 +146,7 @@ export function WelcomeIntroOverlay({
         isBlocking ? 'pointer-events-auto' : 'pointer-events-none'
       }`}
     >
-      {/* Layer 1: Pure serene white veil with subtle blue & emerald ambience */}
+      {/* Layer 1: Serene white veil with luminous blue & emerald ambient lighting */}
       <div
         data-testid="welcome-intro-veil"
         data-phase={phase}
@@ -155,6 +155,10 @@ export function WelcomeIntroOverlay({
         <div
           aria-hidden="true"
           className="itsu-welcome-ambient pointer-events-none absolute inset-0"
+        />
+        <div
+          aria-hidden="true"
+          className="itsu-welcome-light-sweep pointer-events-none absolute inset-0"
         />
 
         <div className="pointer-events-auto absolute top-5 left-5 sm:top-7 sm:left-8 z-20">
@@ -168,10 +172,10 @@ export function WelcomeIntroOverlay({
         </div>
       </div>
 
-      {/* Layer 2: Clean title & welcoming phrase (condenses into ITSU during morph) */}
+      {/* Layer 2: Clean 3D-revealed title & welcoming phrase (folds into ITSU during morph) */}
       <div
         data-phase={phase}
-        className="itsu-welcome-copy-block pointer-events-none fixed inset-x-0 top-1/2 z-[122] mt-[4.75rem] flex flex-col items-center px-6 text-center sm:mt-[5.5rem]"
+        className="itsu-welcome-copy-block pointer-events-none fixed inset-x-0 top-1/2 z-[122] mt-[5rem] flex flex-col items-center px-6 text-center sm:mt-[5.9rem]"
       >
         <h2 className="itsu-welcome-title-rise itsu-welcome-title-morph font-display text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">
           <span className="itsu-welcome-text-shimmer inline-block">
@@ -181,7 +185,7 @@ export function WelcomeIntroOverlay({
 
         <div
           aria-hidden="true"
-          className="itsu-welcome-hairline my-3.5 h-[2px] w-12 rounded-full"
+          className="itsu-welcome-hairline my-3.5 h-[2px] w-14 rounded-full"
         />
 
         <p className="itsu-welcome-greeting-rise text-sm font-medium text-slate-500 sm:text-base">
@@ -189,8 +193,8 @@ export function WelcomeIntroOverlay({
         </p>
       </div>
 
-      {/* Layer 3: Centered emblem that morphs into exact-ratio [Mark + ITSU] and flies to Top-Right */}
-      <div className="pointer-events-none fixed inset-0 z-[125] flex items-center justify-center pb-24 sm:pb-28">
+      {/* Layer 3: Centered 3D emblem stage that levels flat, morphs into exact-ratio [Mark + ITSU], and glides to Top-Right */}
+      <div className="itsu-welcome-perspective pointer-events-none fixed inset-0 z-[125] flex items-center justify-center pb-24 sm:pb-28">
         <div
           ref={flyCarrierRef}
           data-testid="welcome-fly-carrier"
@@ -200,26 +204,65 @@ export function WelcomeIntroOverlay({
           {/* Exact-width emblem stage matching TopBar mark ratio directly:
               Mobile: 70px mark + 20px gap + 35px ITSU (scale 0.4 -> 28px / 8px / 14px)
               Desktop: 84px mark + 24px gap + 42px ITSU (scale 0.333 -> 28px / 8px / 14px)
-              Halo ring and white pedestal sit outward via negative insets so flex gap is exact. */}
-          <div className="itsu-welcome-logo-stage relative flex h-[70px] w-[70px] shrink-0 items-center justify-center sm:h-[84px] sm:w-[84px]">
+              All halos, 3D gyroscopic rings, pedestal, and floor shadow sit outward via
+              absolute positioning so flex gap stays mathematically exact. */}
+          <div
+            data-phase={phase}
+            className="itsu-welcome-logo-stage relative flex h-[70px] w-[70px] shrink-0 items-center justify-center sm:h-[84px] sm:w-[84px]"
+          >
+            {/* Soft blue-emerald breathing ambient halo behind the pedestal */}
+            <span
+              aria-hidden="true"
+              data-phase={phase}
+              className="itsu-welcome-ambient-halo pointer-events-none absolute -inset-[58px] rounded-full sm:-inset-[74px]"
+            />
+
+            {/* Soft elliptical ground shadow reflecting subtle floating depth */}
+            <span
+              aria-hidden="true"
+              data-phase={phase}
+              className="itsu-welcome-floor-shadow pointer-events-none absolute -bottom-[34px] left-1/2 h-[18px] w-[108px] rounded-full sm:-bottom-[42px] sm:h-[22px] sm:w-[132px]"
+            />
+
+            {/* Dual tilted 3D gyroscopic light rings (pure CSS transform-style: preserve-3d) */}
+            <span
+              aria-hidden="true"
+              data-phase={phase}
+              className="itsu-welcome-gyro itsu-welcome-gyro-primary pointer-events-none absolute -inset-[32px] sm:-inset-[40px]"
+            >
+              <span className="itsu-welcome-gyro-arc itsu-welcome-gyro-arc-primary block h-full w-full rounded-full" />
+            </span>
+
+            <span
+              aria-hidden="true"
+              data-phase={phase}
+              className="itsu-welcome-gyro itsu-welcome-gyro-secondary pointer-events-none absolute -inset-[44px] sm:-inset-[54px]"
+            >
+              <span className="itsu-welcome-gyro-arc itsu-welcome-gyro-arc-secondary block h-full w-full rounded-full" />
+            </span>
+
+            {/* Crisp flat halo ring hugging the pedestal */}
             <span
               aria-hidden="true"
               data-phase={phase}
               className="itsu-welcome-orbit-ring pointer-events-none absolute -inset-[21px] rounded-full sm:-inset-[24px]"
             />
 
+            {/* Luminous white pedestal */}
             <div
               aria-hidden="true"
               data-phase={phase}
-              className="itsu-welcome-pedestal pointer-events-none absolute -inset-[13px] overflow-hidden rounded-full border border-slate-100 bg-white shadow-[0_14px_38px_-16px_rgba(15,23,42,0.12)] sm:-inset-[16px]"
+              className="itsu-welcome-pedestal pointer-events-none absolute -inset-[13px] overflow-hidden rounded-full border border-slate-100/90 bg-white/95 shadow-[0_18px_46px_-18px_rgba(2,132,199,0.22),0_12px_28px_-16px_rgba(16,185,129,0.18)] sm:-inset-[16px]"
             >
-              <span className="itsu-welcome-logo-sheen pointer-events-none absolute inset-y-0 left-0 w-12" />
+              <span className="itsu-welcome-logo-sheen pointer-events-none absolute inset-y-0 left-0 w-14" />
             </div>
 
+            {/* Logo mark with gentle 3D showcase tilt that flattens strictly before docking */}
             <div
               ref={flyMarkRef}
               data-testid="welcome-fly-mark"
-              className="relative z-10 inline-flex h-full w-full items-center justify-center"
+              data-phase={phase}
+              className="itsu-welcome-mark-3d relative z-10 inline-flex h-full w-full items-center justify-center"
             >
               <ItsuMark
                 appearance={phase === 'dock' && isHeaderLightText ? 'mono-light' : 'color'}

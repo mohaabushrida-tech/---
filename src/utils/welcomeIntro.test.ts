@@ -109,7 +109,7 @@ test('welcome intro 4-act timeline sums cleanly and remains unhurried', () => {
     WELCOME_INTRO_SHOWCASE_MS + WELCOME_INTRO_MORPH_MS + WELCOME_INTRO_DOCK_MS
   );
   assert.equal(WELCOME_INTRO_SETTLE_AT_MS + WELCOME_INTRO_SETTLE_MS, WELCOME_INTRO_TOTAL_MS);
-  assert.ok(WELCOME_INTRO_TOTAL_MS >= 3800 && WELCOME_INTRO_TOTAL_MS <= 4800);
+  assert.ok(WELCOME_INTRO_TOTAL_MS >= 5200 && WELCOME_INTRO_TOTAL_MS <= 6400);
 });
 
 test('scaled intro lockup matches TopBar mark, gap, and ITSU acronym proportions identically', () => {

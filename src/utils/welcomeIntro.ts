@@ -1,16 +1,16 @@
 import type { NavSection } from '../types/itsu';
 
-export const WELCOME_INTRO_STORAGE_KEY = 'itsu_welcome_intro_seen_v3';
+export const WELCOME_INTRO_STORAGE_KEY = 'itsu_welcome_intro_seen_v4';
 
-// Calm, minimalist 4-act sequence (~4.1s total):
-// 1. Showcase (0–1850ms): serene white canvas, official mark, single orbiting arc, title & greeting
-// 2. Morph (1850–2750ms): Arabic title condenses smoothly into exact-ratio "ITSU" lockup
-// 3. Dock (2750–3800ms): veil dissolves while [Mark + ITSU] glides directly onto the top-right header
-// 4. Settle (3800–4100ms): seamless pixel-matched handoff to the live TopBar brand
-export const WELCOME_INTRO_SHOWCASE_MS = 1850;
-export const WELCOME_INTRO_MORPH_MS = 900;
-export const WELCOME_INTRO_DOCK_MS = 1050;
-export const WELCOME_INTRO_SETTLE_MS = 300;
+// Calm, cinematic 4-act sequence (~5.7s total, with ambient blue-emerald light & 3D depth):
+// 1. Showcase (0–2900ms): pure white canvas, breathing blue-emerald aura, 3D tilted mark & dual gyro rings, title & greeting
+// 2. Morph (2900–4050ms): mark levels flat, Arabic title folds in 3D into exact-ratio "ITSU" lockup
+// 3. Dock (4050–5350ms): veil dissolves while [Mark + ITSU] glides directly onto the top-right header
+// 4. Settle (5350–5700ms): seamless pixel-matched handoff to the live TopBar brand
+export const WELCOME_INTRO_SHOWCASE_MS = 2900;
+export const WELCOME_INTRO_MORPH_MS = 1150;
+export const WELCOME_INTRO_DOCK_MS = 1300;
+export const WELCOME_INTRO_SETTLE_MS = 350;
 export const WELCOME_INTRO_SKIP_EXIT_MS = 320;
 
 export const WELCOME_INTRO_MORPH_AT_MS = WELCOME_INTRO_SHOWCASE_MS;
