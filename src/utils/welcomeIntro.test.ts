@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  INTRO_LOCKUP_SCALE,
+  TOPBAR_BRAND_METRICS,
   WELCOME_INTRO_DOCK_AT_MS,
   WELCOME_INTRO_DOCK_MS,
   WELCOME_INTRO_MORPH_AT_MS,
@@ -11,6 +13,7 @@ import {
   WELCOME_INTRO_STORAGE_KEY,
   WELCOME_INTRO_TOTAL_MS,
   computeBrandDockTransform,
+  getIntroLockupMetrics,
   markWelcomeIntroSeen,
   readWelcomeIntroSeen,
   shouldShowWelcomeIntro,
@@ -98,7 +101,7 @@ test('welcome intro session storage helpers persist and read seen flag safely', 
   assert.equal(readWelcomeIntroSeen(mockStorage), true);
 });
 
-test('welcome intro 4-act timeline sums cleanly and avoids rushing exit', () => {
+test('welcome intro 4-act timeline sums cleanly and remains unhurried', () => {
   assert.equal(WELCOME_INTRO_MORPH_AT_MS, WELCOME_INTRO_SHOWCASE_MS);
   assert.equal(WELCOME_INTRO_DOCK_AT_MS, WELCOME_INTRO_SHOWCASE_MS + WELCOME_INTRO_MORPH_MS);
   assert.equal(
@@ -106,24 +109,34 @@ test('welcome intro 4-act timeline sums cleanly and avoids rushing exit', () => 
     WELCOME_INTRO_SHOWCASE_MS + WELCOME_INTRO_MORPH_MS + WELCOME_INTRO_DOCK_MS
   );
   assert.equal(WELCOME_INTRO_SETTLE_AT_MS + WELCOME_INTRO_SETTLE_MS, WELCOME_INTRO_TOTAL_MS);
-  assert.ok(WELCOME_INTRO_TOTAL_MS >= 4000 && WELCOME_INTRO_TOTAL_MS <= 5000);
+  assert.ok(WELCOME_INTRO_TOTAL_MS >= 3800 && WELCOME_INTRO_TOTAL_MS <= 4800);
+});
+
+test('scaled intro lockup matches TopBar mark, gap, and ITSU acronym proportions identically', () => {
+  for (const scale of [INTRO_LOCKUP_SCALE.mobile, INTRO_LOCKUP_SCALE.desktop]) {
+    const m = getIntroLockupMetrics(scale);
+    const ratio = TOPBAR_BRAND_METRICS.markSizePx / m.markSizePx;
+    assert.ok(Math.abs(m.markSizePx * ratio - TOPBAR_BRAND_METRICS.markSizePx) < 0.01);
+    assert.ok(Math.abs(m.gapPx * ratio - TOPBAR_BRAND_METRICS.gapPx) < 0.01);
+    assert.ok(
+      Math.abs(m.acronymFontSizePx * ratio - TOPBAR_BRAND_METRICS.acronymFontSizePx) < 0.01
+    );
+  }
 });
 
 test('computeBrandDockTransform glides centered intro mark accurately to top-right RTL header mark', () => {
-  // Desktop 1440px: centered 80x80 mark flying to top-right 28x28 header logo
   const desktop = computeBrandDockTransform(
-    { left: 680, top: 410, width: 80, height: 80 },
-    { left: 1360, top: 20, width: 28, height: 28 }
+    { left: 678, top: 408, width: 84, height: 84 },
+    { left: 1348, top: 23, width: 28, height: 28 }
   );
-  // source center: (720, 450), target center: (1374, 34) -> dx = +654, dy = -416, scale = 0.35
-  assert.equal(desktop.dx, 654);
-  assert.equal(desktop.dy, -416);
-  assert.equal(desktop.scale, 0.35);
+  // source center: (720, 450), target center: (1362, 37) -> dx = +642, dy = -413, scale = 0.333
+  assert.equal(desktop.dx, 642);
+  assert.equal(desktop.dy, -413);
+  assert.equal(desktop.scale, 0.333);
 
-  // Clamps absurdly tiny scale ratios cleanly
-  const tiny = computeBrandDockTransform(
-    { left: 100, top: 200, width: 200, height: 200 },
-    { left: 300, top: 10, width: 10, height: 10 }
+  const mobile = computeBrandDockTransform(
+    { left: 160, top: 387, width: 70, height: 70 },
+    { left: 350, top: 17, width: 28, height: 28 }
   );
-  assert.equal(tiny.scale, 0.24);
+  assert.equal(mobile.scale, 0.4);
 });

@@ -331,7 +331,10 @@ export function TopBar({
             <span data-intro-target="brand-mark" className="inline-flex shrink-0">
               <ItsuMark theme={isPrimaryHeader || colorMode === 'dark' ? 'light' : 'dark'} size={28} />
             </span>
-            <span className="sm:hidden font-display text-[14px] font-extrabold tracking-wide whitespace-nowrap">
+            <span
+              data-intro-target="brand-code"
+              className="sm:hidden font-display text-[14px] font-extrabold tracking-wide whitespace-nowrap"
+            >
               {brandCode}
             </span>
             <span className="hidden sm:inline font-display text-[15px] xl:text-[16px] font-extrabold tracking-tight whitespace-nowrap">

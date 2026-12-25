@@ -1,24 +1,57 @@
 import type { NavSection } from '../types/itsu';
 
-export const WELCOME_INTRO_STORAGE_KEY = 'itsu_welcome_intro_seen_v2';
+export const WELCOME_INTRO_STORAGE_KEY = 'itsu_welcome_intro_seen_v3';
 
-// Calm, unhurried 4-act cinematic sequence (~4.45s total):
-// 1. Showcase (0–2050ms): logo, orbiting blue/emerald lights, shimmering full title & greeting
-// 2. Morph (2050–3050ms): full Arabic name converges smoothly into the compact "ITSU" lockup
-// 3. Dock (3050–4100ms): white veil lifts while logo + ITSU glides up to the top-right header mark
-// 4. Settle (4100–4450ms): brief luminous handoff onto the live TopBar logo, then unmount
-export const WELCOME_INTRO_SHOWCASE_MS = 2050;
-export const WELCOME_INTRO_MORPH_MS = 1000;
+// Calm, minimalist 4-act sequence (~4.1s total):
+// 1. Showcase (0–1850ms): serene white canvas, official mark, single orbiting arc, title & greeting
+// 2. Morph (1850–2750ms): Arabic title condenses smoothly into exact-ratio "ITSU" lockup
+// 3. Dock (2750–3800ms): veil dissolves while [Mark + ITSU] glides directly onto the top-right header
+// 4. Settle (3800–4100ms): seamless pixel-matched handoff to the live TopBar brand
+export const WELCOME_INTRO_SHOWCASE_MS = 1850;
+export const WELCOME_INTRO_MORPH_MS = 900;
 export const WELCOME_INTRO_DOCK_MS = 1050;
-export const WELCOME_INTRO_SETTLE_MS = 350;
-export const WELCOME_INTRO_SKIP_EXIT_MS = 360;
+export const WELCOME_INTRO_SETTLE_MS = 300;
+export const WELCOME_INTRO_SKIP_EXIT_MS = 320;
 
-// Derived milestones from start
 export const WELCOME_INTRO_MORPH_AT_MS = WELCOME_INTRO_SHOWCASE_MS;
 export const WELCOME_INTRO_DOCK_AT_MS = WELCOME_INTRO_SHOWCASE_MS + WELCOME_INTRO_MORPH_MS;
 export const WELCOME_INTRO_SETTLE_AT_MS =
   WELCOME_INTRO_SHOWCASE_MS + WELCOME_INTRO_MORPH_MS + WELCOME_INTRO_DOCK_MS;
 export const WELCOME_INTRO_TOTAL_MS = WELCOME_INTRO_SETTLE_AT_MS + WELCOME_INTRO_SETTLE_MS;
+
+/**
+ * Exact TopBar brand geometry (source of truth matching TopBar.tsx):
+ * - Logo mark: 28px × 28px
+ * - Flex gap between mark and acronym: 8px (gap-2)
+ * - Acronym label: 14px font-display font-extrabold tracking-wide (0.025em)
+ */
+export const TOPBAR_BRAND_METRICS = {
+  markSizePx: 28,
+  gapPx: 8,
+  acronymFontSizePx: 14,
+  acronymTrackingEm: 0.025,
+} as const;
+
+export const INTRO_LOCKUP_SCALE = {
+  mobile: 2.5, // 70px mark, 20px gap, 35px ITSU
+  desktop: 3, // 84px mark, 24px gap, 42px ITSU
+} as const;
+
+export interface ScaledLockupMetrics {
+  markSizePx: number;
+  gapPx: number;
+  acronymFontSizePx: number;
+  dockScale: number;
+}
+
+export function getIntroLockupMetrics(scale: number): ScaledLockupMetrics {
+  return {
+    markSizePx: TOPBAR_BRAND_METRICS.markSizePx * scale,
+    gapPx: TOPBAR_BRAND_METRICS.gapPx * scale,
+    acronymFontSizePx: TOPBAR_BRAND_METRICS.acronymFontSizePx * scale,
+    dockScale: Math.round((1 / scale) * 1000) / 1000,
+  };
+}
 
 export interface RectBox {
   left: number;
@@ -43,7 +76,7 @@ export function computeBrandDockTransform(source: RectBox, target: RectBox): Doc
   const targetCx = target.left + target.width / 2;
   const targetCy = target.top + target.height / 2;
 
-  const rawScale = source.height > 0 && target.height > 0 ? target.height / source.height : 0.4;
+  const rawScale = source.height > 0 && target.height > 0 ? target.height / source.height : 1 / 3;
   const clampedScale = Math.min(1, Math.max(0.24, rawScale));
 
   return {

@@ -1048,8 +1048,8 @@ function ItsuPortalApp() {
       {showWelcomeIntro && (
         <WelcomeIntroOverlay
           brandName={brandIdentity?.unionName}
-          institutionSubtitle={brandIdentity?.institutionLabel}
           brandCode={brandIdentity?.unionCode}
+          isHeaderLightText={resolvedHomeChrome.chromeStyle === 'dual_primary' || colorMode === 'dark'}
           onFinish={handleFinishWelcomeIntro}
         />
       )}
