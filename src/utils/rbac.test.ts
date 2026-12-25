@@ -28,8 +28,11 @@ import {
   getVisibleOfficialTemplateTabs,
   getVisibleSections,
   hasPermission,
+  isApprovedMemberAccess,
   isBootstrappedAdminEmail,
   isParticipantPassActive,
+  isPasswordProviderUser,
+  needsEmailVerificationGate,
   normalizeStudentId,
   PRESIDENT_INACTIVITY_THRESHOLD_DAYS,
   PRESIDENT_INACTIVITY_THRESHOLD_MS,
@@ -1002,7 +1005,7 @@ test('Google sign-in applicants without username are accepted, and committee hea
   );
 });
 
-test('getMobileBottomNavSections resolves up to 4 role-scoped primary mobile tabs', async () => {
+test('getMobileBottomNavSections resolves up to 5 role-scoped primary mobile tabs including both events and initiatives', async () => {
   const { getMobileBottomNavSections } = await import('./rbac');
 
   const guestTabs = getMobileBottomNavSections(
@@ -1012,6 +1015,7 @@ test('getMobileBottomNavSections resolves up to 4 role-scoped primary mobile tab
   assert.deepEqual(guestTabs, [
     { id: 'overview', label: 'الرئيسية' },
     { id: 'news', label: 'الأخبار' },
+    { id: 'events', label: 'الفعاليات' },
     { id: 'initiatives', label: 'المبادرات' },
     { id: 'membership', label: 'العضوية' },
   ]);
@@ -1020,7 +1024,10 @@ test('getMobileBottomNavSections resolves up to 4 role-scoped primary mobile tab
     ['overview', 'news', 'events', 'initiatives', 'guide', 'membership', 'support'],
     true
   );
-  assert.equal(approvedTabs[3]?.label, 'بطاقتي');
+  assert.equal(approvedTabs.length, 5);
+  assert.equal(approvedTabs[2]?.id, 'events');
+  assert.equal(approvedTabs[3]?.id, 'initiatives');
+  assert.equal(approvedTabs[4]?.label, 'بطاقتي');
 
   const fallbackEventsTabs = getMobileBottomNavSections(
     ['overview', 'news', 'events', 'membership'],
@@ -1393,5 +1400,90 @@ test('print_official_docs grants archive-only access without official drafting t
   const execTabs = getVisibleOfficialTemplateTabs('executive', ['official_docs']);
   assert.deepEqual(execTabs, [...EXECUTIVE_TEMPLATE_TABS, ...COMMITTEE_TEMPLATE_TABS]);
 });
+
+test('email verification gate blocks protected member access until verified', () => {
+  assert.equal(isPasswordProviderUser(['password']), true);
+  assert.equal(isPasswordProviderUser(['google.com']), false);
+  assert.equal(isPasswordProviderUser([]), false);
+
+  assert.equal(
+    needsEmailVerificationGate({ isSignedIn: false, emailVerified: false, providerIds: ['password'] }),
+    false
+  );
+  assert.equal(
+    needsEmailVerificationGate({ isSignedIn: true, emailVerified: false, providerIds: ['password'] }),
+    true
+  );
+  assert.equal(
+    needsEmailVerificationGate({ isSignedIn: true, emailVerified: true, providerIds: ['password'] }),
+    false
+  );
+  assert.equal(
+    needsEmailVerificationGate({ isSignedIn: true, emailVerified: false, providerIds: ['google.com'] }),
+    false
+  );
+  assert.equal(
+    needsEmailVerificationGate({ isSignedIn: true, emailVerified: false }),
+    true
+  );
+
+  // Even active member / council_member / super_admin cannot bypass emailVerified === false
+  assert.equal(
+    isApprovedMemberAccess({
+      isSignedIn: true,
+      role: 'super_admin',
+      membershipStatus: 'active',
+      emailVerified: false,
+    }),
+    false
+  );
+  assert.equal(
+    isApprovedMemberAccess({
+      isSignedIn: true,
+      role: 'council_member',
+      membershipStatus: 'active',
+      emailVerified: false,
+    }),
+    false
+  );
+  assert.equal(
+    isApprovedMemberAccess({
+      isSignedIn: true,
+      role: 'council_member',
+      membershipStatus: 'active',
+      emailVerified: true,
+    }),
+    true
+  );
+
+  // Navigation only exposes public sections while unverified
+  const unverifiedSections = getVisibleSections({
+    isSignedIn: true,
+    role: 'super_admin',
+    membershipStatus: 'active',
+    emailVerified: false,
+    grantedPermissions: ['membership_approvals', 'official_docs'],
+    hasCommittee: true,
+    hasAssignedTasks: true,
+  });
+  assert.equal(unverifiedSections.includes('dashboard'), false);
+  assert.equal(unverifiedSections.includes('tasks'), false);
+  assert.equal(unverifiedSections.includes('committee_hub'), false);
+  assert.equal(unverifiedSections.includes('official_templates'), false);
+  assert.equal(unverifiedSections.includes('news'), true);
+  assert.equal(unverifiedSections.includes('events'), true);
+  assert.equal(unverifiedSections.includes('initiatives'), true);
+  assert.equal(unverifiedSections.includes('membership'), true);
+
+  const verifiedSections = getVisibleSections({
+    isSignedIn: true,
+    role: 'super_admin',
+    membershipStatus: 'active',
+    emailVerified: true,
+  });
+  assert.equal(verifiedSections.includes('dashboard'), true);
+  assert.equal(verifiedSections.includes('tasks'), true);
+});
+
 
 

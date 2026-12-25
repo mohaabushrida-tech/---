@@ -187,6 +187,7 @@ function ItsuPortalApp() {
     authUser,
     emailVerifiedOverride,
     setEmailVerifiedOverride,
+    requiresEmailVerification,
     authLoading,
     authNotice,
     setAuthNotice,
@@ -284,6 +285,7 @@ function ItsuPortalApp() {
     userRole,
     grantedPermissions,
     userProfile,
+    emailVerified: !requiresEmailVerification,
     onNavigateInitiatives,
   });
 
@@ -328,6 +330,7 @@ function ItsuPortalApp() {
         isSignedIn: Boolean(authUser),
         role: userRole,
         membershipStatus: userProfile?.membershipStatus,
+        emailVerified: !requiresEmailVerification,
         grantedPermissions,
         canEmergencyAppointPresident: safetyValveEvaluation.allowed,
         hasCommittee,
@@ -339,6 +342,7 @@ function ItsuPortalApp() {
       authUser,
       userRole,
       userProfile?.membershipStatus,
+      requiresEmailVerification,
       grantedPermissions,
       safetyValveEvaluation.allowed,
       hasCommittee,
@@ -1095,6 +1099,15 @@ function ItsuPortalApp() {
       <PortalStatusBanners
         isSignedIn={Boolean(authUser)}
         isApprovedAccess={isApprovedAccess}
+        requiresEmailVerification={requiresEmailVerification}
+        userEmail={authUser?.email ?? userProfile?.email ?? null}
+        onResendVerificationEmail={resendUserVerificationEmail}
+        onRefreshVerification={async () => {
+          const verified = await refreshCurrentAuthUser();
+          if (verified) handleEmailVerifiedOverride();
+          return verified;
+        }}
+        onSignOut={handleSignOut}
         academicSessionStudentId={academicSessionStudentId}
         academicSessionPassesCount={academicSessionPasses.length}
         hasInitiativeNotifications={hasInitiativeNotifications}

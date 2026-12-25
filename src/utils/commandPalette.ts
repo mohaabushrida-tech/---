@@ -54,7 +54,7 @@ const PUBLIC_ITEMS: QuickJumpItem[] = [
     id: 'nav_events',
     label: 'الفعاليات والأنشطة',
     description: 'تصفح الفعاليات والتسجيل وماسح الحضور QR',
-    keywords: ['فعاليات', 'نشاط', 'ندوة', 'ورشة', 'حضور', 'qr', 'events'],
+    keywords: ['فعاليات', 'فعالية', 'نشاط', 'ندوة', 'ورشة', 'حضور', 'حجز', 'مقعد', 'تذكرة', 'qr', 'events'],
     group: 'public',
     section: 'events',
   },
@@ -62,7 +62,7 @@ const PUBLIC_ITEMS: QuickJumpItem[] = [
     id: 'nav_initiatives',
     label: 'المبادرات والدورات التدريبية',
     description: 'التسجيل برقم القيد وبطاقات المشاركة',
-    keywords: ['مبادرات', 'دورات', 'تدريب', 'رقم القيد', 'initiatives'],
+    keywords: ['مبادرات', 'مبادرة', 'دورات', 'دورة', 'تدريب', 'ورشة', 'تسجيل', 'رقم القيد', 'بطاقة مشاركة', 'initiatives'],
     group: 'public',
     section: 'initiatives',
   },
@@ -70,7 +70,7 @@ const PUBLIC_ITEMS: QuickJumpItem[] = [
     id: 'nav_resources',
     label: 'بنك المقررات والمصادر',
     description: 'الملخصات والمواد الدراسية المعتمدة للطلبة',
-    keywords: ['مقررات', 'ملخصات', 'مصادر', 'دراسة', 'مواد', 'resources'],
+    keywords: ['مقررات', 'ملخصات', 'مصادر', 'دراسة', 'مواد', 'ملفات', 'امتحانات', 'محاضرات', 'مكتبة', 'سلايدات', 'resources'],
     group: 'public',
     section: 'resources',
   },
@@ -78,7 +78,7 @@ const PUBLIC_ITEMS: QuickJumpItem[] = [
     id: 'nav_calendar',
     label: 'التقويم الموحّد',
     description: 'مواعيد الفعاليات والمبادرات والمهام في مكان واحد',
-    keywords: ['تقويم', 'مواعيد', 'جدول', 'calendar'],
+    keywords: ['تقويم', 'التقويم الموحد', 'مواعيد', 'موعد', 'جدول', 'احداث', 'أحداث', 'فعاليات الشهر', 'خطة زمنية', 'شهر', 'calendar'],
     group: 'public',
     section: 'calendar',
   },
@@ -86,7 +86,7 @@ const PUBLIC_ITEMS: QuickJumpItem[] = [
     id: 'nav_guide',
     label: 'دليل الاتحاد والتحقق من البطاقات',
     description: 'الهيكل التنظيمي والتحقق من الشهادات والبطاقات',
-    keywords: ['دليل', 'تحقق', 'بطاقة', 'هيكل', 'شهادة', 'guide', 'verify'],
+    keywords: ['دليل', 'تحقق', 'فحص بطاقة', 'فحص شهادة', 'بطاقة', 'هيكل', 'شهادة', 'لائحة', 'لجنة', 'قانون', 'guide', 'verify'],
     group: 'public',
     section: 'guide',
   },
@@ -94,7 +94,7 @@ const PUBLIC_ITEMS: QuickJumpItem[] = [
     id: 'nav_membership',
     label: 'العضوية والبطاقة الرقمية',
     description: 'طلب الانتساب أو عرض بطاقتك الرقمية المعتمدة',
-    keywords: ['عضوية', 'بطاقة', 'انتساب', 'membership', 'card'],
+    keywords: ['عضوية', 'بطاقة', 'بطاقتي', 'انتساب', 'بدل فاقد', 'تجديد', 'membership', 'card'],
     group: 'public',
     section: 'membership',
   },
@@ -102,7 +102,7 @@ const PUBLIC_ITEMS: QuickJumpItem[] = [
     id: 'nav_showcase',
     label: 'حصاد الفصل الدراسي',
     description: 'أبرز المنجزات والأرقام والتغطيات الطلابية للفصل',
-    keywords: ['حصاد', 'فصل', 'انجازات', 'إنجازات', 'تقرير', 'showcase'],
+    keywords: ['حصاد', 'حصاد الفصل', 'فصل', 'ملخص الفصل', 'انجازات', 'إنجازات', 'تقرير', 'تقرير العمادة', 'ارقام', 'أرقام', 'مخرجات', 'showcase'],
     group: 'public',
     section: 'showcase',
   },
@@ -110,7 +110,7 @@ const PUBLIC_ITEMS: QuickJumpItem[] = [
     id: 'nav_support',
     label: 'الشكاوى والمقترحات السرية',
     description: 'إرسال رسالة سرية أو متابعة رد برقم الإيصال',
-    keywords: ['شكوى', 'شكاوى', 'مقترح', 'دعم', 'سرية', 'support'],
+    keywords: ['شكوى', 'شكاوى', 'مقترح', 'دعم', 'سرية', 'بلاغ', 'ايصال', 'إيصال', 'متابعة شكوى', 'مراسلة', 'support'],
     group: 'public',
     section: 'support',
   },
@@ -295,6 +295,57 @@ export function buildQuickJumpCatalog(params: {
   return items;
 }
 
+const RECENT_QUICK_JUMP_KEY = 'itsu_recent_quick_jump_v1';
+const MAX_RECENT_QUICK_JUMP = 4;
+
+export function readRecentQuickJumpIds(storage?: Pick<Storage, 'getItem'> | null): string[] {
+  const target = storage ?? (typeof window !== 'undefined' ? window.localStorage : null);
+  if (!target) return [];
+  try {
+    const raw = target.getItem(RECENT_QUICK_JUMP_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((id): id is string => typeof id === 'string' && id.length > 0).slice(0, MAX_RECENT_QUICK_JUMP);
+  } catch {
+    return [];
+  }
+}
+
+export function saveRecentQuickJumpId(
+  itemId: string,
+  storage?: Pick<Storage, 'getItem' | 'setItem'> | null
+): string[] {
+  if (!itemId.trim()) return readRecentQuickJumpIds(storage);
+  const target = storage ?? (typeof window !== 'undefined' ? window.localStorage : null);
+  const next = [itemId, ...readRecentQuickJumpIds(target).filter((id) => id !== itemId)].slice(
+    0,
+    MAX_RECENT_QUICK_JUMP
+  );
+  if (target) {
+    try {
+      target.setItem(RECENT_QUICK_JUMP_KEY, JSON.stringify(next));
+    } catch {
+      // ignore storage quota errors
+    }
+  }
+  return next;
+}
+
+export function resolveRecentQuickJumpItems(
+  catalog: QuickJumpItem[],
+  recentIds: string[]
+): QuickJumpItem[] {
+  if (recentIds.length === 0 || catalog.length === 0) return [];
+  const byId = new Map(catalog.map((item) => [item.id, item]));
+  const result: QuickJumpItem[] = [];
+  for (const id of recentIds) {
+    const item = byId.get(id);
+    if (item) result.push(item);
+  }
+  return result;
+}
+
 function normalizeArabic(text: string): string {
   return text
     .toLowerCase()
@@ -302,18 +353,21 @@ function normalizeArabic(text: string): string {
     .replace(/[أإآ]/g, 'ا')
     .replace(/ة/g, 'ه')
     .replace(/ى/g, 'ي')
-    .replace(/[\u064B-\u065F]/g, '');
+    .replace(/[\u064B-\u065F]/g, '')
+    .replace(/\s+/g, ' ');
 }
 
 export function filterQuickJumpItems(items: QuickJumpItem[], query: string): QuickJumpItem[] {
   const norm = normalizeArabic(query);
   if (!norm) return items;
+  const tokens = norm.split(' ').filter(Boolean);
 
   const scored: { item: QuickJumpItem; score: number }[] = [];
   for (const item of items) {
     const labelNorm = normalizeArabic(item.label);
     const descNorm = normalizeArabic(item.description);
     const kwNorm = item.keywords.map(normalizeArabic);
+    const haystack = `${labelNorm} ${kwNorm.join(' ')} ${descNorm}`;
 
     let score = 0;
     if (labelNorm === norm) score = 100;
@@ -322,6 +376,12 @@ export function filterQuickJumpItems(items: QuickJumpItem[], query: string): Qui
     else if (kwNorm.some((k) => k === norm)) score = 70;
     else if (kwNorm.some((k) => k.includes(norm))) score = 45;
     else if (descNorm.includes(norm)) score = 25;
+    else if (tokens.length > 1 && tokens.every((tok) => haystack.includes(tok))) {
+      // Multi-word Arabic match (e.g. "حصاد فصل" or "فحص شهادة")
+      const labelHits = tokens.filter((tok) => labelNorm.includes(tok)).length;
+      const kwHits = tokens.filter((tok) => kwNorm.some((k) => k.includes(tok))).length;
+      score = 20 + labelHits * 15 + kwHits * 8;
+    }
 
     if (score > 0) scored.push({ item, score });
   }

@@ -407,6 +407,7 @@ export function PortalMainContent() {
                 isPasswordProvider={
                   authUser?.providerData?.some((p) => p.providerId === 'password') ?? false
                 }
+                hideEmailVerificationBanner={true}
                 onResendVerificationEmail={onResendVerificationEmail}
                 onRefreshVerification={async () => {
                   const verified = await onRefreshCurrentAuthUser();

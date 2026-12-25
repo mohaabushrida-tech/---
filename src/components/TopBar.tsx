@@ -12,7 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { motion } from 'motion/react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAccessibleDialog } from '../hooks/useAccessibleDialog';
 import { useMotionPreference } from '../hooks/useMotionPreference';
 import type { Committee, HomeChromeStyle, MediaStudioTab, NavSection, StudioId, UserRole } from '../types/itsu';
@@ -36,8 +36,8 @@ import {
   MEDIA_SUBTAB_ICONS,
   MOBILE_SECTION_ICONS,
   PUBLIC_NAV_ITEMS,
+  SECONDARY_PUBLIC_NAV_ITEMS,
   STANDALONE_STUDIO_NAV_ITEMS,
-  SUPPORT_MOBILE_ITEM,
   WORKSPACE_NAV_ITEMS,
 } from './topbar/topBarConfig';
 
@@ -127,10 +127,12 @@ export function TopBar({
 }: TopBarProps) {
   const { isLiteMode } = useMotionPreference();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [openDrawerAdminGroup, setOpenDrawerAdminGroup] = useState<
     DashboardNavGroupId | StudioId | null
   >(null);
   const drawerPanelRef = useRef<HTMLElement>(null);
+  const moreMenuRef = useRef<HTMLDivElement>(null);
   const isPrimaryHeader = chromeStyle === 'dual_primary';
   const resolvedDesktopBrand =
     brandName.trim() === 'اتحاد الطلبة' || !brandName.trim()
@@ -144,12 +146,17 @@ export function TopBar({
     ? APPROVED_MEMBER_TOP_NAV_ITEMS.filter((item) => visibleSections.includes(item.id))
     : PUBLIC_NAV_ITEMS.filter((item) => visibleSections.includes(item.id));
 
+  const secondaryNavItems = SECONDARY_PUBLIC_NAV_ITEMS.filter((item) =>
+    visibleSections.includes(item.id)
+  );
+  const isSecondaryActive = secondaryNavItems.some((item) => item.id === activeSection);
+
   const bottomNavItems = getMobileBottomNavSections(visibleSections, isApprovedMember);
   const bottomNavIds = new Set(bottomNavItems.map((item) => item.id));
 
-  const mobileMainItems = (
-    visibleSections.includes('support') ? [...navItems, SUPPORT_MOBILE_ITEM] : navItems
-  ).filter((item) => !bottomNavIds.has(item.id));
+  const mobileMainItems = [...navItems, ...secondaryNavItems].filter(
+    (item) => !bottomNavIds.has(item.id)
+  );
 
   const mobileWorkspaceItems = isApprovedMember
     ? WORKSPACE_NAV_ITEMS.filter(
@@ -177,7 +184,26 @@ export function TopBar({
   const handleNav = (id: NavSection) => {
     onNavigate(id);
     setMobileOpen(false);
+    setMoreMenuOpen(false);
   };
+
+  useEffect(() => {
+    if (!moreMenuOpen) return;
+    const handlePointerDown = (e: MouseEvent) => {
+      if (moreMenuRef.current && !moreMenuRef.current.contains(e.target as Node)) {
+        setMoreMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMoreMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [moreMenuOpen]);
 
   useAccessibleDialog(mobileOpen, drawerPanelRef, () => setMobileOpen(false));
 
@@ -191,7 +217,7 @@ export function TopBar({
         }`}
       >
         <div className="h-[3px] w-full itsu-identity-ribbon" aria-hidden="true" />
-        <div className="max-w-[1360px] mx-auto px-3 sm:px-6 h-[56px] lg:h-[68px] flex items-center justify-between gap-2 lg:gap-4">
+        <div className="max-w-[1360px] mx-auto px-3 xl:px-6 h-[56px] lg:h-[68px] flex items-center justify-between gap-2 xl:gap-4">
           {/* Zone 1: Single-Line Institutional Brand Lockup */}
           <button
             type="button"
@@ -211,8 +237,11 @@ export function TopBar({
             >
               {brandCode}
             </span>
-            <span className="hidden sm:inline font-display text-[15px] xl:text-[16px] font-extrabold tracking-tight whitespace-nowrap">
+            <span className="hidden sm:inline lg:hidden xl:inline font-display text-[15px] xl:text-[16px] font-extrabold tracking-tight whitespace-nowrap">
               {resolvedDesktopBrand}
+            </span>
+            <span className="hidden lg:inline xl:hidden font-display text-[14px] font-extrabold tracking-tight whitespace-nowrap">
+              {resolvedMobileBrand}
             </span>
             <span
               className={`hidden 2xl:inline-flex items-center font-mono-tabular text-[10px] font-bold tracking-[0.18em] pr-2.5 border-r ${
@@ -226,7 +255,7 @@ export function TopBar({
           </button>
 
           {/* Zone 2: Clean Typographic Navigation */}
-          <nav className="hidden lg:flex items-center gap-2.5 xl:gap-4" aria-label="التنقل الرئيسي">
+          <nav className="hidden lg:flex items-center gap-1 xl:gap-3" aria-label="التنقل الرئيسي">
             {navItems.map((item) => {
               const isActive = activeSection === item.id;
               return (
@@ -234,7 +263,7 @@ export function TopBar({
                   key={item.id}
                   type="button"
                   onClick={() => handleNav(item.id)}
-                  className={`relative h-[68px] min-w-[44px] px-1.5 inline-flex items-center justify-center text-sm whitespace-nowrap shrink-0 transition-colors duration-150 ${
+                  className={`relative h-[68px] min-w-[40px] px-1.5 inline-flex items-center justify-center text-[13px] xl:text-sm whitespace-nowrap shrink-0 transition-colors duration-150 ${
                     isPrimaryHeader
                       ? isActive
                         ? 'text-white font-bold'
@@ -262,6 +291,88 @@ export function TopBar({
                 </button>
               );
             })}
+
+            {secondaryNavItems.length > 0 && (
+              <div ref={moreMenuRef} className="relative">
+                <button
+                  type="button"
+                  aria-haspopup="menu"
+                  aria-expanded={moreMenuOpen}
+                  onClick={() => setMoreMenuOpen((prev) => !prev)}
+                  className={`relative h-[68px] min-w-[44px] px-2 inline-flex items-center justify-center gap-1 text-sm whitespace-nowrap shrink-0 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284C7] rounded-md ${
+                    isPrimaryHeader
+                      ? isSecondaryActive || moreMenuOpen
+                        ? 'text-white font-bold'
+                        : 'text-white/80 font-medium hover:text-white'
+                      : isSecondaryActive || moreMenuOpen
+                        ? 'itsu-primary-text font-bold'
+                        : 'itsu-neutral-text font-medium hover:text-[var(--itsu-primary,#0F172A)]'
+                  }`}
+                >
+                  <span>المزيد</span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 transition-transform duration-150 ${
+                      moreMenuOpen ? 'rotate-180' : ''
+                    }`}
+                    aria-hidden="true"
+                  />
+                  {isSecondaryActive &&
+                    (isLiteMode ? (
+                      <span
+                        className="absolute bottom-0 right-0 left-0 h-[2.5px] itsu-accent-bar"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <motion.span
+                        layoutId="itsu-nav-active-rail"
+                        transition={{ type: 'spring', stiffness: 380, damping: 34 }}
+                        className="absolute bottom-0 right-0 left-0 h-[2.5px] itsu-accent-bar"
+                        aria-hidden="true"
+                      />
+                    ))}
+                </button>
+
+                {moreMenuOpen && (
+                  <div
+                    role="menu"
+                    aria-label="أقسام إضافية في البوابة"
+                    className="absolute top-[calc(100%-6px)] left-0 w-72 rounded-xl border border-[#CBD5E1] dark:border-[#244166] bg-white dark:bg-[#0E1C2F] shadow-xl p-1.5 z-50"
+                  >
+                    {secondaryNavItems.map(({ id, label, description, Icon }) => {
+                      const isActive = activeSection === id;
+                      return (
+                        <button
+                          key={id}
+                          type="button"
+                          role="menuitem"
+                          onClick={() => handleNav(id)}
+                          className={`w-full flex items-start gap-2.5 px-3 py-2.5 rounded-lg text-right transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284C7] ${
+                            isActive
+                              ? 'bg-[#F0F9FF] dark:bg-[#0C263B] text-[#0369A1] dark:text-[#38BDF8]'
+                              : 'text-[#0F172A] dark:text-[#F1F5F9] hover:bg-[#F8FAFC] dark:hover:bg-[#13263E]'
+                          }`}
+                        >
+                          <Icon
+                            className={`w-4 h-4 mt-0.5 shrink-0 ${
+                              isActive ? 'text-[#0284C7] dark:text-[#38BDF8]' : 'text-[#64748B] dark:text-[#94A3B8]'
+                            }`}
+                            aria-hidden="true"
+                          />
+                          <div className="min-w-0">
+                            <div className="text-xs font-bold leading-snug">{label}</div>
+                            {description && (
+                              <div className="text-[11px] text-[#64748B] dark:text-[#94A3B8] leading-snug mt-0.5">
+                                {description}
+                              </div>
+                            )}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
           </nav>
 
           {/* Zone 3: Global Smart Search + Dark Mode + Primary Actions + Notification Bell + Mobile Hamburger */}
@@ -424,12 +535,20 @@ export function TopBar({
         <ScrollProgressHairline />
       </header>
 
-      {/* Fixed Mobile Bottom Thumb Navigation Bar (Strictly 4 direct sections — zero drawer duplication) */}
+      {/* Fixed Mobile Bottom Thumb Navigation Bar (Up to 5 direct student sections including Events & Initiatives) */}
       <nav
         aria-label="شريط التنقل السريع للهاتف"
         className="fixed bottom-0 left-0 right-0 z-40 lg:hidden bg-gradient-to-t from-white/96 via-[#F5FAFF]/95 to-[#EEF9F5]/95 dark:from-[#0C192C]/96 dark:via-[#0E1C2F]/96 dark:to-[#0A2024]/95 backdrop-blur-md border-t border-[#C8DFEF] dark:border-[#203959] shadow-[0_-3px_14px_rgba(2,132,199,0.08)] dark:shadow-[0_-4px_16px_rgba(2,6,23,0.45)] pb-[env(safe-area-inset-bottom)] print:hidden"
       >
-        <div className="grid grid-cols-4 h-[58px] max-w-lg mx-auto">
+        <div
+          className={`grid h-[58px] max-w-lg mx-auto ${
+            bottomNavItems.length >= 5
+              ? 'grid-cols-5'
+              : bottomNavItems.length === 4
+                ? 'grid-cols-4'
+                : 'grid-cols-3'
+          }`}
+        >
           {bottomNavItems.map(({ id, label }) => {
             const Icon = MOBILE_SECTION_ICONS[id];
             const isActive = activeSection === id;

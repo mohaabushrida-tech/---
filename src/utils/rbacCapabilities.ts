@@ -42,12 +42,37 @@ export function hasAnySupportUnitAccess(
   );
 }
 
+export function isPasswordProviderUser(providerIds?: string[] | null): boolean {
+  return Array.isArray(providerIds) && providerIds.includes('password');
+}
+
+export function needsEmailVerificationGate(params: {
+  isSignedIn: boolean;
+  emailVerified?: boolean | null;
+  providerIds?: string[] | null;
+}): boolean {
+  if (!params.isSignedIn) {
+    return false;
+  }
+  if (params.emailVerified !== false) {
+    return false;
+  }
+  if (!Array.isArray(params.providerIds) || params.providerIds.length === 0) {
+    return true;
+  }
+  return isPasswordProviderUser(params.providerIds);
+}
+
 export function isApprovedMemberAccess(params: {
   isSignedIn: boolean;
   role: UserRole;
   membershipStatus?: MembershipStatus | null;
+  emailVerified?: boolean;
 }): boolean {
   if (!params.isSignedIn) {
+    return false;
+  }
+  if (params.emailVerified === false) {
     return false;
   }
   return params.role === 'super_admin' || params.membershipStatus === 'active';

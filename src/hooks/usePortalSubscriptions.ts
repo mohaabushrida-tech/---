@@ -141,6 +141,7 @@ interface UsePortalSubscriptionsParams {
   userRole: UserRole;
   grantedPermissions: PermissionKey[];
   userProfile: UserProfile | null;
+  emailVerified?: boolean;
   onNavigateInitiatives: () => void;
 }
 
@@ -150,6 +151,7 @@ export function usePortalSubscriptions({
   userRole,
   grantedPermissions,
   userProfile,
+  emailVerified,
   onNavigateInitiatives,
 }: UsePortalSubscriptionsParams) {
   const [academicSessionStudentId, setAcademicSessionStudentId] = useState<string | null>(() => {
@@ -338,8 +340,9 @@ export function usePortalSubscriptions({
         isSignedIn: Boolean(authUser),
         role: userRole,
         membershipStatus: userProfile?.membershipStatus,
+        emailVerified,
       }),
-    [authUser, userRole, userProfile?.membershipStatus]
+    [authUser, userRole, userProfile?.membershipStatus, emailVerified]
   );
 
   const publicNotifContextRef = useRef({

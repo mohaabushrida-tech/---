@@ -84,6 +84,15 @@ export function AuthModal({
   const [showPassword, setShowPassword] = useState(false);
   const [resetMode, setResetMode] = useState(false);
   const [resetSuccessEmail, setResetSuccessEmail] = useState<string | null>(null);
+  const [resetCooldown, setResetCooldown] = useState(0);
+
+  useEffect(() => {
+    if (resetCooldown <= 0) return;
+    const timer = window.setTimeout(() => {
+      setResetCooldown((prev) => Math.max(0, prev - 1));
+    }, 1000);
+    return () => window.clearTimeout(timer);
+  }, [resetCooldown]);
 
   // Academic-ID-only Initiative entry
   const [academicIdInput, setAcademicIdInput] = useState('');
@@ -141,10 +150,20 @@ export function AuthModal({
     }
 
     if (resetMode) {
+      if (resetCooldown > 0) {
+        setError(`يرجى الانتظار ${resetCooldown} ثانية قبل إعادة إرسال رابط الاستعادة.`);
+        return;
+      }
+      const trimmedId = identifier.trim();
+      if (trimmedId.includes('@') && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedId)) {
+        setError('صيغة البريد الإلكتروني غير صالحة؛ يرجى كتابة بريد صحيح.');
+        return;
+      }
       setSubmitting(true);
       try {
-        const sentTo = await sendPasswordResetForIdentifier(identifier);
+        const sentTo = await sendPasswordResetForIdentifier(trimmedId);
         setResetSuccessEmail(sentTo);
+        setResetCooldown(60);
       } catch (err) {
         setError(formatFirestoreUiError(err, 'تعذر إرسال رابط استعادة الرمز السري.'));
       } finally {
@@ -531,13 +550,22 @@ export function AuthModal({
 
                 {resetMode ? (
                   <div className="space-y-2.5">
+                    <p className="text-xs leading-relaxed text-[#475569] dark:text-[#CBD5E1] bg-[#F8FAFC] dark:bg-[#102238] border border-[#E2E8F0] dark:border-[#203959] rounded-lg px-3.5 py-2.5">
+                      سنرسل رابط تعيين رمز سري جديد إلى بريدك المسجل. تفقد صندوق الوارد والرسائل غير المرغوب فيها، وإذا كنت مسجلاً عبر Google فلا تحتاج إلى رمز سري.
+                    </p>
                     <button
                       type="submit"
-                      disabled={submitting || authLoading}
-                      className="w-full min-h-[46px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#0369A1] text-white text-sm font-semibold hover:bg-[#075985] disabled:opacity-60 transition-colors"
+                      disabled={submitting || authLoading || resetCooldown > 0}
+                      className="w-full min-h-[46px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#0369A1] text-white text-sm font-semibold hover:bg-[#075985] disabled:opacity-60 font-mono-tabular transition-colors"
                     >
                       <MailCheck className="w-4 h-4" aria-hidden="true" />
-                      <span>{submitting ? 'جارٍ الإرسال...' : 'إرسال رابط استعادة الرمز'}</span>
+                      <span>
+                        {submitting
+                          ? 'جارٍ الإرسال...'
+                          : resetCooldown > 0
+                            ? `أعد الإرسال بعد ${resetCooldown} ث`
+                            : 'إرسال رابط استعادة الرمز'}
+                      </span>
                     </button>
                     <button
                       type="button"

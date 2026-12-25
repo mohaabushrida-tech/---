@@ -11,7 +11,12 @@ import {
 import { REVOKED_ACCOUNT_ERROR_CODE } from '../services/serviceHelpers';
 import type { PermissionKey, RoleAssignment, UserProfile, UserRole } from '../types/itsu';
 import { formatFirestoreUiError } from '../utils/errorMessages';
-import { isBootstrappedAdminEmail, resolveEffectiveUserRole } from '../utils/rbac';
+import {
+  isBootstrappedAdminEmail,
+  isPasswordProviderUser,
+  needsEmailVerificationGate,
+  resolveEffectiveUserRole,
+} from '../utils/rbac';
 
 interface UsePortalAuthParams {
   onSignedOut: () => void;
@@ -186,10 +191,22 @@ export function usePortalAuth({ onSignedOut }: UsePortalAuthParams) {
     await signOut(auth);
   }, [confirm]);
 
+  const providerIds = authUser?.providerData?.map((p) => p.providerId) ?? [];
+  const isPasswordProvider = isPasswordProviderUser(providerIds);
+  const isEmailVerified = Boolean(authUser?.emailVerified || emailVerifiedOverride);
+  const requiresEmailVerification = needsEmailVerificationGate({
+    isSignedIn: Boolean(authUser),
+    emailVerified: isEmailVerified,
+    providerIds,
+  });
+
   return {
     authUser,
     emailVerifiedOverride,
     setEmailVerifiedOverride,
+    isEmailVerified,
+    isPasswordProvider,
+    requiresEmailVerification,
     authLoading,
     authNotice,
     setAuthNotice,

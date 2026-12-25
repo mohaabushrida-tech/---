@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { formatFirestoreUiError } from './errorMessages.ts';
+import { formatFirestoreUiError, mapFirebaseAuthErrorCode } from './errorMessages.ts';
 
 test('formatFirestoreUiError translates union_settings/general permission JSON cleanly', () => {
   const jsonErr = new Error(
@@ -58,4 +58,34 @@ test('formatFirestoreUiError preserves readable Arabic domain validation message
   const customMsg = 'حجم الصورة كبير جداً؛ يرجى اختيار صورة أصغر.';
   assert.equal(formatFirestoreUiError(new Error(customMsg), 'خطأ افتراضي'), customMsg);
   assert.equal(formatFirestoreUiError(null, 'خطأ افتراضي'), 'خطأ افتراضي');
+});
+
+test('mapFirebaseAuthErrorCode and formatFirestoreUiError translate Auth errors into plain Arabic', () => {
+  assert.match(mapFirebaseAuthErrorCode('auth/user-disabled') ?? '', /تعطيل/);
+  assert.match(mapFirebaseAuthErrorCode('auth/popup-closed-by-user') ?? '', /إغلاق نافذة/);
+  assert.match(mapFirebaseAuthErrorCode('auth/popup-blocked') ?? '', /حظر نافذة/);
+  assert.match(mapFirebaseAuthErrorCode('auth/too-many-requests') ?? '', /كثرة الطلبات/);
+  assert.match(
+    mapFirebaseAuthErrorCode('auth/account-exists-with-different-credential') ?? '',
+    /Google/
+  );
+  assert.match(mapFirebaseAuthErrorCode('auth/expired-action-code') ?? '', /انتهت صلاحية/);
+  assert.match(mapFirebaseAuthErrorCode('auth/invalid-action-code') ?? '', /غير صالح/);
+  assert.equal(mapFirebaseAuthErrorCode('auth/some-unknown-code'), null);
+
+  // Code object error
+  assert.match(
+    formatFirestoreUiError({ code: 'auth/invalid-credential', message: 'Firebase: Error (auth/invalid-credential).' }, 'خطأ'),
+    /بيانات الدخول غير صحيحة/
+  );
+  // Embedded code inside Error message
+  assert.match(
+    formatFirestoreUiError(new Error('Firebase: Error (auth/network-request-failed).'), 'خطأ'),
+    /اتصال الإنترنت/
+  );
+  // Unknown raw Firebase Error string falls back instead of leaking English code
+  assert.equal(
+    formatFirestoreUiError(new Error('Firebase: Error (auth/unknown-internal-xyz).'), 'تعذر إتمام العملية.'),
+    'تعذر إتمام العملية.'
+  );
 });

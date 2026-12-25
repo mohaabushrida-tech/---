@@ -53,6 +53,7 @@ interface MembershipCardSectionProps {
   userProfile: UserProfile | null;
   emailVerified?: boolean;
   isPasswordProvider?: boolean;
+  hideEmailVerificationBanner?: boolean;
   onResendVerificationEmail?: () => Promise<void>;
   onRefreshVerification?: () => Promise<boolean>;
   committees?: Committee[];
@@ -81,6 +82,7 @@ export function MembershipCardSection({
   userProfile,
   emailVerified = true,
   isPasswordProvider = false,
+  hideEmailVerificationBanner = false,
   onResendVerificationEmail,
   onRefreshVerification,
   committees = [],
@@ -135,8 +137,17 @@ export function MembershipCardSection({
   const [submitting, setSubmitting] = useState(false);
 
   const [verifyBusy, setVerifyBusy] = useState(false);
+  const [verifyCooldown, setVerifyCooldown] = useState(0);
   const [verifyFeedback, setVerifyFeedback] = useState<string | null>(null);
   const [verifyError, setVerifyError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (verifyCooldown <= 0) return;
+    const timer = window.setTimeout(() => {
+      setVerifyCooldown((prev) => Math.max(0, prev - 1));
+    }, 1000);
+    return () => window.clearTimeout(timer);
+  }, [verifyCooldown]);
 
   const activeCommittees = committees.filter((c) => c.isActive !== false);
   const [memberTab, setMemberTab] = useState<ApprovedMemberTab>('profile');
@@ -170,20 +181,26 @@ export function MembershipCardSection({
   const effectiveEmail = userEmail ?? email;
   const isApprovedMember =
     Boolean(userUid) &&
+    emailVerified &&
     (userRole === 'super_admin' || userProfile?.membershipStatus === 'active');
 
   const showEmailVerificationBanner =
-    Boolean(userUid) && isPasswordProvider && !emailVerified && Boolean(onResendVerificationEmail);
+    !hideEmailVerificationBanner &&
+    Boolean(userUid) &&
+    isPasswordProvider &&
+    !emailVerified &&
+    Boolean(onResendVerificationEmail);
 
   const handleResendVerification = async () => {
-    if (!onResendVerificationEmail) return;
+    if (!onResendVerificationEmail || verifyCooldown > 0) return;
     setVerifyBusy(true);
     setVerifyError(null);
     setVerifyFeedback(null);
     try {
       await onResendVerificationEmail();
+      setVerifyCooldown(60);
       setVerifyFeedback(
-        'تم إرسال رابط تأكيد البريد الإلكتروني. تفقد صندوق الوارد أو البريد غير الهام ثم اضغط تحديث.'
+        'تم إرسال رابط تأكيد البريد الإلكتروني. تفقد صندوق الوارد أو الرسائل غير المرغوب فيها ثم اضغط «تم التفعيل، تحقق الآن».'
       );
     } catch (err) {
       setVerifyError(formatFirestoreUiError(err, 'تعذر إرسال رابط تأكيد البريد الإلكتروني.'));
@@ -202,7 +219,7 @@ export function MembershipCardSection({
       setVerifyFeedback(
         verified
           ? 'تم تأكيد بريدك الإلكتروني بنجاح.'
-          : 'لم يتم تأكيد البريد بعد؛ تأكد من فتح الرابط المرسل إلى بريدك.'
+          : 'لم يُسجّل التفعيل بعد؛ تأكد من فتح الرابط المرسل إلى بريدك ثم حاول مجدداً.'
       );
     } catch (err) {
       setVerifyError(formatFirestoreUiError(err, 'تعذر تحديث حالة التحقق من البريد.'));
@@ -663,20 +680,24 @@ export function MembershipCardSection({
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
               type="button"
-              disabled={verifyBusy}
+              disabled={verifyBusy || verifyCooldown > 0}
               onClick={() => void handleResendVerification()}
-              className="px-3.5 py-2 rounded-lg itsu-btn-sovereign-gradient font-semibold disabled:opacity-60"
+              className="min-h-[40px] px-3.5 py-2 rounded-lg itsu-btn-sovereign-gradient font-semibold font-mono-tabular disabled:opacity-60"
             >
-              {verifyBusy ? 'جارٍ الإرسال...' : 'إعادة إرسال رابط التأكيد'}
+              {verifyBusy
+                ? 'جارٍ الإرسال...'
+                : verifyCooldown > 0
+                  ? `أعد الإرسال بعد ${verifyCooldown} ث`
+                  : 'أعد إرسال رابط التفعيل'}
             </button>
             {onRefreshVerification && (
               <button
                 type="button"
                 disabled={verifyBusy}
                 onClick={() => void handleRefreshVerificationStatus()}
-                className="px-3.5 py-2 rounded-lg itsu-btn-soft-theme font-semibold disabled:opacity-60"
+                className="min-h-[40px] px-3.5 py-2 rounded-lg itsu-btn-soft-theme font-semibold disabled:opacity-60"
               >
-                تحققت من بريدي (تحديث)
+                تم التفعيل، تحقق الآن
               </button>
             )}
           </div>

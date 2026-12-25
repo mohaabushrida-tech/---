@@ -2,11 +2,16 @@ import {
   Bell,
   Clock3,
   IdCard,
+  LogOut,
+  MailWarning,
+  RefreshCw,
   WifiOff,
   X,
   type LucideIcon,
 } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { useOnlineStatus } from '../hooks/usePWAInstall';
+import { formatFirestoreUiError } from '../utils/errorMessages';
 import type {
   MediaStudioTab,
   NavSection,
@@ -29,6 +34,11 @@ export interface WorkspaceTabItem {
 interface PortalStatusBannersProps {
   isSignedIn: boolean;
   isApprovedAccess: boolean;
+  requiresEmailVerification?: boolean;
+  userEmail?: string | null;
+  onResendVerificationEmail?: () => Promise<void>;
+  onRefreshVerification?: () => Promise<boolean>;
+  onSignOut?: () => void | Promise<void>;
   academicSessionStudentId: string | null;
   academicSessionPassesCount: number;
   hasInitiativeNotifications: boolean;
@@ -63,9 +73,16 @@ interface PortalStatusBannersProps {
   onOpenQuickJump?: () => void;
 }
 
+const VERIFY_RESEND_COOLDOWN_SECONDS = 60;
+
 export function PortalStatusBanners({
   isSignedIn,
   isApprovedAccess,
+  requiresEmailVerification = false,
+  userEmail,
+  onResendVerificationEmail,
+  onRefreshVerification,
+  onSignOut,
   academicSessionStudentId,
   academicSessionPassesCount,
   hasInitiativeNotifications,
@@ -83,6 +100,69 @@ export function PortalStatusBanners({
   onRetryRoleSync,
 }: PortalStatusBannersProps) {
   const isOnline = useOnlineStatus();
+  const [verifyBusy, setVerifyBusy] = useState<'resend' | 'check' | null>(null);
+  const [verifyCooldown, setVerifyCooldown] = useState(0);
+  const [verifyFeedback, setVerifyFeedback] = useState<string | null>(null);
+  const [verifyError, setVerifyError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (verifyCooldown <= 0) return;
+    const timer = window.setTimeout(() => {
+      setVerifyCooldown((prev) => Math.max(0, prev - 1));
+    }, 1000);
+    return () => window.clearTimeout(timer);
+  }, [verifyCooldown]);
+
+  useEffect(() => {
+    if (!requiresEmailVerification) {
+      setVerifyFeedback(null);
+      setVerifyError(null);
+      setVerifyCooldown(0);
+    }
+  }, [requiresEmailVerification]);
+
+  const handleResendVerification = async () => {
+    if (!onResendVerificationEmail || verifyCooldown > 0 || verifyBusy) return;
+    setVerifyBusy('resend');
+    setVerifyError(null);
+    setVerifyFeedback(null);
+    try {
+      await onResendVerificationEmail();
+      setVerifyCooldown(VERIFY_RESEND_COOLDOWN_SECONDS);
+      setVerifyFeedback(
+        'تم إرسال رابط التفعيل إلى بريدك الإلكتروني. تفقد صندوق الوارد أو مجلد الرسائل غير المرغوب فيها ثم اضغط «تم التفعيل، تحقق الآن».'
+      );
+    } catch (err) {
+      setVerifyError(
+        formatFirestoreUiError(err, 'تعذر إرسال رابط التفعيل حالياً؛ يرجى المحاولة بعد قليل.')
+      );
+    } finally {
+      setVerifyBusy(null);
+    }
+  };
+
+  const handleCheckVerification = async () => {
+    if (!onRefreshVerification || verifyBusy) return;
+    setVerifyBusy('check');
+    setVerifyError(null);
+    setVerifyFeedback(null);
+    try {
+      const verified = await onRefreshVerification();
+      if (verified) {
+        setVerifyFeedback('تم تأكيد بريدك الإلكتروني بنجاح! أصبحت أدوات حسابك جاهزة الآن.');
+      } else {
+        setVerifyFeedback(
+          'لم يُسجّل التفعيل بعد. افتح الرابط المرسل إلى بريدك الإلكتروني ثم اضغط «تم التفعيل، تحقق الآن» مرة أخرى.'
+        );
+      }
+    } catch (err) {
+      setVerifyError(
+        formatFirestoreUiError(err, 'تعذر التحقق من حالة البريد الإلكتروني حالياً.')
+      );
+    } finally {
+      setVerifyBusy(null);
+    }
+  };
 
   return (
     <>
@@ -136,7 +216,85 @@ export function PortalStatusBanners({
         </div>
       )}
 
-      {isSignedIn && !isApprovedAccess && (
+      {isSignedIn && requiresEmailVerification && (
+        <section
+          role="region"
+          aria-label="تأكيد البريد الإلكتروني مطلوب"
+          className="bg-[#FFFBEB] dark:bg-[#2A1F0A] border-b border-[#FDE68A] dark:border-[#78350F]"
+        >
+          <div className="max-w-[1280px] mx-auto px-4 sm:px-8 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="space-y-1.5 min-w-0">
+              <div className="flex items-center gap-2 text-sm font-bold text-[#92400E] dark:text-[#FDE68A]">
+                <MailWarning className="w-4 h-4 text-[#B45309] dark:text-[#FBBF24] shrink-0" aria-hidden="true" />
+                <span>أكّد بريدك الإلكتروني لتفعيل أدوات العضوية</span>
+              </div>
+              <p className="text-xs leading-relaxed text-[#78350F] dark:text-[#FDE68A]/90 max-w-3xl">
+                يمكنك متابعة تصفح الأخبار والفعاليات والمبادرات والمصادر الآن، بينما تبقى أدوات العضوية المحمية متوقفة مؤقتاً حتى تأكيد البريد الإلكتروني{' '}
+                {userEmail ? (
+                  <strong dir="ltr" className="font-mono-tabular inline-block text-[#451A03] dark:text-white">
+                    {userEmail}
+                  </strong>
+                ) : (
+                  'المسجل في حسابك'
+                )}
+                .
+              </p>
+              {verifyFeedback && (
+                <p role="status" className="text-xs font-semibold text-[#047857] dark:text-[#6EE7B7]">
+                  {verifyFeedback}
+                </p>
+              )}
+              {verifyError && (
+                <p role="alert" className="text-xs font-semibold text-[#B91C1C] dark:text-[#FCA5A5]">
+                  {verifyError}
+                </p>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              {onRefreshVerification && (
+                <button
+                  type="button"
+                  disabled={verifyBusy !== null}
+                  onClick={() => void handleCheckVerification()}
+                  className="min-h-[42px] px-4 py-2 rounded-lg bg-[#047857] text-white text-xs font-semibold hover:bg-[#065F46] disabled:opacity-60 inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                >
+                  <RefreshCw
+                    className={`w-3.5 h-3.5 ${verifyBusy === 'check' ? 'animate-spin' : ''}`}
+                    aria-hidden="true"
+                  />
+                  <span>{verifyBusy === 'check' ? 'جارٍ التحقق...' : 'تم التفعيل، تحقق الآن'}</span>
+                </button>
+              )}
+              {onResendVerificationEmail && (
+                <button
+                  type="button"
+                  disabled={verifyBusy !== null || verifyCooldown > 0}
+                  onClick={() => void handleResendVerification()}
+                  className="min-h-[42px] px-4 py-2 rounded-lg bg-white dark:bg-[#102238] border border-[#D97706]/40 dark:border-[#B45309] text-[#92400E] dark:text-[#FDE68A] text-xs font-semibold hover:bg-[#FEF3C7] dark:hover:bg-[#3A2B0E] disabled:opacity-60 whitespace-nowrap font-mono-tabular transition-colors"
+                >
+                  {verifyBusy === 'resend'
+                    ? 'جارٍ الإرسال...'
+                    : verifyCooldown > 0
+                      ? `أعد الإرسال بعد ${verifyCooldown} ث`
+                      : 'أعد إرسال رابط التفعيل'}
+                </button>
+              )}
+              {onSignOut && (
+                <button
+                  type="button"
+                  onClick={() => void onSignOut()}
+                  className="min-h-[42px] px-3 py-2 rounded-lg text-xs font-semibold text-[#78350F] dark:text-[#FDE68A] hover:bg-[#FEF3C7]/70 dark:hover:bg-white/10 inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                >
+                  <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>تسجيل الخروج</span>
+                </button>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {isSignedIn && !requiresEmailVerification && !isApprovedAccess && (
         <div className="bg-gradient-to-l from-[#EEF7FF]/90 via-white/95 to-[#ECFDF5]/90 dark:from-[#0C2138]/95 dark:via-[#0E1C2F]/95 dark:to-[#0A2925]/95 border-b border-[#D4E3EF] dark:border-[#203959]">
           <div className="max-w-[1280px] mx-auto px-4 sm:px-8 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2.5 text-xs">
             <div className="flex items-center gap-2 text-[#0F172A] dark:text-[#F1F5F9]">

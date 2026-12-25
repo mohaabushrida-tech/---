@@ -25,6 +25,7 @@ export function getVisibleSections(params: {
   isSignedIn: boolean;
   role: UserRole;
   membershipStatus?: MembershipStatus | null;
+  emailVerified?: boolean;
   grantedPermissions?: PermissionKey[];
   canEmergencyAppointPresident?: boolean;
   hasCommittee?: boolean;
@@ -121,9 +122,8 @@ export function getMobileBottomNavSections(
   const candidates: MobileBottomNavItem[] = [
     { id: 'overview', label: 'الرئيسية' },
     { id: 'news', label: 'الأخبار' },
-    visibleSections.includes('events') && !visibleSections.includes('initiatives')
-      ? { id: 'events', label: 'الفعاليات' }
-      : { id: 'initiatives', label: 'المبادرات' },
+    { id: 'events', label: 'الفعاليات' },
+    { id: 'initiatives', label: 'المبادرات' },
     { id: 'membership', label: isApprovedMember ? 'بطاقتي' : 'العضوية' },
   ];
 

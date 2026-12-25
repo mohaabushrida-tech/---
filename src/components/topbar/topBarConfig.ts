@@ -37,26 +37,56 @@ import {
 import type { MediaStudioTab, NavSection, StudioId } from '../../types/itsu';
 import type { DashboardNavGroupId, DashboardSubTab } from '../../utils/rbac';
 
-export const PUBLIC_NAV_ITEMS: { id: NavSection; label: string; Icon: typeof Home }[] = [
+export interface TopNavItem {
+  id: NavSection;
+  label: string;
+  Icon: typeof Home;
+  description?: string;
+}
+
+export const PUBLIC_NAV_ITEMS: TopNavItem[] = [
   { id: 'overview', label: 'الرئيسية', Icon: Home },
   { id: 'news', label: 'الأخبار', Icon: Newspaper },
   { id: 'events', label: 'الفعاليات', Icon: Calendar },
   { id: 'initiatives', label: 'المبادرات', Icon: BookOpen },
   { id: 'resources', label: 'المصادر', Icon: Library },
-  { id: 'guide', label: 'الدليل', Icon: Compass },
   { id: 'membership', label: 'العضوية', Icon: IdCard },
 ];
 
-export const APPROVED_MEMBER_TOP_NAV_ITEMS: {
-  id: NavSection;
-  label: string;
-  Icon: typeof Home;
-}[] = [
+export const APPROVED_MEMBER_TOP_NAV_ITEMS: TopNavItem[] = [
   { id: 'overview', label: 'الرئيسية', Icon: Home },
   { id: 'news', label: 'الأخبار', Icon: Newspaper },
   { id: 'events', label: 'الفعاليات', Icon: Calendar },
-  { id: 'guide', label: 'دليل الاتحاد', Icon: Compass },
+  { id: 'initiatives', label: 'المبادرات', Icon: BookOpen },
+  { id: 'resources', label: 'المصادر', Icon: Library },
   { id: 'membership', label: 'بطاقتي', Icon: IdCard },
+];
+
+export const SECONDARY_PUBLIC_NAV_ITEMS: TopNavItem[] = [
+  {
+    id: 'calendar',
+    label: 'التقويم الموحّد',
+    description: 'مواعيد الفعاليات والمبادرات والمهام',
+    Icon: Calendar,
+  },
+  {
+    id: 'showcase',
+    label: 'حصاد الفصل الدراسي',
+    description: 'أبرز الإنجازات والأرقام الفعلية للفصل',
+    Icon: Award,
+  },
+  {
+    id: 'guide',
+    label: 'دليل الاتحاد والتحقق',
+    description: 'الهيكل واللوائح وفحص البطاقات والشهادات',
+    Icon: Compass,
+  },
+  {
+    id: 'support',
+    label: 'الشكاوى والدعم السري',
+    description: 'رسالة سرية أو متابعة رد برقم الإيصال',
+    Icon: ShieldAlert,
+  },
 ];
 
 export const MOBILE_SECTION_ICONS: Record<NavSection, typeof Home> = {

@@ -37,6 +37,7 @@ import type {
   UserProfile,
   UserRole,
 } from '../types/itsu';
+import { formatFirestoreUiError, mapFirebaseAuthErrorCode } from '../utils/errorMessages';
 import {
   extractAcademicYearFromTerm,
   generateMembershipCardNumber,
@@ -259,24 +260,9 @@ function mapFirebaseAuthError(error: unknown): string {
     typeof error === 'object' && error !== null && 'code' in error
       ? String((error as { code: unknown }).code)
       : '';
-  switch (code) {
-    case 'auth/operation-not-allowed':
-      return 'تسجيل الدخول بالبريد وكلمة المرور غير مفعّل بعد في إعدادات Firebase Auth (Sign-in method). يمكنك الدخول بحساب Google ريثما يتم تفعيله.';
-    case 'auth/email-already-in-use':
-      return 'هذا البريد الإلكتروني مسجل مسبقاً؛ يمكنك تسجيل الدخول باسم المستخدم أو البريد.';
-    case 'auth/invalid-credential':
-    case 'auth/wrong-password':
-    case 'auth/user-not-found':
-      return 'بيانات الدخول غير صحيحة؛ تأكد من اسم المستخدم أو البريد والرمز السري.';
-    case 'auth/weak-password':
-      return 'الرمز السري ضعيف جداً؛ يرجى إدخال 6 خانات على الأقل.';
-    case 'auth/invalid-email':
-      return 'صيغة البريد الإلكتروني غير صالحة.';
-    case 'auth/too-many-requests':
-      return 'تم تجاوز عدد المحاولات المسموح به مؤقتاً؛ يرجى الانتظار قليلاً ثم إعادة المحاولة.';
-    default:
-      return error instanceof Error ? error.message : 'تعذر إتمام عملية المصادقة.';
-  }
+  const mapped = mapFirebaseAuthErrorCode(code);
+  if (mapped) return mapped;
+  return formatFirestoreUiError(error, 'تعذر إتمام عملية المصادقة؛ يرجى المحاولة مرة أخرى.');
 }
 
 export async function isUsernameAvailable(username: string): Promise<boolean> {
@@ -319,8 +305,15 @@ export async function signInWithUsernameOrEmail(
 }
 
 export async function sendPasswordResetForIdentifier(identifier: string): Promise<string> {
+  const trimmed = identifier.trim();
+  if (!trimmed) {
+    throw new Error('يرجى إدخال اسم المستخدم أو البريد الإلكتروني.');
+  }
+  if (trimmed.includes('@') && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+    throw new Error('صيغة البريد الإلكتروني غير صالحة؛ يرجى كتابة بريد صحيح.');
+  }
   try {
-    const email = await resolveEmailByUsername(identifier);
+    const email = await resolveEmailByUsername(trimmed);
     await sendPasswordResetEmail(auth, email);
     return email;
   } catch (error) {
@@ -391,7 +384,8 @@ export async function registerMemberWithCredentials(params: {
     throw new Error(mapFirebaseAuthError(error));
   }
 
-  const isAdminUser = isBootstrappedAdminEmail(tokenEmail);
+  const isAdminUser =
+    isBootstrappedAdminEmail(tokenEmail) && Boolean(createdCredUser?.emailVerified);
   const status: MembershipStatus = isAdminUser ? 'active' : 'pending';
   const cardYear = extractAcademicYearFromTerm(params.activeTermLabel);
   const initialCardNumber = isAdminUser
