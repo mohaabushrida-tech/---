@@ -1331,15 +1331,16 @@ html.dark [data-studio-theme="presidency"] {
 }
 
 /* =========================================================
-   White Cinematic Welcome Intro (Union Blue #0284C7 + Emerald #10B981)
+   White Cinematic Welcome Intro v2 — 4-Act Morph & Top-Right Dock
+   Union Blue (#0284C7) + Emerald Green (#10B981) — Zero heavy blurs
    ========================================================= */
 @keyframes itsuWelcomeOrbDriftA {
   0% {
     transform: translate3d(8%, -6%, 0) scale(0.92);
     opacity: 0;
   }
-  22% {
-    opacity: 0.9;
+  20% {
+    opacity: 0.92;
   }
   100% {
     transform: translate3d(-10%, 8%, 0) scale(1.12);
@@ -1352,8 +1353,8 @@ html.dark [data-studio-theme="presidency"] {
     transform: translate3d(-10%, 8%, 0) scale(0.92);
     opacity: 0;
   }
-  22% {
-    opacity: 0.9;
+  20% {
+    opacity: 0.92;
   }
   100% {
     transform: translate3d(10%, -8%, 0) scale(1.14);
@@ -1363,17 +1364,17 @@ html.dark [data-studio-theme="presidency"] {
 
 @keyframes itsuWelcomeBeamSweep {
   0% {
-    transform: translate3d(-75%, 0, 0) rotate(-18deg);
+    transform: translate3d(-78%, 0, 0) rotate(-18deg);
     opacity: 0;
   }
   20% {
-    opacity: 0.75;
+    opacity: 0.8;
   }
   80% {
-    opacity: 0.55;
+    opacity: 0.58;
   }
   100% {
-    transform: translate3d(75%, 0, 0) rotate(-18deg);
+    transform: translate3d(78%, 0, 0) rotate(-18deg);
     opacity: 0;
   }
 }
@@ -1402,27 +1403,53 @@ html.dark [data-studio-theme="presidency"] {
     transform: scale(0.76);
   }
   28% {
-    opacity: 0.85;
+    opacity: 0.88;
     transform: scale(1);
   }
   70% {
-    opacity: 0.45;
-    transform: scale(1.16);
+    opacity: 0.42;
+    transform: scale(1.18);
   }
   100% {
     opacity: 0;
-    transform: scale(1.3);
+    transform: scale(1.34);
+  }
+}
+
+@keyframes itsuWelcomeMorphBurst {
+  0% {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+  35% {
+    opacity: 0.92;
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.75);
+  }
+}
+
+@keyframes itsuWelcomeDockArrival {
+  0% {
+    opacity: 0.95;
+    transform: translate(-50%, -50%) scale(0.55);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(2.4);
   }
 }
 
 @keyframes itsuWelcomeLogoEnter {
   0% {
     opacity: 0;
-    transform: translate3d(0, 14px, 0) scale(0.86);
+    transform: translate3d(0, 16px, 0) scale(0.84);
   }
   60% {
     opacity: 1;
-    transform: translate3d(0, -2px, 0) scale(1.02);
+    transform: translate3d(0, -2px, 0) scale(1.03);
   }
   100% {
     opacity: 1;
@@ -1484,17 +1511,24 @@ html.dark [data-studio-theme="presidency"] {
   }
 }
 
-.itsu-welcome-backdrop {
+/* Layer 1: Luminous white canvas veil (lifts away cleanly during dock phase) */
+.itsu-welcome-veil {
   background:
     radial-gradient(ellipse 72% 58% at 50% 44%, #FFFFFF 0%, #FAFCFF 60%, #F2F9F7 100%);
   color: #0F172A;
-  transition: opacity 500ms cubic-bezier(0.16, 1, 0.3, 1), transform 500ms cubic-bezier(0.16, 1, 0.3, 1);
-  will-change: opacity, transform;
+  transition: opacity 780ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity;
 }
 
-.itsu-welcome-backdrop[data-phase="exiting"] {
+.itsu-welcome-veil[data-phase="dock"],
+.itsu-welcome-veil[data-phase="settle"] {
   opacity: 0;
-  transform: scale(1.03);
+  pointer-events: none;
+}
+
+.itsu-welcome-veil[data-phase="skipping"] {
+  opacity: 0;
+  transition-duration: 360ms;
   pointer-events: none;
 }
 
@@ -1514,7 +1548,7 @@ html.dark [data-studio-theme="presidency"] {
     transparent 74%
   );
   will-change: transform, opacity;
-  animation: itsuWelcomeOrbDriftA 2.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: itsuWelcomeOrbDriftA 3.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .itsu-welcome-orb-emerald {
@@ -1526,7 +1560,7 @@ html.dark [data-studio-theme="presidency"] {
     transparent 74%
   );
   will-change: transform, opacity;
-  animation: itsuWelcomeOrbDriftB 2.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: itsuWelcomeOrbDriftB 3.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .itsu-welcome-beam {
@@ -1534,34 +1568,141 @@ html.dark [data-studio-theme="presidency"] {
     90deg,
     transparent 0%,
     rgba(2, 132, 199, 0.03) 20%,
-    rgba(2, 132, 199, 0.11) 36%,
-    rgba(13, 148, 136, 0.14) 50%,
-    rgba(16, 185, 129, 0.11) 64%,
+    rgba(2, 132, 199, 0.12) 36%,
+    rgba(13, 148, 136, 0.16) 50%,
+    rgba(16, 185, 129, 0.12) 64%,
     rgba(16, 185, 129, 0.03) 80%,
     transparent 100%
   );
   will-change: transform, opacity;
-  animation: itsuWelcomeBeamSweep 2.4s cubic-bezier(0.22, 1, 0.36, 1) 100ms both;
+  animation: itsuWelcomeBeamSweep 2.6s cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+}
+
+/* Layer 2: Showcase typography block that condenses inward into "ITSU" */
+.itsu-welcome-copy-block {
+  transition:
+    opacity 540ms cubic-bezier(0.4, 0, 0.2, 1),
+    transform 680ms cubic-bezier(0.32, 0, 0.15, 1);
+  will-change: transform, opacity;
+}
+
+.itsu-welcome-copy-block[data-phase="morph"],
+.itsu-welcome-copy-block[data-phase="dock"],
+.itsu-welcome-copy-block[data-phase="settle"],
+.itsu-welcome-copy-block[data-phase="skipping"] {
+  opacity: 0;
+  transform: translate3d(0, -44px, 0) scale(0.76);
+  pointer-events: none;
+}
+
+.itsu-welcome-title-morph {
+  transition:
+    transform 620ms cubic-bezier(0.4, 0, 0.2, 1),
+    letter-spacing 620ms cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 460ms cubic-bezier(0.4, 0, 0.2, 1);
+  transform-origin: center center;
+}
+
+.itsu-welcome-copy-block[data-phase="morph"] .itsu-welcome-title-morph,
+.itsu-welcome-copy-block[data-phase="dock"] .itsu-welcome-title-morph,
+.itsu-welcome-copy-block[data-phase="settle"] .itsu-welcome-title-morph {
+  transform: scaleX(0.28) scaleY(0.72);
+  letter-spacing: -0.05em;
+  opacity: 0;
+}
+
+.itsu-welcome-secondary-fade {
+  transition:
+    opacity 360ms cubic-bezier(0.4, 0, 0.2, 1),
+    transform 420ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.itsu-welcome-copy-block[data-phase="morph"] .itsu-welcome-secondary-fade,
+.itsu-welcome-copy-block[data-phase="dock"] .itsu-welcome-secondary-fade,
+.itsu-welcome-copy-block[data-phase="settle"] .itsu-welcome-secondary-fade {
+  opacity: 0;
+  transform: translate3d(0, -14px, 0) scale(0.92);
+}
+
+/* Layer 3: Flying brand carrier that glides to the exact TopBar logo at top-right */
+.itsu-welcome-fly-stage {
+  will-change: transform, opacity;
+  transition:
+    transform 1050ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 300ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.itsu-welcome-fly-stage[data-phase="morph"] {
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+.itsu-welcome-fly-stage[data-phase="dock"] {
+  transform: translate3d(var(--itsu-dock-x, 0px), var(--itsu-dock-y, 0px), 0)
+    scale(var(--itsu-dock-scale, 0.32));
+}
+
+.itsu-welcome-fly-stage[data-phase="settle"] {
+  transform: translate3d(var(--itsu-dock-x, 0px), var(--itsu-dock-y, 0px), 0)
+    scale(var(--itsu-dock-scale, 0.32));
+  opacity: 0;
+}
+
+.itsu-welcome-fly-stage[data-phase="skipping"] {
+  opacity: 0;
+  transform: scale(0.94);
+  transition-duration: 320ms;
 }
 
 .itsu-welcome-logo-stage {
   will-change: transform, opacity;
-  animation: itsuWelcomeLogoEnter 680ms cubic-bezier(0.16, 1, 0.3, 1) 40ms both;
+  animation: itsuWelcomeLogoEnter 720ms cubic-bezier(0.16, 1, 0.3, 1) 40ms both;
+}
+
+.itsu-welcome-orbit-shell {
+  transition:
+    opacity 540ms cubic-bezier(0.4, 0, 0.2, 1),
+    transform 600ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.itsu-welcome-orbit-shell[data-phase="morph"] {
+  transform: scale(0.86);
+  opacity: 0.92;
+}
+
+.itsu-welcome-orbit-shell[data-phase="dock"],
+.itsu-welcome-orbit-shell[data-phase="settle"],
+.itsu-welcome-orbit-shell[data-phase="skipping"] {
+  transform: scale(0.7);
+  opacity: 0;
+}
+
+.itsu-welcome-pedestal {
+  transition:
+    background-color 520ms cubic-bezier(0.4, 0, 0.2, 1),
+    box-shadow 520ms cubic-bezier(0.4, 0, 0.2, 1),
+    border-color 520ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.itsu-welcome-pedestal[data-phase="dock"],
+.itsu-welcome-pedestal[data-phase="settle"] {
+  background-color: transparent;
+  border-color: transparent;
+  box-shadow: none;
 }
 
 .itsu-welcome-orbit-glow {
   background: conic-gradient(
     from 0deg,
     transparent 0deg,
-    rgba(2, 132, 199, 0.42) 70deg,
-    rgba(56, 189, 248, 0.36) 125deg,
-    rgba(16, 185, 129, 0.48) 200deg,
-    rgba(5, 150, 105, 0.2) 260deg,
+    rgba(2, 132, 199, 0.44) 70deg,
+    rgba(56, 189, 248, 0.38) 125deg,
+    rgba(16, 185, 129, 0.5) 200deg,
+    rgba(5, 150, 105, 0.22) 260deg,
     transparent 325deg
   );
   -webkit-mask-image: radial-gradient(circle, transparent 48%, rgba(0, 0, 0, 0.85) 62%, transparent 72%);
   mask-image: radial-gradient(circle, transparent 48%, rgba(0, 0, 0, 0.85) 62%, transparent 72%);
-  opacity: 0.78;
+  opacity: 0.82;
   will-change: transform;
   animation: itsuWelcomeOrbitSpin 2.5s linear infinite;
 }
@@ -1593,12 +1734,30 @@ html.dark [data-studio-theme="presidency"] {
 .itsu-welcome-halo-pulse {
   border: 1.5px solid rgba(2, 132, 199, 0.3);
   box-shadow: 0 0 28px rgba(16, 185, 129, 0.16);
-  animation: itsuWelcomeHaloPulse 1.8s cubic-bezier(0.16, 1, 0.3, 1) 260ms both;
+  animation: itsuWelcomeHaloPulse 1.9s cubic-bezier(0.16, 1, 0.3, 1) 260ms both;
 }
 
 .itsu-welcome-halo-pulse-emerald {
   border: 1.5px solid rgba(16, 185, 129, 0.32);
-  animation: itsuWelcomeHaloPulse 1.8s cubic-bezier(0.16, 1, 0.3, 1) 520ms both;
+  animation: itsuWelcomeHaloPulse 1.9s cubic-bezier(0.16, 1, 0.3, 1) 580ms both;
+}
+
+.itsu-welcome-morph-burst {
+  background: radial-gradient(
+    circle,
+    rgba(2, 132, 199, 0.28) 0%,
+    rgba(16, 185, 129, 0.24) 44%,
+    transparent 72%
+  );
+  animation: itsuWelcomeMorphBurst 880ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.itsu-welcome-dock-arrival-ring {
+  left: var(--itsu-target-x, 90vw);
+  top: var(--itsu-target-y, 34px);
+  border: 2px solid rgba(2, 132, 199, 0.55);
+  box-shadow: 0 0 18px rgba(16, 185, 129, 0.45);
+  animation: itsuWelcomeDockArrival 640ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .itsu-welcome-logo-sheen {
@@ -1610,11 +1769,44 @@ html.dark [data-studio-theme="presidency"] {
     rgba(16, 185, 129, 0.28) 65%,
     transparent 100%
   );
-  animation: itsuWelcomeSheenPass 1.15s cubic-bezier(0.22, 1, 0.36, 1) 580ms both;
+  animation: itsuWelcomeSheenPass 1.2s cubic-bezier(0.22, 1, 0.36, 1) 580ms both;
+}
+
+/* Morphing "ITSU" acronym beside the official logo mark */
+.itsu-welcome-acronym-slot {
+  display: inline-flex;
+  align-items: center;
+  overflow: hidden;
+  max-width: 0;
+  opacity: 0;
+  margin-inline-start: 0;
+  transform: translate3d(18px, 0, 0) scale(0.76);
+  transition:
+    max-width 680ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 480ms cubic-bezier(0.22, 1, 0.36, 1) 120ms,
+    transform 680ms cubic-bezier(0.22, 1, 0.36, 1),
+    margin-inline-start 680ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: max-width, opacity, transform;
+}
+
+.itsu-welcome-acronym-slot[data-phase="morph"],
+.itsu-welcome-acronym-slot[data-phase="dock"],
+.itsu-welcome-acronym-slot[data-phase="settle"] {
+  max-width: 14rem;
+  opacity: 1;
+  margin-inline-start: 0.9rem;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+.itsu-welcome-acronym-text {
+  background-image: linear-gradient(108deg, #0F172A 0%, #0369A1 48%, #059669 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 .itsu-welcome-title-rise {
-  animation: itsuWelcomeTextRise 620ms cubic-bezier(0.16, 1, 0.3, 1) 340ms both;
+  animation: itsuWelcomeTextRise 640ms cubic-bezier(0.16, 1, 0.3, 1) 340ms both;
 }
 
 .itsu-welcome-text-shimmer {
@@ -1633,7 +1825,7 @@ html.dark [data-studio-theme="presidency"] {
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  animation: itsuWelcomeTextShimmer 1.55s cubic-bezier(0.22, 1, 0.36, 1) 520ms both;
+  animation: itsuWelcomeTextShimmer 1.65s cubic-bezier(0.22, 1, 0.36, 1) 480ms both;
 }
 
 .itsu-welcome-line-grow {
@@ -1671,6 +1863,7 @@ html.dark [data-studio-theme="presidency"] {
 .itsu-welcome-progress-bar {
   background: linear-gradient(90deg, #0284C7 0%, #0D9488 52%, #10B981 100%);
   transform-origin: right center;
-  animation: itsuWelcomeProgressFill 2150ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: itsuWelcomeProgressFill 3050ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+
 

@@ -321,13 +321,16 @@ export function TopBar({
           {/* Zone 1: Single-Line Institutional Brand Lockup */}
           <button
             type="button"
+            data-intro-target="brand"
             onClick={() => handleNav('overview')}
             className={`min-h-[44px] py-1 flex items-center gap-2 hover:opacity-85 transition-opacity whitespace-nowrap shrink-0 rounded-md ${
               isPrimaryHeader ? 'text-inherit' : 'itsu-primary-text'
             }`}
             aria-label="العودة إلى الصفحة الرئيسية لاتحاد طلبة كلية تقنية المعلومات"
           >
-            <ItsuMark theme={isPrimaryHeader || colorMode === 'dark' ? 'light' : 'dark'} size={28} />
+            <span data-intro-target="brand-mark" className="inline-flex shrink-0">
+              <ItsuMark theme={isPrimaryHeader || colorMode === 'dark' ? 'light' : 'dark'} size={28} />
+            </span>
             <span className="sm:hidden font-display text-[14px] font-extrabold tracking-wide whitespace-nowrap">
               {brandCode}
             </span>
