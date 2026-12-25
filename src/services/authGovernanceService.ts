@@ -615,8 +615,8 @@ export async function setEmergencyRecoveryKey(params: {
   updatedByUid: string;
 }): Promise<void> {
   const secret = params.passphrase.trim();
-  if (secret.length < 8 || secret.length > 128) {
-    throw new Error('عبارة الاسترداد السرية يجب أن تكون بين 8 و128 خانة.');
+  if (secret.length < 12 || secret.length > 128) {
+    throw new Error('عبارة الاسترداد السرية يجب أن تكون بين 12 و128 خانة.');
   }
   const salt = generateRandomSalt();
   const hashHex = await sha256Hex(`${secret}:${salt}`);

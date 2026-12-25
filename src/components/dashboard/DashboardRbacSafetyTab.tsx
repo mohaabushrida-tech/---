@@ -243,8 +243,8 @@ export function DashboardRbacSafetyTab({
     e.preventDefault();
     if (!userUid || userRole !== 'super_admin') return;
     setRbacError(null);
-    if (emergencyPassphraseInput.trim().length < 8) {
-      setRbacError('عبارة الاسترداد السرية يجب أن لا تقل عن 8 خانات.');
+    if (emergencyPassphraseInput.trim().length < 12) {
+      setRbacError('عبارة الاسترداد السرية يجب أن لا تقل عن 12 خانة.');
       return;
     }
     if (emergencyPassphraseInput !== emergencyConfirmInput) {

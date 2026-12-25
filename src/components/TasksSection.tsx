@@ -1,18 +1,11 @@
 import {
-  AlertCircle,
-  Archive,
   CalendarClock,
-  CheckCircle2,
   CheckSquare,
   ChevronDown,
   Columns3,
-  Edit3,
   Lock,
-  MessageSquare,
-  Play,
   Plus,
   Table2,
-  Trash2,
   X,
 } from 'lucide-react';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
@@ -54,7 +47,7 @@ import type {
   UserRole,
 } from '../types/itsu';
 import { formatFirestoreUiError } from '../utils/errorMessages';
-import { getTaskStatusLabel, isTaskOverdue, normalizeDateInputValue } from '../utils/metrics';
+import { getTaskStatusLabel, normalizeDateInputValue } from '../utils/metrics';
 import {
   canAccessTasks,
   canCreateTask,
@@ -68,37 +61,27 @@ import {
 import {
   type ActiveTaskCapabilitiesSummary,
   buildActionRequiredQueue,
-  calcTaskMilestoneProgress,
   canCancelTask,
   canHardDeleteTask,
   getAllowedNextTaskStatuses,
   isTaskActiveStatus,
   isTaskParticipant,
 } from '../utils/taskWorkflow';
-import { groupTasksByTimeline } from '../utils/taskTimeline';
-import { CommitteeMarker } from './CommitteeMarker';
 import { useConfirm } from './ConfirmDialog';
 import { ContextHelpButton } from './ContextHelpButton';
 import { ContextualWorkflowBar } from './ContextualWorkflowBar';
 import { CoordinatorDeskPanel } from './CoordinatorDeskPanel';
 import { SectionVisualBanner } from './SectionVisualBanner';
-import { TaskCardItem, TASK_PRIORITY_LABELS } from './tasks/TaskCardItem';
+import { TaskActionRequiredPanel } from './tasks/TaskActionRequiredPanel';
+import {
+  readStoredTasksView,
+  STATUS_COLUMNS,
+  TASKS_VIEW_STORAGE_KEY,
+} from './tasks/tasksConfig';
 import { TaskDetailModal } from './tasks/TaskDetailModal';
 import { TaskEditorModal, type AssignableTaskMember } from './tasks/TaskEditorModal';
+import { TasksBoardView, TasksTableView, TasksTimelineView } from './tasks/TasksViews';
 import { useToast } from './ToastProvider';
-
-const TASKS_VIEW_STORAGE_KEY = 'itsu_tasks_view_mode';
-
-function readStoredTasksView(): 'board' | 'table' | 'timeline' {
-  if (typeof window === 'undefined') return 'board';
-  try {
-    const val = window.localStorage.getItem(TASKS_VIEW_STORAGE_KEY);
-    if (val === 'board' || val === 'table' || val === 'timeline') return val;
-  } catch {
-    // ignore storage errors
-  }
-  return 'board';
-}
 
 interface TasksSectionProps {
   tasks: CouncilTask[];
@@ -128,29 +111,6 @@ interface TasksSectionProps {
   onRequireAuth: () => void;
   onNavigate?: (section: NavSection) => void;
 }
-
-const STATUS_COLUMNS: { status: TaskStatus; title: string; subtitle: string }[] = [
-  {
-    status: 'pending',
-    title: 'قيد الإعداد',
-    subtitle: 'المهام المسندة بانتظار استلام المكلف وبدء التنفيذ',
-  },
-  {
-    status: 'in_progress',
-    title: 'قيد التنفيذ',
-    subtitle: 'المهام الجاري العمل عليها فعلياً',
-  },
-  {
-    status: 'submitted_review',
-    title: 'بانتظار الاعتماد',
-    subtitle: 'مخرجات مسلّمة من الفريق وتنتظر اعتماد القيادة',
-  },
-  {
-    status: 'completed',
-    title: 'مكتملة ومعتمدة',
-    subtitle: 'المهام التي تم إنجازها واعتمادها رسمياً',
-  },
-];
 
 export function TasksSection({
   tasks,
@@ -1068,130 +1028,13 @@ export function TasksSection({
       )}
 
       {userUid && actionQueue.totalCount > 0 && (
-        <section
-          aria-label="مطلوب منك الآن"
-          className="bg-white dark:bg-[#0E1C2F] border border-[#0284C7]/45 dark:border-[#38BDF8]/40 rounded-xl p-4 sm:p-5 space-y-3 shadow-xs"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#E2E8F0] dark:border-[#203959]">
-            <div className="flex items-center gap-2 text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-              <AlertCircle className="w-4 h-4 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
-              <span>مطلوب منك الآن ({actionQueue.totalCount})</span>
-            </div>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold">
-              {actionQueue.unaccepted.length > 0 && (
-                <span className="text-[#047857] dark:text-[#34D399]">
-                  بانتظار استلامك: <span className="font-mono-tabular">{actionQueue.unaccepted.length}</span>
-                </span>
-              )}
-              {actionQueue.awaitingReview.length > 0 && (
-                <span className="text-[#7C3AED] dark:text-[#C4B5FD]">
-                  بانتظار اعتمادك: <span className="font-mono-tabular">{actionQueue.awaitingReview.length}</span>
-                </span>
-              )}
-              {actionQueue.urgentOrOverdue.length > 0 && (
-                <span className="text-[#B91C1C] dark:text-[#FCA5A5]">
-                  عاجلة / متأخرة: <span className="font-mono-tabular">{actionQueue.urgentOrOverdue.length}</span>
-                </span>
-              )}
-            </div>
-          </div>
-
-          <div className="divide-y divide-[#E2E8F0] dark:divide-[#203959]">
-            {actionQueue.unaccepted.slice(0, 4).map((task) => (
-              <div
-                key={`accept-${task.id}`}
-                className="py-2.5 first:pt-0 last:pb-0 flex flex-wrap items-center justify-between gap-2.5 text-xs"
-              >
-                <div className="min-w-0">
-                  <div className="text-[11px] font-semibold text-[#047857] dark:text-[#34D399]">
-                    تكليف جديد بانتظار الاستلام · {task.committeeName}
-                  </div>
-                  <div className="font-bold text-[#0F172A] dark:text-[#F1F5F9] truncate">
-                    {task.title}
-                  </div>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    disabled={lifecycleBusy}
-                    onClick={() => void handleAcceptTask(task)}
-                    className="min-h-[34px] inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-[#047857] text-white text-[11px] font-semibold hover:bg-[#065F46] disabled:opacity-50 whitespace-nowrap"
-                  >
-                    <Play className="w-3 h-3" aria-hidden="true" />
-                    <span>استلمت المهمة — بدء</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setDetailTaskId(task.id)}
-                    className="min-h-[34px] px-2.5 py-1 rounded-lg border border-[#E2E8F0] dark:border-[#203959] text-[11px] font-semibold text-[#0F172A] dark:text-[#F1F5F9] whitespace-nowrap"
-                  >
-                    التفاصيل
-                  </button>
-                </div>
-              </div>
-            ))}
-
-            {actionQueue.awaitingReview.slice(0, 4).map((task) => (
-              <div
-                key={`review-${task.id}`}
-                className="py-2.5 first:pt-0 last:pb-0 flex flex-wrap items-center justify-between gap-2.5 text-xs"
-              >
-                <div className="min-w-0">
-                  <div className="text-[11px] font-semibold text-[#7C3AED] dark:text-[#C4B5FD]">
-                    مخرجات جاهزة للمراجعة · {task.assigneeName}
-                  </div>
-                  <div className="font-bold text-[#0F172A] dark:text-[#F1F5F9] truncate">
-                    {task.title}
-                  </div>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    disabled={lifecycleBusy}
-                    onClick={() => void handleApproveTask(task)}
-                    className="min-h-[34px] inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-[#047857] text-white text-[11px] font-semibold hover:bg-[#065F46] disabled:opacity-50 whitespace-nowrap"
-                  >
-                    <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
-                    <span>اعتماد الإنجاز</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setDetailTaskId(task.id)}
-                    className="min-h-[34px] px-2.5 py-1 rounded-lg border border-[#E2E8F0] dark:border-[#203959] text-[11px] font-semibold text-[#0369A1] dark:text-[#38BDF8] whitespace-nowrap"
-                  >
-                    مراجعة المخرجات
-                  </button>
-                </div>
-              </div>
-            ))}
-
-            {actionQueue.urgentOrOverdue.slice(0, 3).map((task) => (
-              <div
-                key={`urgent-${task.id}`}
-                className="py-2.5 first:pt-0 last:pb-0 flex flex-wrap items-center justify-between gap-2.5 text-xs"
-              >
-                <div className="min-w-0">
-                  <div className="text-[11px] font-semibold text-[#B91C1C] dark:text-[#FCA5A5]">
-                    {isTaskOverdue(task.dueDate, task.status)
-                      ? `متأخرة (${task.dueDate})`
-                      : `أولوية عالية (${task.dueDate})`}{' '}
-                    · {task.assigneeName}
-                  </div>
-                  <div className="font-bold text-[#0F172A] dark:text-[#F1F5F9] truncate">
-                    {task.title}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setDetailTaskId(task.id)}
-                  className="min-h-[34px] px-3 py-1 rounded-lg border border-[#E2E8F0] dark:border-[#203959] text-[11px] font-semibold text-[#0F172A] dark:text-[#F1F5F9] whitespace-nowrap shrink-0"
-                >
-                  فتح المهمة
-                </button>
-              </div>
-            ))}
-          </div>
-        </section>
+        <TaskActionRequiredPanel
+          actionQueue={actionQueue}
+          lifecycleBusy={lifecycleBusy}
+          onAcceptTask={(task) => void handleAcceptTask(task)}
+          onApproveTask={(task) => void handleApproveTask(task)}
+          onOpenDetail={(taskId) => setDetailTaskId(taskId)}
+        />
       )}
 
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -1293,325 +1136,51 @@ export function TasksSection({
       </div>
 
       {viewMode === 'board' ? (
-        <div
-          className={`itsu-surface-card border rounded-xl overflow-hidden grid grid-cols-1 ${
-            boardColumns.length === 1 ? '' : 'md:grid-cols-2 xl:grid-cols-4'
-          } divide-y xl:divide-y-0 xl:divide-x xl:divide-x-reverse divide-[#D4E3EF] dark:divide-[#203959]`}
-        >
-          {boardColumns.map((col) => {
-            const colTasks = filteredTasks.filter((t) => t.status === col.status);
-            return (
-              <section key={col.status} className="p-5 flex flex-col gap-4">
-                <div className="flex items-start justify-between border-b border-[#E2E8F0] dark:border-[#203959] pb-3.5">
-                  <div>
-                    <h2 className="font-display text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-                      {col.title}
-                    </h2>
-                    <p className="text-[11px] text-[#475569] dark:text-[#94A3B8] mt-0.5">
-                      {col.subtitle}
-                    </p>
-                  </div>
-                  <span className="font-mono-tabular text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-                    {colTasks.length}
-                  </span>
-                </div>
-
-                {colTasks.length === 0 ? (
-                  <div className="py-10 text-center text-xs text-[#475569] dark:text-[#94A3B8]">
-                    لا توجد مهام في هذه المرحلة.
-                  </div>
-                ) : (
-                  <div className="divide-y divide-[#E2E8F0] dark:divide-[#203959]">
-                    {colTasks.map((task) => {
-                      const editable =
-                        userUid !== null &&
-                        canUpdateTaskStatus({
-                          role: userRole,
-                          userUid,
-                          assigneeUid: task.assigneeUid,
-                          coAssigneeUids: task.coAssigneeUids,
-                          currentStatus: task.status,
-                        });
-                      return (
-                        <TaskCardItem
-                          key={task.id}
-                          task={task}
-                          userRole={userRole}
-                          editable={editable}
-                          canManage={canManageSpecificTask(task)}
-                          hasCouncilAccess={hasCouncilAccess}
-                          canQuickAccept={Boolean(
-                            userUid &&
-                              task.status === 'pending' &&
-                              isTaskParticipant(task, userUid)
-                          )}
-                          acceptBusy={lifecycleBusy}
-                          onQuickAccept={(item) => void handleAcceptTask(item)}
-                          onOpenDetail={(item) => setDetailTaskId(item.id)}
-                          onStatusChange={(item, st) => void handleStatusChange(item, st)}
-                          onEdit={openEditModal}
-                          onCancelTask={(item) => void handleCancelTask(item)}
-                          onDelete={(item) => void handleDeleteTask(item)}
-                          onOpenActivity={
-                            onNavigate
-                              ? (kind) => onNavigate(kind === 'event' ? 'events' : 'initiatives')
-                              : undefined
-                          }
-                        />
-                      );
-                    })}
-                  </div>
-                )}
-              </section>
-            );
-          })}
-        </div>
+        <TasksBoardView
+          boardColumns={boardColumns}
+          filteredTasks={filteredTasks}
+          userUid={userUid}
+          userRole={userRole}
+          hasCouncilAccess={hasCouncilAccess}
+          canManageSpecificTask={canManageSpecificTask}
+          lifecycleBusy={lifecycleBusy}
+          onAcceptTask={(item) => void handleAcceptTask(item)}
+          onOpenDetail={(taskId) => setDetailTaskId(taskId)}
+          onStatusChange={(item, st) => void handleStatusChange(item, st)}
+          onEdit={openEditModal}
+          onCancelTask={(item) => void handleCancelTask(item)}
+          onDelete={(item) => void handleDeleteTask(item)}
+          onNavigate={onNavigate}
+        />
       ) : viewMode === 'timeline' ? (
-        <div className="space-y-4">
-          {groupTasksByTimeline(filteredTasks).length === 0 ? (
-            <div className="itsu-glass-card border rounded-xl p-10 text-center text-xs itsu-neutral-text">
-              لا توجد مهام مطابقة لعرض الجدول الزمني حالياً.
-            </div>
-          ) : (
-            groupTasksByTimeline(filteredTasks).map((bucket) => (
-              <section
-                key={bucket.id}
-                className="itsu-glass-card border rounded-2xl overflow-hidden"
-              >
-                <div
-                  className={`px-5 py-3 border-b itsu-border-theme flex items-center justify-between gap-2 ${
-                    bucket.id === 'overdue'
-                      ? 'bg-[#FEF2F2]/80 dark:bg-[#3A161D]/50'
-                      : bucket.id === 'today'
-                        ? 'bg-[#EFF6FF]/90 dark:bg-[#0D2842]/70'
-                        : 'bg-[#F8FAFC]/80 dark:bg-[#0B1726]/60'
-                  }`}
-                >
-                  <div>
-                    <h2
-                      className={`font-display text-sm font-extrabold ${
-                        bucket.id === 'overdue'
-                          ? 'text-[#B91C1C] dark:text-[#FCA5A5]'
-                          : 'itsu-primary-text'
-                      }`}
-                    >
-                      {bucket.label}
-                    </h2>
-                    <p className="text-[11px] itsu-neutral-text">{bucket.hint}</p>
-                  </div>
-                  <span className="font-mono-tabular px-2.5 py-0.5 rounded-md bg-white/85 dark:bg-[#0E1C2F] border itsu-border-theme text-xs font-bold itsu-primary-text">
-                    {bucket.tasks.length}
-                  </span>
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 divide-y md:divide-y-0 gap-0 p-2 sm:p-3 md:gap-3">
-                  {bucket.tasks.map((task) => {
-                    const editable =
-                      userUid !== null &&
-                      canUpdateTaskStatus({
-                        role: userRole,
-                        userUid,
-                        assigneeUid: task.assigneeUid,
-                        coAssigneeUids: task.coAssigneeUids,
-                        currentStatus: task.status,
-                      });
-                    return (
-                      <div
-                        key={task.id}
-                        className="rounded-xl border itsu-border-theme bg-white/85 dark:bg-[#0B1726]/75 px-3"
-                      >
-                        <TaskCardItem
-                          task={task}
-                          userRole={userRole}
-                          editable={editable}
-                          canManage={canManageSpecificTask(task)}
-                          hasCouncilAccess={hasCouncilAccess}
-                          canQuickAccept={Boolean(
-                            userUid &&
-                              task.status === 'pending' &&
-                              isTaskParticipant(task, userUid)
-                          )}
-                          acceptBusy={lifecycleBusy}
-                          onQuickAccept={(item) => void handleAcceptTask(item)}
-                          onOpenDetail={(item) => setDetailTaskId(item.id)}
-                          onStatusChange={(item, st) => void handleStatusChange(item, st)}
-                          onEdit={openEditModal}
-                          onCancelTask={(item) => void handleCancelTask(item)}
-                          onDelete={(item) => void handleDeleteTask(item)}
-                          onOpenActivity={
-                            onNavigate
-                              ? (kind) => onNavigate(kind === 'event' ? 'events' : 'initiatives')
-                              : undefined
-                          }
-                        />
-                      </div>
-                    );
-                  })}
-                </div>
-              </section>
-            ))
-          )}
-        </div>
+        <TasksTimelineView
+          filteredTasks={filteredTasks}
+          userUid={userUid}
+          userRole={userRole}
+          hasCouncilAccess={hasCouncilAccess}
+          canManageSpecificTask={canManageSpecificTask}
+          lifecycleBusy={lifecycleBusy}
+          onAcceptTask={(item) => void handleAcceptTask(item)}
+          onOpenDetail={(taskId) => setDetailTaskId(taskId)}
+          onStatusChange={(item, st) => void handleStatusChange(item, st)}
+          onEdit={openEditModal}
+          onCancelTask={(item) => void handleCancelTask(item)}
+          onDelete={(item) => void handleDeleteTask(item)}
+          onNavigate={onNavigate}
+        />
       ) : (
-        <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl overflow-x-auto">
-          <table className="w-full text-right text-sm border-collapse">
-            <thead>
-              <tr className="border-b border-[#E2E8F0] dark:border-[#203959] text-xs font-semibold text-[#475569] dark:text-[#CBD5E1]">
-                <th className="py-3.5 px-5">عنوان المهمة</th>
-                <th className="py-3.5 px-4">اللجنة المسؤولة</th>
-                <th className="py-3.5 px-4">العضو المكلف</th>
-                <th className="py-3.5 px-4">بنود الإنجاز</th>
-                <th className="py-3.5 px-4">تاريخ التسليم</th>
-                <th className="py-3.5 px-4">الحالة</th>
-                {canManageTasks && <th className="py-3.5 px-5">الإجراء</th>}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#E2E8F0] dark:divide-[#203959]">
-              {filteredTasks.map((task) => {
-                const editable =
-                  userUid !== null &&
-                  canUpdateTaskStatus({
-                    role: userRole,
-                    userUid,
-                    assigneeUid: task.assigneeUid,
-                    coAssigneeUids: task.coAssigneeUids,
-                    currentStatus: task.status,
-                  });
-                const ms = calcTaskMilestoneProgress(task.milestones);
-                const allowedStatuses = getAllowedNextTaskStatuses(task.status, userRole);
-                const canDeleteHard =
-                  canManageSpecificTask(task) && canHardDeleteTask(task.status, userRole);
-                const canArchive =
-                  canManageSpecificTask(task) && canCancelTask(task.status, userRole);
-
-                return (
-                  <tr key={task.id} className="hover:bg-[#F8FAFC] dark:hover:bg-[#13253E]">
-                    <td className="py-3.5 px-5 font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
-                      <button
-                        type="button"
-                        onClick={() => setDetailTaskId(task.id)}
-                        className="text-right hover:text-[#0369A1] dark:hover:text-[#38BDF8] transition-colors"
-                      >
-                        {task.title}
-                      </button>
-                      <div className="text-[11px] font-normal text-[#475569] dark:text-[#94A3B8]">
-                        {TASK_PRIORITY_LABELS[task.priority]}
-                      </div>
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <CommitteeMarker
-                        committeeId={task.committeeId}
-                        committeeName={task.committeeName}
-                        compact
-                      />
-                    </td>
-                    <td className="py-3.5 px-4 text-[#0F172A] dark:text-[#F1F5F9]">
-                      {task.assigneeName}
-                    </td>
-                    <td className="py-3.5 px-4 font-mono-tabular text-xs text-[#475569] dark:text-[#CBD5E1]">
-                      {ms.total > 0 ? `${ms.done}/${ms.total} (${ms.percent}%)` : '—'}
-                    </td>
-                    <td className="py-3.5 px-4 font-mono-tabular text-xs text-[#475569] dark:text-[#CBD5E1]">
-                      <div className="flex items-center gap-1.5">
-                        <span
-                          className={
-                            isTaskOverdue(task.dueDate, task.status)
-                              ? 'text-[#B91C1C] dark:text-[#FCA5A5] font-semibold'
-                              : ''
-                          }
-                        >
-                          {task.dueDate}
-                        </span>
-                        {isTaskOverdue(task.dueDate, task.status) && (
-                          <span className="text-[11px] font-bold text-[#B91C1C] dark:text-[#FCA5A5]">
-                            (متأخرة)
-                          </span>
-                        )}
-                      </div>
-                    </td>
-                    <td className="py-3.5 px-4 text-xs font-semibold">
-                      {editable && allowedStatuses.length > 1 ? (
-                        <select
-                          aria-label={`تغيير حالة مهمة ${task.title}`}
-                          value={task.status}
-                          onChange={(e) =>
-                            void handleStatusChange(task, e.target.value as TaskStatus)
-                          }
-                          className="rounded-lg border border-[#CBD5E1] dark:border-[#334155] px-2 py-1 text-xs bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9]"
-                        >
-                          {allowedStatuses.map((st) => (
-                            <option key={st} value={st}>
-                              {getTaskStatusLabel(st)}
-                            </option>
-                          ))}
-                        </select>
-                      ) : (
-                        <span
-                          className={
-                            task.status === 'completed'
-                              ? 'text-[#047857] dark:text-[#34D399]'
-                              : task.status === 'in_progress'
-                                ? 'text-[#0369A1] dark:text-[#38BDF8]'
-                                : task.status === 'cancelled'
-                                  ? 'text-[#64748B] dark:text-[#94A3B8]'
-                                  : 'text-[#B45309] dark:text-[#FBBF24]'
-                          }
-                        >
-                          {getTaskStatusLabel(task.status)}
-                        </span>
-                      )}
-                    </td>
-                    {canManageTasks && (
-                      <td className="py-3.5 px-5">
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => setDetailTaskId(task.id)}
-                            className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-lg border border-[#E2E8F0] dark:border-[#203959] text-[#0369A1] dark:text-[#38BDF8] hover:bg-[#F0F9FF] dark:hover:bg-[#0C263B]"
-                            aria-label={`تفاصيل وتعليقات ${task.title}`}
-                          >
-                            <MessageSquare className="w-4 h-4" aria-hidden="true" />
-                          </button>
-                          {canManageSpecificTask(task) && (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() => openEditModal(task)}
-                                className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-lg border border-[#E2E8F0] dark:border-[#203959] text-[#0F172A] dark:text-[#F1F5F9] hover:bg-[#F8FAFC] dark:hover:bg-[#13253E]"
-                                aria-label={`تعديل ${task.title}`}
-                              >
-                                <Edit3 className="w-4 h-4" aria-hidden="true" />
-                              </button>
-                              {canArchive && (
-                                <button
-                                  type="button"
-                                  onClick={() => void handleCancelTask(task)}
-                                  className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-lg border border-[#E2E8F0] dark:border-[#203959] text-[#B45309] dark:text-[#FBBF24] hover:bg-[#FFFBEB] dark:hover:bg-[#2F2107]"
-                                  aria-label={`أرشفة ${task.title}`}
-                                >
-                                  <Archive className="w-4 h-4" aria-hidden="true" />
-                                </button>
-                              )}
-                              {canDeleteHard && (
-                                <button
-                                  type="button"
-                                  onClick={() => void handleDeleteTask(task)}
-                                  className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-lg border border-[#E2E8F0] dark:border-[#203959] text-[#B91C1C] dark:text-[#FCA5A5] hover:bg-[#FEF2F2] dark:hover:bg-[#3A161D]"
-                                  aria-label={`حذف ${task.title}`}
-                                >
-                                  <Trash2 className="w-4 h-4" aria-hidden="true" />
-                                </button>
-                              )}
-                            </>
-                          )}
-                        </div>
-                      </td>
-                    )}
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <TasksTableView
+          filteredTasks={filteredTasks}
+          userUid={userUid}
+          userRole={userRole}
+          canManageTasks={canManageTasks}
+          canManageSpecificTask={canManageSpecificTask}
+          onOpenDetail={(taskId) => setDetailTaskId(taskId)}
+          onStatusChange={(item, st) => void handleStatusChange(item, st)}
+          onEdit={openEditModal}
+          onCancelTask={(item) => void handleCancelTask(item)}
+          onDelete={(item) => void handleDeleteTask(item)}
+        />
       )}
 
       {hasMoreTasks && onLoadMoreTasks && (

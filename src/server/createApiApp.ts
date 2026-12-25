@@ -57,7 +57,10 @@ export function createApiApp(options: CreateApiAppOptions = {}): Express {
   const firebaseProjectId = options.firebaseProjectId ?? '';
   const firestoreDatabaseId = options.firestoreDatabaseId ?? '(default)';
   const bootstrappedAdminEmail = (
-    options.bootstrappedAdminEmail ?? 'moha.abushrida@fit.sebhau.edu.ly'
+    options.bootstrappedAdminEmail ??
+    process.env.ADMIN_BOOTSTRAP_EMAIL ??
+    process.env.VITE_ADMIN_BOOTSTRAP_EMAIL ??
+    'moha.abushrida@fit.sebhau.edu.ly'
   ).toLowerCase();
 
   const verifyIdTokenFn =
