@@ -17,6 +17,7 @@ import {
 export interface VerifiedCaller {
   uid: string;
   email?: string;
+  emailVerified?: boolean;
 }
 
 export interface ApiEmailResult {
@@ -78,13 +79,17 @@ export function createApiApp(options: CreateApiAppOptions = {}): Express {
           return null;
         }
         const data = (await res.json()) as {
-          users?: Array<{ localId?: string; email?: string }>;
+          users?: Array<{ localId?: string; email?: string; emailVerified?: boolean }>;
         };
         const user = data.users?.[0];
         if (!user?.localId) {
           return null;
         }
-        return { uid: user.localId, email: user.email };
+        return {
+          uid: user.localId,
+          email: user.email,
+          emailVerified: Boolean(user.emailVerified),
+        };
       } catch {
         return null;
       }
@@ -93,6 +98,9 @@ export function createApiApp(options: CreateApiAppOptions = {}): Express {
   const verifyApprovalAuthorityFn =
     options.verifyApprovalAuthority ??
     (async (caller: VerifiedCaller, idToken: string): Promise<boolean> => {
+      if (caller.emailVerified === false) {
+        return false;
+      }
       const isBootstrapEmail = Boolean(
         caller.email && caller.email.trim().toLowerCase() === bootstrappedAdminEmail
       );

@@ -1553,7 +1553,7 @@ service cloud.firestore {
     // 5. Temporary Cross-Committee Task Forces
     match /task_forces/{forceId} {
       allow get: if isValidId(forceId) && isApprovedMember();
-      allow list: if isVerifiedUser();
+      allow list: if isApprovedMember();
       allow create: if isValidId(forceId)
         && (isExecutiveOrAbove() || hasPermission('manage_committees'))
         && isValidTaskForce(incoming())
@@ -2226,7 +2226,7 @@ service cloud.firestore {
     match /member_directory/{userId} {
       allow get: if isValidId(userId) && isApprovedMember();
       allow list: if isApprovedMember();
-      allow create, update: if isValidId(userId)
+      allow create: if isValidId(userId)
         && isValidMemberDirectoryEntry(incoming())
         && incoming().uid == userId
         && incoming().updatedAt == request.time
@@ -2234,7 +2234,29 @@ service cloud.firestore {
           isSuperAdmin()
           || hasPermission('membership_approvals')
           || hasPermission('manage_committees')
-          || (isOwner(userId) && isApprovedMember())
+          || (
+            isOwner(userId)
+            && isApprovedMember()
+            && incoming().membershipStatus == 'active'
+            && (
+              (hasRoleDoc() && incoming().role == getUserRole())
+              || (!hasRoleDoc() && incoming().role == 'student')
+            )
+          )
+        );
+      allow update: if isValidId(userId)
+        && isValidMemberDirectoryEntry(incoming())
+        && incoming().uid == userId
+        && incoming().updatedAt == request.time
+        && (
+          isSuperAdmin()
+          || hasPermission('membership_approvals')
+          || hasPermission('manage_committees')
+          || (
+            isOwner(userId)
+            && isApprovedMember()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'department', 'updatedAt'])
+          )
         );
       allow delete: if isValidId(userId) && isSuperAdmin();
     }
@@ -2250,7 +2272,9 @@ service cloud.firestore {
         && !('resolutionNote' in incoming())
         && !('messages' in incoming())
         && incoming().updatedAt == request.time
-        && exists(/databases/$(database)/documents/support_tickets/$(incoming().ticketId));
+        && exists(/databases/$(database)/documents/support_tickets/$(incoming().ticketId))
+        && 'trackerKey' in get(/databases/$(database)/documents/support_tickets/$(incoming().ticketId)).data
+        && get(/databases/$(database)/documents/support_tickets/$(incoming().ticketId)).data.trackerKey == trackerKey;
       allow update: if isValidCompositeId(trackerKey)
         && isValidSupportTracker(incoming())
         && incoming().id == existing().id
@@ -2440,7 +2464,7 @@ service cloud.firestore {
         && (
           canManageCommitteeResource(incoming().committeeId)
           || (
-            isSignedIn()
+            isVerifiedUser()
             && incoming().kind == 'academic_resource'
             && incoming().committeeId == 'academic'
             && incoming().status == 'planning'
@@ -2487,7 +2511,7 @@ service cloud.firestore {
           isExecutiveOrAbove()
           || (existing().authorUid == request.auth.uid)
           || (existing().toCommitteeId == 'pr' && canAccessPrPartners())
-          || (existing().toCommitteeId != 'pr' && isApprovedMember())
+          || (existing().toCommitteeId != 'pr' && existing().toCommitteeId != 'presidency' && isApprovedMember())
         );
       allow list: if isExecutiveOrAbove()
         || (existing().toCommitteeId == 'pr' && canAccessPrPartners())
@@ -2565,8 +2589,8 @@ service cloud.firestore {
 
     // 34. Strictly Isolated PR Records (Agreements, Correspondence, Speakers, Commitments, Evaluations)
     match /pr_records/{recordId} {
-      allow get: if isValidId(recordId) && canAccessPrPartners();
-      allow list: if canAccessPrPartners();
+      allow get: if isValidId(recordId) && canAccessPrRecords();
+      allow list: if canAccessPrRecords();
       allow create: if isValidId(recordId)
         && canAccessPrRecords()
         && isValidPrRecord(incoming())

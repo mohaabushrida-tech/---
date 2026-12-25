@@ -495,8 +495,8 @@ test('split committee_resources and pr_partners rules enforce strict isolation a
   assert.doesNotMatch(prBlock, /isApprovedMember\(\)/);
   assert.doesNotMatch(prBlock, /committeeInterest/);
 
-  assert.match(prRecordsBlock, /allow get: if isValidId\(recordId\) && canAccessPrPartners\(\);/);
-  assert.match(prRecordsBlock, /allow list: if canAccessPrPartners\(\);/);
+  assert.match(prRecordsBlock, /allow get: if isValidId\(recordId\) && canAccessPrRecords\(\);/);
+  assert.match(prRecordsBlock, /allow list: if canAccessPrRecords\(\);/);
   assert.doesNotMatch(prRecordsBlock, /isApprovedMember\(\)/);
   assert.doesNotMatch(prRecordsBlock, /committeeInterest/);
 });
@@ -539,5 +539,49 @@ test('latest hardening: handoff revokes bootstrap admin, storage requires email 
   const studioRecordsBlock = rules.slice(studioRecordsStart, studioRecordsStart + 800);
   assert.match(studioRecordsBlock, /canAccessCommitteeStudio\(/);
   assert.match(rules, /function hasCommitteeToolGrant\(/);
+});
+
+test('security audit hardening: member_directory lock, task_forces approved list, presidency get parity, support_trackers binding, verified suggestions', () => {
+  const rules = readRulesSource();
+
+  // 1) member_directory owners cannot spoof role, membershipStatus, or committeeInterest on update
+  const dirBlock = rules.slice(
+    rules.indexOf('match /member_directory/{userId}'),
+    rules.indexOf('match /support_trackers/{trackerKey}')
+  );
+  assert.match(dirBlock, /incoming\(\)\.diff\(existing\(\)\)\.affectedKeys\(\)\.hasOnly\(\['fullName', 'department', 'updatedAt'\]\)/);
+  assert.match(dirBlock, /incoming\(\)\.membershipStatus == 'active'/);
+  assert.match(dirBlock, /incoming\(\)\.role == getUserRole\(\)/);
+
+  // 2) task_forces list requires approved member just like get
+  const tfBlock = rules.slice(
+    rules.indexOf('match /task_forces/{forceId}'),
+    rules.indexOf('match /media_gallery/{photoId}')
+  );
+  assert.match(tfBlock, /allow list: if isApprovedMember\(\);/);
+
+  // 3) committee_requests get blocks presidency requests for plain approved members (matching list)
+  const reqBlock = rules.slice(
+    rules.indexOf('match /committee_requests/{requestId}'),
+    rules.indexOf('match /studio_records/{recordId}')
+  );
+  const reqGetPart = reqBlock.slice(0, reqBlock.indexOf('allow list:'));
+  assert.match(reqGetPart, /existing\(\)\.toCommitteeId != 'presidency'/);
+
+  // 4) support_trackers create binds trackerKey to parent ticket trackerKey
+  const trackerBlock = rules.slice(
+    rules.indexOf('match /support_trackers/{trackerKey}'),
+    rules.indexOf('match /audit_logs/{logId}')
+  );
+  assert.match(trackerBlock, /\.data\.trackerKey == trackerKey/);
+
+  // 5) student resource suggestions require verified user
+  const resBlock = rules.slice(
+    rules.indexOf('match /committee_resources/{itemId}'),
+    rules.indexOf('match /pr_partners/{partnerId}')
+  );
+  const resCreatePart = resBlock.slice(resBlock.indexOf('allow create:'), resBlock.indexOf('allow update:'));
+  assert.match(resCreatePart, /isVerifiedUser\(\)/);
+  assert.doesNotMatch(resCreatePart, /isSignedIn\(\)/);
 });
 

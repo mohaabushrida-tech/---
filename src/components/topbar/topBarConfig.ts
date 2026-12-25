@@ -1,0 +1,145 @@
+import {
+  Award,
+  BarChart3,
+  BellPlus,
+  BookMarked,
+  BookOpen,
+  Building2,
+  Calendar,
+  CalendarClock,
+  Camera,
+  CheckCircle2,
+  CheckSquare,
+  ClipboardList,
+  Code2,
+  Compass,
+  CreditCard,
+  Crown,
+  FileSpreadsheet,
+  FileText,
+  Handshake,
+  Home,
+  IdCard,
+  Inbox,
+  LayoutDashboard,
+  Library,
+  MonitorPlay,
+  Newspaper,
+  Paintbrush,
+  Palette,
+  Shield,
+  ShieldAlert,
+  Shirt,
+  Signpost,
+  Users,
+  Wallet,
+} from 'lucide-react';
+import type { MediaStudioTab, NavSection, StudioId } from '../../types/itsu';
+import type { DashboardNavGroupId, DashboardSubTab } from '../../utils/rbac';
+
+export const PUBLIC_NAV_ITEMS: { id: NavSection; label: string; Icon: typeof Home }[] = [
+  { id: 'overview', label: 'الرئيسية', Icon: Home },
+  { id: 'news', label: 'الأخبار', Icon: Newspaper },
+  { id: 'events', label: 'الفعاليات', Icon: Calendar },
+  { id: 'initiatives', label: 'المبادرات', Icon: BookOpen },
+  { id: 'resources', label: 'المصادر', Icon: Library },
+  { id: 'guide', label: 'الدليل', Icon: Compass },
+  { id: 'membership', label: 'العضوية', Icon: IdCard },
+];
+
+export const APPROVED_MEMBER_TOP_NAV_ITEMS: {
+  id: NavSection;
+  label: string;
+  Icon: typeof Home;
+}[] = [
+  { id: 'overview', label: 'الرئيسية', Icon: Home },
+  { id: 'news', label: 'الأخبار', Icon: Newspaper },
+  { id: 'events', label: 'الفعاليات', Icon: Calendar },
+  { id: 'guide', label: 'دليل الاتحاد', Icon: Compass },
+  { id: 'membership', label: 'بطاقتي', Icon: IdCard },
+];
+
+export const MOBILE_SECTION_ICONS: Record<NavSection, typeof Home> = {
+  overview: Home,
+  news: Newspaper,
+  events: Calendar,
+  initiatives: BookOpen,
+  resources: Library,
+  calendar: Calendar,
+  showcase: Award,
+  guide: Compass,
+  membership: IdCard,
+  support: ShieldAlert,
+  tasks: CheckSquare,
+  committee_hub: Users,
+  committees_admin: Building2,
+  media_admin: Camera,
+  media_studio: Palette,
+  studio_tech: Code2,
+  studio_academic: BookMarked,
+  studio_activities: CalendarClock,
+  studio_pr: Handshake,
+  studio_presidency: Crown,
+  official_templates: FileText,
+  dashboard: LayoutDashboard,
+};
+
+export const ADMIN_GROUP_ICONS: Record<DashboardNavGroupId, typeof BarChart3> = {
+  reports: BarChart3,
+  operations: Users,
+  leadership: Shield,
+};
+
+export const ADMIN_SUBTAB_ICONS: Record<DashboardSubTab, typeof BarChart3> = {
+  inbox: Inbox,
+  memberships: CheckCircle2,
+  cards_print: CreditCard,
+  broadcast: BellPlus,
+  analytics: BarChart3,
+  budget: Wallet,
+  audit: ClipboardList,
+  rbac: Shield,
+  union_plan: FileSpreadsheet,
+};
+
+export const MEDIA_SUBTAB_ICONS: Record<MediaStudioTab, typeof Award> = {
+  gallery: Camera,
+  appearance: Paintbrush,
+  certificates: Award,
+  social_slides: MonitorPlay,
+  signage: Signpost,
+  apparel: Shirt,
+  identity_kit: Palette,
+};
+
+export const SUPPORT_MOBILE_ITEM: { id: NavSection; label: string; Icon: typeof Home } = {
+  id: 'support',
+  label: 'الشكاوى والدعم',
+  Icon: ShieldAlert,
+};
+
+export const WORKSPACE_NAV_ITEMS: {
+  id: NavSection;
+  label: string;
+  Icon: typeof CheckSquare;
+}[] = [
+  { id: 'committee_hub', label: 'فريق لجنتي', Icon: Users },
+  { id: 'resources', label: 'مكتبة المصادر', Icon: Library },
+  { id: 'initiatives', label: 'المبادرات والدورات', Icon: BookOpen },
+  { id: 'tasks', label: 'مهام المجلس', Icon: CheckSquare },
+  { id: 'committees_admin', label: 'إدارة اللجان', Icon: Building2 },
+  { id: 'official_templates', label: 'القوالب الإدارية', Icon: FileText },
+];
+
+export const STANDALONE_STUDIO_NAV_ITEMS: {
+  id: NavSection;
+  studioId: StudioId;
+  label: string;
+  Icon: typeof Code2;
+}[] = [
+  { id: 'studio_tech', studioId: 'technical', label: 'أدوات اللجنة التقنية', Icon: Code2 },
+  { id: 'studio_academic', studioId: 'academic', label: 'أدوات اللجنة العلمية', Icon: BookMarked },
+  { id: 'studio_activities', studioId: 'activities', label: 'أدوات الأنشطة والفعاليات', Icon: CalendarClock },
+  { id: 'studio_pr', studioId: 'pr', label: 'أدوات العلاقات العامة', Icon: Handshake },
+  { id: 'media_studio', studioId: 'media', label: 'أدوات الإعلام والهوية', Icon: Palette },
+];

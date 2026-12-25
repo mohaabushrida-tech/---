@@ -1,0 +1,564 @@
+/* =========================================================
+   White Minimalist Welcome Intro v4 — Ambient Light & 3D Depth
+   Union Blue (#0284C7) + Emerald Green (#10B981) — Exact Docking
+   ========================================================= */
+@keyframes itsuWelcomeAuroraDrift {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.92);
+  }
+  20% {
+    opacity: 1;
+  }
+  65% {
+    opacity: 0.95;
+    transform: translate3d(-1.5%, 1.2%, 0) scale(1.06);
+  }
+  100% {
+    opacity: 0.82;
+    transform: translate3d(1%, -1%, 0) scale(1.08);
+  }
+}
+
+@keyframes itsuWelcomeLightSweep {
+  0% {
+    opacity: 0;
+    transform: translate3d(-32%, -18%, 0) rotate(-18deg);
+  }
+  25% {
+    opacity: 0.85;
+  }
+  75% {
+    opacity: 0.5;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(32%, 18%, 0) rotate(-18deg);
+  }
+}
+
+@keyframes itsuWelcomeHaloPulse {
+  0% {
+    opacity: 0;
+    transform: scale(0.84);
+  }
+  28% {
+    opacity: 1;
+    transform: scale(1.02);
+  }
+  64% {
+    opacity: 0.82;
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 0.96;
+    transform: scale(1.01);
+  }
+}
+
+@keyframes itsuWelcomeShadowBreathe {
+  0% {
+    opacity: 0;
+    transform: translateX(-50%) scaleX(0.65);
+  }
+  30% {
+    opacity: 0.72;
+    transform: translateX(-50%) scaleX(1);
+  }
+  65% {
+    opacity: 0.48;
+    transform: translateX(-50%) scaleX(0.86);
+  }
+  100% {
+    opacity: 0.68;
+    transform: translateX(-50%) scaleX(0.98);
+  }
+}
+
+@keyframes itsuWelcomeOrbitSpin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes itsuWelcomeOrbitSpinReverse {
+  0% {
+    transform: rotate(360deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes itsuWelcomeLogoEnter3d {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, -48px) rotateX(18deg) rotateY(-20deg) scale(0.86);
+  }
+  58% {
+    opacity: 1;
+    transform: translate3d(0, -3px, 12px) rotateX(-3deg) rotateY(4deg) scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotateX(0deg) rotateY(0deg) scale(1);
+  }
+}
+
+@keyframes itsuWelcomeMarkHover3d {
+  0% {
+    transform: rotateX(0deg) rotateY(0deg) translate3d(0, 0, 0);
+  }
+  28% {
+    transform: rotateX(5deg) rotateY(-8deg) translate3d(0, -3px, 10px);
+  }
+  62% {
+    transform: rotateX(-4deg) rotateY(7deg) translate3d(0, -1px, 12px);
+  }
+  100% {
+    transform: rotateX(0deg) rotateY(0deg) translate3d(0, 0, 0);
+  }
+}
+
+@keyframes itsuWelcomeSheenPass {
+  0% {
+    transform: translate3d(-150%, 0, 0) skewX(-20deg);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.92;
+  }
+  100% {
+    transform: translate3d(185%, 0, 0) skewX(-20deg);
+    opacity: 0;
+  }
+}
+
+@keyframes itsuWelcomeTextRise3d {
+  0% {
+    opacity: 0;
+    transform: perspective(700px) translate3d(0, 18px, -18px) rotateX(22deg);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(700px) translate3d(0, 0, 0) rotateX(0deg);
+  }
+}
+
+@keyframes itsuWelcomeTextShimmer {
+  0% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes itsuWelcomeLineGrow {
+  0% {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+
+/* Layer 1: Pure white veil bathed in calm Union Blue & Emerald ambient light */
+.itsu-welcome-veil {
+  background-color: #FFFFFF;
+  background-image:
+    radial-gradient(ellipse 60% 52% at 90% 8%, rgba(2, 132, 199, 0.16) 0%, rgba(2, 132, 199, 0.05) 42%, transparent 72%),
+    radial-gradient(ellipse 60% 52% at 10% 92%, rgba(16, 185, 129, 0.16) 0%, rgba(16, 185, 129, 0.05) 42%, transparent 72%),
+    radial-gradient(ellipse 46% 36% at 50% 44%, rgba(13, 148, 136, 0.07) 0%, transparent 72%);
+  color: #0F172A;
+  transition: opacity 780ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity;
+}
+
+.itsu-welcome-veil[data-phase="dock"],
+.itsu-welcome-veil[data-phase="settle"] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.itsu-welcome-veil[data-phase="skipping"] {
+  opacity: 0;
+  transition-duration: 320ms;
+  pointer-events: none;
+}
+
+.itsu-welcome-ambient {
+  background:
+    radial-gradient(circle at 74% 32%, rgba(2, 132, 199, 0.17) 0%, rgba(2, 132, 199, 0.04) 36%, transparent 56%),
+    radial-gradient(circle at 26% 68%, rgba(16, 185, 129, 0.17) 0%, rgba(16, 185, 129, 0.04) 36%, transparent 56%),
+    radial-gradient(circle at 50% 48%, rgba(14, 165, 233, 0.08) 0%, transparent 48%);
+  animation: itsuWelcomeAuroraDrift 4.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.itsu-welcome-light-sweep {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(2, 132, 199, 0.07) 36%,
+    rgba(13, 148, 136, 0.09) 50%,
+    rgba(16, 185, 129, 0.07) 64%,
+    transparent 100%
+  );
+  animation: itsuWelcomeLightSweep 3.8s cubic-bezier(0.22, 1, 0.36, 1) 180ms both;
+  will-change: transform, opacity;
+}
+
+/* Layer 2: Minimalist title & greeting with gentle 3D swing */
+.itsu-welcome-copy-block {
+  perspective: 720px;
+  transition:
+    opacity 500ms cubic-bezier(0.4, 0, 0.2, 1),
+    transform 660ms cubic-bezier(0.32, 0, 0.15, 1);
+  will-change: transform, opacity;
+}
+
+.itsu-welcome-copy-block[data-phase="morph"],
+.itsu-welcome-copy-block[data-phase="dock"],
+.itsu-welcome-copy-block[data-phase="settle"],
+.itsu-welcome-copy-block[data-phase="skipping"] {
+  opacity: 0;
+  transform: translate3d(0, -34px, -24px) rotateX(16deg) scale(0.84);
+  pointer-events: none;
+}
+
+.itsu-welcome-title-morph {
+  transition:
+    transform 620ms cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 440ms cubic-bezier(0.4, 0, 0.2, 1);
+  transform-origin: center center;
+}
+
+.itsu-welcome-copy-block[data-phase="morph"] .itsu-welcome-title-morph,
+.itsu-welcome-copy-block[data-phase="dock"] .itsu-welcome-title-morph,
+.itsu-welcome-copy-block[data-phase="settle"] .itsu-welcome-title-morph {
+  transform: perspective(700px) scaleX(0.36) scaleY(0.8) rotateX(-20deg);
+  opacity: 0;
+}
+
+.itsu-welcome-title-rise {
+  animation: itsuWelcomeTextRise3d 720ms cubic-bezier(0.16, 1, 0.3, 1) 340ms both;
+}
+
+.itsu-welcome-text-shimmer {
+  background-image: linear-gradient(
+    112deg,
+    #0F172A 0%,
+    #0F172A 36%,
+    #0284C7 46%,
+    #0D9488 50%,
+    #10B981 54%,
+    #0F172A 64%,
+    #0F172A 100%
+  );
+  background-size: 320% 100%;
+  background-position: 100% 50%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: itsuWelcomeTextShimmer 2.1s cubic-bezier(0.22, 1, 0.36, 1) 520ms both;
+}
+
+.itsu-welcome-hairline {
+  background: linear-gradient(90deg, #0284C7 0%, #0D9488 50%, #10B981 100%);
+  transform-origin: center;
+  animation: itsuWelcomeLineGrow 640ms cubic-bezier(0.16, 1, 0.3, 1) 580ms both;
+}
+
+.itsu-welcome-greeting-rise {
+  animation: itsuWelcomeTextRise3d 640ms cubic-bezier(0.16, 1, 0.3, 1) 720ms both;
+}
+
+/* Layer 3: Perspective stage & exact-proportioned flying [Mark + ITSU] lockup */
+.itsu-welcome-perspective {
+  perspective: 980px;
+}
+
+.itsu-welcome-fly-stage {
+  transform-style: preserve-3d;
+  will-change: transform, opacity;
+  transition:
+    transform 1300ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 320ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.itsu-welcome-fly-stage[data-phase="dock"] {
+  transform: translate3d(var(--itsu-dock-x, 0px), var(--itsu-dock-y, 0px), 0)
+    scale(var(--itsu-dock-scale, 0.333));
+}
+
+.itsu-welcome-fly-stage[data-phase="settle"] {
+  transform: translate3d(var(--itsu-dock-x, 0px), var(--itsu-dock-y, 0px), 0)
+    scale(var(--itsu-dock-scale, 0.333));
+  opacity: 0;
+}
+
+.itsu-welcome-fly-stage[data-phase="skipping"] {
+  opacity: 0;
+  transform: scale(0.96);
+  transition-duration: 300ms;
+}
+
+.itsu-welcome-logo-stage {
+  transform-style: preserve-3d;
+  animation: itsuWelcomeLogoEnter3d 900ms cubic-bezier(0.16, 1, 0.3, 1) 40ms both;
+}
+
+/* Breathing blue-emerald radial light aura behind the logo pedestal */
+.itsu-welcome-ambient-halo {
+  background:
+    radial-gradient(circle at 64% 38%, rgba(2, 132, 199, 0.24) 0%, rgba(2, 132, 199, 0.08) 38%, transparent 70%),
+    radial-gradient(circle at 36% 64%, rgba(16, 185, 129, 0.22) 0%, rgba(16, 185, 129, 0.07) 40%, transparent 72%);
+  animation: itsuWelcomeHaloPulse 3.4s cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+  transition: opacity 520ms cubic-bezier(0.4, 0, 0.2, 1);
+  will-change: transform, opacity;
+}
+
+@keyframes itsuWelcomeAuraFadeOut {
+  0% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.itsu-welcome-ambient-halo[data-phase="dock"],
+.itsu-welcome-ambient-halo[data-phase="settle"],
+.itsu-welcome-ambient-halo[data-phase="skipping"] {
+  animation: itsuWelcomeAuraFadeOut 460ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+/* Subtle floating floor shadow under the pedestal */
+.itsu-welcome-floor-shadow {
+  background: radial-gradient(
+    ellipse at center,
+    rgba(2, 132, 199, 0.16) 0%,
+    rgba(13, 148, 136, 0.10) 42%,
+    transparent 74%
+  );
+  animation: itsuWelcomeShadowBreathe 3.2s cubic-bezier(0.22, 1, 0.36, 1) 180ms both;
+}
+
+@keyframes itsuWelcomeShadowFadeOut {
+  0% {
+    opacity: 0.68;
+    transform: translateX(-50%) scaleX(0.98);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-50%) scaleX(0.75);
+  }
+}
+
+.itsu-welcome-floor-shadow[data-phase="morph"],
+.itsu-welcome-floor-shadow[data-phase="dock"],
+.itsu-welcome-floor-shadow[data-phase="settle"],
+.itsu-welcome-floor-shadow[data-phase="skipping"] {
+  animation: itsuWelcomeShadowFadeOut 360ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+/* Dual tilted 3D gyroscopic rings orbiting around the pedestal */
+.itsu-welcome-gyro {
+  transform-style: preserve-3d;
+  transition: opacity 500ms cubic-bezier(0.4, 0, 0.2, 1);
+  will-change: opacity;
+}
+
+.itsu-welcome-gyro-primary {
+  transform: rotateX(68deg) rotateY(-18deg);
+}
+
+.itsu-welcome-gyro-secondary {
+  transform: rotateX(72deg) rotateY(22deg);
+}
+
+.itsu-welcome-gyro[data-phase="dock"],
+.itsu-welcome-gyro[data-phase="settle"],
+.itsu-welcome-gyro[data-phase="skipping"] {
+  opacity: 0;
+}
+
+.itsu-welcome-gyro-arc {
+  padding: 2px;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  will-change: transform;
+}
+
+.itsu-welcome-gyro-arc-primary {
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    transparent 120deg,
+    rgba(2, 132, 199, 0.35) 170deg,
+    #0284C7 220deg,
+    #0D9488 265deg,
+    #10B981 315deg,
+    transparent 360deg
+  );
+  animation: itsuWelcomeOrbitSpin 2.6s linear infinite;
+}
+
+.itsu-welcome-gyro-arc-secondary {
+  padding: 1.5px;
+  background: conic-gradient(
+    from 180deg,
+    transparent 0deg,
+    transparent 150deg,
+    rgba(16, 185, 129, 0.28) 205deg,
+    #10B981 245deg,
+    #0284C7 310deg,
+    transparent 360deg
+  );
+  animation: itsuWelcomeOrbitSpinReverse 3.4s linear infinite;
+}
+
+/* Single razor-thin blue-emerald orbiting ring hugging the white pedestal */
+.itsu-welcome-orbit-ring {
+  padding: 2px;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    transparent 140deg,
+    rgba(2, 132, 199, 0.3) 200deg,
+    #0284C7 250deg,
+    #0D9488 295deg,
+    #10B981 335deg,
+    transparent 360deg
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  will-change: transform, opacity;
+  animation: itsuWelcomeOrbitSpin 2.4s linear infinite;
+  transition: opacity 460ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.itsu-welcome-orbit-ring[data-phase="dock"],
+.itsu-welcome-orbit-ring[data-phase="settle"],
+.itsu-welcome-orbit-ring[data-phase="skipping"] {
+  opacity: 0;
+}
+
+.itsu-welcome-pedestal {
+  transition:
+    background-color 520ms cubic-bezier(0.4, 0, 0.2, 1),
+    box-shadow 520ms cubic-bezier(0.4, 0, 0.2, 1),
+    border-color 520ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.itsu-welcome-pedestal[data-phase="morph"] {
+  box-shadow: 0 14px 36px -12px rgba(2, 132, 199, 0.22), 0 10px 26px -12px rgba(16, 185, 129, 0.2);
+}
+
+.itsu-welcome-pedestal[data-phase="dock"],
+.itsu-welcome-pedestal[data-phase="settle"] {
+  background-color: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.itsu-welcome-logo-sheen {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.92) 45%,
+    rgba(2, 132, 199, 0.22) 56%,
+    rgba(16, 185, 129, 0.16) 66%,
+    transparent 100%
+  );
+  animation: itsuWelcomeSheenPass 1.4s cubic-bezier(0.22, 1, 0.36, 1) 640ms both;
+}
+
+/* Gentle 3D tilt during showcase that locks strictly flat before morph & dock */
+.itsu-welcome-mark-3d {
+  transition: transform 480ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.itsu-welcome-mark-3d[data-phase="showcase"] {
+  animation: itsuWelcomeMarkHover3d 2.5s cubic-bezier(0.45, 0.05, 0.55, 0.95) 360ms both;
+}
+
+.itsu-welcome-mark-3d[data-phase="morph"],
+.itsu-welcome-mark-3d[data-phase="dock"],
+.itsu-welcome-mark-3d[data-phase="settle"] {
+  transform: none;
+}
+
+/* Acronym slot scaled to exact TopBar ratio:
+ * Mobile (mark 70px, scale 2.5x): gap 20px, font 35px -> docks to 28px / 8px / 14px
+ * Desktop (mark 84px, scale 3.0x): gap 24px, font 42px -> docks to 28px / 8px / 14px
+ */
+.itsu-welcome-acronym-slot {
+  display: inline-flex;
+  align-items: center;
+  overflow: hidden;
+  max-width: 0;
+  opacity: 0;
+  margin-inline-start: 0;
+  transform: perspective(600px) translate3d(14px, 0, -12px) rotateY(-24deg) scale(0.88);
+  transition:
+    max-width 680ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 460ms cubic-bezier(0.22, 1, 0.36, 1) 80ms,
+    transform 680ms cubic-bezier(0.22, 1, 0.36, 1),
+    margin-inline-start 680ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: max-width, opacity, transform;
+}
+
+.itsu-welcome-acronym-slot[data-phase="morph"],
+.itsu-welcome-acronym-slot[data-phase="dock"],
+.itsu-welcome-acronym-slot[data-phase="settle"] {
+  max-width: 12rem;
+  opacity: 1;
+  margin-inline-start: 20px;
+  transform: translate3d(0, 0, 0) rotateY(0deg) scale(1);
+}
+
+@media (min-width: 640px) {
+  .itsu-welcome-acronym-slot[data-phase="morph"],
+  .itsu-welcome-acronym-slot[data-phase="dock"],
+  .itsu-welcome-acronym-slot[data-phase="settle"] {
+    margin-inline-start: 24px;
+  }
+
+  /* On sm+ viewports the TopBar shows the full Arabic name next to the mark instead of ITSU,
+   * so the flying acronym fades gently right before touchdown to avoid overlapping Arabic text. */
+  .itsu-welcome-acronym-slot[data-phase="dock"],
+  .itsu-welcome-acronym-slot[data-phase="settle"] {
+    opacity: 0;
+    transition: opacity 460ms cubic-bezier(0.4, 0, 0.2, 1) 420ms;
+  }
+}
+
+.itsu-welcome-acronym-text {
+  font-size: 35px;
+  line-height: 1;
+  letter-spacing: 0.025em;
+  color: #0F172A;
+  transition: color 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (min-width: 640px) {
+  .itsu-welcome-acronym-text {
+    font-size: 42px;
+  }
+}
+
+.itsu-welcome-acronym-text[data-target-light="true"] {
+  color: #FFFFFF;
+}
