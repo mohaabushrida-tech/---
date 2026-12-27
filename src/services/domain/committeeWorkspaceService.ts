@@ -2,6 +2,7 @@ import {
   addDoc,
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getDocs,
   limit,
@@ -45,6 +46,9 @@ function mapCommitteeResourceDoc(
     ...(typeof data.courseCode === 'string' && data.courseCode.trim()
       ? { courseCode: data.courseCode.trim() }
       : {}),
+    ...(typeof data.instructorName === 'string' && data.instructorName.trim()
+      ? { instructorName: data.instructorName.trim() }
+      : {}),
     ...(typeof data.resourceType === 'string' && data.resourceType.trim()
       ? { resourceType: data.resourceType as AcademicResourceType }
       : {}),
@@ -56,6 +60,30 @@ function mapCommitteeResourceDoc(
       : {}),
     status: (data.status as CommitteeResourceStatus) ?? 'active',
     ...(typeof data.notes === 'string' && data.notes.trim() ? { notes: data.notes.trim() } : {}),
+    ...(typeof data.reviewNote === 'string' && data.reviewNote.trim()
+      ? { reviewNote: data.reviewNote.trim() }
+      : {}),
+    ...(typeof data.academicallyReviewed === 'boolean'
+      ? { academicallyReviewed: data.academicallyReviewed }
+      : {}),
+    ...(typeof data.reviewedByName === 'string' && data.reviewedByName.trim()
+      ? { reviewedByName: data.reviewedByName.trim() }
+      : {}),
+    ...(typeof data.reviewedAt === 'string' && data.reviewedAt.trim()
+      ? { reviewedAt: data.reviewedAt.trim() }
+      : {}),
+    ...(typeof data.brokenLinkFlag === 'boolean'
+      ? { brokenLinkFlag: data.brokenLinkFlag }
+      : {}),
+    ...(typeof data.brokenLinkNote === 'string' && data.brokenLinkNote.trim()
+      ? { brokenLinkNote: data.brokenLinkNote.trim() }
+      : {}),
+    ...(typeof data.brokenLinkReportedAt === 'string' && data.brokenLinkReportedAt.trim()
+      ? { brokenLinkReportedAt: data.brokenLinkReportedAt.trim() }
+      : {}),
+    ...(typeof data.brokenLinkReportedByUid === 'string' && data.brokenLinkReportedByUid.trim()
+      ? { brokenLinkReportedByUid: data.brokenLinkReportedByUid.trim() }
+      : {}),
     authorUid: String(data.authorUid ?? ''),
     authorName: String(data.authorName ?? ''),
     createdAt: toIsoString(data.createdAt),
@@ -146,6 +174,46 @@ export async function fetchPendingAcademicResources(): Promise<CommitteeResource
   }
 }
 
+export async function fetchAcademicTriageResources(): Promise<CommitteeResourceItem[]> {
+  const path = 'committee_resources';
+  try {
+    const q = query(
+      collection(db, path),
+      where('kind', '==', 'academic_resource'),
+      limit(200)
+    );
+    const snap = await getDocs(q);
+    return snap.docs
+      .map((d) => mapCommitteeResourceDoc(d.id, d.data()))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+    return [];
+  }
+}
+
+/**
+ * Fetches an authenticated student's own submitted academic suggestions so they can track review status.
+ */
+export async function fetchMyAcademicSuggestions(uid: string): Promise<CommitteeResourceItem[]> {
+  const path = 'committee_resources';
+  try {
+    const q = query(
+      collection(db, path),
+      where('authorUid', '==', uid),
+      limit(50)
+    );
+    const snap = await getDocs(q);
+    return snap.docs
+      .map((d) => mapCommitteeResourceDoc(d.id, d.data()))
+      .filter((item) => item.kind === 'academic_resource' && item.isStudentSuggestion === true)
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+    return [];
+  }
+}
+
 export async function createCommitteeResource(input: {
   committeeId: string;
   committeeName: string;
@@ -155,11 +223,15 @@ export async function createCommitteeResource(input: {
   categoryTag: string;
   semester?: string;
   courseCode?: string;
+  instructorName?: string;
   resourceType?: AcademicResourceType;
   contributorName?: string;
   isStudentSuggestion?: boolean;
   status: CommitteeResourceStatus;
   notes?: string;
+  academicallyReviewed?: boolean;
+  reviewedByName?: string;
+  reviewedAt?: string;
   authorUid: string;
   authorName: string;
 }): Promise<string> {
@@ -167,7 +239,9 @@ export async function createCommitteeResource(input: {
   const cleanUrl = input.url?.trim();
   const cleanNotes = input.notes?.trim();
   const cleanCourseCode = input.courseCode?.trim();
+  const cleanInstructor = input.instructorName?.trim().slice(0, 100);
   const cleanContributor = input.contributorName?.trim();
+  const cleanReviewer = input.reviewedByName?.trim().slice(0, 100);
   try {
     const docRef = await addDoc(collection(db, path), {
       committeeId: input.committeeId.trim(),
@@ -178,6 +252,7 @@ export async function createCommitteeResource(input: {
       categoryTag: input.categoryTag.trim(),
       ...(input.semester ? { semester: input.semester } : {}),
       ...(cleanCourseCode ? { courseCode: cleanCourseCode } : {}),
+      ...(cleanInstructor ? { instructorName: cleanInstructor } : {}),
       ...(input.resourceType ? { resourceType: input.resourceType } : {}),
       ...(cleanContributor ? { contributorName: cleanContributor } : {}),
       ...(typeof input.isStudentSuggestion === 'boolean'
@@ -185,6 +260,13 @@ export async function createCommitteeResource(input: {
         : {}),
       status: input.status,
       ...(cleanNotes ? { notes: cleanNotes } : {}),
+      ...(typeof input.academicallyReviewed === 'boolean'
+        ? { academicallyReviewed: input.academicallyReviewed }
+        : {}),
+      ...(input.academicallyReviewed && cleanReviewer ? { reviewedByName: cleanReviewer } : {}),
+      ...(input.academicallyReviewed
+        ? { reviewedAt: input.reviewedAt || new Date().toISOString() }
+        : {}),
       authorUid: input.authorUid,
       authorName: input.authorName.trim(),
       createdAt: serverTimestamp(),
@@ -205,6 +287,95 @@ export async function updateCommitteeResourceStatus(
   try {
     await updateDoc(doc(db, 'committee_resources', itemId), {
       status,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function reviewAcademicResourceItem(
+  itemId: string,
+  params: {
+    status: CommitteeResourceStatus;
+    reviewNote?: string;
+    academicallyReviewed?: boolean;
+    reviewedByName: string;
+  }
+): Promise<void> {
+  const path = `committee_resources/${itemId}`;
+  const cleanNote = params.reviewNote?.trim().slice(0, 400);
+  const cleanReviewer = params.reviewedByName.trim().slice(0, 100);
+  try {
+    await updateDoc(doc(db, 'committee_resources', itemId), {
+      status: params.status,
+      reviewNote: cleanNote ? cleanNote : deleteField(),
+      academicallyReviewed: params.academicallyReviewed === true,
+      reviewedByName: cleanReviewer,
+      reviewedAt: new Date().toISOString(),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function reportAcademicResourceBrokenLink(
+  itemId: string,
+  params: { note?: string; reporterUid: string }
+): Promise<void> {
+  const path = `committee_resources/${itemId}`;
+  const cleanNote = params.note?.trim().slice(0, 240);
+  try {
+    await updateDoc(doc(db, 'committee_resources', itemId), {
+      brokenLinkFlag: true,
+      ...(cleanNote ? { brokenLinkNote: cleanNote } : {}),
+      brokenLinkReportedAt: new Date().toISOString(),
+      brokenLinkReportedByUid: params.reporterUid,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function resolveAcademicResourceBrokenLink(
+  itemId: string,
+  params: { newUrl: string; reviewedByName: string }
+): Promise<void> {
+  const path = `committee_resources/${itemId}`;
+  const cleanReviewer = params.reviewedByName.trim().slice(0, 100);
+  try {
+    await updateDoc(doc(db, 'committee_resources', itemId), {
+      url: params.newUrl.trim(),
+      brokenLinkFlag: deleteField(),
+      brokenLinkNote: deleteField(),
+      brokenLinkReportedAt: deleteField(),
+      brokenLinkReportedByUid: deleteField(),
+      academicallyReviewed: true,
+      reviewedByName: cleanReviewer,
+      reviewedAt: new Date().toISOString(),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function dismissAcademicResourceBrokenLink(
+  itemId: string,
+  params: { reviewedByName: string }
+): Promise<void> {
+  const path = `committee_resources/${itemId}`;
+  const cleanReviewer = params.reviewedByName.trim().slice(0, 100);
+  try {
+    await updateDoc(doc(db, 'committee_resources', itemId), {
+      brokenLinkFlag: deleteField(),
+      brokenLinkNote: deleteField(),
+      brokenLinkReportedAt: deleteField(),
+      brokenLinkReportedByUid: deleteField(),
+      reviewedByName: cleanReviewer,
+      reviewedAt: new Date().toISOString(),
       updatedAt: serverTimestamp(),
     });
   } catch (error) {

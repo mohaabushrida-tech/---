@@ -45,6 +45,7 @@ import {
   ROLE_PERMISSIONS_MATRIX,
 } from '../../utils/rbac';
 import { useConfirm } from '../ConfirmDialog';
+import { EvaluationDatabaseCard } from './EvaluationDatabaseCard';
 import { OperationalReadinessCard } from './OperationalReadinessCard';
 
 interface DashboardRbacSafetyTabProps {
@@ -977,17 +978,25 @@ export function DashboardRbacSafetyTab({
       )}
 
       {userRole === 'super_admin' && (
-        <OperationalReadinessCard
-          unionSettings={unionSettings}
-          committees={committees}
-          initiatives={initiatives}
-          events={events}
-          tasks={tasks}
-          budgetEntries={budgetEntries}
-          auditLogs={auditLogs}
-          allUsers={allUsers}
-          onFeedback={onFeedback}
-        />
+        <>
+          <OperationalReadinessCard
+            unionSettings={unionSettings}
+            committees={committees}
+            initiatives={initiatives}
+            events={events}
+            tasks={tasks}
+            budgetEntries={budgetEntries}
+            auditLogs={auditLogs}
+            allUsers={allUsers}
+            onFeedback={onFeedback}
+          />
+          <EvaluationDatabaseCard
+            actorUid={userUid}
+            actorName={allUsers.find((u) => u.uid === userUid)?.fullName ?? null}
+            committees={committees}
+            onFeedback={onFeedback}
+          />
+        </>
       )}
     </div>
   );

@@ -100,141 +100,144 @@ export function NewsReaderModal({
         onClick={onClose}
       >
         <article
-          className="itsu-sheet-enter bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-t-2xl sm:rounded-2xl max-w-3xl w-full max-h-[92dvh] overflow-y-auto p-5 sm:p-10 pb-[calc(1.75rem+env(safe-area-inset-bottom))] sm:pb-10 shadow-xl space-y-6"
+          className="itsu-sheet-enter bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-t-2xl sm:rounded-2xl max-w-3xl w-full max-h-[90dvh] sm:max-h-[88dvh] flex flex-col overflow-hidden shadow-xl"
           onClick={(e) => e.stopPropagation()}
         >
-          <div
-            className="w-10 h-1 rounded-full bg-[#CBD5E1] dark:bg-[#334155] mx-auto -mt-1.5 sm:hidden"
-            aria-hidden="true"
-          />
-
-          <header className="flex items-start justify-between gap-4 border-b border-[#E2E8F0] dark:border-[#203959] pb-5">
-            <div className="space-y-3 min-w-0">
-              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs">
-                <span className="font-bold text-[#0369A1] dark:text-[#38BDF8]">
-                  {post.category}
-                </span>
-                {status !== 'published' && (
-                  <>
-                    <span aria-hidden="true" className="text-[#CBD5E1] dark:text-[#334155]">
-                      ·
-                    </span>
-                    <span className="font-bold text-[#B45309] dark:text-[#FBBF24]">
-                      {NEWS_PUBLICATION_STATUS_LABELS[status]}
-                    </span>
-                  </>
-                )}
-                <span aria-hidden="true" className="text-[#CBD5E1] dark:text-[#334155]">
-                  ·
-                </span>
-                <span className="text-[#475569] dark:text-[#CBD5E1] font-medium">
-                  {post.committeeName}
-                </span>
-                <span aria-hidden="true" className="text-[#CBD5E1] dark:text-[#334155]">
-                  ·
-                </span>
-                <span className="text-[#64748B] dark:text-[#94A3B8] font-mono-tabular">
-                  {formatArabicDateFull(post.createdAt)}
-                </span>
-                <span aria-hidden="true" className="text-[#CBD5E1] dark:text-[#334155]">
-                  ·
-                </span>
-                <span className="inline-flex items-center gap-1 text-[#475569] dark:text-[#94A3B8] font-medium">
-                  <Clock3 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  <span>{readingLabel}</span>
-                </span>
-              </div>
-
-              <h2
-                id="news-reader-title"
-                className="font-display text-xl sm:text-3xl font-extrabold text-[#0F172A] dark:text-[#F1F5F9] leading-snug"
-              >
-                {post.title}
-              </h2>
-            </div>
-
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="إغلاق نافذة القراءة"
-              className="min-h-[44px] min-w-[44px] shrink-0 flex items-center justify-center rounded-lg text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] hover:bg-[#F1F5F9] dark:hover:bg-[#132944]"
-            >
-              <X className="w-5 h-5" aria-hidden="true" />
-            </button>
-          </header>
-
-          {gallery.length > 0 && (
-            <div className="space-y-2.5">
-              <div className="relative rounded-xl overflow-hidden border border-[#E2E8F0] dark:border-[#203959] bg-[#0F172A] h-64 sm:h-80">
-                <img
-                  src={gallery[safeIdx]}
-                  alt={`${post.title} — صورة ${safeIdx + 1}`}
-                  className="w-full h-full object-contain bg-[#0B1726]"
-                />
-                {gallery.length > 1 && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setActiveIdx((safeIdx - 1 + gallery.length) % gallery.length)
-                      }
-                      aria-label="الصورة السابقة"
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-[#0F172A]/75 text-white flex items-center justify-center hover:bg-[#0F172A]"
-                    >
-                      <ChevronRight className="w-5 h-5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setActiveIdx((safeIdx + 1) % gallery.length)}
-                      aria-label="الصورة التالية"
-                      className="absolute left-2.5 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-[#0F172A]/75 text-white flex items-center justify-center hover:bg-[#0F172A]"
-                    >
-                      <ChevronLeft className="w-5 h-5" />
-                    </button>
-                    <span className="absolute bottom-2.5 left-2.5 px-2.5 py-0.5 rounded-md bg-[#0F172A]/80 text-white text-[11px] font-bold font-mono-tabular">
-                      {safeIdx + 1} / {gallery.length}
-                    </span>
-                  </>
-                )}
-              </div>
-              {gallery.length > 1 && (
-                <div className="flex items-center gap-2 overflow-x-auto pb-1">
-                  {gallery.map((url, idx) => (
-                    <button
-                      key={`${url.slice(0, 28)}-${idx}`}
-                      type="button"
-                      onClick={() => setActiveIdx(idx)}
-                      className={`w-16 h-12 rounded-lg overflow-hidden border-2 shrink-0 transition-all ${
-                        safeIdx === idx
-                          ? 'border-[#0284C7] ring-2 ring-[#0284C7]/25'
-                          : 'border-[#E2E8F0] dark:border-[#203959] opacity-75 hover:opacity-100'
-                      }`}
-                    >
-                      <img
-                        src={url}
-                        alt={`صورة مصغرة ${idx + 1}`}
-                        className="w-full h-full object-cover"
-                      />
-                    </button>
-                  ))}
+          <div className="shrink-0 px-5 sm:px-8 pt-3 sm:pt-6 pb-4 border-b border-[#E2E8F0] dark:border-[#203959]">
+            <div
+              className="w-10 h-1 rounded-full bg-[#CBD5E1] dark:bg-[#334155] mx-auto mb-3 sm:hidden"
+              aria-hidden="true"
+            />
+            <header className="flex items-start justify-between gap-4">
+              <div className="space-y-2.5 min-w-0">
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs">
+                  <span className="font-bold text-[#0369A1] dark:text-[#38BDF8]">
+                    {post.category}
+                  </span>
+                  {status !== 'published' && (
+                    <>
+                      <span aria-hidden="true" className="text-[#CBD5E1] dark:text-[#334155]">
+                        ·
+                      </span>
+                      <span className="font-bold text-[#B45309] dark:text-[#FBBF24]">
+                        {NEWS_PUBLICATION_STATUS_LABELS[status]}
+                      </span>
+                    </>
+                  )}
+                  <span aria-hidden="true" className="text-[#CBD5E1] dark:text-[#334155]">
+                    ·
+                  </span>
+                  <span className="text-[#475569] dark:text-[#CBD5E1] font-medium">
+                    {post.committeeName}
+                  </span>
+                  <span aria-hidden="true" className="text-[#CBD5E1] dark:text-[#334155]">
+                    ·
+                  </span>
+                  <span className="text-[#64748B] dark:text-[#94A3B8] font-mono-tabular">
+                    {formatArabicDateFull(post.createdAt)}
+                  </span>
+                  <span aria-hidden="true" className="text-[#CBD5E1] dark:text-[#334155]">
+                    ·
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-[#475569] dark:text-[#94A3B8] font-medium">
+                    <Clock3 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span>{readingLabel}</span>
+                  </span>
                 </div>
-              )}
-            </div>
-          )}
 
-          {/* Comfortable editorial column */}
-          <div className="mx-auto max-w-[65ch] space-y-6 py-1">
-            <p className="bg-[#F8FAFC] dark:bg-[#102238] border-r-4 border-[#0284C7] dark:border-[#38BDF8] rounded-lg p-4 sm:p-5 text-sm sm:text-base text-[#1E293B] dark:text-[#E2E8F0] font-semibold leading-relaxed">
-              {post.summary}
-            </p>
+                <h2
+                  id="news-reader-title"
+                  className="font-display text-xl sm:text-2xl font-extrabold text-[#0F172A] dark:text-[#F1F5F9] leading-snug"
+                >
+                  {post.title}
+                </h2>
+              </div>
 
-            <div className="text-[15px] sm:text-base text-[#0F172A] dark:text-[#E2E8F0] leading-[1.95] whitespace-pre-line">
-              {post.body}
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="إغلاق نافذة القراءة"
+                className="min-h-[44px] min-w-[44px] shrink-0 flex items-center justify-center rounded-lg text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] hover:bg-[#F1F5F9] dark:hover:bg-[#132944]"
+              >
+                <X className="w-5 h-5" aria-hidden="true" />
+              </button>
+            </header>
+          </div>
+
+          <div className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-8 py-5 sm:py-6 space-y-6">
+            {gallery.length > 0 && (
+              <div className="space-y-2.5">
+                <div className="relative rounded-xl overflow-hidden border border-[#E2E8F0] dark:border-[#203959] bg-[#F1F5F9] dark:bg-[#0B1726] h-56 sm:h-72">
+                  <img
+                    src={gallery[safeIdx]}
+                    alt={`${post.title} — صورة ${safeIdx + 1}`}
+                    className="w-full h-full object-contain"
+                  />
+                  {gallery.length > 1 && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setActiveIdx((safeIdx - 1 + gallery.length) % gallery.length)
+                        }
+                        aria-label="الصورة السابقة"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-[#0F172A]/75 text-white flex items-center justify-center hover:bg-[#0F172A]"
+                      >
+                        <ChevronRight className="w-5 h-5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setActiveIdx((safeIdx + 1) % gallery.length)}
+                        aria-label="الصورة التالية"
+                        className="absolute left-2.5 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-[#0F172A]/75 text-white flex items-center justify-center hover:bg-[#0F172A]"
+                      >
+                        <ChevronLeft className="w-5 h-5" />
+                      </button>
+                      <span className="absolute bottom-2.5 left-2.5 px-2.5 py-0.5 rounded-md bg-[#0F172A]/80 text-white text-[11px] font-bold font-mono-tabular">
+                        {safeIdx + 1} / {gallery.length}
+                      </span>
+                    </>
+                  )}
+                </div>
+                {gallery.length > 1 && (
+                  <div className="flex items-center gap-2 overflow-x-auto pb-1">
+                    {gallery.map((url, idx) => (
+                      <button
+                        key={`${url.slice(0, 28)}-${idx}`}
+                        type="button"
+                        onClick={() => setActiveIdx(idx)}
+                        className={`w-16 h-12 rounded-lg overflow-hidden border-2 shrink-0 transition-all ${
+                          safeIdx === idx
+                            ? 'border-[#0284C7] ring-2 ring-[#0284C7]/25'
+                            : 'border-[#E2E8F0] dark:border-[#203959] opacity-75 hover:opacity-100'
+                        }`}
+                      >
+                        <img
+                          src={url}
+                          alt={`صورة مصغرة ${idx + 1}`}
+                          className="w-full h-full object-cover"
+                        />
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Comfortable editorial column */}
+            <div className="mx-auto max-w-[65ch] space-y-5">
+              <p className="bg-[#F8FAFC] dark:bg-[#102238] border-r-4 border-[#0284C7] dark:border-[#38BDF8] rounded-lg p-4 sm:p-5 text-sm sm:text-base text-[#1E293B] dark:text-[#E2E8F0] font-semibold leading-relaxed">
+                {post.summary}
+              </p>
+
+              <div className="text-[15px] sm:text-base text-[#0F172A] dark:text-[#E2E8F0] leading-[1.95] whitespace-pre-line">
+                {post.body}
+              </div>
             </div>
           </div>
 
-          <footer className="pt-5 border-t border-[#E2E8F0] dark:border-[#203959] flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs text-[#475569] dark:text-[#94A3B8]">
-            <div className="space-y-0.5">
+          <footer className="shrink-0 px-5 sm:px-8 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:pb-4 border-t border-[#E2E8F0] dark:border-[#203959] bg-[#F8FAFC]/90 dark:bg-[#0B1726]/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[#475569] dark:text-[#94A3B8]">
+            <div className="space-y-0.5 min-w-0">
               <div>
                 المصدر:{' '}
                 <strong className="text-[#0F172A] dark:text-[#F1F5F9]">
@@ -247,7 +250,7 @@ export function NewsReaderModal({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={handlePrintStatement}

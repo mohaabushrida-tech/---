@@ -4,13 +4,19 @@ import {
   buildCommitteeHandoverSummary,
   buildSemesterShowcaseSummary,
   buildVolunteerExperienceSummary,
+  extractUniqueCourses,
+  extractUniqueInstructors,
   formatFriendlyCompletionSummary,
+  formatResourceDateAr,
   getAcademicResourceTypeLabel,
+  getAcademicVerificationMeta,
   getCommitteeQuickStartSteps,
   getSemesterLabel,
+  getStudentSuggestionStatusMeta,
   isValidHttpsUrl,
   normalizeOptionalHttpsUrl,
   resolveCommitteeToolMode,
+  splitAcademicTriageQueues,
   validateCommitteeResourceInput,
   validatePrPartnerInput,
 } from './committeeTools';
@@ -321,5 +327,120 @@ describe('committeeTools helpers', () => {
     assert.equal(showcase.totalReports, 1);
     assert.equal(showcase.publishedAcademicResources, 1);
     assert.equal(showcase.activeCommitteesCount, 1);
+  });
+
+  it('supports Stage 09 academic verification, student status tracking, filters, and triage queues', () => {
+    assert.equal(formatResourceDateAr('invalid-date'), '');
+    assert.ok(formatResourceDateAr('2026-04-12T10:00:00.000Z').length > 0);
+
+    const verifiedMeta = getAcademicVerificationMeta({
+      academicallyReviewed: true,
+      reviewedAt: '2026-04-12T10:00:00.000Z',
+      reviewedByName: 'د. سالم',
+      updatedAt: '2026-04-10T10:00:00.000Z',
+      createdAt: '2026-04-01T10:00:00.000Z',
+    });
+    assert.equal(verifiedMeta.isVerified, true);
+    assert.equal(verifiedMeta.label, 'مراجَع أكاديمياً');
+    assert.equal(verifiedMeta.reviewerName, 'د. سالم');
+
+    const unverifiedMeta = getAcademicVerificationMeta({
+      academicallyReviewed: false,
+      updatedAt: '2026-04-10T10:00:00.000Z',
+      createdAt: '2026-04-01T10:00:00.000Z',
+    });
+    assert.equal(unverifiedMeta.isVerified, false);
+    assert.equal(unverifiedMeta.label, 'بانتظار التوثيق الأكاديمي');
+
+    assert.equal(getStudentSuggestionStatusMeta('planning').tone, 'amber');
+    assert.equal(getStudentSuggestionStatusMeta('revision').tone, 'rose');
+    assert.equal(getStudentSuggestionStatusMeta('published').tone, 'emerald');
+
+    const courses = extractUniqueCourses([
+      { courseCode: 'cs204' },
+      { courseCode: 'CS204 ' },
+      { courseCode: 'IT101' },
+      { courseCode: undefined },
+    ]);
+    assert.deepEqual(courses, ['CS204', 'IT101']);
+
+    const instructors = extractUniqueInstructors([
+      { instructorName: 'د. محمد علي' },
+      { instructorName: ' د. محمد علي ' },
+      { instructorName: 'أ. فاطمة سالم' },
+      { instructorName: '' },
+    ]);
+    assert.equal(instructors.length, 2);
+    assert.ok(instructors.includes('د. محمد علي'));
+    assert.ok(instructors.includes('أ. فاطمة سالم'));
+
+    const queues = splitAcademicTriageQueues([
+      {
+        id: 'rev1',
+        committeeId: 'academic',
+        committeeName: 'العلمية',
+        kind: 'academic_resource',
+        title: 'ملخص بحاجة لتعديل',
+        categoryTag: 'علوم الحاسوب',
+        status: 'revision',
+        authorUid: 'u1',
+        authorName: 'طالب',
+        createdAt: '2026-04-05T00:00:00.000Z',
+        updatedAt: '2026-04-06T00:00:00.000Z',
+      },
+      {
+        id: 'plan1',
+        committeeId: 'academic',
+        committeeName: 'العلمية',
+        kind: 'academic_resource',
+        title: 'مقترح جديد',
+        categoryTag: 'علوم الحاسوب',
+        status: 'planning',
+        authorUid: 'u2',
+        authorName: 'طالبة',
+        createdAt: '2026-04-02T00:00:00.000Z',
+        updatedAt: '2026-04-02T00:00:00.000Z',
+      },
+      {
+        id: 'brk1',
+        committeeId: 'academic',
+        committeeName: 'العلمية',
+        kind: 'academic_resource',
+        title: 'رابط معطل 1',
+        categoryTag: 'الشبكات',
+        url: 'https://example.com/old',
+        status: 'published',
+        brokenLinkFlag: true,
+        brokenLinkReportedAt: '2026-04-08T00:00:00.000Z',
+        authorUid: 'u3',
+        authorName: 'مشرف',
+        createdAt: '2026-03-01T00:00:00.000Z',
+        updatedAt: '2026-04-08T00:00:00.000Z',
+      },
+      {
+        id: 'brk2',
+        committeeId: 'academic',
+        committeeName: 'العلمية',
+        kind: 'academic_resource',
+        title: 'رابط معطل 2 أحدث',
+        categoryTag: 'الشبكات',
+        url: 'https://example.com/old2',
+        status: 'published',
+        brokenLinkFlag: true,
+        brokenLinkReportedAt: '2026-04-10T00:00:00.000Z',
+        authorUid: 'u3',
+        authorName: 'مشرف',
+        createdAt: '2026-03-02T00:00:00.000Z',
+        updatedAt: '2026-04-10T00:00:00.000Z',
+      },
+    ]);
+    assert.deepEqual(
+      queues.pendingSuggestions.map((r) => r.id),
+      ['plan1', 'rev1']
+    );
+    assert.deepEqual(
+      queues.brokenLinks.map((r) => r.id),
+      ['brk2', 'brk1']
+    );
   });
 });

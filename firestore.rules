@@ -181,8 +181,11 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'committeeId', 'committeeName', 'kind', 'title', 'url', 'categoryTag',
-          'semester', 'courseCode', 'resourceType', 'contributorName', 'isStudentSuggestion',
-          'status', 'notes', 'reviewNote', 'authorUid', 'authorName', 'createdAt', 'updatedAt'
+          'semester', 'courseCode', 'instructorName', 'resourceType', 'contributorName',
+          'isStudentSuggestion', 'status', 'notes', 'reviewNote',
+          'academicallyReviewed', 'reviewedByName', 'reviewedAt',
+          'brokenLinkFlag', 'brokenLinkNote', 'brokenLinkReportedAt', 'brokenLinkReportedByUid',
+          'authorUid', 'authorName', 'createdAt', 'updatedAt'
         ])
         && data.committeeId is string && data.committeeId.size() >= 1 && data.committeeId.size() <= 64
         && data.committeeName is string && data.committeeName.size() >= 2 && data.committeeName.size() <= 100
@@ -192,12 +195,20 @@ service cloud.firestore {
         && data.categoryTag is string && data.categoryTag.size() >= 2 && data.categoryTag.size() <= 60
         && (!('semester' in data) || data.semester in ['1', '2', '3', '4', '5', '6', '7', '8', 'general'])
         && (!('courseCode' in data) || (data.courseCode is string && data.courseCode.size() <= 40))
+        && (!('instructorName' in data) || (data.instructorName is string && data.instructorName.size() <= 100))
         && (!('resourceType' in data) || data.resourceType in ['summary', 'past_exams', 'video', 'project', 'reference'])
         && (!('contributorName' in data) || (data.contributorName is string && data.contributorName.size() <= 100))
         && (!('isStudentSuggestion' in data) || data.isStudentSuggestion is bool)
         && data.status in ['planning', 'active', 'published', 'revision']
         && (!('notes' in data) || (data.notes is string && data.notes.size() <= 400))
         && (!('reviewNote' in data) || (data.reviewNote is string && data.reviewNote.size() <= 400))
+        && (!('academicallyReviewed' in data) || data.academicallyReviewed is bool)
+        && (!('reviewedByName' in data) || (data.reviewedByName is string && data.reviewedByName.size() <= 100))
+        && (!('reviewedAt' in data) || (data.reviewedAt is string && data.reviewedAt.size() <= 40))
+        && (!('brokenLinkFlag' in data) || data.brokenLinkFlag is bool)
+        && (!('brokenLinkNote' in data) || (data.brokenLinkNote is string && data.brokenLinkNote.size() <= 240))
+        && (!('brokenLinkReportedAt' in data) || (data.brokenLinkReportedAt is string && data.brokenLinkReportedAt.size() <= 40))
+        && (!('brokenLinkReportedByUid' in data) || isValidId(data.brokenLinkReportedByUid))
         && isValidId(data.authorUid)
         && data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 100;
     }
@@ -2563,10 +2574,12 @@ service cloud.firestore {
       allow get: if isValidId(itemId)
         && (
           (existing().kind == 'academic_resource' && existing().status == 'published')
+          || (isVerifiedUser() && existing().authorUid == request.auth.uid)
           || isApprovedMember()
           || isExecutiveOrAbove()
         );
       allow list: if (existing().kind == 'academic_resource' && existing().status == 'published')
+        || (isVerifiedUser() && existing().authorUid == request.auth.uid)
         || isApprovedMember()
         || isExecutiveOrAbove();
       allow create: if isValidId(itemId)
@@ -2583,16 +2596,34 @@ service cloud.firestore {
             && incoming().status == 'planning'
             && incoming().isStudentSuggestion == true
             && 'url' in incoming()
+            && (!('academicallyReviewed' in incoming()) || incoming().academicallyReviewed == false)
+            && (!('brokenLinkFlag' in incoming()) || incoming().brokenLinkFlag == false)
           )
         );
       allow update: if isValidId(itemId)
-        && canManageCommitteeResource(existing().committeeId)
-        && canManageCommitteeResource(incoming().committeeId)
         && isValidCommitteeResource(incoming())
         && incoming().committeeId == existing().committeeId
         && incoming().authorUid == existing().authorUid
         && incoming().createdAt == existing().createdAt
-        && incoming().updatedAt == request.time;
+        && incoming().updatedAt == request.time
+        && (
+          (
+            canManageCommitteeResource(existing().committeeId)
+            && canManageCommitteeResource(incoming().committeeId)
+          )
+          || (
+            isVerifiedUser()
+            && existing().kind == 'academic_resource'
+            && existing().status == 'published'
+            && 'url' in existing()
+            && existing().get('brokenLinkFlag', false) != true
+            && incoming().brokenLinkFlag == true
+            && incoming().brokenLinkReportedByUid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'brokenLinkFlag', 'brokenLinkNote', 'brokenLinkReportedAt', 'brokenLinkReportedByUid', 'updatedAt'
+            ])
+          )
+        );
       allow delete: if isValidId(itemId)
         && canManageCommitteeResource(existing().committeeId);
     }

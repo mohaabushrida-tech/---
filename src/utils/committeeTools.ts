@@ -519,3 +519,139 @@ export function validatePrPartnerInput(input: {
   }
   return { valid: true };
 }
+
+export function formatResourceDateAr(iso?: string): string {
+  if (!iso || typeof iso !== 'string') return '';
+  const trimmed = iso.trim();
+  if (!trimmed) return '';
+  const d = new Date(trimmed);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleDateString('ar-LY', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  });
+}
+
+export interface AcademicVerificationMeta {
+  isVerified: boolean;
+  label: string;
+  dateLabel: string;
+  reviewerName?: string;
+}
+
+export function getAcademicVerificationMeta(
+  item: Pick<
+    CommitteeResourceItem,
+    'academicallyReviewed' | 'reviewedAt' | 'reviewedByName' | 'updatedAt' | 'createdAt'
+  >
+): AcademicVerificationMeta {
+  const isVerified = item.academicallyReviewed === true;
+  const dateSource = isVerified
+    ? item.reviewedAt || item.updatedAt || item.createdAt
+    : item.updatedAt || item.createdAt;
+  const dateLabel = formatResourceDateAr(dateSource);
+  return {
+    isVerified,
+    label: isVerified ? 'مراجَع أكاديمياً' : 'بانتظار التوثيق الأكاديمي',
+    dateLabel,
+    reviewerName: item.reviewedByName?.trim() || undefined,
+  };
+}
+
+export interface StudentSuggestionStatusMeta {
+  label: string;
+  tone: 'amber' | 'rose' | 'emerald' | 'slate';
+  description: string;
+}
+
+export function getStudentSuggestionStatusMeta(
+  status: CommitteeResourceStatus
+): StudentSuggestionStatusMeta {
+  switch (status) {
+    case 'planning':
+      return {
+        label: 'قيد المراجعة',
+        tone: 'amber',
+        description: 'وصل مقترحك إلى اللجنة العلمية وسيُراجَع قريباً.',
+      };
+    case 'revision':
+      return {
+        label: 'يحتاج تعديل',
+        tone: 'rose',
+        description: 'راجعت اللجنة المقترح وطلبت تعديلاً بسيطاً قبل نشره.',
+      };
+    case 'published':
+      return {
+        label: 'تم الاعتماد والنشر',
+        tone: 'emerald',
+        description: 'أصبح هذا المصدر متاحاً الآن لجميع طلبة الكلية.',
+      };
+    default:
+      return {
+        label: 'نشط',
+        tone: 'slate',
+        description: 'المصدر مسجل لدى اللجنة العلمية.',
+      };
+  }
+}
+
+export function extractUniqueCourses(
+  items: Pick<CommitteeResourceItem, 'courseCode'>[]
+): string[] {
+  const set = new Set<string>();
+  for (const item of items) {
+    const code = (item.courseCode ?? '').trim().toUpperCase();
+    if (code) set.add(code);
+  }
+  return Array.from(set).sort((a, b) => a.localeCompare(b, 'en'));
+}
+
+export function extractUniqueInstructors(
+  items: Pick<CommitteeResourceItem, 'instructorName'>[]
+): string[] {
+  const set = new Set<string>();
+  for (const item of items) {
+    const name = (item.instructorName ?? '').trim();
+    if (name) set.add(name);
+  }
+  return Array.from(set).sort((a, b) => a.localeCompare(b, 'ar'));
+}
+
+export interface AcademicTriageQueues {
+  pendingSuggestions: CommitteeResourceItem[];
+  brokenLinks: CommitteeResourceItem[];
+}
+
+export function splitAcademicTriageQueues(
+  items: CommitteeResourceItem[]
+): AcademicTriageQueues {
+  const pendingSuggestions = items
+    .filter(
+      (r) =>
+        r.kind === 'academic_resource' &&
+        (r.status === 'planning' || r.status === 'revision')
+    )
+    .sort((a, b) => {
+      if (a.status !== b.status) {
+        return a.status === 'planning' ? -1 : 1;
+      }
+      return (b.createdAt ?? '').localeCompare(a.createdAt ?? '');
+    });
+
+  const brokenLinks = items
+    .filter(
+      (r) =>
+        r.kind === 'academic_resource' &&
+        r.status === 'published' &&
+        r.brokenLinkFlag === true
+    )
+    .sort((a, b) =>
+      (b.brokenLinkReportedAt ?? b.updatedAt ?? '').localeCompare(
+        a.brokenLinkReportedAt ?? a.updatedAt ?? ''
+      )
+    );
+
+  return { pendingSuggestions, brokenLinks };
+}
+
