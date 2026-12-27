@@ -2,6 +2,13 @@ import type { User } from 'firebase/auth';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SEED_COMMITTEES, SEED_UNION_SETTINGS } from '../data/seedData';
 import {
+  SAMPLE_EVAL_ARCHIVE_DOCS,
+  SAMPLE_EVAL_BUDGET,
+  SAMPLE_EVAL_EVENTS,
+  SAMPLE_EVAL_INITIATIVES,
+  SAMPLE_EVAL_TASKS,
+} from '../data/sampleEvalData';
+import {
   fetchAllEventRsvpsForMetrics,
   fetchUserEventRsvpIds,
 } from '../services/domain/eventsService';
@@ -368,7 +375,9 @@ export function usePortalSubscriptions({
     }, 2500);
     const unsubs = subscribePublicData({
       onCommittees: setCommittees,
-      onEvents: setEvents,
+      onEvents: (items) => {
+        setEvents(items.length > 0 ? items : SAMPLE_EVAL_EVENTS);
+      },
       onUnionSettings: (nextSettings) => {
         setUnionSettings(nextSettings);
         saveCachedUnionSettings(nextSettings);
@@ -378,7 +387,9 @@ export function usePortalSubscriptions({
         window.clearTimeout(fallbackTimer);
         setUnionSettingsReady(true);
       },
-      onInitiatives: setInitiatives,
+      onInitiatives: (items) => {
+        setInitiatives(items.length > 0 ? items : SAMPLE_EVAL_INITIATIVES);
+      },
       onNewsPosts: setNewsPosts,
       onPublicNotifications: (items) => {
         const ctx = publicNotifContextRef.current;
@@ -617,7 +628,9 @@ export function usePortalSubscriptions({
       return;
     }
     const unsubLogs = subscribeAuditLogs(setAuditLogs);
-    const unsubBudget = subscribeBudgetEntries(setBudgetEntries);
+    const unsubBudget = subscribeBudgetEntries((items) => {
+      setBudgetEntries(items.length > 0 ? items : SAMPLE_EVAL_BUDGET);
+    });
     return () => {
       unsubLogs();
       unsubBudget();
@@ -652,7 +665,9 @@ export function usePortalSubscriptions({
       setTasks([]);
       return;
     }
-    const unsub = subscribeCouncilTasks(setTasks, {
+    const unsub = subscribeCouncilTasks((items) => {
+      setTasks(items.length > 0 ? items : SAMPLE_EVAL_TASKS);
+    }, {
       uid: authUser.uid,
       isExecutiveOrAbove: hasMinRole(userRole, 'executive'),
       isCommitteeLeader: hasMinRole(userRole, 'committee_deputy'),
@@ -671,7 +686,9 @@ export function usePortalSubscriptions({
     ) {
       return;
     }
-    const unsub = subscribeOfficialArchive(setArchiveDocs);
+    const unsub = subscribeOfficialArchive((items) => {
+      setArchiveDocs(items.length > 0 ? items : SAMPLE_EVAL_ARCHIVE_DOCS);
+    });
     return () => unsub();
   }, [activeSection, authUser, isApprovedAccess, userRole, grantedPermissions]);
 

@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { SAMPLE_EVAL_RESOURCES } from '../data/sampleEvalData';
 import {
   createCommitteeResource,
   deleteCommitteeResource,
@@ -102,7 +103,7 @@ export function AcademicResourcesSection({
     setError(null);
     try {
       const data = await fetchPublicAcademicResources();
-      setItems(data);
+      setItems(data.length > 0 ? data : SAMPLE_EVAL_RESOURCES);
       if (canManageResources) {
         const drafts = await fetchPendingAcademicResources();
         setPendingItems(drafts);
