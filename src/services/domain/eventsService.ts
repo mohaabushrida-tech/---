@@ -18,6 +18,7 @@ import type {
   ActivitySessionAttendanceRecord,
   DepartmentName,
   EventGuestPass,
+  EventPublicFeedbackHighlight,
   EventRsvp,
 } from '../../types/itsu';
 import { normalizeStudentId } from '../../utils/rbac';
@@ -226,6 +227,30 @@ export async function fetchUserEventRsvpIds(
   return matched;
 }
 
+export async function fetchUserEventRsvpStatuses(
+  uid: string,
+  eventIds: string[]
+): Promise<Record<string, 'confirmed' | 'waitlisted'>> {
+  const statusMap: Record<string, 'confirmed' | 'waitlisted'> = {};
+  if (!uid || eventIds.length === 0) return statusMap;
+  for (let i = 0; i < eventIds.length; i += 30) {
+    const chunk = eventIds.slice(i, i + 30);
+    await Promise.all(
+      chunk.map(async (eventId) => {
+        try {
+          const snap = await getDoc(doc(db, `events/${eventId}/rsvps`, uid));
+          if (!snap.exists()) return;
+          const raw = snap.data() as Partial<EventRsvp>;
+          statusMap[eventId] = raw.rsvpStatus === 'waitlisted' ? 'waitlisted' : 'confirmed';
+        } catch {
+          // Ignore individual read errors silently
+        }
+      })
+    );
+  }
+  return statusMap;
+}
+
 export async function fetchAllEventRsvpsForMetrics(
   eventIds: string[]
 ): Promise<EventRsvp[]> {
@@ -319,23 +344,27 @@ export async function markEventSessionAttendance(params: {
   }
 }
 
-export async function cancelEventRsvp(eventId: string, uid: string): Promise<void> {
+export async function cancelEventRsvp(eventId: string, uid: string): Promise<'confirmed' | 'waitlisted' | null> {
   const rsvpRef = doc(db, `events/${eventId}/rsvps`, uid);
   const eventRef = doc(db, 'events', eventId);
   try {
-    await runTransaction(db, async (tx) => {
+    return await runTransaction(db, async (tx) => {
       const [rsvpSnap, eventSnap] = await Promise.all([tx.get(rsvpRef), tx.get(eventRef)]);
-      if (!rsvpSnap.exists()) return;
+      if (!rsvpSnap.exists()) return null;
       const rsvpData = rsvpSnap.data() as Partial<EventRsvp>;
+      const wasWaitlisted = rsvpData.rsvpStatus === 'waitlisted';
       tx.delete(rsvpRef);
       if (eventSnap.exists()) {
         const eventData = eventSnap.data() as Partial<AcademicEvent>;
         const prevAttendees = eventData.attendeesCount ?? 0;
+        const prevWaitlist = eventData.waitlistCount ?? 0;
         const prevSum = eventData.ratingSum ?? 0;
         const prevCount = eventData.ratingCount ?? 0;
         const prevRating = rsvpData.rating ?? 0;
         tx.update(eventRef, {
-          attendeesCount: Math.max(0, prevAttendees - 1),
+          ...(wasWaitlisted
+            ? { waitlistCount: Math.max(0, prevWaitlist - 1) }
+            : { attendeesCount: Math.max(0, prevAttendees - 1) }),
           ...(prevRating > 0
             ? {
                 ratingSum: Math.max(0, prevSum - prevRating),
@@ -345,6 +374,7 @@ export async function cancelEventRsvp(eventId: string, uid: string): Promise<voi
           updatedAt: serverTimestamp(),
         });
       }
+      return wasWaitlisted ? 'waitlisted' : 'confirmed';
     });
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, `events/${eventId}/rsvps/${uid}`);
@@ -356,31 +386,39 @@ export async function submitEventRsvpOrRating(params: {
   uid: string;
   studentName: string;
   currentAttendeesCount: number;
+  allowWaitlist?: boolean;
   rating?: number;
   feedback?: string;
-}): Promise<void> {
+}): Promise<{ rsvpStatus: 'confirmed' | 'waitlisted' }> {
   const rsvpRef = doc(db, `events/${params.eventId}/rsvps`, params.uid);
   const eventRef = doc(db, 'events', params.eventId);
   try {
-    await runTransaction(db, async (tx) => {
+    return await runTransaction(db, async (tx) => {
       const [rsvpSnap, eventSnap] = await Promise.all([tx.get(rsvpRef), tx.get(eventRef)]);
       if (!eventSnap.exists()) {
         throw new Error('تعذر العثور على الفعالية المطلوبة.');
       }
       const eventData = eventSnap.data() as Partial<AcademicEvent>;
       const liveAttendees = eventData.attendeesCount ?? params.currentAttendeesCount;
+      const liveWaitlist = eventData.waitlistCount ?? 0;
       const prevSum = eventData.ratingSum ?? 0;
       const prevCount = eventData.ratingCount ?? 0;
 
       if (!rsvpSnap.exists()) {
         const liveCapacity = eventData.capacity;
-        if (typeof liveCapacity === 'number' && liveCapacity > 0 && liveAttendees >= liveCapacity) {
+        const isFull =
+          typeof liveCapacity === 'number' && liveCapacity > 0 && liveAttendees >= liveCapacity;
+
+        if (isFull && !params.allowWaitlist) {
           throw new Error('عذراً، اكتملت المقاعد المتاحة لهذه الفعالية.');
         }
+
+        const nextStatus: 'confirmed' | 'waitlisted' = isFull ? 'waitlisted' : 'confirmed';
 
         tx.set(rsvpRef, {
           uid: params.uid,
           studentName: params.studentName,
+          rsvpStatus: nextStatus,
           ...(params.rating ? { rating: params.rating } : {}),
           ...(params.feedback ? { feedback: params.feedback } : {}),
           createdAt: serverTimestamp(),
@@ -388,24 +426,33 @@ export async function submitEventRsvpOrRating(params: {
         });
 
         tx.update(eventRef, {
-          attendeesCount: liveAttendees + 1,
+          ...(nextStatus === 'waitlisted'
+            ? { waitlistCount: liveWaitlist + 1 }
+            : { attendeesCount: liveAttendees + 1 }),
           ...(params.rating
             ? { ratingSum: prevSum + params.rating, ratingCount: prevCount + 1 }
             : {}),
           updatedAt: serverTimestamp(),
         });
-      } else if (params.rating) {
-        const prevRating = (rsvpSnap.data() as Partial<EventRsvp>).rating ?? 0;
-        tx.update(rsvpRef, {
-          rating: params.rating,
-          feedback: params.feedback ?? '',
-          updatedAt: serverTimestamp(),
-        });
-        tx.update(eventRef, {
-          ratingSum: Math.max(0, prevSum - prevRating + params.rating),
-          ratingCount: prevCount + (prevRating > 0 ? 0 : 1),
-          updatedAt: serverTimestamp(),
-        });
+        return { rsvpStatus: nextStatus };
+      } else {
+        const existingData = rsvpSnap.data() as Partial<EventRsvp>;
+        const existingStatus: 'confirmed' | 'waitlisted' =
+          existingData.rsvpStatus === 'waitlisted' ? 'waitlisted' : 'confirmed';
+        if (params.rating) {
+          const prevRating = existingData.rating ?? 0;
+          tx.update(rsvpRef, {
+            rating: params.rating,
+            feedback: params.feedback ?? '',
+            updatedAt: serverTimestamp(),
+          });
+          tx.update(eventRef, {
+            ratingSum: Math.max(0, prevSum - prevRating + params.rating),
+            ratingCount: prevCount + (prevRating > 0 ? 0 : 1),
+            updatedAt: serverTimestamp(),
+          });
+        }
+        return { rsvpStatus: existingStatus };
       }
     });
   } catch (error) {
@@ -416,6 +463,119 @@ export async function submitEventRsvpOrRating(params: {
       throw error;
     }
     handleFirestoreError(error, OperationType.WRITE, `events/${params.eventId}/rsvps/${params.uid}`);
+  }
+}
+
+export async function promoteWaitlistedRsvp(
+  eventId: string,
+  rsvpUid: string
+): Promise<{ promotedAt: string; attendeesCount: number; waitlistCount: number }> {
+  const rsvpRef = doc(db, `events/${eventId}/rsvps`, rsvpUid);
+  const eventRef = doc(db, 'events', eventId);
+  const promotedAt = new Date().toISOString();
+  try {
+    return await runTransaction(db, async (tx) => {
+      const [rsvpSnap, eventSnap] = await Promise.all([tx.get(rsvpRef), tx.get(eventRef)]);
+      if (!rsvpSnap.exists() || !eventSnap.exists()) {
+        throw new Error('تعذر العثور على طلب الانتظار أو الفعالية.');
+      }
+      const eventData = eventSnap.data() as Partial<AcademicEvent>;
+      const rsvpData = rsvpSnap.data() as Partial<EventRsvp>;
+      if (rsvpData.rsvpStatus !== 'waitlisted') {
+        return {
+          promotedAt: rsvpData.promotedAt || promotedAt,
+          attendeesCount: eventData.attendeesCount ?? 0,
+          waitlistCount: eventData.waitlistCount ?? 0,
+        };
+      }
+      const nextAttendees = (eventData.attendeesCount ?? 0) + 1;
+      const nextWaitlist = Math.max(0, (eventData.waitlistCount ?? 0) - 1);
+      tx.update(rsvpRef, {
+        rsvpStatus: 'confirmed',
+        promotedAt,
+        updatedAt: serverTimestamp(),
+      });
+      tx.update(eventRef, {
+        attendeesCount: nextAttendees,
+        waitlistCount: nextWaitlist,
+        updatedAt: serverTimestamp(),
+      });
+      return { promotedAt, attendeesCount: nextAttendees, waitlistCount: nextWaitlist };
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `events/${eventId}/rsvps/${rsvpUid}`);
+  }
+}
+
+export async function promoteWaitlistedGuestPass(
+  eventId: string,
+  passId: string
+): Promise<{ promotedAt: string; attendeesCount: number }> {
+  const passRef = doc(db, 'event_passes', passId);
+  const eventRef = doc(db, 'events', eventId);
+  const promotedAt = new Date().toISOString();
+  try {
+    return await runTransaction(db, async (tx) => {
+      const [passSnap, eventSnap] = await Promise.all([tx.get(passRef), tx.get(eventRef)]);
+      if (!passSnap.exists() || !eventSnap.exists()) {
+        throw new Error('تعذر العثور على تصريح الانتظار أو الفعالية.');
+      }
+      const passData = passSnap.data() as Partial<EventGuestPass>;
+      const eventData = eventSnap.data() as Partial<AcademicEvent>;
+      if (passData.status !== 'waitlisted') {
+        return {
+          promotedAt: passData.promotedAt || promotedAt,
+          attendeesCount: eventData.attendeesCount ?? 0,
+        };
+      }
+      const nextAttendees = (eventData.attendeesCount ?? 0) + 1;
+      tx.update(passRef, {
+        status: 'active',
+        promotedAt,
+        updatedAt: serverTimestamp(),
+      });
+      tx.update(eventRef, {
+        attendeesCount: nextAttendees,
+        updatedAt: serverTimestamp(),
+      });
+      return { promotedAt, attendeesCount: nextAttendees };
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `event_passes/${passId}`);
+  }
+}
+
+export async function updateEventPublicFeedbackHighlights(
+  eventId: string,
+  highlights: EventPublicFeedbackHighlight[]
+): Promise<EventPublicFeedbackHighlight[]> {
+  const cleanHighlights = highlights
+    .filter(
+      (item) =>
+        item &&
+        typeof item.id === 'string' &&
+        item.id.trim().length > 0 &&
+        typeof item.rating === 'number' &&
+        item.rating >= 1 &&
+        item.rating <= 5 &&
+        typeof item.comment === 'string' &&
+        item.comment.trim().length >= 3
+    )
+    .slice(0, 6)
+    .map((item) => ({
+      id: item.id.trim().slice(0, 100),
+      rating: Math.max(1, Math.min(5, Math.round(item.rating))),
+      comment: item.comment.trim().slice(0, 240),
+      createdAt: item.createdAt || new Date().toISOString(),
+    }));
+  try {
+    await updateDoc(doc(db, 'events', eventId), {
+      publicFeedbackHighlights: cleanHighlights,
+      updatedAt: serverTimestamp(),
+    });
+    return cleanHighlights;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `events/${eventId}`);
   }
 }
 
@@ -480,6 +640,19 @@ export async function registerEventGuestPass(params: {
       };
     }
 
+    const liveEventSnap = await getDoc(doc(db, 'events', params.event.id));
+    const liveEventData = liveEventSnap.exists()
+      ? (liveEventSnap.data() as Partial<AcademicEvent>)
+      : params.event;
+    if (liveEventData.status === 'completed') {
+      throw new Error('هذه الفعالية منتهية ولا يقبل التسجيل فيها.');
+    }
+    const isFull =
+      typeof liveEventData.capacity === 'number' &&
+      liveEventData.capacity > 0 &&
+      (liveEventData.attendeesCount ?? 0) >= liveEventData.capacity;
+    const passStatus: 'active' | 'waitlisted' = isFull ? 'waitlisted' : 'active';
+
     const passCode = generateEventGuestPassCode(normSid);
     await setDoc(doc(db, 'event_passes', passId), {
       id: passId,
@@ -489,7 +662,7 @@ export async function registerEventGuestPass(params: {
       studentName: cleanName.slice(0, 120),
       department: cleanDept.slice(0, 80),
       passCode,
-      status: 'active',
+      status: passStatus,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
@@ -512,13 +685,16 @@ export async function registerEventGuestPass(params: {
             studentName: cleanName,
             department: cleanDept,
             passCode,
-            status: 'active',
+            status: passStatus,
             createdAt: nowIso,
             updatedAt: nowIso,
           },
       alreadyExisted: false,
     };
   } catch (error) {
+    if (error instanceof Error && error.message.includes('منتهية')) {
+      throw error;
+    }
     handleFirestoreError(error, OperationType.CREATE, `event_passes/${passId}`);
   }
 }

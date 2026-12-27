@@ -126,6 +126,7 @@ export function getInitiativeApplicationActions(
 
   switch (status) {
     case 'pending':
+    case 'waitlisted':
       return {
         showApprove: true,
         showReject: true,

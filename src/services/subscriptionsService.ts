@@ -474,28 +474,123 @@ export function subscribeMemberWorkspaceData(params: {
   return unsubs;
 }
 
+export interface SubscribeTasksScopeOptions {
+  uid: string;
+  isExecutiveOrAbove: boolean;
+  isCommitteeLeader: boolean;
+  committeeId?: string;
+  limitCount?: number;
+}
+
+function mapTaskSnapshotDoc(d: { id: string; data: () => unknown }): CouncilTask {
+  const raw = (d.data() ?? {}) as Record<string, unknown>;
+  return {
+    ...(raw as unknown as CouncilTask),
+    createdAt: toIsoString(raw.createdAt),
+    updatedAt: toIsoString(raw.updatedAt),
+  };
+}
+
 export function subscribeCouncilTasks(
   onTasks: (items: CouncilTask[]) => void,
-  limitCount = 150
+  options: SubscribeTasksScopeOptions | number = 150
 ): Unsubscribe {
-  return onSnapshot(
-    query(collection(db, 'tasks'), orderBy('createdAt', 'desc'), limit(Math.max(50, limitCount))),
-    (snap) => {
-      onTasks(
-        snap.docs
-          .filter((d) => !LEGACY_ID_SETS.tasks.has(d.id))
-          .map((d) => {
-            const raw = d.data();
-            return {
-              ...(raw as CouncilTask),
-              createdAt: toIsoString(raw.createdAt),
-              updatedAt: toIsoString(raw.updatedAt),
-            };
-          })
-      );
+  if (typeof options === 'number') {
+    return onSnapshot(
+      query(collection(db, 'tasks'), orderBy('createdAt', 'desc'), limit(Math.max(50, options))),
+      (snap) => {
+        onTasks(
+          snap.docs
+            .filter((d) => !LEGACY_ID_SETS.tasks.has(d.id))
+            .map((d) => mapTaskSnapshotDoc(d))
+        );
+      },
+      (err) => handleFirestoreError(err, OperationType.LIST, 'tasks')
+    );
+  }
+
+  const maxLimit = Math.max(50, options.limitCount ?? 150);
+  if (options.isExecutiveOrAbove || (options.isCommitteeLeader && !options.committeeId?.trim())) {
+    return onSnapshot(
+      query(collection(db, 'tasks'), orderBy('createdAt', 'desc'), limit(maxLimit)),
+      (snap) => {
+        onTasks(
+          snap.docs
+            .filter((d) => !LEGACY_ID_SETS.tasks.has(d.id))
+            .map((d) => mapTaskSnapshotDoc(d))
+        );
+      },
+      (err) => handleFirestoreError(err, OperationType.LIST, 'tasks')
+    );
+  }
+
+  // Scoped multi-listener merge (zero composite indexes required; matches Firestore rules strictly)
+  const buckets = new Map<string, Map<string, CouncilTask>>();
+  const emitMerged = () => {
+    const merged = new Map<string, CouncilTask>();
+    for (const bucket of buckets.values()) {
+      for (const [id, task] of bucket.entries()) {
+        merged.set(id, task);
+      }
+    }
+    const sorted = Array.from(merged.values()).sort((a, b) =>
+      b.createdAt.localeCompare(a.createdAt)
+    );
+    onTasks(sorted);
+  };
+
+  const queries: Array<{ key: string; q: ReturnType<typeof query> }> = [
+    {
+      key: 'assignee',
+      q: query(
+        collection(db, 'tasks'),
+        where('assigneeUid', '==', options.uid),
+        limit(maxLimit)
+      ),
     },
-    (err) => handleFirestoreError(err, OperationType.LIST, 'tasks')
+    {
+      key: 'co_assignee',
+      q: query(
+        collection(db, 'tasks'),
+        where('coAssigneeUids', 'array-contains', options.uid),
+        limit(maxLimit)
+      ),
+    },
+  ];
+
+  const cleanCommittee = options.committeeId?.trim();
+  if (options.isCommitteeLeader && cleanCommittee) {
+    queries.push({
+      key: 'committee',
+      q: query(
+        collection(db, 'tasks'),
+        where('committeeId', '==', cleanCommittee),
+        limit(maxLimit)
+      ),
+    });
+  }
+
+  const unsubs = queries.map(({ key, q }) =>
+    onSnapshot(
+      q,
+      (snap) => {
+        const map = new Map<string, CouncilTask>();
+        for (const d of snap.docs) {
+          if (LEGACY_ID_SETS.tasks.has(d.id)) continue;
+          map.set(d.id, mapTaskSnapshotDoc(d));
+        }
+        buckets.set(key, map);
+        emitMerged();
+      },
+      (err) => handleFirestoreError(err, OperationType.LIST, 'tasks')
+    )
   );
+
+  return () => {
+    for (const unsub of unsubs) {
+      unsub();
+    }
+  };
 }
 
 export function subscribeOfficialArchive(
@@ -863,6 +958,7 @@ export interface AccurateDashboardCounts {
 export async function fetchAccurateDashboardCounts(params: {
   canListUsers: boolean;
   isApprovedMember: boolean;
+  canListAllTasks?: boolean;
   canListAllSupport: boolean;
   supportScope?: 'all' | 'male_affairs' | 'female_affairs' | 'none';
 }): Promise<AccurateDashboardCounts> {
@@ -925,7 +1021,7 @@ export async function fetchAccurateDashboardCounts(params: {
     );
   }
 
-  if (params.isApprovedMember) {
+  if (params.canListAllTasks) {
     jobs.push(
       getCountFromServer(collection(db, 'tasks'))
         .then((snap) => {

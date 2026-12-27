@@ -1,15 +1,36 @@
-import { Calendar, CheckCircle2, ClipboardCheck, Edit3, MapPin, QrCode, Share2, Star, Trash2, Users, XCircle } from 'lucide-react';
+import {
+  Calendar,
+  CalendarPlus,
+  CheckCircle2,
+  ClipboardCheck,
+  Clock,
+  Edit3,
+  MapPin,
+  QrCode,
+  Share2,
+  Star,
+  Trash2,
+  Users,
+  XCircle,
+} from 'lucide-react';
 import type { AcademicEvent } from '../../types/itsu';
 import { getEventStatusTransitionOptions } from '../../utils/actionStates';
 import {
   buildSessionListWithLegacyFallback,
   formatActivityTeamSummary,
 } from '../../utils/activityGovernance';
+import {
+  computeEventRatingSummary,
+  downloadEventIcs,
+  isEventFull,
+} from '../../utils/eventEnhancements';
+import { parseFlexibleActivityDate } from '../../utils/portalCalendar';
 import { CommitteeMarker } from '../CommitteeMarker';
 
 interface EventCardProps {
   evt: AcademicEvent;
   isJoined: boolean;
+  userRsvpStatus?: 'confirmed' | 'waitlisted' | null;
   isFocused?: boolean;
   canManageThis: boolean;
   canScanQrAttendance?: boolean;
@@ -26,11 +47,13 @@ interface EventCardProps {
   onEdit: (evt: AcademicEvent) => void;
   onDelete: (evt: AcademicEvent) => void;
   onQuickStatusUpdate: (evt: AcademicEvent, nextStatus: AcademicEvent['status']) => void;
+  onCalendarAdded?: (evt: AcademicEvent, ok: boolean) => void;
 }
 
 export function EventCard({
   evt,
   isJoined,
+  userRsvpStatus,
   isFocused = false,
   canManageThis,
   canScanQrAttendance = false,
@@ -47,8 +70,16 @@ export function EventCard({
   onEdit,
   onDelete,
   onQuickStatusUpdate,
+  onCalendarAdded,
 }: EventCardProps) {
-  const isFull = evt.attendeesCount >= evt.capacity;
+  const isFull = isEventFull(evt);
+  const waitlistCount = Math.max(0, evt.waitlistCount ?? 0);
+  const effectiveStatus: 'confirmed' | 'waitlisted' | null =
+    userRsvpStatus ?? (isJoined ? 'confirmed' : null);
+  const isWaitlisted = effectiveStatus === 'waitlisted';
+  const isConfirmed = effectiveStatus === 'confirmed';
+  const canExportIcs = parseFlexibleActivityDate(evt.dateLabel) !== null;
+  const ratingSummary = computeEventRatingSummary(evt);
   const occupancy = Math.min(
     100,
     Math.round((evt.attendeesCount / Math.max(1, evt.capacity)) * 100)
@@ -175,7 +206,7 @@ export function EventCard({
           )}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <Users className="w-4 h-4 text-[#047857] dark:text-[#34D399] shrink-0" aria-hidden="true" />
                 <span>
                   المقاعد المحجوزة:{' '}
@@ -183,6 +214,14 @@ export function EventCard({
                     {evt.attendeesCount} / {evt.capacity}
                   </span>
                 </span>
+                {waitlistCount > 0 && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span className="font-semibold text-[#B45309] dark:text-[#FBBF24] font-mono-tabular">
+                      {waitlistCount} في الانتظار
+                    </span>
+                  </>
+                )}
               </div>
               <span className="font-mono-tabular text-[#0369A1] dark:text-[#38BDF8] font-semibold">{occupancy}%</span>
             </div>
@@ -195,45 +234,84 @@ export function EventCard({
               />
             </div>
           </div>
+
+          {evt.status === 'completed' && ratingSummary.count > 0 && (
+            <div className="pt-3 mt-3 border-t border-[#E2E8F0] dark:border-[#1E3B3E] space-y-2">
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <Star className="w-4 h-4 text-[#D97706] dark:text-[#FBBF24] fill-[#D97706] dark:fill-[#FBBF24] shrink-0" aria-hidden="true" />
+                <span className="font-bold text-[#0F172A] dark:text-[#F1F5F9] font-mono-tabular">
+                  {ratingSummary.average.toFixed(1)} / 5
+                </span>
+                <span aria-hidden="true">·</span>
+                <span className="font-mono-tabular text-[#475569] dark:text-[#94A3B8]">
+                  بناءً على {ratingSummary.count} {ratingSummary.count === 1 ? 'تقييم' : 'تقييمات'}
+                </span>
+              </div>
+              {ratingSummary.highlights.length > 0 && (
+                <ul className="space-y-1.5 pr-1">
+                  {ratingSummary.highlights.map((item) => (
+                    <li
+                      key={item.id}
+                      className="text-[11px] leading-relaxed text-[#334155] dark:text-[#CBD5E1] border-r-2 border-[#BAE6FD] dark:border-[#1D4B73] pr-2.5"
+                    >
+                      <span>«{item.comment}»</span>
+                      <span className="mr-1.5 text-[#D97706] dark:text-[#FBBF24] font-mono-tabular font-semibold">
+                        {item.rating}/5
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
         </div>
       </div>
 
       <div className="pt-4 border-t border-[#E2E8F0] dark:border-[#1E3B3E] space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            {isJoined ? (
+            {isConfirmed ? (
               <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-[13px] font-semibold bg-[#ECFDF5] dark:bg-[#0A2E26] text-[#047857] dark:text-[#6EE7B7] border border-[#A7F3D0] dark:border-[#1A5247] whitespace-nowrap">
                 <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>تم تأكيد التسجيل</span>
               </span>
-            ) : evt.status === 'completed' || isFull ? (
+            ) : isWaitlisted ? (
+              <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-[13px] font-semibold bg-[#FFFBEB] dark:bg-[#3A280A] text-[#B45309] dark:text-[#FCD34D] border border-[#FDE68A] dark:border-[#784E14] whitespace-nowrap">
+                <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>في قائمة الانتظار</span>
+              </span>
+            ) : evt.status === 'completed' ? (
               <span className="px-3.5 py-2 rounded-lg text-[13px] font-semibold bg-[#F8FAFC] dark:bg-[#102238] text-[#475569] dark:text-[#94A3B8] border border-[#E2E8F0] dark:border-[#203959] whitespace-nowrap">
-                {evt.status === 'completed' ? 'انتهت الفعالية' : 'اكتمل العدد'}
+                انتهت الفعالية
               </span>
             ) : (
               <button
                 type="button"
                 disabled={submitting}
                 onClick={() => onRsvp(evt)}
-                className="px-4 py-2 rounded-lg text-[13px] font-semibold whitespace-nowrap itsu-btn-growth-gradient disabled:opacity-50"
+                className={`min-h-[40px] px-4 py-2 rounded-lg text-[13px] font-semibold whitespace-nowrap disabled:opacity-50 ${
+                  isFull
+                    ? 'bg-[#FFFBEB] dark:bg-[#3A280A] text-[#B45309] dark:text-[#FCD34D] border border-[#FDE68A] dark:border-[#784E14] hover:opacity-90'
+                    : 'itsu-btn-growth-gradient'
+                }`}
               >
-                تسجيل الحضور
+                {isFull ? 'انضم لقائمة الانتظار' : 'تسجيل الحضور'}
               </button>
             )}
 
-            {!isJoined && evt.status !== 'completed' && !isFull && (
+            {!isConfirmed && !isWaitlisted && evt.status !== 'completed' && (
               <button
                 type="button"
                 disabled={submitting}
                 onClick={() => onOpenGuestPass(evt)}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#BAE6FD] dark:border-[#1D4B73] bg-[#F0F9FF] dark:bg-[#0C2A44] text-xs font-semibold text-[#0369A1] dark:text-[#7DD3FC] hover:opacity-90 whitespace-nowrap disabled:opacity-50"
+                className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#BAE6FD] dark:border-[#1D4B73] bg-[#F0F9FF] dark:bg-[#0C2A44] text-xs font-semibold text-[#0369A1] dark:text-[#7DD3FC] hover:opacity-90 whitespace-nowrap disabled:opacity-50"
               >
                 <QrCode className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>تسجيل سريع برقم القيد</span>
+                <span>{isFull ? 'انتظار برقم القيد' : 'تسجيل سريع برقم القيد'}</span>
               </button>
             )}
 
-            {isJoined && evt.status !== 'completed' && userUid && (
+            {(isConfirmed || isWaitlisted) && evt.status !== 'completed' && userUid && (
               <button
                 type="button"
                 disabled={submitting}
@@ -241,12 +319,26 @@ export function EventCard({
                 className="min-h-[40px] inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-[#FECACA] dark:border-[#7F1D1D] text-xs font-semibold text-[#B91C1C] dark:text-[#FCA5A5] hover:bg-[#FEF2F2] dark:hover:bg-[#3A1219] whitespace-nowrap"
               >
                 <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>إلغاء التسجيل</span>
+                <span>{isWaitlisted ? 'مغادرة الانتظار' : 'إلغاء التسجيل'}</span>
               </button>
             )}
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1">
+            {canExportIcs && evt.status !== 'completed' && (
+              <button
+                type="button"
+                onClick={() => {
+                  const ok = downloadEventIcs(evt);
+                  onCalendarAdded?.(evt, ok);
+                }}
+                aria-label={`إضافة فعالية ${evt.title} إلى التقويم`}
+                className="min-h-[40px] px-2 -my-1 inline-flex items-center gap-1 text-xs font-semibold text-[#047857] dark:text-[#6EE7B7] hover:underline whitespace-nowrap rounded-lg hover:bg-[#ECFDF5] dark:hover:bg-[#0A2E26]"
+              >
+                <CalendarPlus className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>أضف للتقويم</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => onShare(evt)}

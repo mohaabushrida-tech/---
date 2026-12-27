@@ -4,6 +4,8 @@ import {
   createInitiative,
   deleteInitiative,
   deleteInitiativeApplication,
+  issueCertificateVerification,
+  linkCertificateToInitiativeParticipant,
   markInitiativeSessionAttendance,
   reviewInitiativeApplication,
   submitAcademicInitiativeApplication,
@@ -59,6 +61,7 @@ import { ContextualWorkflowBar } from './ContextualWorkflowBar';
 import { type ActivityTeamCandidate } from './events/EventEditorModal';
 import { InitiativesFlowIllustration } from './ExplanatoryVisuals';
 import { InitiativeCatalogTab } from './initiatives/InitiativeCatalogTab';
+import { InitiativeCertificateModal } from './initiatives/InitiativeCertificateModal';
 import {
   isPassActive,
   type UnifiedPassRecord,
@@ -150,6 +153,13 @@ export function InitiativesSection({
   const confirm = useConfirm();
   const canCreateOrDelete = isApprovedMember && canManageInitiatives(userRole);
   const canDeleteInitiative = isApprovedMember && hasMinRole(userRole, 'executive');
+  const userRoleAssignment = userUid
+    ? allRoles.find((r) => r.uid === userUid)
+    : undefined;
+  const canIssueOfficialCert =
+    isApprovedMember &&
+    (userRole === 'super_admin' ||
+      Boolean(userRoleAssignment?.grantedPermissions?.includes('templates')));
   const scopedCommitteeId = getEffectiveScopedCommitteeId(userRole, userCommitteeId);
 
   const manageableInitiatives = useMemo(
@@ -264,6 +274,10 @@ export function InitiativesSection({
   }, [allUsers, memberDirectory, allRoles]);
 
   const [distributeTargetInitiative, setDistributeTargetInitiative] = useState<Initiative | null>(null);
+  const [certPreviewState, setCertPreviewState] = useState<{
+    record: UnifiedPassRecord;
+    initiative: Initiative | null;
+  } | null>(null);
 
   const [activeTab, setActiveTab] = useState<InitiativeTab>('catalog');
   const [categoryFilter, setCategoryFilter] = useState<'all' | InitiativeCategory>('all');
@@ -400,6 +414,13 @@ export function InitiativesSection({
         applicantName: pass.applicantName,
         status: pass.status,
         participantCardNumber: pass.participantCardNumber,
+        waitlistPosition: pass.waitlistPosition,
+        promotedAt: pass.promotedAt,
+        attended: pass.attended,
+        attendanceBySession: pass.attendanceBySession,
+        certificateCode: pass.certificateCode,
+        certificateIssuedAt: pass.certificateIssuedAt,
+        createdAt: pass.createdAt,
       });
     }
     for (const app of userApplications) {
@@ -411,6 +432,13 @@ export function InitiativesSection({
         applicantName: app.applicantName,
         status: app.status,
         participantCardNumber: app.participantCardNumber,
+        waitlistPosition: app.waitlistPosition,
+        promotedAt: app.promotedAt,
+        attended: app.attended,
+        attendanceBySession: app.attendanceBySession,
+        certificateCode: app.certificateCode,
+        certificateIssuedAt: app.certificateIssuedAt,
+        createdAt: app.createdAt,
       });
     }
     return Array.from(byInitiative.values());
@@ -521,16 +549,22 @@ export function InitiativesSection({
       return;
     }
 
+    const isFullAtSubmit =
+      selectedInitiative.capacity > 0 &&
+      getLiveAcceptedCount(selectedInitiative) >= selectedInitiative.capacity;
+
     const confirmed = await confirm({
-      title: 'تأكيد إرسال طلب المشاركة',
-      message: `هل تريد إرسال استمارة التسجيل للمشاركة في «${selectedInitiative.title}» برقم القيد ${normalizeStudentId(studentId)}؟`,
-      confirmLabel: 'إرسال الطلب',
+      title: isFullAtSubmit ? 'تأكيد الانضمام لقائمة الانتظار' : 'تأكيد إرسال طلب المشاركة',
+      message: isFullAtSubmit
+        ? `اكتملت المقاعد المتاحة في «${selectedInitiative.title}». هل تريد تسجيل رقم القيد ${normalizeStudentId(studentId)} في قائمة الانتظار ليظهر لك ترتيبك مباشرة؟`
+        : `هل تريد إرسال استمارة التسجيل للمشاركة في «${selectedInitiative.title}» برقم القيد ${normalizeStudentId(studentId)}؟`,
+      confirmLabel: isFullAtSubmit ? 'انضمام للانتظار' : 'إرسال الطلب',
     });
     if (!confirmed) return;
 
     setSubmitting(true);
     try {
-      await submitAcademicInitiativeApplication({
+      const createdPass = await submitAcademicInitiativeApplication({
         initiative: selectedInitiative,
         applicantUid: userUid,
         applicantName,
@@ -541,7 +575,11 @@ export function InitiativesSection({
       });
       await onAcademicIdSignIn(studentId);
       setFormSuccess(
-        `تم إرسال استمارة التسجيل بنجاح! يمكنك متابعة حالة الطلب وإصدار بطاقة المشارك في أي وقت باستخدام رقم القيد (${normalizeStudentId(studentId)}) فقط.`
+        createdPass.status === 'waitlisted'
+          ? `تم تسجيلك في قائمة الانتظار${
+              createdPass.waitlistPosition ? ` بترتيب #${createdPass.waitlistPosition}` : ''
+            }! تابع ترقيتك وبطاقتك برقم القيد (${normalizeStudentId(studentId)}).`
+          : `تم إرسال استمارة التسجيل بنجاح! يمكنك متابعة حالة الطلب وإصدار بطاقة المشارك في أي وقت باستخدام رقم القيد (${normalizeStudentId(studentId)}) فقط.`
       );
     } catch (err) {
       setFormError(formatFirestoreUiError(err, 'تعذر إرسال طلب المشاركة.'));
@@ -800,13 +838,23 @@ export function InitiativesSection({
       }
     }
 
+    const isPromotingFromWaitlist = application.status === 'waitlisted' && status === 'active';
     const confirmed = await confirm({
-      title: status === 'active' ? 'تأكيد قبول المشارك' : 'تأكيد رفض طلب المشاركة',
-      message:
-        status === 'active'
+      title: isPromotingFromWaitlist
+        ? 'تأكيد ترقية المشارك من الانتظار'
+        : status === 'active'
+          ? 'تأكيد قبول المشارك'
+          : 'تأكيد رفض طلب المشاركة',
+      message: isPromotingFromWaitlist
+        ? `هل تريد ترقية «${application.applicantName}» من قائمة الانتظار إلى مقعد مؤكد في «${application.initiativeTitle}» وإصدار بطاقته؟`
+        : status === 'active'
           ? `هل تريد قبول «${application.applicantName}» في مبادرة «${application.initiativeTitle}» وإصدار بطاقة مشارك له؟`
           : `هل تريد رفض طلب «${application.applicantName}» في مبادرة «${application.initiativeTitle}»؟`,
-      confirmLabel: status === 'active' ? 'قبول وإصدار البطاقة' : 'رفض الطلب',
+      confirmLabel: isPromotingFromWaitlist
+        ? 'ترقية لمقعد مؤكد'
+        : status === 'active'
+          ? 'قبول وإصدار البطاقة'
+          : 'رفض الطلب',
       tone: status === 'rejected' ? 'danger' : 'primary',
     });
     if (!confirmed) return;
@@ -818,9 +866,11 @@ export function InitiativesSection({
         activeTermLabel,
       });
       setAdminSuccess(
-        status === 'active'
-          ? `تم قبول مشاركة «${application.applicantName}» وإصدار بطاقته بنجاح.`
-          : `تم رفض طلب مشاركة «${application.applicantName}».`
+        isPromotingFromWaitlist
+          ? `تمت ترقية «${application.applicantName}» من قائمة الانتظار وإصدار بطاقته بنجاح.`
+          : status === 'active'
+            ? `تم قبول مشاركة «${application.applicantName}» وإصدار بطاقته بنجاح.`
+            : `تم رفض طلب مشاركة «${application.applicantName}».`
       );
     } catch (err) {
       setAdminError(formatFirestoreUiError(err, 'تعذر تحديث حالة طلب المشاركة.'));
@@ -970,6 +1020,52 @@ export function InitiativesSection({
     }
   };
 
+  const handleIssueOrLinkCertificate = async (
+    application: InitiativeApplication,
+    manualCode?: string
+  ) => {
+    setAdminError(null);
+    const ini = initiatives.find((i) => i.id === application.initiativeId);
+    const trimmedManual = manualCode?.trim().toUpperCase();
+    try {
+      if (trimmedManual) {
+        await linkCertificateToInitiativeParticipant({
+          applicationId: application.id,
+          certificateCode: trimmedManual,
+        });
+        setAdminSuccess(`تم ربط الشهادة (${trimmedManual}) بملف «${application.applicantName}».`);
+        return;
+      }
+
+      if (!canIssueOfficialCert || !userUid) {
+        setAdminError('أدخل رمز شهادة رسمي يبدأ بـ ITSU-CERT- صادر من استوديو الإعلام والقوالب.');
+        return;
+      }
+
+      const issued = await issueCertificateVerification({
+        recipientName: application.applicantName,
+        eventTitle: application.initiativeTitle,
+        roleSummary: `مشارك أتم متطلبات حضور ${ini?.category ?? 'المبادرة'}`,
+        committeeName: ini?.committeeName ?? 'اتحاد الطلبة',
+        issuedDateLabel: new Date().toISOString().slice(0, 10),
+        activeTermLabel,
+        issuedByUid: userUid,
+        issuedByName: userName || 'إدارة الاتحاد',
+      });
+
+      await linkCertificateToInitiativeParticipant({
+        applicationId: application.id,
+        certificateCode: issued.certCode,
+        certificateIssuedAt: issued.createdAt,
+      });
+      setAdminSuccess(
+        `تم إصدار وتوثيق الشهادة (${issued.certCode}) وربطها مباشرة ببطاقة «${application.applicantName}».`
+      );
+    } catch (err) {
+      setAdminError(formatFirestoreUiError(err, 'تعذر إصدار أو ربط الشهادة.'));
+    }
+  };
+
   return (
     <div className="space-y-8">
       <SectionVisualBanner
@@ -1099,6 +1195,7 @@ export function InitiativesSection({
           selectedPassActive={selectedPassActive}
           selectedInitiativeNotifications={selectedInitiativeNotifications}
           myPassRecords={myPassRecords}
+          allApplications={allApplications}
           getLiveAcceptedCount={getLiveAcceptedCount}
           categoryFilter={categoryFilter}
           setCategoryFilter={setCategoryFilter}
@@ -1106,6 +1203,7 @@ export function InitiativesSection({
           setCatalogSearchQuery={setCatalogSearchQuery}
           onSelectInitiative={handleSelectInitiative}
           onGoToMyPasses={() => setActiveTab('my_passes')}
+          onOpenCertificate={(record, initiative) => setCertPreviewState({ record, initiative })}
           applicantName={applicantName}
           setApplicantName={setApplicantName}
           studentId={studentId}
@@ -1133,11 +1231,13 @@ export function InitiativesSection({
           lookupBusy={lookupBusy}
           myPassRecords={myPassRecords}
           initiatives={initiatives}
+          allApplications={allApplications}
           notifications={notifications}
           onAcademicLookupSubmit={handleAcademicLookupSubmit}
           onRefreshAcademicPasses={() => void onRefreshAcademicPasses()}
           onAcademicIdSignOut={onAcademicIdSignOut}
           onGoToCatalog={() => setActiveTab('catalog')}
+          onOpenCertificate={(record, initiative) => setCertPreviewState({ record, initiative })}
         />
       )}
 
@@ -1254,6 +1354,8 @@ export function InitiativesSection({
             onReviewApplication={(app, st) => void handleReviewApplication(app, st)}
             onToggleAttendance={(app, sessId) => void handleToggleAttendance(app, sessId)}
             onDeleteApplication={(app) => void handleDeleteApplication(app)}
+            canIssueOfficialCert={canIssueOfficialCert}
+            onIssueOrLinkCertificate={handleIssueOrLinkCertificate}
             qrOnlyInitiativeIds={qrOnlyInitiativeIds}
             onDistributeTasks={(ini) => setDistributeTargetInitiative(ini)}
           />
@@ -1297,6 +1399,15 @@ export function InitiativesSection({
           creatorName={userName || 'قيادة اللجنة'}
           assignableMembers={assignableTeamMembers}
           onClose={() => setDistributeTargetInitiative(null)}
+        />
+      )}
+
+      {certPreviewState && (
+        <InitiativeCertificateModal
+          open={Boolean(certPreviewState)}
+          record={certPreviewState.record}
+          initiative={certPreviewState.initiative}
+          onClose={() => setCertPreviewState(null)}
         />
       )}
     </div>

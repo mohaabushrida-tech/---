@@ -3,12 +3,14 @@ import { useMotionPreference } from '../hooks/useMotionPreference';
 import type { BrandIdentityConfig, NavSection } from '../types/itsu';
 import { OFFICIAL_PORTAL_DISPLAY } from '../utils/cardVerification';
 import { ItsuMark } from './ItsuBrand';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface PortalFooterProps {
   activeSection?: NavSection;
   usePrimaryFooter: boolean;
   footerSummary: string;
   brandIdentity?: BrandIdentityConfig;
+  canViewShowcase?: boolean;
   onNavigate?: (section: NavSection) => void;
 }
 
@@ -77,8 +79,12 @@ export function PortalFooter({
   usePrimaryFooter,
   footerSummary,
   brandIdentity,
+  canViewShowcase = false,
   onNavigate,
 }: PortalFooterProps) {
+  const visiblePortalLinks = FOOTER_PORTAL_LINKS.filter(
+    (link) => link.section !== 'showcase' || canViewShowcase
+  );
   const resolvedEmail = brandIdentity?.officialEmail || 'itsu@fit.sebhau.edu.ly';
   const resolvedDomain =
     brandIdentity?.officialDomain &&
@@ -105,7 +111,7 @@ export function PortalFooter({
   }
 
   if (activeSection !== 'overview') {
-    const compactLinks = [...FOOTER_QUICK_LINKS, ...FOOTER_PORTAL_LINKS].filter(
+    const compactLinks = [...FOOTER_QUICK_LINKS, ...visiblePortalLinks].filter(
       (link) => link.section !== activeSection
     );
     return (
@@ -187,8 +193,9 @@ export function PortalFooter({
             <p className="leading-relaxed opacity-90 max-w-sm">
               {footerSummary}
             </p>
-            <div className="pt-1">
+            <div className="pt-1 flex flex-wrap items-center gap-2">
               <LiteMotionToggle inverted={usePrimaryFooter} />
+              <PWAInstallButton compact />
             </div>
           </div>
 
@@ -220,7 +227,7 @@ export function PortalFooter({
               الخدمات الرسمية والتواصل
             </div>
             <ul className="space-y-2">
-              {FOOTER_PORTAL_LINKS.map((item) => (
+              {visiblePortalLinks.map((item) => (
                 <li key={item.section}>
                   <button
                     type="button"

@@ -143,6 +143,14 @@ export interface PortalContextValue {
   onOpenTask: (taskId: string) => void;
   onClearDeepLinkFocus: () => void;
   pendingTasksCount?: number;
+  actionRequiredSummary?: {
+    unacceptedCount: number;
+    awaitingReviewCount: number;
+    urgentOrOverdueCount: number;
+    nextTaskId?: string | null;
+    nextTaskTitle?: string | null;
+    totalCount: number;
+  };
   onOpenQuickJump?: () => void;
 }
 

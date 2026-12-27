@@ -70,12 +70,6 @@ export const SECONDARY_PUBLIC_NAV_ITEMS: TopNavItem[] = [
     Icon: Calendar,
   },
   {
-    id: 'showcase',
-    label: 'حصاد الفصل الدراسي',
-    description: 'أبرز الإنجازات والأرقام الفعلية للفصل',
-    Icon: Award,
-  },
-  {
     id: 'guide',
     label: 'دليل الاتحاد والتحقق',
     description: 'الهيكل واللوائح وفحص البطاقات والشهادات',

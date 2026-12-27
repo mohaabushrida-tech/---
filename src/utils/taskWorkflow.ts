@@ -428,3 +428,127 @@ export function buildMemberAchievementSummary(params: {
     recentCompletedTasks: completedTasks.slice(0, 5),
   };
 }
+
+/**
+ * Automatic RBAC visibility scoping for tasks (used in both Unified Calendar and Tasks views):
+ * - Visitor / unapproved: sees NO tasks.
+ * - Executive / President (super_admin): sees all tasks.
+ * - Committee Head / Deputy: sees own committee tasks + personally assigned tasks.
+ * - Regular member / council_member: sees ONLY personally assigned (primary or co-assignee) tasks.
+ */
+export function filterVisibleTasksForUser(params: {
+  tasks: CouncilTask[];
+  uid?: string | null;
+  role: UserRole;
+  committeeId?: string | null;
+  isApprovedMember: boolean;
+}): CouncilTask[] {
+  const { tasks, uid, role, committeeId, isApprovedMember } = params;
+  const cleanedUid = uid?.trim();
+  if (!isApprovedMember || !cleanedUid) {
+    return [];
+  }
+  if (hasMinRole(role, 'executive')) {
+    return tasks;
+  }
+  const cleanCommittee = committeeId?.trim() || '';
+  if (hasMinRole(role, 'committee_deputy')) {
+    return tasks.filter(
+      (task) =>
+        isTaskParticipant(task, cleanedUid) ||
+        (cleanCommittee !== '' && task.committeeId === cleanCommittee)
+    );
+  }
+  return tasks.filter((task) => isTaskParticipant(task, cleanedUid));
+}
+
+export type WorkloadLevel = 'free' | 'balanced' | 'busy' | 'overloaded';
+
+export interface MemberWorkloadStats {
+  activeCount: number;
+  overdueCount: number;
+  highPriorityCount: number;
+  level: WorkloadLevel;
+}
+
+export function getWorkloadLevel(activeCount: number): WorkloadLevel {
+  if (activeCount <= 0) return 'free';
+  if (activeCount <= 2) return 'balanced';
+  if (activeCount <= 4) return 'busy';
+  return 'overloaded';
+}
+
+export function getWorkloadLevelLabel(level: WorkloadLevel): string {
+  switch (level) {
+    case 'free':
+      return 'متفرغ';
+    case 'balanced':
+      return 'عبء معتدل';
+    case 'busy':
+      return 'مشغول';
+    case 'overloaded':
+      return 'عبء مرتفع';
+  }
+}
+
+export function computeMemberWorkloadMap(
+  tasks: CouncilTask[],
+  options?: { excludeTaskId?: string | null; nowMs?: number }
+): Map<string, MemberWorkloadStats> {
+  const excludeId = options?.excludeTaskId?.trim() || '';
+  const nowMs = options?.nowMs ?? Date.now();
+  const map = new Map<string, MemberWorkloadStats>();
+
+  for (const task of tasks) {
+    if (!isTaskActiveStatus(task.status)) continue;
+    if (excludeId && task.id === excludeId) continue;
+    const overdue = isTaskOverdue(task.dueDate, task.status, nowMs);
+    const highPrio = task.priority === 'high';
+    for (const uid of getTaskParticipantUids(task)) {
+      const current = map.get(uid) ?? {
+        activeCount: 0,
+        overdueCount: 0,
+        highPriorityCount: 0,
+        level: 'free' as WorkloadLevel,
+      };
+      const nextActive = current.activeCount + 1;
+      map.set(uid, {
+        activeCount: nextActive,
+        overdueCount: current.overdueCount + (overdue ? 1 : 0),
+        highPriorityCount: current.highPriorityCount + (highPrio ? 1 : 0),
+        level: getWorkloadLevel(nextActive),
+      });
+    }
+  }
+  return map;
+}
+
+const FORTY_EIGHT_HOURS_MS = 48 * 60 * 60 * 1000;
+
+export function isTaskDueWithin48Hours(
+  dueDate: string,
+  status: TaskStatus,
+  nowMs: number = Date.now()
+): boolean {
+  if (!isTaskActiveStatus(status)) return false;
+  const dueEndMs = parseDueDateEndMs(dueDate);
+  if (dueEndMs === null) return false;
+  const diff = dueEndMs - nowMs;
+  return diff >= 0 && diff <= FORTY_EIGHT_HOURS_MS;
+}
+
+export function canMoveTaskToStatus(params: {
+  task: Pick<CouncilTask, 'status' | 'assigneeUid' | 'coAssigneeUids'>;
+  targetStatus: TaskStatus;
+  userRole: UserRole;
+  userUid?: string | null;
+}): boolean {
+  const { task, targetStatus, userRole, userUid } = params;
+  if (!userUid || task.status === targetStatus) return false;
+  if (task.status === 'completed' || task.status === 'cancelled') return false;
+  const isLeader = hasMinRole(userRole, 'committee_deputy');
+  const allowedActor = isLeader || isTaskParticipant(task, userUid);
+  if (!allowedActor) return false;
+  return getAllowedNextTaskStatuses(task.status, userRole).includes(targetStatus);
+}
+

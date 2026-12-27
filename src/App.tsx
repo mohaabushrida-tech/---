@@ -283,6 +283,7 @@ function ItsuPortalApp() {
     authUser,
     activeSection,
     userRole,
+    userCommitteeId,
     grantedPermissions,
     userProfile,
     emailVerified: !requiresEmailVerification,
@@ -680,6 +681,22 @@ function ItsuPortalApp() {
     [tasks, authUser?.uid, userRole, userCommitteeId]
   );
 
+  const actionRequiredSummary = useMemo(() => {
+    const topTask =
+      actionRequiredQueue.urgentOrOverdue[0] ??
+      actionRequiredQueue.unaccepted[0] ??
+      actionRequiredQueue.awaitingReview[0] ??
+      null;
+    return {
+      unacceptedCount: actionRequiredQueue.unaccepted.length,
+      awaitingReviewCount: actionRequiredQueue.awaitingReview.length,
+      urgentOrOverdueCount: actionRequiredQueue.urgentOrOverdue.length,
+      nextTaskId: topTask?.id ?? null,
+      nextTaskTitle: topTask?.title ?? null,
+      totalCount: actionRequiredQueue.totalCount,
+    };
+  }, [actionRequiredQueue]);
+
   const workspaceTabs: WorkspaceTabItem[] = useMemo(
     () => [
       ...(visibleSections.includes('committee_hub')
@@ -944,6 +961,7 @@ function ItsuPortalApp() {
       onOpenTask: handleOpenTask,
       onClearDeepLinkFocus: clearDeepLinkFocus,
       pendingTasksCount: actionRequiredQueue.totalCount,
+      actionRequiredSummary,
       onOpenQuickJump: handleOpenQuickJump,
     }),
     [
@@ -1043,6 +1061,7 @@ function ItsuPortalApp() {
       handleOpenTask,
       clearDeepLinkFocus,
       actionRequiredQueue.totalCount,
+      actionRequiredSummary,
       handleOpenQuickJump,
     ]
   );
@@ -1184,6 +1203,7 @@ function ItsuPortalApp() {
         usePrimaryFooter={usePrimaryFooter}
         footerSummary={resolvedHomeChrome.footerSummary}
         brandIdentity={brandIdentity}
+        canViewShowcase={visibleSections.includes('showcase')}
         onNavigate={navigateToSection}
       />
     </div>

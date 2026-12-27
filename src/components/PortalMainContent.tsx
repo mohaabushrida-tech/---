@@ -3,6 +3,7 @@ import { Suspense, type ReactNode } from 'react';
 import { usePortalContext } from '../context/PortalContext';
 import type { NavSection, StudioId } from '../types/itsu';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
+import { filterPublicNewsPosts } from '../utils/newsEditorial';
 import { STUDIO_MAP } from '../utils/studioCore';
 import { CommitteeEmblem } from './CommitteeEmblem';
 import { ContextHelpButton } from './ContextHelpButton';
@@ -264,6 +265,7 @@ export function PortalMainContent() {
     onClearFocusedTask,
     onOpenTask,
     pendingTasksCount,
+    actionRequiredSummary,
     onOpenQuickJump,
   } = usePortalContext();
 
@@ -306,11 +308,15 @@ export function PortalMainContent() {
                   grantedPermissions.includes('media_gallery')
                 }
                 pendingTasksCount={pendingTasksCount}
+                actionSummary={actionRequiredSummary}
+                canAccessCommitteeHub={visibleSections.includes('committee_hub')}
+                canAccessTasks={visibleSections.includes('tasks')}
+                canViewShowcase={visibleSections.includes('showcase')}
                 committees={activeCommittees}
                 councilProfiles={councilProfiles}
                 activeTermLabel={unionSettings.activeTermLabel}
                 mediaPhotos={mediaPhotos}
-                newsPosts={newsPosts}
+                newsPosts={filterPublicNewsPosts(newsPosts)}
                 events={events}
                 initiatives={initiatives}
                 brandIdentity={brandIdentity}
@@ -318,6 +324,7 @@ export function PortalMainContent() {
                 isSettingsLoading={!unionSettingsReady}
                 report={report}
                 onNavigate={onNavigate}
+                onOpenTask={onOpenTask}
                 onOpenQuickJump={onOpenQuickJump}
                 onJoinCommittee={(committeeName) => {
                   onSelectPreselectedCommittee(committeeName);
@@ -379,6 +386,9 @@ export function PortalMainContent() {
                 initiatives={initiatives}
                 tasks={tasks}
                 isApprovedMember={isApprovedAccess}
+                userUid={authUser?.uid ?? null}
+                userRole={userRole}
+                userCommitteeId={userCommitteeId}
                 onNavigate={onNavigate}
                 onOpenTask={onOpenTask}
               />
@@ -389,7 +399,7 @@ export function PortalMainContent() {
                 activeTermLabel={unionSettings.activeTermLabel}
                 events={events}
                 initiatives={initiatives}
-                newsPosts={newsPosts}
+                newsPosts={filterPublicNewsPosts(newsPosts)}
                 mediaPhotos={mediaPhotos}
                 committees={activeCommittees}
                 onNavigate={onNavigate}

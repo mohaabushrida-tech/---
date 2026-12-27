@@ -34,7 +34,7 @@ export function getVisibleSections(params: {
   activeTaskCapabilities?: TaskCapability[];
 }): NavSection[] {
   if (!isApprovedMemberAccess(params)) {
-    return ['overview', 'news', 'events', 'initiatives', 'resources', 'calendar', 'showcase', 'guide', 'membership', 'support'];
+    return ['overview', 'news', 'events', 'initiatives', 'resources', 'calendar', 'guide', 'membership', 'support'];
   }
 
   const capSet = new Set<TaskCapability>(params.activeTaskCapabilities ?? []);
@@ -49,10 +49,12 @@ export function getVisibleSections(params: {
     'events',
     'resources',
     'calendar',
-    'showcase',
     'guide',
     'support',
   ];
+  if (params.role === 'super_admin') {
+    sections.push('showcase');
+  }
 
   if (Boolean(params.hasCommittee) || hasMinRole(params.role, 'committee_deputy')) {
     sections.push('committee_hub');

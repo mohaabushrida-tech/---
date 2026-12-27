@@ -227,11 +227,21 @@ test('Step 1 parity audit: users, events, tasks, initiatives, news_posts, safety
   assert.match(rules, /'cancelled'/);
   assert.match(eventsBlock, /'attendanceBySession'/);
   assert.match(initiativesBlock, /'sessions'/);
+  assert.match(initiativesBlock, /'waitlistCount'/);
   const initiativeAppsBlock = rules.slice(
     rules.indexOf('match /initiative_applications/{applicationId}'),
     rules.indexOf('match /initiative_passes/{passId}')
   );
   assert.match(initiativeAppsBlock, /'attendanceBySession'/);
+  assert.match(initiativeAppsBlock, /incoming\(\)\.status in \['pending', 'waitlisted'\]/);
+  assert.match(initiativeAppsBlock, /'certificateCode'/);
+  const initiativePassesBlock = rules.slice(
+    rules.indexOf('match /initiative_passes/{passId}'),
+    rules.indexOf('match /username_lookup/{username}')
+  );
+  assert.match(initiativePassesBlock, /incoming\(\)\.status in \['pending', 'waitlisted'\]/);
+  assert.match(initiativePassesBlock, /'waitlistPosition'/);
+  assert.match(initiativePassesBlock, /'certificateCode'/);
   assert.match(rules, /'imageGalleryUrls'/);
   assert.match(newsBlock, /isValidNewsPost\(incoming\(\)\)/);
 
@@ -277,8 +287,10 @@ test('Step 1 parity audit: users, events, tasks, initiatives, news_posts, safety
     rules.indexOf('match /certificate_verifications/{certCode}')
   );
   assert.match(eventPassesBlock, /isValidEventGuestPass\(incoming\(\)\)/);
-  assert.match(eventPassesBlock, /incoming\(\)\.status == 'active'/);
-  assert.match(eventPassesBlock, /affectedKeys\(\)\.hasOnly\(\['attended',\s*'attendanceBySession',\s*'updatedAt'\]\)/);
+  assert.match(eventPassesBlock, /incoming\(\)\.status in \['active', 'waitlisted'\]/);
+  assert.match(eventsBlock, /'waitlistCount'/);
+  assert.match(eventsBlock, /'publicFeedbackHighlights'/);
+  assert.match(eventPassesBlock, /affectedKeys\(\)\.hasOnly\(\['attended',\s*'attendanceBySession',\s*'status',\s*'promotedAt',\s*'updatedAt'\]\)/);
 
   const certsBlock = rules.slice(
     rules.indexOf('match /certificate_verifications/{certCode}'),

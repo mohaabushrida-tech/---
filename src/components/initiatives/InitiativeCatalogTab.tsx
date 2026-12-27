@@ -1,6 +1,8 @@
 import {
+  Award,
   Bell,
   CalendarDays,
+  CalendarPlus,
   Check,
   Clock3,
   Flag,
@@ -18,6 +20,7 @@ import {
 import { useState, type FormEvent } from 'react';
 import type {
   Initiative,
+  InitiativeApplication,
   InitiativeCategory,
   NotificationItem,
 } from '../../types/itsu';
@@ -26,6 +29,14 @@ import {
   formatActivityTeamSummary,
 } from '../../utils/activityGovernance';
 import { buildActivityShareUrl } from '../../utils/cardVerification';
+import {
+  buildInitiativeIcsContent,
+  canJoinInitiativeWaitlist,
+  downloadInitiativeIcs,
+  getNextInitiativeSession,
+  isAttendanceSatisfiedForCertificate,
+  resolveApplicantWaitlistOrder,
+} from '../../utils/initiativeEnhancements';
 import { CommitteeMarker } from '../CommitteeMarker';
 import { EmptyState } from '../EmptyState';
 import { ItsuLogo, ItsuMark, QrCodeSvg } from '../ItsuBrand';
@@ -43,6 +54,7 @@ interface InitiativeCatalogTabProps {
   selectedPassActive: boolean;
   selectedInitiativeNotifications: NotificationItem[];
   myPassRecords: UnifiedPassRecord[];
+  allApplications?: InitiativeApplication[];
   getLiveAcceptedCount: (ini: Initiative) => number;
   categoryFilter: 'all' | InitiativeCategory;
   setCategoryFilter: (cat: 'all' | InitiativeCategory) => void;
@@ -50,6 +62,7 @@ interface InitiativeCatalogTabProps {
   setCatalogSearchQuery: (q: string) => void;
   onSelectInitiative: (ini: Initiative) => void;
   onGoToMyPasses: () => void;
+  onOpenCertificate: (record: UnifiedPassRecord, initiative: Initiative | null) => void;
   applicantName: string;
   setApplicantName: (v: string) => void;
   studentId: string;
@@ -73,6 +86,7 @@ export function InitiativeCatalogTab({
   selectedPassActive,
   selectedInitiativeNotifications,
   myPassRecords,
+  allApplications,
   getLiveAcceptedCount,
   categoryFilter,
   setCategoryFilter,
@@ -80,6 +94,7 @@ export function InitiativeCatalogTab({
   setCatalogSearchQuery,
   onSelectInitiative,
   onGoToMyPasses,
+  onOpenCertificate,
   applicantName,
   setApplicantName,
   studentId,
@@ -200,6 +215,8 @@ export function InitiativeCatalogTab({
               const activePass = isPassActive(myApp, ini);
               const acceptedCount = getLiveAcceptedCount(ini);
               const remainingSeats = Math.max(0, ini.capacity - acceptedCount);
+              const isWaitlistMode = canJoinInitiativeWaitlist(ini, acceptedCount);
+              const nextSess = getNextInitiativeSession(ini.sessions);
               return (
                 <article
                   key={ini.id}
@@ -213,7 +230,7 @@ export function InitiativeCatalogTab({
                     <div className="pointer-events-none absolute inset-0 itsu-hex-grid opacity-20" aria-hidden="true" />
                     <span className="relative text-xs font-bold text-[#7DD3FC]">{ini.category}</span>
                     <span className="relative px-2 py-0.5 rounded-md bg-white/15 border border-white/20 text-[11px] font-bold text-white">
-                      {getInitiativeStatusLabel(ini.status)}
+                      {isWaitlistMode ? 'مكتملة · انتظار مفتوح' : getInitiativeStatusLabel(ini.status)}
                     </span>
                   </div>
 
@@ -227,6 +244,17 @@ export function InitiativeCatalogTab({
                       </p>
                     </div>
 
+                    {nextSess && (
+                      <div className="flex items-center gap-1.5 text-[11px] text-[#0369A1] dark:text-[#7DD3FC] font-medium">
+                        <Clock3 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        <span className="truncate">
+                          {nextSess.isUpcoming ? 'الجلسة القادمة: ' : 'جلسة مسجلة: '}
+                          {nextSess.session.title}
+                          {nextSess.session.dateLabel ? ` · ${nextSess.session.dateLabel}` : ''}
+                        </span>
+                      </div>
+                    )}
+
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t itsu-border-theme text-xs text-[#475569] dark:text-[#94A3B8]">
                       <CommitteeMarker
                         committeeId={ini.committeeId}
@@ -234,7 +262,11 @@ export function InitiativeCatalogTab({
                         compact
                       />
                       <span className="font-mono-tabular font-semibold">
-                        متبقي {remainingSeats} / {ini.capacity} مقعد
+                        {remainingSeats > 0
+                          ? `متبقي ${remainingSeats} / ${ini.capacity} مقعد`
+                          : `اكتملت المقاعد (${ini.capacity})${
+                              (ini.waitlistCount ?? 0) > 0 ? ` · ${ini.waitlistCount} في الانتظار` : ''
+                            }`}
                       </span>
                     </div>
 
@@ -252,10 +284,14 @@ export function InitiativeCatalogTab({
                       {activePass
                         ? 'عرض بطاقة المشارك وإشعارات المبادرة'
                         : myApp
-                          ? 'متابعة حالة طلبي'
-                          : ini.status === 'open'
-                            ? 'التسجيل الآن في المبادرة'
-                            : 'عرض تفاصيل المبادرة'}
+                          ? myApp.status === 'waitlisted'
+                            ? 'عرض ترتيبي في قائمة الانتظار'
+                            : 'متابعة حالة طلبي'
+                          : isWaitlistMode
+                            ? 'الانضمام لقائمة الانتظار'
+                            : ini.status === 'open'
+                              ? 'التسجيل الآن في المبادرة'
+                              : 'عرض تفاصيل المبادرة'}
                     </button>
                   </div>
                 </article>
@@ -338,29 +374,89 @@ export function InitiativeCatalogTab({
 
                   {(() => {
                     const sessions = buildSessionListWithLegacyFallback(selectedInitiative.sessions);
+                    const nextSess = getNextInitiativeSession(sessions);
+                    const iniHasIcs = Boolean(buildInitiativeIcsContent(selectedInitiative, null));
                     const teamParts = formatActivityTeamSummary(selectedInitiative);
-                    if (sessions.length === 0 && teamParts.length === 0) return null;
+                    if (sessions.length === 0 && teamParts.length === 0 && !iniHasIcs) return null;
                     return (
-                      <div className="pt-3 border-t border-[#E2E8F0] dark:border-[#1A5247] space-y-2 text-xs">
+                      <div className="pt-3 border-t border-[#E2E8F0] dark:border-[#1A5247] space-y-3 text-xs">
+                        {nextSess && (
+                          <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-lg bg-[#F0F9FF] dark:bg-[#0C263B] border border-[#BAE6FD] dark:border-[#1E496D]">
+                            <div className="flex items-center gap-2 text-[#0369A1] dark:text-[#7DD3FC]">
+                              <Clock3 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                              <span>
+                                <strong>{nextSess.isUpcoming ? 'الجلسة القادمة:' : 'الجلسة الأحدث:'}</strong>{' '}
+                                {nextSess.session.title}
+                                {nextSess.session.dateLabel ? (
+                                  <span className="font-mono-tabular"> · {nextSess.session.dateLabel}</span>
+                                ) : null}
+                              </span>
+                            </div>
+                            {buildInitiativeIcsContent(selectedInitiative, nextSess.session) && (
+                              <button
+                                type="button"
+                                onClick={() => downloadInitiativeIcs(selectedInitiative, nextSess.session)}
+                                className="min-h-[34px] inline-flex items-center gap-1.5 px-2.5 rounded-lg bg-white dark:bg-[#0E1C2F] border border-[#BAE6FD] dark:border-[#1E496D] text-[11px] font-semibold text-[#0369A1] dark:text-[#7DD3FC] hover:bg-[#E0F2FE] dark:hover:bg-[#123552]"
+                              >
+                                <CalendarPlus className="w-3.5 h-3.5" aria-hidden="true" />
+                                <span>أضف للتقويم (.ics)</span>
+                              </button>
+                            )}
+                          </div>
+                        )}
+                        {!nextSess && iniHasIcs && (
+                          <div>
+                            <button
+                              type="button"
+                              onClick={() => downloadInitiativeIcs(selectedInitiative, null)}
+                              className="min-h-[36px] inline-flex items-center gap-1.5 px-3 rounded-lg border border-[#BAE6FD] dark:border-[#1E496D] bg-[#F0F9FF] dark:bg-[#0C263B] text-[11px] font-semibold text-[#0369A1] dark:text-[#7DD3FC]"
+                            >
+                              <CalendarPlus className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>تصدير الموعد للتقويم (.ics)</span>
+                            </button>
+                          </div>
+                        )}
                         {teamParts.length > 0 && (
                           <div className="text-[#334155] dark:text-[#CBD5E1]">
                             فريق الإشراف: <span className="font-semibold">{teamParts.join(' · ')}</span>
                           </div>
                         )}
                         {sessions.length > 0 && (
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                          <div className="space-y-1.5">
+                            <div className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                               الجلسات المجدولة ({sessions.length}):
-                            </span>
-                            {sessions.map((s) => (
-                              <span
-                                key={s.id}
-                                className="px-2 py-0.5 rounded bg-[#F0F9FF] dark:bg-[#0C263B] text-[#0369A1] dark:text-[#7DD3FC] border border-[#BAE6FD] dark:border-[#1E496D] text-[11px]"
-                              >
-                                {s.title}
-                                {s.dateLabel ? ` (${s.dateLabel})` : ''}
-                              </span>
-                            ))}
+                            </div>
+                            <ul className="divide-y divide-[#E2E8F0] dark:divide-[#1A5247] border border-[#E2E8F0] dark:border-[#1A5247] rounded-lg bg-white/60 dark:bg-[#0E1C2F]/60">
+                              {sessions.map((s) => {
+                                const sessHasIcs = Boolean(buildInitiativeIcsContent(selectedInitiative, s));
+                                return (
+                                  <li
+                                    key={s.id}
+                                    className="px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px]"
+                                  >
+                                    <span className="text-[#0F172A] dark:text-[#E2E8F0] font-medium">
+                                      {s.title}
+                                      {s.dateLabel ? (
+                                        <span className="text-[#475569] dark:text-[#94A3B8] font-mono-tabular">
+                                          {' '}
+                                          · {s.dateLabel}
+                                        </span>
+                                      ) : null}
+                                    </span>
+                                    {sessHasIcs && (
+                                      <button
+                                        type="button"
+                                        onClick={() => downloadInitiativeIcs(selectedInitiative, s)}
+                                        className="inline-flex items-center gap-1 text-[#0369A1] dark:text-[#7DD3FC] font-semibold hover:underline"
+                                      >
+                                        <CalendarPlus className="w-3 h-3" aria-hidden="true" />
+                                        <span>.ics</span>
+                                      </button>
+                                    )}
+                                  </li>
+                                );
+                              })}
+                            </ul>
                           </div>
                         )}
                       </div>
@@ -378,6 +474,34 @@ export function InitiativeCatalogTab({
                         نافذة المشارك في المبادرة
                       </h3>
                     </div>
+
+                    {isAttendanceSatisfiedForCertificate({
+                      record: selectedRecord,
+                      initiative: selectedInitiative,
+                    }) && (
+                      <div className="rounded-xl border border-[#A7F3D0] dark:border-[#155E4B] bg-[#ECFDF5] dark:bg-[#0B2922] p-4 flex flex-wrap items-center justify-between gap-3">
+                        <div className="space-y-0.5">
+                          <div className="text-xs font-bold text-[#065F46] dark:text-[#6EE7B7]">
+                            {selectedRecord.certificateCode
+                              ? 'شهادتك الرسمية موثقة وجاهزة للتحميل'
+                              : 'تم اعتماد حضورك — يمكنك عرض وتحميل شهادتك الآن'}
+                          </div>
+                          {selectedRecord.certificateCode && (
+                            <div dir="ltr" className="text-[11px] font-mono-tabular text-[#047857] dark:text-[#34D399]">
+                              {selectedRecord.certificateCode}
+                            </div>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => onOpenCertificate(selectedRecord, selectedInitiative)}
+                          className="min-h-[40px] inline-flex items-center gap-1.5 px-4 rounded-lg bg-[#047857] text-white text-xs font-bold hover:bg-[#065F46]"
+                        >
+                          <Award className="w-4 h-4" aria-hidden="true" />
+                          <span>عرض / تحميل الشهادة</span>
+                        </button>
+                      </div>
+                    )}
 
                     <div
                       className="print:hidden relative overflow-hidden rounded-xl border itsu-gradient-soft p-6 aspect-[85/55] max-w-md flex flex-col justify-between"
@@ -468,7 +592,7 @@ export function InitiativeCatalogTab({
                     </div>
                   </div>
                 ) : selectedInitiative.status === 'ended' ? (
-                  <div className="p-6 sm:p-8 space-y-3">
+                  <div className="p-6 sm:p-8 space-y-4">
                     <div className="flex items-center gap-2.5 text-[#0F172A] dark:text-[#F1F5F9]">
                       <Lock className="w-5 h-5 text-[#475569] dark:text-[#94A3B8]" aria-hidden="true" />
                       <h3 className="font-display text-lg font-bold">
@@ -478,26 +602,64 @@ export function InitiativeCatalogTab({
                     <p className="text-sm text-[#475569] dark:text-[#CBD5E1] leading-relaxed">
                       أُغلقت نافذة هذه المبادرة وتوقفت بطاقات المشاركين والإشعارات المرتبطة بها تلقائياً فور انتهاء المبادرة.
                     </p>
+                    {selectedRecord &&
+                      isAttendanceSatisfiedForCertificate({
+                        record: selectedRecord,
+                        initiative: selectedInitiative,
+                      }) && (
+                        <button
+                          type="button"
+                          onClick={() => onOpenCertificate(selectedRecord, selectedInitiative)}
+                          className="min-h-[42px] inline-flex items-center gap-2 px-4 rounded-xl bg-[#047857] text-white text-xs font-bold hover:bg-[#065F46]"
+                        >
+                          <Award className="w-4 h-4" aria-hidden="true" />
+                          <span>عرض / تحميل شهادة المشاركة</span>
+                        </button>
+                      )}
                   </div>
                 ) : selectedRecord ? (
                   <div className="p-6 sm:p-8 space-y-3">
-                    <div className="flex items-center gap-2.5 text-[#0F172A] dark:text-[#F1F5F9]">
-                      {selectedRecord.status === 'rejected' ? (
-                        <ShieldAlert className="w-5 h-5 text-[#B91C1C] dark:text-[#F87171]" aria-hidden="true" />
-                      ) : (
-                        <Clock3 className="w-5 h-5 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
-                      )}
-                      <h3 className="font-display text-lg font-bold">
-                        {selectedRecord.status === 'rejected'
-                          ? 'لم يتم قبول طلب المشاركة في هذه المبادرة'
-                          : 'طلب مشاركتك في المبادرة قيد المراجعة'}
-                      </h3>
-                    </div>
-                    <p className="text-sm text-[#475569] dark:text-[#CBD5E1] leading-relaxed">
-                      {selectedRecord.status === 'rejected'
-                        ? 'نعتذر، تم استيفاء المقاعد أو لم يستوفِ الطلب شروط هذه المبادرة.'
-                        : `تم استلام استمارتك برقم القيد (${selectedRecord.studentId}). ستُصدر لك بطاقة مشارك مخصصة وتُفتح إشعارات المبادرة فور الاعتماد.`}
-                    </p>
+                    {(() => {
+                      const wlOrder = resolveApplicantWaitlistOrder({
+                        record: selectedRecord,
+                        initiative: selectedInitiative,
+                        allApplications,
+                      });
+                      const isWL = selectedRecord.status === 'waitlisted';
+                      return (
+                        <>
+                          <div className="flex items-center gap-2.5 text-[#0F172A] dark:text-[#F1F5F9]">
+                            {selectedRecord.status === 'rejected' ? (
+                              <ShieldAlert className="w-5 h-5 text-[#B91C1C] dark:text-[#F87171]" aria-hidden="true" />
+                            ) : isWL ? (
+                              <Clock3 className="w-5 h-5 text-[#B45309] dark:text-[#FBBF24]" aria-hidden="true" />
+                            ) : (
+                              <Clock3 className="w-5 h-5 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
+                            )}
+                            <h3 className="font-display text-lg font-bold">
+                              {selectedRecord.status === 'rejected'
+                                ? 'لم يتم قبول طلب المشاركة في هذه المبادرة'
+                                : isWL
+                                  ? wlOrder.position
+                                    ? `أنت في قائمة الانتظار · ترتيبك #${wlOrder.position}`
+                                    : 'أنت مسجل في قائمة الانتظار'
+                                  : 'طلب مشاركتك في المبادرة قيد المراجعة'}
+                            </h3>
+                          </div>
+                          <p className="text-sm text-[#475569] dark:text-[#CBD5E1] leading-relaxed">
+                            {selectedRecord.status === 'rejected'
+                              ? 'نعتذر، تم استيفاء المقاعد أو لم يستوفِ الطلب شروط هذه المبادرة.'
+                              : isWL
+                                ? `تم تسجيل رقم القيد (${selectedRecord.studentId}) ضمن قائمة الانتظار${
+                                    wlOrder.totalWaitlist
+                                      ? ` (إجمالي المنتظرين حالياً: ${wlOrder.totalWaitlist})`
+                                      : ''
+                                  }. ستتم ترقيتك وإصدار بطاقة المشارك تلقائياً عند توفر مقعد شاغر.`
+                                : `تم استلام استمارتك برقم القيد (${selectedRecord.studentId}). ستُصدر لك بطاقة مشارك مخصصة وتُفتح إشعارات المبادرة فور الاعتماد.`}
+                          </p>
+                        </>
+                      );
+                    })()}
                   </div>
                 ) : selectedInitiative.status === 'registration_closed' ? (
                   <div className="p-6 sm:p-8 space-y-3">
@@ -513,14 +675,30 @@ export function InitiativeCatalogTab({
                   </div>
                 ) : (
                   <form onSubmit={onApplySubmit} className="p-6 sm:p-8 space-y-5" noValidate>
-                    <div className="space-y-1">
-                      <h3 className="font-display text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-                        استمارة التقديم المبسطة لـ «{selectedInitiative.title}»
-                      </h3>
-                      <p className="text-xs text-[#475569] dark:text-[#CBD5E1]">
-                        لا يُطلب اسم مستخدم أو رمز سري — أدخل الاسم الرباعي، رقم القيد، رقم الهاتف، والبريد الاختياري فقط.
-                      </p>
-                    </div>
+                    {(() => {
+                      const isWL = canJoinInitiativeWaitlist(
+                        selectedInitiative,
+                        getLiveAcceptedCount(selectedInitiative)
+                      );
+                      return (
+                        <div className="space-y-2">
+                          <h3 className="font-display text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                            {isWL
+                              ? `الانضمام لقائمة الانتظار — «${selectedInitiative.title}»`
+                              : `استمارة التقديم المبسطة لـ «${selectedInitiative.title}»`}
+                          </h3>
+                          {isWL ? (
+                            <p className="text-xs text-[#92400E] dark:text-[#FCD34D] bg-[#FFFBEB] dark:bg-[#2E1F09] border border-[#FCD34D] dark:border-[#78350F] rounded-lg px-3.5 py-2.5 leading-relaxed">
+                              اكتملت المقاعد المعتمدة حالياً ({selectedInitiative.capacity}). يمكنك التسجيل في قائمة الانتظار ليظهر لك ترتيبك مباشرة، وستتم ترقيتك فور توفر مقعد شاغر.
+                            </p>
+                          ) : (
+                            <p className="text-xs text-[#475569] dark:text-[#CBD5E1]">
+                              لا يُطلب اسم مستخدم أو رمز سري — أدخل الاسم الرباعي، رقم القيد، رقم الهاتف، والبريد الاختياري فقط.
+                            </p>
+                          )}
+                        </div>
+                      );
+                    })()}
 
                     {formError && (
                       <div
@@ -672,7 +850,14 @@ export function InitiativeCatalogTab({
                         disabled={submitting}
                         className="px-6 py-2.5 rounded-lg itsu-btn-growth-gradient text-sm font-semibold whitespace-nowrap disabled:opacity-60"
                       >
-                        {submitting ? 'جارٍ الإرسال...' : 'إرسال طلب المشاركة'}
+                        {submitting
+                          ? 'جارٍ الإرسال...'
+                          : canJoinInitiativeWaitlist(
+                                selectedInitiative,
+                                getLiveAcceptedCount(selectedInitiative)
+                              )
+                            ? 'الانضمام لقائمة الانتظار'
+                            : 'إرسال طلب المشاركة'}
                       </button>
                     </div>
                   </form>

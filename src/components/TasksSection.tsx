@@ -47,7 +47,7 @@ import type {
   UserRole,
 } from '../types/itsu';
 import { formatFirestoreUiError } from '../utils/errorMessages';
-import { getTaskStatusLabel, normalizeDateInputValue } from '../utils/metrics';
+import { getTaskStatusLabel, isTaskOverdue, normalizeDateInputValue } from '../utils/metrics';
 import {
   canAccessTasks,
   canCreateTask,
@@ -63,8 +63,10 @@ import {
   buildActionRequiredQueue,
   canCancelTask,
   canHardDeleteTask,
+  computeMemberWorkloadMap,
   getAllowedNextTaskStatuses,
   isTaskActiveStatus,
+  isTaskDueWithin48Hours,
   isTaskParticipant,
 } from '../utils/taskWorkflow';
 import { useConfirm } from './ConfirmDialog';
@@ -156,6 +158,7 @@ export function TasksSection({
   const [committeeFilter, setCommitteeFilter] = useState<string>('all');
   const [priorityFilter, setPriorityFilter] = useState<'all' | TaskPriority>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | TaskStatus>('all');
+  const [dueFilter, setDueFilter] = useState<'all' | 'overdue' | 'due_48h'>('all');
   const [showTaskModal, setShowTaskModal] = useState(false);
   const [editingTask, setEditingTask] = useState<CouncilTask | null>(null);
 
@@ -371,6 +374,22 @@ export function TasksSection({
     [tasks, userUid, userRole, userCommitteeId]
   );
 
+  const overdueTasksCount = useMemo(
+    () => tasks.filter((t) => isTaskOverdue(t.dueDate, t.status)).length,
+    [tasks]
+  );
+  const dueSoonTasksCount = useMemo(
+    () =>
+      tasks.filter(
+        (t) => !isTaskOverdue(t.dueDate, t.status) && isTaskDueWithin48Hours(t.dueDate, t.status)
+      ).length,
+    [tasks]
+  );
+  const workloadMap = useMemo(
+    () => computeMemberWorkloadMap(tasks, { excludeTaskId: editingTask?.id ?? null }),
+    [tasks, editingTask?.id]
+  );
+
   const filteredTasks = tasks.filter((t) => {
     const matchScope =
       scopeFilter === 'all'
@@ -382,7 +401,11 @@ export function TasksSection({
     const matchPrio = priorityFilter === 'all' || t.priority === priorityFilter;
     const matchStatus =
       statusFilter === 'all' ? t.status !== 'cancelled' : t.status === statusFilter;
-    return matchScope && matchComm && matchPrio && matchStatus;
+    const overdue = isTaskOverdue(t.dueDate, t.status);
+    const dueSoon = !overdue && isTaskDueWithin48Hours(t.dueDate, t.status);
+    const matchDue =
+      dueFilter === 'all' ? true : dueFilter === 'overdue' ? overdue : dueSoon;
+    return matchScope && matchComm && matchPrio && matchStatus && matchDue;
   });
 
   const openCreateModal = () => {
@@ -939,24 +962,29 @@ export function TasksSection({
       {onNavigate && (
         <ContextualWorkflowBar
           stageLabel="متابعة التنفيذ"
-          summary="اربط مهام لجنتك مباشرة بصفحة الفعالية أو اطلب تصميماً وتغطية من الإعلام أو اعرض المخرجات في حصاد الفصل."
+          summary="اربط مهام لجنتك مباشرة بصفحة الفعالية أو المبادرة لمتابعة التنفيذ الميداني."
           steps={[
             {
               id: 'to-events',
               label: 'الفعاليات المرتبطة',
               onClick: () => onNavigate('events'),
+              primary: userRole !== 'super_admin',
             },
             {
               id: 'to-initiatives',
               label: 'المبادرات والدورات',
               onClick: () => onNavigate('initiatives'),
             },
-            {
-              id: 'to-showcase',
-              label: 'حصاد الفصل والأرشيف',
-              onClick: () => onNavigate('showcase'),
-              primary: true,
-            },
+            ...(userRole === 'super_admin'
+              ? [
+                  {
+                    id: 'to-showcase',
+                    label: 'حصاد الفصل والأرشيف',
+                    onClick: () => onNavigate('showcase'),
+                    primary: true,
+                  },
+                ]
+              : []),
           ]}
         />
       )}
@@ -1120,6 +1148,17 @@ export function TasksSection({
           </select>
 
           <select
+            aria-label="تصفية حسب الاستحقاق"
+            value={dueFilter}
+            onChange={(e) => setDueFilter(e.target.value as 'all' | 'overdue' | 'due_48h')}
+            className="min-h-[38px] rounded-lg border border-[#C8DFEF] dark:border-[#334155] bg-white/95 dark:bg-[#0B1120] px-3 py-2 text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9]"
+          >
+            <option value="all">كل المواعيد</option>
+            <option value="overdue">متأخرة فقط ({overdueTasksCount})</option>
+            <option value="due_48h">مستحقة خلال 48 ساعة ({dueSoonTasksCount})</option>
+          </select>
+
+          <select
             aria-label="تصفية حسب الحالة"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as 'all' | TaskStatus)}
@@ -1205,6 +1244,7 @@ export function TasksSection({
         scopedCommitteeId={scopedCommitteeId}
         userRole={userRole}
         assignableMembers={assignableMembers}
+        workloadMap={workloadMap}
         formError={formError}
         submitting={submitting}
         title={title}

@@ -1,4 +1,5 @@
 import type { AcademicEvent, CouncilTask, Initiative } from '../types/itsu';
+import { escapeIcsText } from './eventEnhancements';
 
 export type UnifiedCalendarItemKind = 'event' | 'initiative' | 'task';
 
@@ -8,8 +9,11 @@ export interface UnifiedCalendarItem {
   title: string;
   dateLabel: string;
   dateKey: string | null; // YYYY-MM-DD when parseable
+  committeeId?: string;
   committeeName: string;
   statusLabel: string;
+  location?: string;
+  description?: string;
 }
 
 export interface CalendarDayCell {
@@ -17,6 +21,16 @@ export interface CalendarDayCell {
   dayNumber: number;
   inCurrentMonth: boolean;
   isToday: boolean;
+}
+
+export interface CalendarCommitteeOption {
+  id: string;
+  name: string;
+}
+
+export interface CalendarAgendaGroup {
+  dateKey: string;
+  items: UnifiedCalendarItem[];
 }
 
 export const ARABIC_WEEKDAYS_SAT_FIRST = [
@@ -27,6 +41,16 @@ export const ARABIC_WEEKDAYS_SAT_FIRST = [
   'الأربعاء',
   'الخميس',
   'الجمعة',
+];
+
+export const ARABIC_WEEKDAYS_SUNDAY_FIRST = [
+  'الأحد',
+  'الإثنين',
+  'الثلاثاء',
+  'الأربعاء',
+  'الخميس',
+  'الجمعة',
+  'السبت',
 ];
 
 export const ARABIC_MONTH_NAMES = [
@@ -154,8 +178,11 @@ export function buildUnifiedCalendarItems(params: {
       title: ev.title,
       dateLabel: ev.dateLabel,
       dateKey: parseFlexibleActivityDate(ev.dateLabel),
+      committeeId: ev.committeeId,
       committeeName: ev.committeeName,
       statusLabel: EVENT_STATUS_LABELS[ev.status],
+      location: ev.location,
+      description: ev.description,
     });
   }
 
@@ -166,8 +193,11 @@ export function buildUnifiedCalendarItems(params: {
       title: ini.title,
       dateLabel: ini.dateLabel,
       dateKey: parseFlexibleActivityDate(ini.dateLabel),
+      committeeId: ini.committeeId,
       committeeName: ini.committeeName,
       statusLabel: INITIATIVE_STATUS_LABELS[ini.status],
+      location: ini.location,
+      description: ini.description,
     });
   }
 
@@ -180,8 +210,10 @@ export function buildUnifiedCalendarItems(params: {
         title: task.title,
         dateLabel: task.dueDate,
         dateKey: parseFlexibleActivityDate(task.dueDate),
+        committeeId: task.committeeId,
         committeeName: task.committeeName,
         statusLabel: TASK_STATUS_LABELS[task.status],
+        description: task.description,
       });
     }
   }
@@ -192,4 +224,178 @@ export function buildUnifiedCalendarItems(params: {
     if (b.dateKey) return 1;
     return a.title.localeCompare(b.title, 'ar');
   });
+}
+
+export function extractCalendarCommittees(
+  items: UnifiedCalendarItem[]
+): CalendarCommitteeOption[] {
+  const byId = new Map<string, string>();
+  for (const item of items) {
+    const key = item.committeeId?.trim() || item.committeeName.trim();
+    const label = item.committeeName.trim();
+    if (!key || !label) continue;
+    if (!byId.has(key)) {
+      byId.set(key, label);
+    }
+  }
+  return Array.from(byId.entries())
+    .map(([id, name]) => ({ id, name }))
+    .sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+}
+
+export function groupCalendarItemsByDate(
+  items: UnifiedCalendarItem[]
+): CalendarAgendaGroup[] {
+  const map = new Map<string, UnifiedCalendarItem[]>();
+  for (const item of items) {
+    if (!item.dateKey) continue;
+    const list = map.get(item.dateKey) ?? [];
+    list.push(item);
+    map.set(item.dateKey, list);
+  }
+  return Array.from(map.entries())
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([dateKey, groupItems]) => ({
+      dateKey,
+      items: groupItems,
+    }));
+}
+
+export function formatArabicDayHeading(dateKey: string, todayKey?: string): string {
+  const parts = dateKey.split('-').map(Number);
+  if (parts.length !== 3 || parts.some((n) => Number.isNaN(n))) {
+    return dateKey;
+  }
+  const [y, m, d] = parts;
+  const dt = new Date(y, m - 1, d);
+  const weekday = ARABIC_WEEKDAYS_SUNDAY_FIRST[dt.getDay()] ?? '';
+  const monthName = ARABIC_MONTH_NAMES[m - 1] ?? '';
+  const base = `${weekday}، ${d} ${monthName} ${y}`;
+  return todayKey && dateKey === todayKey ? `اليوم · ${base}` : base;
+}
+
+function formatIcsDateCompact(dateKey: string): string {
+  return dateKey.replace(/-/g, '');
+}
+
+function addDaysToDateKey(dateKey: string, days: number): string {
+  const [y, m, d] = dateKey.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, (m || 1) - 1, (d || 1) + days));
+  return `${dt.getUTCFullYear()}${String(dt.getUTCMonth() + 1).padStart(2, '0')}${String(
+    dt.getUTCDate()
+  ).padStart(2, '0')}`;
+}
+
+function extractTimePair(raw?: string): { hour: number; minute: number } | null {
+  if (!raw) return null;
+  const normalized = raw.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+  const match = normalized.match(/\b(\d{1,2}):(\d{2})\b/);
+  if (!match) return null;
+  const hour = Number(match[1]);
+  const minute = Number(match[2]);
+  if (hour < 0 || hour > 23 || minute < 0 || minute > 59) return null;
+  return { hour, minute };
+}
+
+function formatIcsDateTimeLocal(dateKey: string, hour: number, minute: number): string {
+  return `${formatIcsDateCompact(dateKey)}T${String(hour).padStart(2, '0')}${String(
+    minute
+  ).padStart(2, '0')}00`;
+}
+
+function formatIcsUtcStamp(date: Date): string {
+  return `${date.getUTCFullYear()}${String(date.getUTCMonth() + 1).padStart(2, '0')}${String(
+    date.getUTCDate()
+  ).padStart(2, '0')}T${String(date.getUTCHours()).padStart(2, '0')}${String(
+    date.getUTCMinutes()
+  ).padStart(2, '0')}${String(date.getUTCSeconds()).padStart(2, '0')}Z`;
+}
+
+const CALENDAR_KIND_LABEL_ICS: Record<UnifiedCalendarItemKind, string> = {
+  event: 'فعالية',
+  initiative: 'مبادرة / دورة',
+  task: 'مهمة مجلس',
+};
+
+export function buildCalendarIcsContent(
+  items: UnifiedCalendarItem[],
+  calendarTitle = 'تقويم اتحاد طلبة كلية تقنية المعلومات (ITSU)',
+  now: Date = new Date()
+): string | null {
+  const datedItems = items.filter((item): item is UnifiedCalendarItem & { dateKey: string } =>
+    Boolean(item.dateKey)
+  );
+  if (datedItems.length === 0) return null;
+
+  const dtStamp = formatIcsUtcStamp(now);
+  const lines: string[] = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//ITSU//Unified Calendar//AR',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    `X-WR-CALNAME:${escapeIcsText(calendarTitle)}`,
+  ];
+
+  for (const item of datedItems) {
+    const startTime = extractTimePair(item.dateLabel);
+    const safeId = `${item.kind}-${item.id.replace(/[^a-zA-Z0-9_-]/g, '') || 'item'}@itsu.portal`;
+    const descParts = [
+      `النوع: ${CALENDAR_KIND_LABEL_ICS[item.kind]}`,
+      item.committeeName ? `اللجنة: ${item.committeeName}` : '',
+      item.statusLabel ? `الحالة: ${item.statusLabel}` : '',
+      item.description?.trim() ?? '',
+    ].filter(Boolean);
+
+    lines.push('BEGIN:VEVENT', `UID:${safeId}`, `DTSTAMP:${dtStamp}`);
+    if (startTime) {
+      lines.push(`DTSTART:${formatIcsDateTimeLocal(item.dateKey, startTime.hour, startTime.minute)}`);
+      const endHour = startTime.hour + 2;
+      if (endHour < 24) {
+        lines.push(`DTEND:${formatIcsDateTimeLocal(item.dateKey, endHour, startTime.minute)}`);
+      } else {
+        lines.push(
+          `DTEND:${addDaysToDateKey(item.dateKey, 1)}T${String(endHour - 24).padStart(
+            2,
+            '0'
+          )}${String(startTime.minute).padStart(2, '0')}00`
+        );
+      }
+    } else {
+      lines.push(`DTSTART;VALUE=DATE:${formatIcsDateCompact(item.dateKey)}`);
+      lines.push(`DTEND;VALUE=DATE:${addDaysToDateKey(item.dateKey, 1)}`);
+    }
+
+    lines.push(`SUMMARY:${escapeIcsText(item.title.trim())}`);
+    lines.push(`DESCRIPTION:${escapeIcsText(descParts.join('\n'))}`);
+    if (item.location?.trim()) {
+      lines.push(`LOCATION:${escapeIcsText(item.location.trim())}`);
+    }
+    lines.push('STATUS:CONFIRMED', 'END:VEVENT');
+  }
+
+  lines.push('END:VCALENDAR');
+  return `${lines.join('\r\n')}\r\n`;
+}
+
+export function downloadCalendarIcs(
+  items: UnifiedCalendarItem[],
+  filenameBase: string,
+  calendarTitle?: string
+): boolean {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return false;
+  const content = buildCalendarIcsContent(items, calendarTitle);
+  if (!content) return false;
+
+  const safeBase = filenameBase.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 56) || 'itsu-calendar';
+  const blob = new Blob([content], { type: 'text/calendar;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `${safeBase}.ics`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return true;
 }

@@ -66,10 +66,11 @@ test('visitor and unapproved applicant visibility opens public news, events, gui
     isSignedIn: false,
     role: 'student',
   });
-  assert.deepEqual(visitorSections, ['overview', 'news', 'events', 'initiatives', 'resources', 'calendar', 'showcase', 'guide', 'membership', 'support']);
+  assert.deepEqual(visitorSections, ['overview', 'news', 'events', 'initiatives', 'resources', 'calendar', 'guide', 'membership', 'support']);
   assert.equal(visitorSections.includes('news'), true);
   assert.equal(visitorSections.includes('events'), true);
   assert.equal(visitorSections.includes('guide'), true);
+  assert.equal(visitorSections.includes('showcase'), false);
   assert.equal(visitorSections.includes('official_templates'), false);
   assert.equal(visitorSections.includes('tasks'), false);
   assert.equal(visitorSections.includes('dashboard'), false);
@@ -79,14 +80,14 @@ test('visitor and unapproved applicant visibility opens public news, events, gui
     role: 'student',
     membershipStatus: 'pending',
   });
-  assert.deepEqual(pendingStudentSections, ['overview', 'news', 'events', 'initiatives', 'resources', 'calendar', 'showcase', 'guide', 'membership', 'support']);
+  assert.deepEqual(pendingStudentSections, ['overview', 'news', 'events', 'initiatives', 'resources', 'calendar', 'guide', 'membership', 'support']);
 
   const unsubmittedSignedInSections = getVisibleSections({
     isSignedIn: true,
     role: 'council_member',
     membershipStatus: null,
   });
-  assert.deepEqual(unsubmittedSignedInSections, ['overview', 'news', 'events', 'initiatives', 'resources', 'calendar', 'showcase', 'guide', 'membership', 'support']);
+  assert.deepEqual(unsubmittedSignedInSections, ['overview', 'news', 'events', 'initiatives', 'resources', 'calendar', 'guide', 'membership', 'support']);
 
   const superAdminSections = getVisibleSections({
     isSignedIn: true,
@@ -96,6 +97,7 @@ test('visitor and unapproved applicant visibility opens public news, events, gui
   assert.equal(superAdminSections.includes('news'), true);
   assert.equal(superAdminSections.includes('events'), true);
   assert.equal(superAdminSections.includes('guide'), true);
+  assert.equal(superAdminSections.includes('showcase'), true);
   assert.equal(superAdminSections.includes('committees_admin'), true);
   assert.equal(superAdminSections.includes('dashboard'), true);
   assert.equal(superAdminSections.includes('official_templates'), true);
@@ -116,6 +118,7 @@ test('official admin docs are strictly isolated to super_admin and official_docs
   });
   assert.equal(memberWithoutPerms.includes('events'), true);
   assert.equal(memberWithoutPerms.includes('support'), true);
+  assert.equal(memberWithoutPerms.includes('showcase'), false);
   assert.equal(memberWithoutPerms.includes('official_templates'), false);
   assert.equal(memberWithoutPerms.includes('media_studio'), false);
   assert.equal(memberWithoutPerms.includes('media_admin'), false);

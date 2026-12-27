@@ -1,6 +1,7 @@
 import {
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getDoc,
   getDocs,
@@ -9,6 +10,7 @@ import {
   query,
   serverTimestamp,
   setDoc,
+  Timestamp,
   updateDoc,
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../../lib/firebase';
@@ -92,6 +94,8 @@ export async function createNewsPost(params: {
   summary: string;
   body: string;
   category: NewsPost['category'];
+  publicationStatus?: NewsPost['publicationStatus'];
+  publishAt?: string;
   committeeId: string;
   committeeName: string;
   imageDataUrl?: string;
@@ -104,6 +108,10 @@ export async function createNewsPost(params: {
   const id = `news_${Date.now()}`;
   const gallery = sanitizeNewsGalleryUrls(params.imageDataUrl, params.imageGalleryUrls);
   const cleanImage = gallery[0] ?? '';
+  const status: NonNullable<NewsPost['publicationStatus']> =
+    params.publicationStatus ?? 'published';
+  const cleanPublishAt = status === 'scheduled' ? params.publishAt?.trim() ?? '' : '';
+  const publishAtMs = cleanPublishAt ? Date.parse(cleanPublishAt) : NaN;
   try {
     await setDoc(doc(db, 'news_posts', id), {
       id,
@@ -111,6 +119,13 @@ export async function createNewsPost(params: {
       summary: params.summary.trim(),
       body: params.body.trim(),
       category: params.category,
+      publicationStatus: status,
+      ...(cleanPublishAt && Number.isFinite(publishAtMs)
+        ? {
+            publishAt: new Date(publishAtMs).toISOString(),
+            publishAtTs: Timestamp.fromMillis(publishAtMs),
+          }
+        : {}),
       committeeId: params.committeeId.trim() || 'presidency',
       committeeName: params.committeeName.trim(),
       ...(cleanImage ? { imageDataUrl: cleanImage } : {}),
@@ -133,6 +148,8 @@ export async function updateNewsPost(params: {
   summary: string;
   body: string;
   category: NewsPost['category'];
+  publicationStatus?: NewsPost['publicationStatus'];
+  publishAt?: string;
   committeeId: string;
   committeeName: string;
   imageDataUrl?: string;
@@ -141,12 +158,24 @@ export async function updateNewsPost(params: {
 }): Promise<void> {
   const gallery = sanitizeNewsGalleryUrls(params.imageDataUrl, params.imageGalleryUrls);
   const cleanImage = gallery[0] ?? '';
+  const status: NonNullable<NewsPost['publicationStatus']> =
+    params.publicationStatus ?? 'published';
+  const cleanPublishAt = status === 'scheduled' ? params.publishAt?.trim() ?? '' : '';
+  const publishAtMs = cleanPublishAt ? Date.parse(cleanPublishAt) : NaN;
   try {
     await updateDoc(doc(db, 'news_posts', params.id), {
       title: params.title.trim(),
       summary: params.summary.trim(),
       body: params.body.trim(),
       category: params.category,
+      publicationStatus: status,
+      publishAt: cleanPublishAt && Number.isFinite(publishAtMs)
+        ? new Date(publishAtMs).toISOString()
+        : '',
+      publishAtTs:
+        cleanPublishAt && Number.isFinite(publishAtMs)
+          ? Timestamp.fromMillis(publishAtMs)
+          : deleteField(),
       committeeId: params.committeeId.trim() || 'presidency',
       committeeName: params.committeeName.trim(),
       imageDataUrl: cleanImage,

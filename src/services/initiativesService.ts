@@ -282,56 +282,85 @@ export async function submitAcademicInitiativeApplication(params: {
   const cleanEmail = params.applicantEmail?.trim();
   const cleanDept = params.department?.trim();
 
-  const passSnap = await getDoc(doc(db, 'initiative_passes', id));
-  if (passSnap.exists()) {
-    throw new Error('تم تسجيل رقم القيد هذا مسبقاً في هذه المبادرة؛ يمكنك متابعة حالتك عبر الدخول بالرقم الأكاديمي.');
-  }
+  const passRef = doc(db, 'initiative_passes', id);
+  const appRef = doc(db, 'initiative_applications', id);
+  const initRef = doc(db, 'initiatives', params.initiative.id);
 
   try {
-    const batch = writeBatch(db);
-    batch.set(doc(db, 'initiative_applications', id), {
-      id,
-      initiativeId: params.initiative.id,
-      initiativeTitle: params.initiative.title,
-      applicantUid: params.applicantUid || 'academic_guest',
-      applicantName: cleanName,
-      phone: cleanPhone,
-      ...(cleanEmail ? { applicantEmail: cleanEmail } : {}),
-      studentId: normStudentId,
-      ...(cleanDept ? { department: cleanDept } : {}),
-      responses: params.responses,
-      status: 'pending',
-      participantCardNumber: 'PENDING-INI',
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
+    const result = await runTransaction(db, async (tx) => {
+      const [passSnap, initSnap] = await Promise.all([
+        tx.get(passRef),
+        tx.get(initRef),
+      ]);
+      if (passSnap.exists()) {
+        throw new Error('تم تسجيل رقم القيد هذا مسبقاً في هذه المبادرة؛ يمكنك متابعة حالتك عبر الدخول بالرقم الأكاديمي.');
+      }
+
+      const initData = initSnap.exists() ? (initSnap.data() as Initiative) : params.initiative;
+      const liveAccepted = typeof initData.acceptedCount === 'number' ? initData.acceptedCount : 0;
+      const isFull = initData.capacity > 0 && liveAccepted >= initData.capacity;
+      const nextStatus: InitiativeApplicationStatus = isFull ? 'waitlisted' : 'pending';
+      const nextWaitlistPosition = isFull
+        ? (typeof initData.waitlistCount === 'number' ? initData.waitlistCount : 0) + 1
+        : undefined;
+
+      tx.set(appRef, {
+        id,
+        initiativeId: params.initiative.id,
+        initiativeTitle: params.initiative.title,
+        applicantUid: params.applicantUid || 'academic_guest',
+        applicantName: cleanName,
+        phone: cleanPhone,
+        ...(cleanEmail ? { applicantEmail: cleanEmail } : {}),
+        studentId: normStudentId,
+        ...(cleanDept ? { department: cleanDept } : {}),
+        responses: params.responses,
+        status: nextStatus,
+        ...(nextWaitlistPosition !== undefined ? { waitlistPosition: nextWaitlistPosition } : {}),
+        participantCardNumber: 'PENDING-INI',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      tx.set(passRef, {
+        id,
+        initiativeId: params.initiative.id,
+        initiativeTitle: params.initiative.title,
+        studentId: normStudentId,
+        applicantName: cleanName,
+        ...(cleanDept ? { department: cleanDept } : {}),
+        status: nextStatus,
+        ...(nextWaitlistPosition !== undefined ? { waitlistPosition: nextWaitlistPosition } : {}),
+        participantCardNumber: 'PENDING-INI',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      if (isFull && initSnap.exists() && nextWaitlistPosition !== undefined) {
+        tx.update(initRef, {
+          waitlistCount: nextWaitlistPosition,
+          updatedAt: serverTimestamp(),
+        });
+      }
+
+      const nowIso = new Date().toISOString();
+      return {
+        id,
+        initiativeId: params.initiative.id,
+        initiativeTitle: params.initiative.title,
+        studentId: normStudentId,
+        applicantName: cleanName,
+        ...(cleanDept ? { department: cleanDept } : {}),
+        status: nextStatus,
+        ...(nextWaitlistPosition !== undefined ? { waitlistPosition: nextWaitlistPosition } : {}),
+        participantCardNumber: 'PENDING-INI',
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      } satisfies InitiativePass;
     });
-    batch.set(doc(db, 'initiative_passes', id), {
-      id,
-      initiativeId: params.initiative.id,
-      initiativeTitle: params.initiative.title,
-      studentId: normStudentId,
-      applicantName: cleanName,
-      ...(cleanDept ? { department: cleanDept } : {}),
-      status: 'pending',
-      participantCardNumber: 'PENDING-INI',
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-    await batch.commit();
-    const nowIso = new Date().toISOString();
-    return {
-      id,
-      initiativeId: params.initiative.id,
-      initiativeTitle: params.initiative.title,
-      studentId: normStudentId,
-      applicantName: cleanName,
-      ...(cleanDept ? { department: cleanDept } : {}),
-      status: 'pending',
-      participantCardNumber: 'PENDING-INI',
-      createdAt: nowIso,
-      updatedAt: nowIso,
-    };
+    return result;
   } catch (error) {
+    if (error instanceof Error && error.message.includes('تم تسجيل رقم القيد هذا مسبقاً')) {
+      throw error;
+    }
     handleFirestoreError(error, OperationType.CREATE, `initiative_applications/${id}`);
   }
 }
@@ -403,12 +432,19 @@ export async function reviewInitiativeApplication(params: {
               )
           : currentApp.participantCardNumber || 'PENDING-INI';
 
+      const promotedFromWaitlist =
+        prevStatus === 'waitlisted' && params.status === 'active';
+      const promotedAtIso = promotedFromWaitlist ? new Date().toISOString() : undefined;
+
       if (initSnap.exists()) {
         const initData = initSnap.data() as Initiative;
         const baseAccepted =
           typeof initData.acceptedCount === 'number'
             ? initData.acceptedCount
             : (params.fallbackActiveCount ?? 0);
+        const baseWaitlist =
+          typeof initData.waitlistCount === 'number' ? initData.waitlistCount : 0;
+
         let nextAccepted = baseAccepted;
         if (prevStatus !== 'active' && params.status === 'active') {
           if (initData.capacity > 0 && baseAccepted >= initData.capacity) {
@@ -419,26 +455,37 @@ export async function reviewInitiativeApplication(params: {
           nextAccepted = Math.max(0, baseAccepted - 1);
         }
 
+        let nextWaitlist = baseWaitlist;
+        if (prevStatus === 'waitlisted' && params.status !== 'waitlisted') {
+          nextWaitlist = Math.max(0, baseWaitlist - 1);
+        } else if (prevStatus !== 'waitlisted' && params.status === 'waitlisted') {
+          nextWaitlist = baseWaitlist + 1;
+        }
+
+        const initPatch: Record<string, unknown> = { updatedAt: serverTimestamp() };
         if (nextAccepted !== initData.acceptedCount) {
-          tx.update(initRef, {
-            acceptedCount: nextAccepted,
-            updatedAt: serverTimestamp(),
-          });
+          initPatch.acceptedCount = nextAccepted;
+        }
+        if (nextWaitlist !== baseWaitlist) {
+          initPatch.waitlistCount = nextWaitlist;
+        }
+        if (Object.keys(initPatch).length > 1) {
+          tx.update(initRef, initPatch);
         }
       }
 
-      tx.update(appRef, {
+      const appPatch: Record<string, unknown> = {
         status: params.status,
         participantCardNumber: nextCardNumber,
         updatedAt: serverTimestamp(),
-      });
+      };
+      if (promotedAtIso) {
+        appPatch.promotedAt = promotedAtIso;
+      }
+      tx.update(appRef, appPatch);
 
       if (passSnap.exists()) {
-        tx.update(passRef, {
-          status: params.status,
-          participantCardNumber: nextCardNumber,
-          updatedAt: serverTimestamp(),
-        });
+        tx.update(passRef, appPatch);
       }
     });
   } catch (error) {
@@ -555,9 +602,52 @@ export async function deleteInitiativeApplication(params: {
             updatedAt: serverTimestamp(),
           });
         }
+      } else if (actualStatus === 'waitlisted' && initSnap.exists()) {
+        const initData = initSnap.data() as Initiative;
+        if (typeof initData.waitlistCount === 'number' && initData.waitlistCount > 0) {
+          tx.update(initRef, {
+            waitlistCount: initData.waitlistCount - 1,
+            updatedAt: serverTimestamp(),
+          });
+        }
       }
     });
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, `initiative_applications/${params.applicationId}`);
+  }
+}
+
+export async function linkCertificateToInitiativeParticipant(params: {
+  applicationId: string;
+  certificateCode: string;
+  certificateIssuedAt?: string;
+}): Promise<{ certificateCode: string; certificateIssuedAt: string }> {
+  const cleanCode = params.certificateCode.trim().toUpperCase();
+  if (!/^ITSU-CERT-[A-Z0-9\-]{4,32}$/.test(cleanCode)) {
+    throw new Error('صيغة رمز الشهادة غير صحيحة؛ يجب أن تبدأ بـ ITSU-CERT- مثل ITSU-CERT-2026-ABC12.');
+  }
+  const issuedAt = params.certificateIssuedAt?.trim() || new Date().toISOString();
+  const appRef = doc(db, 'initiative_applications', params.applicationId);
+  const passRef = doc(db, 'initiative_passes', params.applicationId);
+
+  try {
+    const batch = writeBatch(db);
+    batch.update(appRef, {
+      certificateCode: cleanCode,
+      certificateIssuedAt: issuedAt,
+      updatedAt: serverTimestamp(),
+    });
+    const passSnap = await getDoc(passRef);
+    if (passSnap.exists()) {
+      batch.update(passRef, {
+        certificateCode: cleanCode,
+        certificateIssuedAt: issuedAt,
+        updatedAt: serverTimestamp(),
+      });
+    }
+    await batch.commit();
+    return { certificateCode: cleanCode, certificateIssuedAt: issuedAt };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `initiative_applications/${params.applicationId}`);
   }
 }

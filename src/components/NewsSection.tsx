@@ -1,8 +1,7 @@
 import {
   Award,
   CalendarClock,
-  ChevronLeft,
-  ChevronRight,
+  Clock3,
   Edit3,
   GraduationCap,
   ImagePlus,
@@ -30,9 +29,21 @@ import type {
   NewsCategory,
   NewsDraftPrefill,
   NewsPost,
+  NewsPublicationStatus,
   UserRole,
 } from '../types/itsu';
 import { formatFirestoreUiError } from '../utils/errorMessages';
+import {
+  calculateNewsReadingMinutes,
+  filterPublicNewsPosts,
+  formatNewsReadingTimeArabic,
+  fromDatetimeLocalToIso,
+  isNewsPostPubliclyVisible,
+  NEWS_PUBLICATION_STATUS_LABELS,
+  resolveNewsPublicationStatus,
+  toDatetimeLocalInputValue,
+  validateNewsScheduleInput,
+} from '../utils/newsEditorial';
 import { uploadImageToStorageOrDataUrl } from '../services/storageService';
 import {
   getEffectiveScopedCommitteeId,
@@ -43,6 +54,7 @@ import {
 import { CommitteeMarker } from './CommitteeMarker';
 import { useConfirm } from './ConfirmDialog';
 import { EmptyState } from './EmptyState';
+import { NewsReaderModal } from './news/NewsReaderModal';
 import { SectionVisualBanner } from './SectionVisualBanner';
 import { useToast } from './ToastProvider';
 
@@ -124,9 +136,9 @@ export function NewsSection({
   const toast = useToast();
 
   const [categoryFilter, setCategoryFilter] = useState<'الكل' | NewsCategory>('الكل');
+  const [statusFilter, setStatusFilter] = useState<'all' | NewsPublicationStatus>('published');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedPost, setSelectedPost] = useState<NewsPost | null>(null);
-  const [activeReaderImageIdx, setActiveReaderImageIdx] = useState(0);
   const handledFocusRef = useRef<string | null>(null);
 
   const canPublish = hasMinRole(userRole, 'committee_head');
@@ -139,6 +151,9 @@ export function NewsSection({
   const [summary, setSummary] = useState('');
   const [body, setBody] = useState('');
   const [category, setCategory] = useState<NewsCategory>('بيان رسمي');
+  const [publicationStatus, setPublicationStatus] =
+    useState<NewsPublicationStatus>('published');
+  const [publishAtLocal, setPublishAtLocal] = useState('');
   const [committeeId, setCommitteeId] = useState(
     scopedCommitteeId || committees[0]?.id || 'presidency'
   );
@@ -148,18 +163,40 @@ export function NewsSection({
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  const accessiblePosts = useMemo(
+    () => (canPublish ? posts : filterPublicNewsPosts(posts)),
+    [posts, canPublish]
+  );
+
+  const editorStatusCounts = useMemo(() => {
+    const counts = {
+      all: posts.length,
+      published: 0,
+      draft: 0,
+      scheduled: 0,
+      archived: 0,
+    };
+    for (const p of posts) {
+      counts[resolveNewsPublicationStatus(p)] += 1;
+    }
+    return counts;
+  }, [posts]);
+
   useEffect(() => {
-    if (!focusedPostId || handledFocusRef.current === focusedPostId || posts.length === 0) {
+    if (!focusedPostId || handledFocusRef.current === focusedPostId || accessiblePosts.length === 0) {
       return;
     }
-    const target = posts.find((p) => p.id === focusedPostId);
+    const target = accessiblePosts.find((p) => p.id === focusedPostId);
     if (!target) return;
+    if (!canPublish && !isNewsPostPubliclyVisible(target)) return;
     handledFocusRef.current = focusedPostId;
     setCategoryFilter('الكل');
+    if (canPublish) {
+      setStatusFilter(resolveNewsPublicationStatus(target));
+    }
     setSearchQuery('');
-    setActiveReaderImageIdx(0);
     setSelectedPost(target);
-  }, [focusedPostId, posts]);
+  }, [focusedPostId, accessiblePosts, canPublish]);
 
   useEffect(() => {
     if (!draftPrefill) return;
@@ -173,6 +210,8 @@ export function NewsSection({
     setSummary(draftPrefill.summary);
     setBody(draftPrefill.body);
     setCategory(draftPrefill.category);
+    setPublicationStatus('draft');
+    setPublishAtLocal('');
     setCommitteeId(
       scopedCommitteeId ||
         draftPrefill.committeeId ||
@@ -188,8 +227,13 @@ export function NewsSection({
   }, [draftPrefill, canPublish, scopedCommitteeId, committees, onClearDraftPrefill, toast]);
 
   const sortedPosts = useMemo(() => {
-    return posts
+    return accessiblePosts
       .filter((post) => {
+        if (canPublish && statusFilter !== 'all') {
+          if (resolveNewsPublicationStatus(post) !== statusFilter) {
+            return false;
+          }
+        }
         if (categoryFilter !== 'الكل' && post.category !== categoryFilter) {
           return false;
         }
@@ -203,10 +247,10 @@ export function NewsSection({
         if (a.isPinned !== b.isPinned) return a.isPinned ? -1 : 1;
         return b.createdAt.localeCompare(a.createdAt);
       });
-  }, [posts, categoryFilter, searchQuery]);
+  }, [accessiblePosts, canPublish, statusFilter, categoryFilter, searchQuery]);
 
   const featuredPinned = useMemo(
-    () => sortedPosts.find((p) => p.isPinned) ?? null,
+    () => sortedPosts.find((p) => p.isPinned && isNewsPostPubliclyVisible(p)) ?? null,
     [sortedPosts]
   );
 
@@ -235,6 +279,8 @@ export function NewsSection({
     setSummary('');
     setBody('');
     setCategory('بيان رسمي');
+    setPublicationStatus('published');
+    setPublishAtLocal('');
     setCommitteeId(scopedCommitteeId || committees[0]?.id || 'presidency');
     setImageGalleryUrls([]);
     setIsPinned(false);
@@ -248,6 +294,8 @@ export function NewsSection({
     setSummary(post.summary);
     setBody(post.body);
     setCategory(post.category);
+    setPublicationStatus(resolveNewsPublicationStatus(post));
+    setPublishAtLocal(toDatetimeLocalInputValue(post.publishAt));
     setCommitteeId(post.committeeId || scopedCommitteeId || committees[0]?.id || 'presidency');
     setImageGalleryUrls(getPostGallery(post));
     setIsPinned(post.isPinned);
@@ -257,7 +305,6 @@ export function NewsSection({
   };
 
   const openReaderModal = (post: NewsPost) => {
-    setActiveReaderImageIdx(0);
     setSelectedPost(post);
   };
 
@@ -342,6 +389,14 @@ export function NewsSection({
       return;
     }
 
+    const publishAtIso =
+      publicationStatus === 'scheduled' ? fromDatetimeLocalToIso(publishAtLocal) : '';
+    const scheduleErr = validateNewsScheduleInput(publicationStatus, publishAtIso);
+    if (scheduleErr) {
+      setFormError(scheduleErr);
+      return;
+    }
+
     const matchedCommittee = committees.find((c) => c.id === effectiveCommitteeId);
     const resolvedCommitteeName =
       matchedCommittee?.name ||
@@ -358,19 +413,26 @@ export function NewsSection({
           summary,
           body,
           category,
+          publicationStatus,
+          publishAt: publishAtIso,
           committeeId: effectiveCommitteeId,
           committeeName: resolvedCommitteeName,
           imageDataUrl: coverImage,
           imageGalleryUrls,
           isPinned: canDeleteAny ? isPinned : editingPost.isPinned,
         });
-        toast.success('تم تحديث الخبر بنجاح', title.trim());
+        toast.success(
+          `تم حفظ الخبر بحالة «${NEWS_PUBLICATION_STATUS_LABELS[publicationStatus]}»`,
+          title.trim()
+        );
       } else {
         await createNewsPost({
           title,
           summary,
           body,
           category,
+          publicationStatus,
+          ...(publishAtIso ? { publishAt: publishAtIso } : {}),
           committeeId: effectiveCommitteeId,
           committeeName: resolvedCommitteeName,
           ...(coverImage ? { imageDataUrl: coverImage } : {}),
@@ -380,7 +442,15 @@ export function NewsSection({
           authorName: userName || 'منسق الاتحاد',
           authorRoleLabel: getRoleLabel(userRole),
         });
-        toast.success('تم نشر الخبر والبيان بنجاح', title.trim());
+        const msg =
+          publicationStatus === 'draft'
+            ? 'تم حفظ المسودة بنجاح (مخفية عن الزوار)'
+            : publicationStatus === 'scheduled'
+              ? 'تمت جدولة البيان للنشر التلقائي'
+              : publicationStatus === 'archived'
+                ? 'تم حفظ الخبر في الأرشيف'
+                : 'تم نشر الخبر والبيان بنجاح';
+        toast.success(msg, title.trim());
       }
       setEditorOpen(false);
       setEditingPost(null);
@@ -473,6 +543,42 @@ export function NewsSection({
           />
         </div>
       </div>
+
+      {/* Editorial Status Filter Bar (visible strictly to editors) */}
+      {canPublish && (
+        <div
+          className="flex flex-wrap items-center gap-2 text-xs"
+          role="group"
+          aria-label="حالة النشر التحريري"
+        >
+          {(
+            [
+              ['published', `منشور (${editorStatusCounts.published})`],
+              ['draft', `مسودات (${editorStatusCounts.draft})`],
+              ['scheduled', `مجدول (${editorStatusCounts.scheduled})`],
+              ['archived', `مؤرشف (${editorStatusCounts.archived})`],
+              ['all', `الكل (${editorStatusCounts.all})`],
+            ] as const
+          ).map(([key, label]) => {
+            const active = statusFilter === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setStatusFilter(key)}
+                aria-pressed={active}
+                className={`min-h-[38px] px-3.5 py-1.5 rounded-lg border font-bold font-mono-tabular transition-colors ${
+                  active
+                    ? 'bg-[#0F172A] dark:bg-[#0284C7] text-white border-transparent'
+                    : 'bg-white dark:bg-[#0E1C2F] text-[#334155] dark:text-[#CBD5E1] border-[#CBD5E1] dark:border-[#203959] hover:bg-[#F8FAFC] dark:hover:bg-[#132944]'
+                }`}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {sortedPosts.length === 0 ? (
         <EmptyState
@@ -658,12 +764,29 @@ export function NewsSection({
                       </div>
                     )}
 
-                    <div className="flex items-center gap-2 text-xs text-[#475569] dark:text-[#94A3B8] mb-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#475569] dark:text-[#94A3B8] mb-2">
                       <CommitteeMarker
                         committeeId={post.committeeId || 'presidency'}
                         committeeName={post.committeeName}
                         compact
                       />
+                      <div className="flex items-center gap-1.5 text-[11px]">
+                        {(() => {
+                          const st = resolveNewsPublicationStatus(post);
+                          if (st !== 'published') {
+                            return (
+                              <span className="font-bold text-[#B45309] dark:text-[#FBBF24]">
+                                {NEWS_PUBLICATION_STATUS_LABELS[st]}
+                              </span>
+                            );
+                          }
+                          return null;
+                        })()}
+                        <span className="inline-flex items-center gap-1 text-[#64748B] dark:text-[#94A3B8]">
+                          <Clock3 className="w-3 h-3 shrink-0" aria-hidden="true" />
+                          <span>{formatNewsReadingTimeArabic(calculateNewsReadingMinutes(post))}</span>
+                        </span>
+                      </div>
                     </div>
 
                     <h3 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9] leading-snug">
@@ -733,155 +856,14 @@ export function NewsSection({
         </div>
       )}
 
-      {/* Full Reader Modal */}
-      {selectedPost && (
-        <div
-          className="fixed inset-0 z-50 bg-[#0F172A]/60 dark:bg-[#020617]/75 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="news-reader-title"
-          onClick={() => setSelectedPost(null)}
-        >
-          <div
-            className="itsu-sheet-enter bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-t-2xl sm:rounded-xl max-w-2xl w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-8 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-8 shadow-xl space-y-5"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="w-10 h-1 rounded-full bg-[#CBD5E1] dark:bg-[#334155] mx-auto -mt-1.5 sm:hidden" aria-hidden="true" />
-            <div className="flex items-start justify-between gap-4 border-b border-[#E2E8F0] dark:border-[#203959] pb-4">
-              <div className="space-y-2">
-                <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className="px-2.5 py-1 rounded-md bg-[#F0F9FF] dark:bg-[#0C2A44] text-[#0369A1] dark:text-[#7DD3FC] font-bold">
-                    {selectedPost.category}
-                  </span>
-                  <span className="text-[#475569] dark:text-[#CBD5E1] font-medium">{selectedPost.committeeName}</span>
-                  <span className="text-[#64748B] dark:text-[#94A3B8] font-mono-tabular">
-                    {formatArabicDate(selectedPost.createdAt)}
-                  </span>
-                </div>
-                <h2
-                  id="news-reader-title"
-                  className="font-display text-xl sm:text-2xl font-extrabold text-[#0F172A] dark:text-[#F1F5F9]"
-                >
-                  {selectedPost.title}
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedPost(null)}
-                aria-label="إغلاق نافذة القراءة"
-                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] hover:bg-[#F1F5F9] dark:hover:bg-[#132944]"
-              >
-                <X className="w-5 h-5" aria-hidden="true" />
-              </button>
-            </div>
-
-            {(() => {
-              const readerGallery = getPostGallery(selectedPost);
-              if (readerGallery.length === 0) return null;
-              const safeIdx = Math.min(activeReaderImageIdx, readerGallery.length - 1);
-              return (
-                <div className="space-y-2.5">
-                  <div className="relative rounded-xl overflow-hidden border border-[#E2E8F0] dark:border-[#203959] bg-[#0F172A] h-64 sm:h-72">
-                    <img
-                      src={readerGallery[safeIdx]}
-                      alt={`${selectedPost.title} — صورة ${safeIdx + 1}`}
-                      className="w-full h-full object-contain bg-[#0B1726]"
-                    />
-                    {readerGallery.length > 1 && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setActiveReaderImageIdx(
-                              (safeIdx - 1 + readerGallery.length) % readerGallery.length
-                            )
-                          }
-                          aria-label="الصورة السابقة"
-                          className="absolute right-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-[#0F172A]/75 text-white flex items-center justify-center hover:bg-[#0F172A]"
-                        >
-                          <ChevronRight className="w-5 h-5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setActiveReaderImageIdx((safeIdx + 1) % readerGallery.length)
-                          }
-                          aria-label="الصورة التالية"
-                          className="absolute left-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-[#0F172A]/75 text-white flex items-center justify-center hover:bg-[#0F172A]"
-                        >
-                          <ChevronLeft className="w-5 h-5" />
-                        </button>
-                        <span className="absolute bottom-2.5 left-2.5 px-2.5 py-0.5 rounded-md bg-[#0F172A]/80 text-white text-[11px] font-bold font-mono-tabular">
-                          {safeIdx + 1} / {readerGallery.length}
-                        </span>
-                      </>
-                    )}
-                  </div>
-                  {readerGallery.length > 1 && (
-                    <div className="flex items-center gap-2 overflow-x-auto pb-1">
-                      {readerGallery.map((url, idx) => (
-                        <button
-                          key={`${url.slice(0, 28)}-${idx}`}
-                          type="button"
-                          onClick={() => setActiveReaderImageIdx(idx)}
-                          className={`w-16 h-12 rounded-lg overflow-hidden border-2 shrink-0 transition-all ${
-                            safeIdx === idx
-                              ? 'border-[#0284C7] ring-2 ring-[#0284C7]/25'
-                              : 'border-[#E2E8F0] dark:border-[#203959] opacity-75 hover:opacity-100'
-                          }`}
-                        >
-                          <img src={url} alt={`صورة مصغرة ${idx + 1}`} className="w-full h-full object-cover" />
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              );
-            })()}
-
-            <div className="bg-[#F8FAFC] dark:bg-[#102238] border border-[#E2E8F0] dark:border-[#203959] rounded-lg p-4 text-xs sm:text-sm text-[#334155] dark:text-[#CBD5E1] font-medium leading-relaxed">
-              {selectedPost.summary}
-            </div>
-
-            <div className="text-sm text-[#0F172A] dark:text-[#E2E8F0] leading-loose whitespace-pre-line">
-              {selectedPost.body}
-            </div>
-
-            <div className="pt-4 border-t border-[#E2E8F0] dark:border-[#203959] flex flex-wrap items-center justify-between gap-3 text-xs text-[#475569] dark:text-[#94A3B8]">
-              <div>
-                المصدر: <strong className="text-[#0F172A] dark:text-[#F1F5F9]">{selectedPost.authorName}</strong> (
-                {selectedPost.authorRoleLabel})
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => void handleSharePost(selectedPost)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-[#BAE6FD] dark:border-[#1D4B73] bg-[#F0F9FF] dark:bg-[#0C2A44] text-[#0369A1] dark:text-[#7DD3FC] font-semibold hover:opacity-90"
-                >
-                  <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>مشاركة الرابط</span>
-                </button>
-                {canEditPost(selectedPost) && (
-                  <button
-                    type="button"
-                    onClick={() => openEditModal(selectedPost)}
-                    className="px-3.5 py-1.5 rounded-lg border border-[#CBD5E1] dark:border-[#244166] text-[#0F172A] dark:text-[#F1F5F9] font-semibold hover:bg-[#F8FAFC] dark:hover:bg-[#132944]"
-                  >
-                    تعديل الخبر
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setSelectedPost(null)}
-                  className="px-4 py-1.5 rounded-lg itsu-btn-sovereign-gradient font-semibold"
-                >
-                  إغلاق
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      <NewsReaderModal
+        post={selectedPost}
+        gallery={selectedPost ? getPostGallery(selectedPost) : []}
+        canEdit={selectedPost ? canEditPost(selectedPost) : false}
+        onShare={(post) => void handleSharePost(post)}
+        onEdit={openEditModal}
+        onClose={() => setSelectedPost(null)}
+      />
 
       {/* Create / Edit News Modal */}
       {editorOpen && (
@@ -957,6 +939,46 @@ export function NewsSection({
                   ))}
                 </select>
               </div>
+
+              <div>
+                <label
+                  htmlFor="news-status-select"
+                  className="block text-xs font-bold text-[#0F172A] dark:text-[#E2E8F0] mb-1.5"
+                >
+                  حالة النشر
+                </label>
+                <select
+                  id="news-status-select"
+                  value={publicationStatus}
+                  onChange={(e) => setPublicationStatus(e.target.value as NewsPublicationStatus)}
+                  className="w-full px-3 py-2 rounded-lg border border-[#CBD5E1] dark:border-[#244166] text-xs text-[#0F172A] dark:text-[#F1F5F9] bg-white dark:bg-[#102238] focus:outline-none focus:border-[#0284C7]"
+                >
+                  <option value="published">منشور (يظهر فوراً للجميع)</option>
+                  <option value="draft">مسودة (مخفي عن العامة)</option>
+                  <option value="scheduled">مجدول للنشر في وقت محدد</option>
+                  <option value="archived">مؤرشف (مخفي من الواجهة العامة)</option>
+                </select>
+              </div>
+
+              {publicationStatus === 'scheduled' && (
+                <div>
+                  <label
+                    htmlFor="news-publish-at"
+                    className="block text-xs font-bold text-[#0F172A] dark:text-[#E2E8F0] mb-1.5"
+                  >
+                    تاريخ ووقت النشر *
+                  </label>
+                  <input
+                    id="news-publish-at"
+                    type="datetime-local"
+                    dir="ltr"
+                    required
+                    value={publishAtLocal}
+                    onChange={(e) => setPublishAtLocal(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg border border-[#CBD5E1] dark:border-[#244166] text-xs font-mono-tabular text-[#0F172A] dark:text-[#F1F5F9] bg-white dark:bg-[#102238] focus:outline-none focus:border-[#0284C7]"
+                  />
+                </div>
+              )}
             </div>
 
             <div>
@@ -1100,9 +1122,15 @@ export function NewsSection({
               >
                 {submitting
                   ? 'جاري الحفظ...'
-                  : editingPost
-                    ? 'حفظ التعديلات'
-                    : 'اعتماد ونشر الخبر'}
+                  : publicationStatus === 'draft'
+                    ? 'حفظ كمسودة'
+                    : publicationStatus === 'scheduled'
+                      ? 'جدولة النشر'
+                      : publicationStatus === 'archived'
+                        ? 'حفظ في الأرشيف'
+                        : editingPost
+                          ? 'حفظ ونشر التعديلات'
+                          : 'اعتماد ونشر الخبر'}
               </button>
             </div>
           </form>

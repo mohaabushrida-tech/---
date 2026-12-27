@@ -8,13 +8,17 @@ import {
   deleteAcademicEvent,
   fetchEventGuestPassesForAttendance,
   fetchEventRsvpsForAttendance,
+  fetchUserEventRsvpStatuses,
   markEventGuestPassSessionAttendance,
   markEventSessionAttendance,
+  promoteWaitlistedGuestPass,
+  promoteWaitlistedRsvp,
   submitEventRsvpOrRating,
   toggleEventAttendance,
   toggleEventGuestPassAttendance,
   updateAcademicEvent,
   updateAcademicEventStatus,
+  updateEventPublicFeedbackHighlights,
   updateEventSessions,
   verifyMembershipCard,
 } from '../services/itsuService';
@@ -44,6 +48,11 @@ import {
 import { matchesArabicSearch } from '../utils/arabicSearch';
 import { buildActivityShareUrl, extractCardCodeFromQrPayload } from '../utils/cardVerification';
 import { formatFirestoreUiError } from '../utils/errorMessages';
+import {
+  isEventFull,
+  type FeedbackModerationCandidate,
+  type WaitlistEntryItem,
+} from '../utils/eventEnhancements';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
 import { findMatchingEventGuestPass, findMatchingEventRsvp } from '../utils/qrAttendance';
 import { canPublishEvent, getEffectiveScopedCommitteeId, hasMinRole } from '../utils/rbac';
@@ -156,6 +165,8 @@ export function EventsSection({
   const [termFilter, setTermFilter] = useState('all');
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [optimisticJoinedIds, setOptimisticJoinedIds] = useState<string[]>([]);
+  const [optimisticWaitlistIds, setOptimisticWaitlistIds] = useState<string[]>([]);
+  const [userRsvpStatuses, setUserRsvpStatuses] = useState<Record<string, 'confirmed' | 'waitlisted'>>({});
   const [cancelledIds, setCancelledIds] = useState<string[]>([]);
   const [ratingTarget, setRatingTarget] = useState<AcademicEvent | null>(null);
   const [ratingValue, setRatingValue] = useState<number>(5);
@@ -168,6 +179,8 @@ export function EventsSection({
   const [attendanceGuestPasses, setAttendanceGuestPasses] = useState<EventGuestPass[]>([]);
   const [attendanceLoading, setAttendanceLoading] = useState(false);
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
+  const [promotingId, setPromotingId] = useState<string | null>(null);
+  const [moderatingFeedbackId, setModeratingFeedbackId] = useState<string | null>(null);
 
   const [showEventModal, setShowEventModal] = useState(false);
   const [editingEvent, setEditingEvent] = useState<AcademicEvent | null>(null);
@@ -259,6 +272,20 @@ export function EventsSection({
     }
   }, [committees, editingEvent, newCommitteeId, scopedCommitteeId]);
 
+  useEffect(() => {
+    if (!userUid || rsvpEventIds.length === 0) {
+      setUserRsvpStatuses({});
+      return;
+    }
+    let active = true;
+    void fetchUserEventRsvpStatuses(userUid, rsvpEventIds).then((map) => {
+      if (active) setUserRsvpStatuses(map);
+    });
+    return () => {
+      active = false;
+    };
+  }, [userUid, rsvpEventIds]);
+
   const availableTerms = useMemo(() => {
     const set = new Set<string>();
     if (activeTermLabel?.trim()) set.add(activeTermLabel.trim());
@@ -326,32 +353,42 @@ export function EventsSection({
       return;
     }
     const isAlreadyJoined =
-      (rsvpEventIds.includes(evt.id) || optimisticJoinedIds.includes(evt.id)) &&
+      (rsvpEventIds.includes(evt.id) ||
+        optimisticJoinedIds.includes(evt.id) ||
+        optimisticWaitlistIds.includes(evt.id)) &&
       !cancelledIds.includes(evt.id);
     if (isAlreadyJoined) return;
-    if (evt.attendeesCount >= evt.capacity) {
-      const fullMsg = `عذراً، اكتملت المقاعد المتاحة لفعالية «${evt.title}».`;
-      setErrorMessage(fullMsg);
-      toast.error(fullMsg);
-      return;
-    }
 
+    const full = isEventFull(evt);
     setSubmitting(true);
     try {
-      await submitEventRsvpOrRating({
+      const res = await submitEventRsvpOrRating({
         eventId: evt.id,
         uid: userUid,
         studentName: userName || 'طالب مسجل',
         currentAttendeesCount: evt.attendeesCount,
+        allowWaitlist: true,
       });
       setCancelledIds((prev) => prev.filter((id) => id !== evt.id));
-      setOptimisticJoinedIds((prev) => Array.from(new Set([...prev, evt.id])));
+      if (res.rsvpStatus === 'waitlisted') {
+        setOptimisticWaitlistIds((prev) => Array.from(new Set([...prev, evt.id])));
+        setUserRsvpStatuses((prev) => ({ ...prev, [evt.id]: 'waitlisted' }));
+        const waitMsg = `تمت إضافتك إلى قائمة الانتظار لفعالية «${evt.title}».`;
+        setStatusMessage(waitMsg);
+        toast.info(waitMsg);
+      } else {
+        setOptimisticJoinedIds((prev) => Array.from(new Set([...prev, evt.id])));
+        setUserRsvpStatuses((prev) => ({ ...prev, [evt.id]: 'confirmed' }));
+        const okMsg = `تم تأكيد تسجيلك في «${evt.title}».`;
+        setStatusMessage(okMsg);
+        toast.success(okMsg);
+      }
       onRsvpChanged();
-      const okMsg = `تم تأكيد تسجيلك في «${evt.title}».`;
-      setStatusMessage(okMsg);
-      toast.success(okMsg);
     } catch (err) {
-      const errMsg = formatFirestoreUiError(err, 'تعذر تسجيل حضورك في الفعالية.');
+      const errMsg = formatFirestoreUiError(
+        err,
+        full ? 'تعذر الانضمام لقائمة الانتظار.' : 'تعذر تسجيل حضورك في الفعالية.'
+      );
       setErrorMessage(errMsg);
       toast.error(errMsg);
     } finally {
@@ -362,21 +399,36 @@ export function EventsSection({
   const handleCancelRsvp = async (evt: AcademicEvent) => {
     if (!userUid) return;
     setErrorMessage(null);
+    const currentStatus =
+      userRsvpStatuses[evt.id] ?? (optimisticWaitlistIds.includes(evt.id) ? 'waitlisted' : 'confirmed');
     const confirmed = await confirm({
-      title: 'تأكيد إلغاء التسجيل',
-      message: `هل تريد إلغاء تسجيل حضورك في فعالية «${evt.title}» لإتاحة المقعد لطالب آخر؟`,
-      confirmLabel: 'إلغاء التسجيل',
+      title: currentStatus === 'waitlisted' ? 'تأكيد مغادرة قائمة الانتظار' : 'تأكيد إلغاء التسجيل',
+      message:
+        currentStatus === 'waitlisted'
+          ? `هل تريد إزالة اسمك من قائمة الانتظار لفعالية «${evt.title}»؟`
+          : `هل تريد إلغاء تسجيل حضورك في فعالية «${evt.title}» لإتاحة المقعد لطالب آخر؟`,
+      confirmLabel: currentStatus === 'waitlisted' ? 'مغادرة الانتظار' : 'إلغاء التسجيل',
       tone: 'danger',
     });
     if (!confirmed) return;
 
     setSubmitting(true);
     try {
-      await cancelEventRsvp(evt.id, userUid);
+      const prevStatus = await cancelEventRsvp(evt.id, userUid);
       setOptimisticJoinedIds((prev) => prev.filter((id) => id !== evt.id));
+      setOptimisticWaitlistIds((prev) => prev.filter((id) => id !== evt.id));
+      setUserRsvpStatuses((prev) => {
+        const next = { ...prev };
+        delete next[evt.id];
+        return next;
+      });
       setCancelledIds((prev) => Array.from(new Set([...prev, evt.id])));
       onRsvpChanged();
-      setStatusMessage(`تم إلغاء تسجيلك في «${evt.title}» وتحرير المقعد بنجاح.`);
+      setStatusMessage(
+        prevStatus === 'waitlisted'
+          ? `تمت إزالة اسمك من قائمة الانتظار في «${evt.title}».`
+          : `تم إلغاء تسجيلك في «${evt.title}» وتحرير المقعد بنجاح.`
+      );
     } catch (err) {
       setErrorMessage(formatFirestoreUiError(err, 'تعذر إلغاء التسجيل.'));
     } finally {
@@ -505,6 +557,72 @@ export function EventsSection({
       }
     } catch (err) {
       setErrorMessage(formatFirestoreUiError(err, 'تعذر تحديث حضور تصريح رقم القيد.'));
+    }
+  };
+
+  const handlePromoteWaitlistEntry = async (entry: WaitlistEntryItem) => {
+    if (!attendanceTarget) return;
+    setPromotingId(entry.id);
+    setErrorMessage(null);
+    try {
+      if (entry.kind === 'rsvp') {
+        const res = await promoteWaitlistedRsvp(attendanceTarget.id, entry.id);
+        setAttendanceRsvps((prev) =>
+          prev.map((item) =>
+            item.uid === entry.id
+              ? { ...item, rsvpStatus: 'confirmed', promotedAt: res.promotedAt }
+              : item
+          )
+        );
+      } else {
+        const res = await promoteWaitlistedGuestPass(attendanceTarget.id, entry.id);
+        setAttendanceGuestPasses((prev) =>
+          prev.map((item) =>
+            item.id === entry.id
+              ? { ...item, status: 'active', promotedAt: res.promotedAt }
+              : item
+          )
+        );
+      }
+      toast.success(`تمت ترقية «${entry.name}» إلى مقعد مؤكد بنجاح.`);
+    } catch (err) {
+      const msg = formatFirestoreUiError(err, 'تعذر ترقية الطلب من قائمة الانتظار.');
+      setErrorMessage(msg);
+      toast.error(msg);
+    } finally {
+      setPromotingId(null);
+    }
+  };
+
+  const handleToggleFeedbackHighlight = async (candidate: FeedbackModerationCandidate) => {
+    if (!attendanceTarget) return;
+    setModeratingFeedbackId(candidate.id);
+    setErrorMessage(null);
+    try {
+      const current = attendanceTarget.publicFeedbackHighlights ?? [];
+      const next = candidate.isPublished
+        ? current.filter((h) => h.id !== candidate.id)
+        : [
+            {
+              id: candidate.id,
+              rating: candidate.rating,
+              comment: candidate.sanitizedComment,
+              createdAt: candidate.createdAt,
+            },
+            ...current.filter((h) => h.id !== candidate.id),
+          ].slice(0, 6);
+      await updateEventPublicFeedbackHighlights(attendanceTarget.id, next);
+      toast.success(
+        candidate.isPublished
+          ? 'تم إخفاء المقتطف من العرض العام.'
+          : 'تم اعتماد ونشر المقتطف للزوار (دون إظهار الاسم).'
+      );
+    } catch (err) {
+      const msg = formatFirestoreUiError(err, 'تعذر تحديث مقتطفات التقييم العامة.');
+      setErrorMessage(msg);
+      toast.error(msg);
+    } finally {
+      setModeratingFeedbackId(null);
     }
   };
 
@@ -1045,15 +1163,23 @@ export function EventsSection({
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {filteredEvents.map((evt) => {
-            const isJoined =
-              (rsvpEventIds.includes(evt.id) || optimisticJoinedIds.includes(evt.id)) &&
-              !cancelledIds.includes(evt.id);
+            const isCancelled = cancelledIds.includes(evt.id);
+            const rawStatus = !isCancelled
+              ? userRsvpStatuses[evt.id] ??
+                (optimisticWaitlistIds.includes(evt.id)
+                  ? 'waitlisted'
+                  : optimisticJoinedIds.includes(evt.id) || rsvpEventIds.includes(evt.id)
+                    ? 'confirmed'
+                    : null)
+              : null;
+            const isJoined = rawStatus !== null;
             const canManageEvt = canManageSpecificEvent(evt);
             return (
               <div key={evt.id} className="flex flex-col">
                 <EventCard
                   evt={evt}
                   isJoined={isJoined}
+                  userRsvpStatus={rawStatus}
                   isFocused={focusedEventId === evt.id}
                   canManageThis={canManageEvt}
                   canScanQrAttendance={qrGrantedEventIds.includes(evt.id)}
@@ -1074,6 +1200,13 @@ export function EventsSection({
                   onEdit={openEditModal}
                   onDelete={(item) => void handleDeleteEvent(item)}
                   onQuickStatusUpdate={(item, st) => void handleQuickStatusUpdate(item, st)}
+                  onCalendarAdded={(item, ok) => {
+                    if (ok) {
+                      toast.success('تم تجهيز ملف التقويم (.ics)', item.title);
+                    } else {
+                      toast.info('تعذر تصدير التاريخ تلقائياً لهذه الفعالية.');
+                    }
+                  }}
                 />
                 {canManageEvt && (
                   <LinkedActivityTasksPanel
@@ -1168,6 +1301,9 @@ export function EventsSection({
             attendanceGuestPasses={attendanceGuestPasses}
             attendanceLoading={attendanceLoading}
             selectedSessionId={selectedSessionId}
+            canModerateFeedback={canManageSpecificEvent(attendanceTarget)}
+            promotingId={promotingId}
+            moderatingFeedbackId={moderatingFeedbackId}
             onSelectSessionId={setSelectedSessionId}
             onAddInlineSession={handleAddInlineSession}
             onClose={() => setAttendanceTargetId(null)}
@@ -1176,6 +1312,8 @@ export function EventsSection({
             onToggleGuestPassAttendance={(pass, sessId) =>
               void handleToggleGuestPassAttendance(pass, sessId)
             }
+            onPromoteWaitlistEntry={(entry) => void handlePromoteWaitlistEntry(entry)}
+            onToggleFeedbackHighlight={(cand) => void handleToggleFeedbackHighlight(cand)}
           />
         )}
 

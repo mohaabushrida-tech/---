@@ -3,11 +3,13 @@ import {
   CheckCircle2,
   Edit3,
   ExternalLink,
+  GripVertical,
   Link2,
   MessageSquare,
   Play,
   Trash2,
 } from 'lucide-react';
+import type { DragEvent } from 'react';
 import type { CouncilTask, TaskPriority, TaskStatus, UserRole } from '../../types/itsu';
 import { getTaskStatusLabel, isTaskOverdue } from '../../utils/metrics';
 import {
@@ -16,6 +18,7 @@ import {
   canHardDeleteTask,
   getAllowedNextTaskStatuses,
   getTaskCapabilityLabel,
+  isTaskDueWithin48Hours,
 } from '../../utils/taskWorkflow';
 import { CommitteeMarker } from '../CommitteeMarker';
 
@@ -40,6 +43,10 @@ interface TaskCardItemProps {
   onCancelTask: (task: CouncilTask) => void;
   onDelete: (task: CouncilTask) => void;
   onOpenActivity?: (kind: 'event' | 'initiative', id: string) => void;
+  draggable?: boolean;
+  isDragging?: boolean;
+  onDragStart?: (e: DragEvent<HTMLElement>, task: CouncilTask) => void;
+  onDragEnd?: () => void;
 }
 
 export function TaskCardItem({
@@ -57,8 +64,13 @@ export function TaskCardItem({
   onCancelTask,
   onDelete,
   onOpenActivity,
+  draggable = false,
+  isDragging = false,
+  onDragStart,
+  onDragEnd,
 }: TaskCardItemProps) {
   const overdue = isTaskOverdue(task.dueDate, task.status);
+  const dueSoon = !overdue && isTaskDueWithin48Hours(task.dueDate, task.status);
   const milestoneStats = calcTaskMilestoneProgress(task.milestones);
   const allowedStatuses = getAllowedNextTaskStatuses(task.status, userRole);
   const canDeleteHard = canManage && canHardDeleteTask(task.status, userRole);
@@ -71,21 +83,43 @@ export function TaskCardItem({
   ].filter(Boolean) as string[];
 
   return (
-    <article className="py-4 first:pt-0 last:pb-0 space-y-2.5">
+    <article
+      draggable={draggable}
+      onDragStart={draggable && onDragStart ? (e) => onDragStart(e, task) : undefined}
+      onDragEnd={draggable && onDragEnd ? () => onDragEnd() : undefined}
+      className={`py-4 first:pt-0 last:pb-0 space-y-2.5 transition-opacity ${
+        draggable ? 'cursor-grab active:cursor-grabbing' : ''
+      } ${isDragging ? 'opacity-45' : ''}`}
+    >
       <div className="flex items-center justify-between gap-2 text-xs text-[#475569] dark:text-[#94A3B8]">
-        <CommitteeMarker
-          committeeId={task.committeeId}
-          committeeName={task.committeeName}
-          compact
-        />
+        <div className="flex items-center gap-1 min-w-0">
+          {draggable && (
+            <GripVertical
+              className="w-3.5 h-3.5 shrink-0 text-[#94A3B8] dark:text-[#64748B]"
+              aria-hidden="true"
+            />
+          )}
+          <CommitteeMarker
+            committeeId={task.committeeId}
+            committeeName={task.committeeName}
+            compact
+          />
+        </div>
         <div className="flex items-center gap-1.5 shrink-0">
           {overdue && <span className="font-semibold text-[#B91C1C] dark:text-[#FCA5A5]">متأخرة</span>}
+          {dueSoon && (
+            <span className="font-semibold text-[#B45309] dark:text-[#FBBF24]">خلال 48 س</span>
+          )}
           {task.status === 'cancelled' && (
             <span className="font-semibold text-[#64748B] dark:text-[#94A3B8]">مؤرشفة</span>
           )}
           <span
             className={`font-mono-tabular ${
-              overdue ? 'text-[#B91C1C] dark:text-[#FCA5A5] font-semibold' : ''
+              overdue
+                ? 'text-[#B91C1C] dark:text-[#FCA5A5] font-semibold'
+                : dueSoon
+                  ? 'text-[#B45309] dark:text-[#FBBF24] font-semibold'
+                  : ''
             }`}
           >
             {task.dueDate}

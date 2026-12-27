@@ -1,4 +1,5 @@
 import {
+  Award,
   CalendarPlus,
   CheckCircle2,
   ClipboardCheck,
@@ -30,10 +31,18 @@ import {
   formatActivityTeamSummary,
   isSessionAttended,
 } from '../../utils/activityGovernance';
+import {
+  computeInitiativeWaitlistQueue,
+  isAttendanceSatisfiedForCertificate,
+} from '../../utils/initiativeEnhancements';
 import { lazyWithRetry } from '../../utils/lazyWithRetry';
 import type { ActivityTeamCandidate } from '../events/EventEditorModal';
 import type { QrScanOutcome } from '../QrAttendanceScanner';
-import { getInitiativeStatusLabel, getInitiativeStatusStyle } from './initiativeHelpers';
+import {
+  getApplicationStatusLabel,
+  getInitiativeStatusLabel,
+  getInitiativeStatusStyle,
+} from './initiativeHelpers';
 
 const PrintableAttendanceModal = lazyWithRetry(() =>
   import('../PrintableAttendanceModal').then((m) => ({ default: m.PrintableAttendanceModal }))
@@ -111,6 +120,8 @@ interface InitiativeManageTabProps {
   onReviewApplication: (app: InitiativeApplication, status: 'active' | 'rejected') => void;
   onToggleAttendance: (app: InitiativeApplication, sessionId?: string) => void;
   onDeleteApplication: (app: InitiativeApplication) => void;
+  canIssueOfficialCert?: boolean;
+  onIssueOrLinkCertificate?: (app: InitiativeApplication, manualCode?: string) => Promise<void>;
   qrOnlyInitiativeIds?: string[];
   onDistributeTasks?: (ini: Initiative) => void;
 }
@@ -184,6 +195,8 @@ export function InitiativeManageTab({
   onReviewApplication,
   onToggleAttendance,
   onDeleteApplication,
+  canIssueOfficialCert = false,
+  onIssueOrLinkCertificate,
   qrOnlyInitiativeIds = [],
   onDistributeTasks,
 }: InitiativeManageTabProps) {
@@ -202,6 +215,9 @@ export function InitiativeManageTab({
   const [inlineSessionDate, setInlineSessionDate] = useState('');
   const [savingInlineSession, setSavingInlineSession] = useState(false);
   const [printTargetInitiative, setPrintTargetInitiative] = useState<Initiative | null>(null);
+  const [certEditingAppId, setCertEditingAppId] = useState<string | null>(null);
+  const [certCodeInput, setCertCodeInput] = useState('');
+  const [certBusyId, setCertBusyId] = useState<string | null>(null);
 
   useEffect(() => {
     if (adminSuccess && !editingInitiative) {
@@ -232,6 +248,14 @@ export function InitiativeManageTab({
       : activeFilterSessions[0]?.id ?? null;
 
   const pendingApplicationsCount = filteredApplications.filter((a) => a.status === 'pending').length;
+  const waitlistApplicationsCount = filteredApplications.filter((a) => a.status === 'waitlisted').length;
+  const waitlistPositionById = new Map<string, number>();
+  for (const ini of manageableInitiatives) {
+    const queue = computeInitiativeWaitlistQueue(allApplications, ini.id);
+    for (const item of queue) {
+      waitlistPositionById.set(item.application.id, item.position);
+    }
+  }
   const attendanceParticipants = filteredApplications.filter(
     (a) => a.status === 'active' || a.status === 'ended'
   );
@@ -904,6 +928,7 @@ export function InitiativeManageTab({
               <span>
                 الطلبات والمراجعة ({filteredApplications.length})
                 {pendingApplicationsCount > 0 ? ` · ${pendingApplicationsCount} معلق` : ''}
+                {waitlistApplicationsCount > 0 ? ` · ${waitlistApplicationsCount} انتظار` : ''}
               </span>
             </button>
 
@@ -962,6 +987,7 @@ export function InitiativeManageTab({
               >
                 <option value="all">جميع الحالات</option>
                 <option value="pending">قيد المراجعة</option>
+                <option value="waitlisted">قائمة الانتظار</option>
                 <option value="active">مقبول (نشط)</option>
                 <option value="rejected">مرفوض</option>
               </select>
@@ -1023,13 +1049,15 @@ export function InitiativeManageTab({
                             : app.participantCardNumber}
                         </td>
                         <td className="py-3.5 px-4 font-semibold text-[#0F172A] dark:text-[#E2E8F0]">
-                          {ended
-                            ? 'منتهية'
-                            : app.status === 'active'
-                              ? 'مقبول'
-                              : app.status === 'rejected'
-                                ? 'مرفوض'
-                                : 'قيد المراجعة'}
+                          {ended ? (
+                            'منتهية'
+                          ) : app.status === 'waitlisted' ? (
+                            <span className="text-[#B45309] dark:text-[#FBBF24] font-mono-tabular">
+                              انتظار #{waitlistPositionById.get(app.id) ?? app.waitlistPosition ?? '—'}
+                            </span>
+                          ) : (
+                            getApplicationStatusLabel(app.status)
+                          )}
                         </td>
                         <td className="py-3.5 px-4">
                           {hasAnyAppButton ? (
@@ -1041,7 +1069,11 @@ export function InitiativeManageTab({
                                   className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#047857] text-white font-semibold hover:bg-[#065F46] whitespace-nowrap"
                                 >
                                   <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
-                                  <span>قبول وإصدار البطاقة</span>
+                                  <span>
+                                    {app.status === 'waitlisted'
+                                      ? 'ترقية لمقعد مؤكد'
+                                      : 'قبول وإصدار البطاقة'}
+                                  </span>
                                 </button>
                               )}
                               {appActions.showReject && (
@@ -1194,6 +1226,7 @@ export function InitiativeManageTab({
                       <th className="py-3.5 px-4">المبادرة</th>
                       <th className="py-3.5 px-4">البطاقة وسجل الجلسات</th>
                       <th className="py-3.5 px-4">تسجيل الحضور</th>
+                      <th className="py-3.5 px-4">الشهادة</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#E2E8F0] dark:divide-[#203959]">
@@ -1207,6 +1240,10 @@ export function InitiativeManageTab({
                           : iniSessions[0]?.id;
                       const attendedCurrent = isSessionAttended(app, rowSessionId);
                       const stats = computeParticipantAttendanceStats(app, iniSessions);
+                      const certEligible = isAttendanceSatisfiedForCertificate({
+                        record: app,
+                        initiative: ini,
+                      });
                       const appActions = getInitiativeApplicationActions(app.status, {
                         initiativeEnded: ended,
                         canDeleteInitiative,
@@ -1251,6 +1288,96 @@ export function InitiativeManageTab({
                             ) : (
                               <span className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">
                                 {ended ? 'منتهية' : 'مقيد'}
+                              </span>
+                            )}
+                          </td>
+                          <td className="py-3 px-4">
+                            {app.certificateCode ? (
+                              <span
+                                dir="ltr"
+                                className="inline-flex items-center gap-1 font-mono-tabular text-[11px] font-semibold text-[#047857] dark:text-[#34D399]"
+                              >
+                                <Award className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                <span>{app.certificateCode}</span>
+                              </span>
+                            ) : certEligible && onIssueOrLinkCertificate ? (
+                              certEditingAppId === app.id ? (
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <input
+                                    type="text"
+                                    dir="ltr"
+                                    value={certCodeInput}
+                                    onChange={(e) => setCertCodeInput(e.target.value)}
+                                    placeholder="ITSU-CERT-..."
+                                    aria-label={`رمز شهادة ${app.applicantName}`}
+                                    className="w-36 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] px-2 py-1 text-[11px] font-mono-tabular"
+                                  />
+                                  <button
+                                    type="button"
+                                    disabled={certBusyId === app.id}
+                                    onClick={async () => {
+                                      setCertBusyId(app.id);
+                                      try {
+                                        await onIssueOrLinkCertificate(
+                                          app,
+                                          certCodeInput.trim() || undefined
+                                        );
+                                        setCertEditingAppId(null);
+                                        setCertCodeInput('');
+                                      } finally {
+                                        setCertBusyId(null);
+                                      }
+                                    }}
+                                    className="px-2.5 py-1 rounded-lg bg-[#047857] text-white text-[11px] font-semibold disabled:opacity-50"
+                                  >
+                                    {certBusyId === app.id ? '...' : 'حفظ'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setCertEditingAppId(null);
+                                      setCertCodeInput('');
+                                    }}
+                                    className="px-1.5 py-1 text-[11px] text-[#64748B] hover:text-[#0F172A]"
+                                  >
+                                    إلغاء
+                                  </button>
+                                </div>
+                              ) : (
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  {canIssueOfficialCert && (
+                                    <button
+                                      type="button"
+                                      disabled={certBusyId === app.id}
+                                      onClick={async () => {
+                                        setCertBusyId(app.id);
+                                        try {
+                                          await onIssueOrLinkCertificate(app);
+                                        } finally {
+                                          setCertBusyId(null);
+                                        }
+                                      }}
+                                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#047857] text-white text-[11px] font-semibold hover:bg-[#065F46] whitespace-nowrap disabled:opacity-50"
+                                    >
+                                      <Award className="w-3.5 h-3.5" aria-hidden="true" />
+                                      <span>{certBusyId === app.id ? 'جارٍ الإصدار...' : 'إصدار شهادة'}</span>
+                                    </button>
+                                  )}
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setCertEditingAppId(app.id);
+                                      setCertCodeInput('');
+                                    }}
+                                    className="px-2 py-1.5 rounded-lg border border-[#CBD5E1] dark:border-[#244062] text-[11px] font-semibold text-[#0369A1] dark:text-[#7DD3FC] hover:bg-[#F0F9FF] dark:hover:bg-[#0C263B] whitespace-nowrap"
+                                  >
+                                    ربط رمز
+                                  </button>
+                                </div>
+                              )
+                            ) : (
+                              <span className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">
+                                {certEligible ? 'مؤهل' : 'بعد التحضير'}
                               </span>
                             )}
                           </td>

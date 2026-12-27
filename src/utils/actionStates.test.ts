@@ -133,6 +133,19 @@ test('getInitiativeApplicationActions hides approve/reject once decided or initi
   );
 
   assert.deepEqual(
+    getInitiativeApplicationActions('waitlisted', {
+      initiativeEnded: false,
+      canDeleteInitiative: false,
+    }),
+    {
+      showApprove: true,
+      showReject: true,
+      showAttendanceToggle: false,
+      showDelete: true,
+    }
+  );
+
+  assert.deepEqual(
     getInitiativeApplicationActions('active', {
       initiativeEnded: true,
       canDeleteInitiative: true,

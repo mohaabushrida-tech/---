@@ -139,6 +139,7 @@ interface UsePortalSubscriptionsParams {
   authUser: User | null;
   activeSection: NavSection;
   userRole: UserRole;
+  userCommitteeId?: string;
   grantedPermissions: PermissionKey[];
   userProfile: UserProfile | null;
   emailVerified?: boolean;
@@ -149,6 +150,7 @@ export function usePortalSubscriptions({
   authUser,
   activeSection,
   userRole,
+  userCommitteeId,
   grantedPermissions,
   userProfile,
   emailVerified,
@@ -650,9 +652,15 @@ export function usePortalSubscriptions({
       setTasks([]);
       return;
     }
-    const unsub = subscribeCouncilTasks(setTasks, tasksLimit);
+    const unsub = subscribeCouncilTasks(setTasks, {
+      uid: authUser.uid,
+      isExecutiveOrAbove: hasMinRole(userRole, 'executive'),
+      isCommitteeLeader: hasMinRole(userRole, 'committee_deputy'),
+      committeeId: userCommitteeId,
+      limitCount: tasksLimit,
+    });
     return () => unsub();
-  }, [authUser, isApprovedAccess, tasksLimit]);
+  }, [authUser, isApprovedAccess, userRole, userCommitteeId, tasksLimit]);
 
   useEffect(() => {
     if (
@@ -706,6 +714,7 @@ export function usePortalSubscriptions({
     const counts = await fetchAccurateDashboardCounts({
       canListUsers: Boolean(authUser && isApprovedAccess && canManageMembersOrCards),
       isApprovedMember: Boolean(authUser && isApprovedAccess),
+      canListAllTasks: Boolean(authUser && isApprovedAccess && hasMinRole(userRole, 'executive')),
       canListAllSupport: Boolean(authUser && isApprovedAccess && supportScope === 'all'),
       supportScope,
     });

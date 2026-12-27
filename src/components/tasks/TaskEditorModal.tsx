@@ -18,6 +18,8 @@ import {
   TASK_CAPABILITY_DEFINITIONS,
   getAllowedNextTaskStatuses,
   getTaskCapabilityMeta,
+  getWorkloadLevelLabel,
+  type MemberWorkloadStats,
 } from '../../utils/taskWorkflow';
 
 export interface AssignableTaskMember {
@@ -37,6 +39,7 @@ interface TaskEditorModalProps {
   scopedCommitteeId: string | null;
   userRole: UserRole;
   assignableMembers: AssignableTaskMember[];
+  workloadMap?: Map<string, MemberWorkloadStats>;
   formError: string | null;
   submitting: boolean;
   title: string;
@@ -79,6 +82,7 @@ export function TaskEditorModal({
   scopedCommitteeId,
   userRole,
   assignableMembers,
+  workloadMap,
   formError,
   submitting,
   title,
@@ -230,13 +234,39 @@ export function TaskEditorModal({
               {assignableMembers.length === 0 ? (
                 <option value="">لا يوجد أعضاء مجلس نشطين حالياً</option>
               ) : (
-                assignableMembers.map((m) => (
-                  <option key={m.uid} value={m.uid}>
-                    {m.label}
-                  </option>
-                ))
+                assignableMembers.map((m) => {
+                  const wl = workloadMap?.get(m.uid);
+                  const countText = wl ? ` · ${wl.activeCount} نشطة` : ' · متفرغ';
+                  return (
+                    <option key={m.uid} value={m.uid}>
+                      {m.label}
+                      {countText}
+                    </option>
+                  );
+                })
               )}
             </select>
+            {assigneeId && workloadMap && (() => {
+              const wl = workloadMap.get(assigneeId) ?? {
+                activeCount: 0,
+                overdueCount: 0,
+                highPriorityCount: 0,
+                level: 'free' as const,
+              };
+              const toneClass =
+                wl.level === 'overloaded'
+                  ? 'text-[#B91C1C] dark:text-[#FCA5A5]'
+                  : wl.level === 'busy'
+                    ? 'text-[#B45309] dark:text-[#FBBF24]'
+                    : 'text-[#047857] dark:text-[#34D399]';
+              return (
+                <p className={`text-[11px] font-semibold mt-1.5 font-mono-tabular ${toneClass}`}>
+                  عبء العضو الحالي: {getWorkloadLevelLabel(wl.level)} ({wl.activeCount} مهمة نشطة
+                  {wl.overdueCount > 0 ? ` · ${wl.overdueCount} متأخرة` : ''})
+                  {wl.level === 'overloaded' ? ' — يُنصح بتوزيع المهمة' : ''}
+                </p>
+              );
+            })()}
           </div>
 
           <div>
@@ -267,20 +297,36 @@ export function TaskEditorModal({
                 فريق مساند للمهمة (اختياري · {coAssigneeUids.length})
               </div>
               <div className="max-h-28 overflow-y-auto rounded-lg border border-[#E2E8F0] dark:border-[#203959] bg-[#F8FAFC] dark:bg-[#0B1120] p-2 grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                {coAssigneeCandidates.map((cand) => (
-                  <label
-                    key={cand.uid}
-                    className="flex items-center gap-2 text-xs text-[#0F172A] dark:text-[#E2E8F0] cursor-pointer px-2 py-1 rounded hover:bg-white dark:hover:bg-[#13253E]"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={coAssigneeUids.includes(cand.uid)}
-                      onChange={() => toggleCoAssignee(cand.uid)}
-                      className="rounded border-[#CBD5E1]"
-                    />
-                    <span className="truncate">{cand.name}</span>
-                  </label>
-                ))}
+                {coAssigneeCandidates.map((cand) => {
+                  const wl = workloadMap?.get(cand.uid);
+                  return (
+                    <label
+                      key={cand.uid}
+                      className="flex items-center justify-between gap-2 text-xs text-[#0F172A] dark:text-[#E2E8F0] cursor-pointer px-2 py-1 rounded hover:bg-white dark:hover:bg-[#13253E]"
+                    >
+                      <span className="flex items-center gap-2 min-w-0">
+                        <input
+                          type="checkbox"
+                          checked={coAssigneeUids.includes(cand.uid)}
+                          onChange={() => toggleCoAssignee(cand.uid)}
+                          className="rounded border-[#CBD5E1] shrink-0"
+                        />
+                        <span className="truncate">{cand.name}</span>
+                      </span>
+                      <span
+                        className={`text-[11px] font-mono-tabular shrink-0 ${
+                          wl?.level === 'overloaded'
+                            ? 'text-[#B91C1C] dark:text-[#FCA5A5] font-bold'
+                            : wl?.level === 'busy'
+                              ? 'text-[#B45309] dark:text-[#FBBF24] font-semibold'
+                              : 'text-[#64748B] dark:text-[#94A3B8]'
+                        }`}
+                      >
+                        {wl ? `${wl.activeCount} نشطة` : '0'}
+                      </span>
+                    </label>
+                  );
+                })}
               </div>
             </div>
           )}

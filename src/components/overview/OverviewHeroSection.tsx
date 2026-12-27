@@ -278,7 +278,7 @@ export function OverviewHeroSection({
 
         {showReformPillars && (
           <div
-            className={`pt-2.5 border-t flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs ${
+            className={`hidden sm:flex pt-2.5 border-t flex-wrap items-center gap-x-4 gap-y-1.5 text-xs ${
               isPrimaryBandHero
                 ? 'border-white/15 text-white/90'
                 : 'itsu-border-theme itsu-primary-text'

@@ -49,12 +49,20 @@ export type NewsCategory =
   | 'إعلان أكاديمي'
   | 'تقرير إنجاز';
 
+export type NewsPublicationStatus =
+  | 'draft'
+  | 'scheduled'
+  | 'published'
+  | 'archived';
+
 export interface NewsPost {
   id: string;
   title: string;
   summary: string;
   body: string;
   category: NewsCategory;
+  publicationStatus?: NewsPublicationStatus;
+  publishAt?: string;
   committeeId?: string;
   committeeName: string;
   imageDataUrl?: string;
@@ -110,6 +118,7 @@ export interface Initiative {
   location: string;
   capacity: number;
   acceptedCount?: number;
+  waitlistCount?: number;
   termLabel?: string;
   status: InitiativeStatus;
   formFields: InitiativeFormField[];
@@ -125,7 +134,12 @@ export interface Initiative {
   updatedAt: string;
 }
 
-export type InitiativeApplicationStatus = 'pending' | 'active' | 'rejected' | 'ended';
+export type InitiativeApplicationStatus =
+  | 'pending'
+  | 'waitlisted'
+  | 'active'
+  | 'rejected'
+  | 'ended';
 
 export interface InitiativeApplication {
   id: string;
@@ -140,8 +154,12 @@ export interface InitiativeApplication {
   responses: Record<string, string>;
   status: InitiativeApplicationStatus;
   participantCardNumber: string;
+  waitlistPosition?: number;
+  promotedAt?: string;
   attended?: boolean;
   attendanceBySession?: Record<string, ActivitySessionAttendanceRecord>;
+  certificateCode?: string;
+  certificateIssuedAt?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -155,8 +173,12 @@ export interface InitiativePass {
   department?: DepartmentName;
   status: InitiativeApplicationStatus;
   participantCardNumber: string;
+  waitlistPosition?: number;
+  promotedAt?: string;
   attended?: boolean;
   attendanceBySession?: Record<string, ActivitySessionAttendanceRecord>;
+  certificateCode?: string;
+  certificateIssuedAt?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -222,6 +244,13 @@ export interface CouncilProfile {
   tasksCompleted: number;
 }
 
+export interface EventPublicFeedbackHighlight {
+  id: string;
+  rating: number;
+  comment: string;
+  createdAt: string;
+}
+
 export interface AcademicEvent {
   id: string;
   title: string;
@@ -233,8 +262,10 @@ export interface AcademicEvent {
   location: string;
   capacity: number;
   attendeesCount: number;
+  waitlistCount?: number;
   ratingSum?: number;
   ratingCount?: number;
+  publicFeedbackHighlights?: EventPublicFeedbackHighlight[];
   termLabel?: string;
   status: 'upcoming' | 'ongoing' | 'completed';
   sessions?: ActivitySession[];
@@ -252,6 +283,8 @@ export interface AcademicEvent {
 export interface EventRsvp {
   uid: string;
   studentName: string;
+  rsvpStatus?: 'confirmed' | 'waitlisted';
+  promotedAt?: string;
   rating?: number;
   feedback?: string;
   attended?: boolean;
@@ -268,7 +301,8 @@ export interface EventGuestPass {
   studentName: string;
   department: DepartmentName;
   passCode: string;
-  status: 'active' | 'cancelled';
+  status: 'active' | 'waitlisted' | 'cancelled';
+  promotedAt?: string;
   attended?: boolean;
   attendanceBySession?: Record<string, ActivitySessionAttendanceRecord>;
   createdAt: string;

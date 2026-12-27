@@ -1,11 +1,35 @@
-import { CheckCircle2, Plus, Printer, QrCode, X } from 'lucide-react';
+import {
+  ArrowUpCircle,
+  CheckCircle2,
+  Clock,
+  Eye,
+  EyeOff,
+  Plus,
+  Printer,
+  QrCode,
+  Star,
+  X,
+} from 'lucide-react';
 import { Suspense, useState } from 'react';
-import type { AcademicEvent, ActivitySession, EventGuestPass, EventRsvp } from '../../types/itsu';
+import type {
+  AcademicEvent,
+  ActivitySession,
+  EventGuestPass,
+  EventRsvp,
+} from '../../types/itsu';
 import {
   buildSessionListWithLegacyFallback,
   computeParticipantAttendanceStats,
   isSessionAttended,
 } from '../../utils/activityGovernance';
+import {
+  buildFeedbackModerationCandidates,
+  computeUnifiedWaitlistQueue,
+  isWaitlistedGuestPass,
+  isWaitlistedRsvp,
+  type FeedbackModerationCandidate,
+  type WaitlistEntryItem,
+} from '../../utils/eventEnhancements';
 import { lazyWithRetry } from '../../utils/lazyWithRetry';
 import type { QrScanOutcome } from '../QrAttendanceScanner';
 
@@ -22,12 +46,17 @@ interface EventAttendanceModalProps {
   attendanceGuestPasses?: EventGuestPass[];
   attendanceLoading: boolean;
   selectedSessionId: string | null;
+  canModerateFeedback?: boolean;
+  promotingId?: string | null;
+  moderatingFeedbackId?: string | null;
   onSelectSessionId: (sessionId: string | null) => void;
   onAddInlineSession: (eventId: string, title: string, dateLabel?: string) => Promise<void>;
   onClose: () => void;
   onQrScanCode: (rawPayload: string) => Promise<QrScanOutcome>;
   onToggleAttendance: (rsvp: EventRsvp, sessionId?: string) => void;
   onToggleGuestPassAttendance?: (pass: EventGuestPass, sessionId?: string) => void;
+  onPromoteWaitlistEntry?: (entry: WaitlistEntryItem) => void;
+  onToggleFeedbackHighlight?: (candidate: FeedbackModerationCandidate) => void;
 }
 
 export function EventAttendanceModal({
@@ -36,12 +65,17 @@ export function EventAttendanceModal({
   attendanceGuestPasses = [],
   attendanceLoading,
   selectedSessionId,
+  canModerateFeedback = false,
+  promotingId = null,
+  moderatingFeedbackId = null,
   onSelectSessionId,
   onAddInlineSession,
   onClose,
   onQrScanCode,
   onToggleAttendance,
   onToggleGuestPassAttendance,
+  onPromoteWaitlistEntry,
+  onToggleFeedbackHighlight,
 }: EventAttendanceModalProps) {
   const [showAddSession, setShowAddSession] = useState(false);
   const [newSessionTitle, setNewSessionTitle] = useState('');
@@ -63,10 +97,23 @@ export function EventAttendanceModal({
     ? validSessions.find((s) => s.id === effectiveSessionId) ?? null
     : null;
 
-  const totalRegistered = attendanceRsvps.length + attendanceGuestPasses.length;
+  const confirmedRsvps = attendanceRsvps.filter((r) => !isWaitlistedRsvp(r));
+  const confirmedGuestPasses = attendanceGuestPasses.filter(
+    (p) => !isWaitlistedGuestPass(p) && p.status !== 'cancelled'
+  );
+  const waitlistQueue = computeUnifiedWaitlistQueue({
+    rsvps: attendanceRsvps,
+    guestPasses: attendanceGuestPasses,
+  });
+  const feedbackCandidates = buildFeedbackModerationCandidates({
+    rsvps: attendanceRsvps,
+    publishedHighlights: attendanceTarget.publicFeedbackHighlights,
+  });
+
+  const totalConfirmed = confirmedRsvps.length + confirmedGuestPasses.length;
   const presentCount =
-    attendanceRsvps.filter((r) => isSessionAttended(r, effectiveSessionId ?? undefined)).length +
-    attendanceGuestPasses.filter((p) => isSessionAttended(p, effectiveSessionId ?? undefined))
+    confirmedRsvps.filter((r) => isSessionAttended(r, effectiveSessionId ?? undefined)).length +
+    confirmedGuestPasses.filter((p) => isSessionAttended(p, effectiveSessionId ?? undefined))
       .length;
 
   const handleSaveInlineSession = async () => {
@@ -106,8 +153,9 @@ export function EventAttendanceModal({
                 كشف حضور فعالية: {attendanceTarget.title}
               </h3>
               <p className="text-xs text-[#475569] dark:text-[#94A3B8] font-mono-tabular">
-                إجمالي المسجلين: {totalRegistered} · الحضور{' '}
+                المقاعد المؤكدة: {totalConfirmed} · الحضور{' '}
                 {activeSession ? `في (${activeSession.title})` : 'الفعلي'}: {presentCount}
+                {waitlistQueue.length > 0 ? ` · قائمة الانتظار: ${waitlistQueue.length}` : ''}
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -224,15 +272,65 @@ export function EventAttendanceModal({
             <div className="py-10 text-center text-xs text-[#475569] dark:text-[#94A3B8]">
               جارٍ تحميل كشف المسجلين...
             </div>
-          ) : totalRegistered === 0 ? (
+          ) : totalConfirmed === 0 && waitlistQueue.length === 0 ? (
             <div className="py-10 text-center text-xs text-[#475569] dark:text-[#94A3B8]">
               لا يوجد طلبة مسجلون في هذه الفعالية حتى الآن.
             </div>
           ) : (
             <div className="overflow-y-auto space-y-3">
-              {attendanceRsvps.length > 0 && (
+              {waitlistQueue.length > 0 && (
+                <div className="border border-[#FDE68A] dark:border-[#784E14] rounded-lg overflow-hidden">
+                  <div className="px-3.5 py-2 bg-[#FFFBEB] dark:bg-[#3A280A] border-b border-[#FDE68A] dark:border-[#784E14] flex items-center justify-between text-[11px] font-bold text-[#B45309] dark:text-[#FCD34D]">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>قائمة الانتظار (مرتّبة زمنياً)</span>
+                    </span>
+                    <span className="font-mono-tabular">{waitlistQueue.length}</span>
+                  </div>
+                  <div className="divide-y divide-[#FDE68A]/60 dark:divide-[#784E14]/50">
+                    {waitlistQueue.map((entry) => (
+                      <div key={`${entry.kind}-${entry.id}`} className="p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+                        <div>
+                          <div className="flex items-center gap-2 font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                            <span className="font-mono-tabular text-[#B45309] dark:text-[#FCD34D]">
+                              #{entry.position}
+                            </span>
+                            <span>{entry.name}</span>
+                          </div>
+                          <div className="text-[11px] text-[#475569] dark:text-[#94A3B8] flex flex-wrap items-center gap-1.5 mt-0.5">
+                            <span>{entry.kind === 'guest_pass' ? 'تسجيل برقم القيد' : 'حساب عضو'}</span>
+                            {entry.kind === 'guest_pass' && (
+                              <>
+                                <span aria-hidden="true">·</span>
+                                <span dir="ltr" className="font-mono-tabular">{entry.studentId}</span>
+                                <span aria-hidden="true">·</span>
+                                <span>{entry.department}</span>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                        {onPromoteWaitlistEntry && (
+                          <button
+                            type="button"
+                            disabled={promotingId === entry.id}
+                            onClick={() => onPromoteWaitlistEntry(entry)}
+                            className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#047857] text-white text-xs font-semibold hover:opacity-90 disabled:opacity-50 whitespace-nowrap"
+                          >
+                            <ArrowUpCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>
+                              {promotingId === entry.id ? 'جارٍ الترقية...' : 'ترقية لمقعد مؤكد'}
+                            </span>
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {confirmedRsvps.length > 0 && (
                 <div className="divide-y divide-[#E2E8F0] dark:divide-[#203959] border border-[#E2E8F0] dark:border-[#203959] rounded-lg">
-                  {attendanceRsvps.map((rsvp) => {
+                  {confirmedRsvps.map((rsvp) => {
                     const attendedCurrent = isSessionAttended(
                       rsvp,
                       effectiveSessionId ?? undefined
@@ -276,17 +374,17 @@ export function EventAttendanceModal({
                 </div>
               )}
 
-              {attendanceGuestPasses.length > 0 && (
+              {confirmedGuestPasses.length > 0 && (
                 <div className="border border-[#BAE6FD] dark:border-[#1D4B73] rounded-lg overflow-hidden">
                   <div className="px-3.5 py-2 bg-[#F0F9FF] dark:bg-[#0C2A44] border-b border-[#BAE6FD] dark:border-[#1D4B73] flex items-center justify-between text-[11px] font-bold text-[#0369A1] dark:text-[#7DD3FC]">
                     <span className="inline-flex items-center gap-1.5">
                       <QrCode className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>تصاريح التسجيل السريع برقم القيد</span>
                     </span>
-                    <span className="font-mono-tabular">{attendanceGuestPasses.length}</span>
+                    <span className="font-mono-tabular">{confirmedGuestPasses.length}</span>
                   </div>
                   <div className="divide-y divide-[#E2E8F0] dark:divide-[#203959]">
-                    {attendanceGuestPasses.map((pass) => {
+                    {confirmedGuestPasses.map((pass) => {
                       const attendedCurrent = isSessionAttended(
                         pass,
                         effectiveSessionId ?? undefined
@@ -337,6 +435,60 @@ export function EventAttendanceModal({
                   </div>
                 </div>
               )}
+
+              {canModerateFeedback && onToggleFeedbackHighlight && feedbackCandidates.length > 0 && (
+                <div className="border border-[#E2E8F0] dark:border-[#203959] rounded-lg overflow-hidden">
+                  <div className="px-3.5 py-2 bg-[#F8FAFC] dark:bg-[#102238] border-b border-[#E2E8F0] dark:border-[#203959] flex items-center justify-between text-[11px] font-bold text-[#0F172A] dark:text-[#E2E8F0]">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Star className="w-3.5 h-3.5 text-[#D97706] dark:text-[#FBBF24]" aria-hidden="true" />
+                      <span>مراجعة ونشر مقتطفات التقييمات (بدون إظهار الأسماء)</span>
+                    </span>
+                    <span className="font-mono-tabular text-[#475569] dark:text-[#94A3B8]">
+                      {(attendanceTarget.publicFeedbackHighlights ?? []).length} منشورة
+                    </span>
+                  </div>
+                  <div className="divide-y divide-[#E2E8F0] dark:divide-[#203959]">
+                    {feedbackCandidates.map((cand) => (
+                      <div key={cand.id} className="p-3.5 flex items-start justify-between gap-3 text-xs">
+                        <div className="space-y-1">
+                          <div className="text-[#0F172A] dark:text-[#F1F5F9] leading-relaxed">
+                            «{cand.sanitizedComment}»
+                          </div>
+                          <div className="text-[11px] text-[#475569] dark:text-[#94A3B8] flex items-center gap-2">
+                            <span className="font-mono-tabular font-semibold text-[#D97706] dark:text-[#FBBF24]">
+                              {cand.rating}/5
+                            </span>
+                            <span aria-hidden="true">·</span>
+                            <span>{cand.studentName} (يُخفى عن الزوار)</span>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={moderatingFeedbackId === cand.id}
+                          onClick={() => onToggleFeedbackHighlight(cand)}
+                          className={`min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-semibold border whitespace-nowrap disabled:opacity-50 ${
+                            cand.isPublished
+                              ? 'bg-[#ECFDF5] dark:bg-[#0A2E26] text-[#047857] dark:text-[#6EE7B7] border-[#A7F3D0] dark:border-[#1A5247]'
+                              : 'bg-white dark:bg-[#102238] text-[#475569] dark:text-[#CBD5E1] border-[#CBD5E1] dark:border-[#244166]'
+                          }`}
+                        >
+                          {cand.isPublished ? (
+                            <>
+                              <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>إخفاء من العام</span>
+                            </>
+                          ) : (
+                            <>
+                              <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>اعتماد ونشر</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -354,13 +506,13 @@ export function EventAttendanceModal({
             directorName={attendanceTarget.directorName}
             sessions={validSessions}
             participants={[
-              ...attendanceRsvps.map((r) => ({
+              ...confirmedRsvps.map((r) => ({
                 name: r.studentName,
                 academicId: r.uid,
                 attended: r.attended,
                 attendanceBySession: r.attendanceBySession,
               })),
-              ...attendanceGuestPasses.map((p) => ({
+              ...confirmedGuestPasses.map((p) => ({
                 name: p.studentName,
                 academicId: p.studentId,
                 cardCode: p.passCode,

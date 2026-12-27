@@ -7,8 +7,13 @@ import {
   calcTaskMilestoneProgress,
   canCancelTask,
   canHardDeleteTask,
+  canMoveTaskToStatus,
   canReopenCompletedTask,
+  computeMemberWorkloadMap,
+  filterVisibleTasksForUser,
   getAllowedNextTaskStatuses,
+  getWorkloadLevelLabel,
+  isTaskDueWithin48Hours,
   isTaskParticipant,
   isTaskReadyToAccept,
   resolveActiveTaskCapabilities,
@@ -253,3 +258,130 @@ test('buildMemberAchievementSummary calculates verified completed tasks, on-time
   assert.equal(summary.coordinatedInitiativesCount, 1);
   assert.equal(summary.capabilitiesFulfilledCount, 1);
 });
+
+test('filterVisibleTasksForUser enforces visitor, member, committee leader, and executive scoping', () => {
+  const tasks: CouncilTask[] = [
+    makeTask('t_tech_u1', { committeeId: 'technical', assigneeUid: 'u1' }),
+    makeTask('t_tech_u2_co', {
+      committeeId: 'technical',
+      assigneeUid: 'u2',
+      coAssigneeUids: ['u1'],
+    }),
+    makeTask('t_media_u3', { committeeId: 'media', assigneeUid: 'u3' }),
+  ];
+
+  assert.deepEqual(
+    filterVisibleTasksForUser({ tasks, uid: null, role: 'student', isApprovedMember: false }),
+    []
+  );
+  assert.deepEqual(
+    filterVisibleTasksForUser({ tasks, uid: 'u1', role: 'council_member', committeeId: 'technical', isApprovedMember: false }),
+    []
+  );
+  assert.deepEqual(
+    filterVisibleTasksForUser({
+      tasks,
+      uid: 'u1',
+      role: 'council_member',
+      committeeId: 'technical',
+      isApprovedMember: true,
+    }).map((t) => t.id),
+    ['t_tech_u1', 't_tech_u2_co']
+  );
+  assert.deepEqual(
+    filterVisibleTasksForUser({
+      tasks,
+      uid: 'head_media',
+      role: 'committee_head',
+      committeeId: 'media',
+      isApprovedMember: true,
+    }).map((t) => t.id),
+    ['t_media_u3']
+  );
+  assert.deepEqual(
+    filterVisibleTasksForUser({
+      tasks,
+      uid: 'u1',
+      role: 'committee_deputy',
+      committeeId: 'media',
+      isApprovedMember: true,
+    }).map((t) => t.id),
+    ['t_tech_u1', 't_tech_u2_co', 't_media_u3']
+  );
+  assert.equal(
+    filterVisibleTasksForUser({
+      tasks,
+      uid: 'exec_1',
+      role: 'executive',
+      committeeId: 'media',
+      isApprovedMember: true,
+    }).length,
+    3
+  );
+});
+
+test('computeMemberWorkloadMap counts active, overdue, and high-priority tasks across assignees', () => {
+  const nowMs = Date.parse('2026-12-15T12:00:00Z');
+  const tasks: CouncilTask[] = [
+    makeTask('t1', { assigneeUid: 'u1', status: 'in_progress', dueDate: '2026-12-10', priority: 'high' }),
+    makeTask('t2', { assigneeUid: 'u2', coAssigneeUids: ['u1'], status: 'pending', dueDate: '2026-12-20' }),
+    makeTask('t3', { assigneeUid: 'u1', status: 'submitted_review', dueDate: '2026-12-22' }),
+    makeTask('t4', { assigneeUid: 'u1', status: 'completed', dueDate: '2026-12-01' }),
+    makeTask('t5', { assigneeUid: 'u1', status: 'pending', dueDate: '2026-12-25' }),
+    makeTask('t6', { assigneeUid: 'u1', status: 'pending', dueDate: '2026-12-26' }),
+  ];
+
+  const map = computeMemberWorkloadMap(tasks, { excludeTaskId: 't6', nowMs });
+  const u1 = map.get('u1');
+  assert.ok(u1);
+  assert.equal(u1.activeCount, 4);
+  assert.equal(u1.overdueCount, 1);
+  assert.equal(u1.highPriorityCount, 1);
+  assert.equal(u1.level, 'busy');
+  assert.equal(getWorkloadLevelLabel(u1.level), 'مشغول');
+
+  const u2 = map.get('u2');
+  assert.ok(u2);
+  assert.equal(u2.activeCount, 1);
+  assert.equal(u2.level, 'balanced');
+});
+
+test('isTaskDueWithin48Hours detects active tasks expiring within 48 hours without overlapping overdue', () => {
+  const nowMs = Date.parse('2026-12-15T12:00:00Z');
+  assert.equal(isTaskDueWithin48Hours('2026-12-14', 'in_progress', nowMs), false);
+  assert.equal(isTaskDueWithin48Hours('2026-12-15', 'pending', nowMs), true);
+  assert.equal(isTaskDueWithin48Hours('2026-12-16', 'in_progress', nowMs), true);
+  assert.equal(isTaskDueWithin48Hours('2026-12-20', 'pending', nowMs), false);
+  assert.equal(isTaskDueWithin48Hours('2026-12-15', 'completed', nowMs), false);
+});
+
+test('canMoveTaskToStatus enforces allowed drag-and-drop transitions and actor role permissions', () => {
+  const pendingTask = makeTask('t_drag', { assigneeUid: 'u1', status: 'pending' });
+  assert.equal(
+    canMoveTaskToStatus({ task: pendingTask, targetStatus: 'in_progress', userRole: 'council_member', userUid: 'u1' }),
+    true
+  );
+  assert.equal(
+    canMoveTaskToStatus({ task: pendingTask, targetStatus: 'completed', userRole: 'council_member', userUid: 'u1' }),
+    false
+  );
+  assert.equal(
+    canMoveTaskToStatus({ task: pendingTask, targetStatus: 'in_progress', userRole: 'council_member', userUid: 'stranger' }),
+    false
+  );
+  const reviewTask = makeTask('t_rev', { assigneeUid: 'u1', status: 'submitted_review' });
+  assert.equal(
+    canMoveTaskToStatus({ task: reviewTask, targetStatus: 'completed', userRole: 'council_member', userUid: 'u1' }),
+    false
+  );
+  assert.equal(
+    canMoveTaskToStatus({ task: reviewTask, targetStatus: 'completed', userRole: 'committee_head', userUid: 'head_1' }),
+    true
+  );
+  const doneTask = makeTask('t_done', { assigneeUid: 'u1', status: 'completed' });
+  assert.equal(
+    canMoveTaskToStatus({ task: doneTask, targetStatus: 'in_progress', userRole: 'super_admin', userUid: 'admin_1' }),
+    false
+  );
+});
+

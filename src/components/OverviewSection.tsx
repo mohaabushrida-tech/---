@@ -15,9 +15,14 @@ import type {
 } from '../types/itsu';
 import { resolveHomeCustomization } from '../utils/homeConfig';
 import { resolvePublicMetricsDisplay, type MonthlyPerformanceReport } from '../utils/metrics';
+import {
+  buildOverviewHighlights,
+  sortUpcomingEventsByNearestDate,
+} from '../utils/overviewHighlights';
 import { ArchitecturalReveal } from './motion/MotionPrimitives';
-import { MemberDailyStrip } from './overview/MemberDailyStrip';
+import { MemberDailyStrip, type MemberDailyActionSummary } from './overview/MemberDailyStrip';
 import { OverviewHeroSection } from './overview/OverviewHeroSection';
+import { OverviewHighlightsStrip } from './overview/OverviewHighlightsStrip';
 import { OverviewPhotoLightbox } from './overview/OverviewPhotoLightbox';
 import { OverviewPublicSections } from './overview/OverviewPublicSections';
 import { FeaturedStudiosStrip } from './studios/FeaturedStudiosStrip';
@@ -30,6 +35,10 @@ interface OverviewSectionProps {
   userCommitteeId?: string;
   hasMediaPermission?: boolean;
   pendingTasksCount?: number;
+  actionSummary?: MemberDailyActionSummary;
+  canAccessCommitteeHub?: boolean;
+  canAccessTasks?: boolean;
+  canViewShowcase?: boolean;
   committees: Committee[];
   councilProfiles?: CouncilProfile[];
   activeTermLabel?: string;
@@ -42,6 +51,7 @@ interface OverviewSectionProps {
   isSettingsLoading?: boolean;
   report: MonthlyPerformanceReport;
   onNavigate: (section: NavSection) => void;
+  onOpenTask?: (taskId: string) => void;
   onOpenQuickJump?: () => void;
   onJoinCommittee?: (committeeName: string) => void;
   onRequireAuth: () => void;
@@ -55,6 +65,10 @@ export function OverviewSection({
   userCommitteeId,
   hasMediaPermission = false,
   pendingTasksCount = 0,
+  actionSummary,
+  canAccessCommitteeHub = true,
+  canAccessTasks = true,
+  canViewShowcase = false,
   committees,
   activeTermLabel,
   mediaPhotos,
@@ -66,6 +80,7 @@ export function OverviewSection({
   isSettingsLoading = false,
   report,
   onNavigate,
+  onOpenTask,
   onOpenQuickJump,
   onJoinCommittee,
   onRequireAuth,
@@ -140,13 +155,20 @@ export function OverviewSection({
       .slice(0, resolvedHome.newsLimit);
   }, [newsPosts, resolvedHome.newsLimit]);
 
-  const upcomingEvents = useMemo(() => {
-    return events
-      .filter((ev) => ev.status !== 'completed')
-      .slice()
-      .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''))
-      .slice(0, resolvedHome.eventsLimit);
-  }, [events, resolvedHome.eventsLimit]);
+  const upcomingEvents = useMemo(
+    () => sortUpcomingEventsByNearestDate(events).slice(0, resolvedHome.eventsLimit),
+    [events, resolvedHome.eventsLimit]
+  );
+
+  const highlights = useMemo(
+    () =>
+      buildOverviewHighlights({
+        events,
+        initiatives,
+        newsPosts,
+      }),
+    [events, initiatives, newsPosts]
+  );
 
   const resolvedMetrics = useMemo(
     () => resolvePublicMetricsDisplay(report, unionSettings),
@@ -178,16 +200,30 @@ export function OverviewSection({
         onNavigateSupport={() => onNavigate('support')}
       />
 
+      {highlights.hasAny && (
+        <ArchitecturalReveal delay={0.02}>
+          <OverviewHighlightsStrip
+            highlights={highlights}
+            radiusClass={radiusClass}
+            onNavigate={onNavigate}
+          />
+        </ArchitecturalReveal>
+      )}
+
       {isMemberView && (
         <>
-          <ArchitecturalReveal delay={0.02}>
+          <ArchitecturalReveal delay={0.03}>
             <MemberDailyStrip
               userName={userName}
               userRole={userRole}
               userCommitteeId={userCommitteeId}
               hasMediaPermission={hasMediaPermission}
               pendingTasksCount={pendingTasksCount}
+              actionSummary={actionSummary}
+              canAccessCommitteeHub={canAccessCommitteeHub}
+              canAccessTasks={canAccessTasks}
               onNavigate={onNavigate}
+              onOpenTask={onOpenTask}
               onOpenQuickJump={onOpenQuickJump}
             />
           </ArchitecturalReveal>
@@ -214,6 +250,7 @@ export function OverviewSection({
             resolvedTerm={resolvedTerm}
             radiusClass={radiusClass}
             isApprovedMember={isApprovedMember}
+            canViewShowcase={canViewShowcase}
             initiatives={initiatives}
             newsPosts={newsPosts}
             events={events}

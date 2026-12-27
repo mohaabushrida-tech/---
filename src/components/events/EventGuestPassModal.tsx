@@ -1,8 +1,20 @@
-import { CheckCircle2, Copy, Download, Printer, QrCode, Search, X } from 'lucide-react';
+import {
+  CalendarPlus,
+  CheckCircle2,
+  Clock,
+  Copy,
+  Download,
+  Printer,
+  QrCode,
+  Search,
+  X,
+} from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { lookupEventGuestPass, registerEventGuestPass } from '../../services/itsuService';
 import type { AcademicEvent, DepartmentName, EventGuestPass } from '../../types/itsu';
 import { formatFirestoreUiError } from '../../utils/errorMessages';
+import { downloadEventIcs, isEventFull } from '../../utils/eventEnhancements';
+import { parseFlexibleActivityDate } from '../../utils/portalCalendar';
 import { downloadEventPassPng, triggerIsolatedPrint } from '../../utils/printSystem';
 import { buildEventPassQrPayload } from '../../utils/qrAttendance';
 import { eventGuestPassSchema, getFirstZodErrorMessage } from '../../utils/schemas';
@@ -46,6 +58,9 @@ export function EventGuestPassModal({
 
   if (!event) return null;
 
+  const isFull = isEventFull(event);
+  const canExportIcs = parseFlexibleActivityDate(event.dateLabel) !== null;
+
   const handleRegisterSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
@@ -70,10 +85,15 @@ export function EventGuestPassModal({
       });
       setIssuedPass(res.pass);
       setAlreadyExisted(res.alreadyExisted);
+      const isWaitlisted = res.pass.status === 'waitlisted';
       toast.success(
         res.alreadyExisted
-          ? 'تم استرجاع تصريح الحضور المسجل مسبقاً'
-          : 'تم إصدار تصريح الحضور السريع بنجاح',
+          ? isWaitlisted
+            ? 'طلبك موجود في قائمة الانتظار'
+            : 'تم استرجاع تصريح الحضور المسجل مسبقاً'
+          : isWaitlisted
+            ? 'تم تسجيلك في قائمة الانتظار بنجاح'
+            : 'تم إصدار تصريح الحضور السريع بنجاح',
         res.pass.passCode
       );
     } catch (err) {
@@ -118,6 +138,8 @@ export function EventGuestPassModal({
     }
   };
 
+  const isIssuedWaitlisted = issuedPass?.status === 'waitlisted';
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#0F172A]/55 dark:bg-[#020617]/80 backdrop-blur-[2px]"
@@ -141,7 +163,7 @@ export function EventGuestPassModal({
               id="guest-pass-modal-title"
               className="font-display text-base sm:text-lg font-extrabold text-[#0F172A] dark:text-[#F1F5F9]"
             >
-              التسجيل السريع برقم القيد
+              {isFull ? 'قائمة الانتظار برقم القيد' : 'التسجيل السريع برقم القيد'}
             </h3>
             <p className="text-xs text-[#475569] dark:text-[#94A3B8] mt-0.5">
               {event.title} · {event.dateLabel}
@@ -159,23 +181,41 @@ export function EventGuestPassModal({
 
         {issuedPass ? (
           <div className="space-y-4">
-            <div className="p-3.5 rounded-lg bg-[#ECFDF5] dark:bg-[#0A2E26] border border-[#A7F3D0] dark:border-[#1A5247] text-xs text-[#047857] dark:text-[#6EE7B7] flex items-center gap-2 font-semibold">
-              <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>
-                {alreadyExisted
-                  ? 'هذا التصريح مسجل مسبقاً ومعتمد للتحضير المباشر عبر QR.'
-                  : 'تم إصدار تصريح الحضور الرقمي بنجاح؛ احتفظ برمز QR لإبرازه عند الدخول.'}
-              </span>
-            </div>
+            {isIssuedWaitlisted ? (
+              <div className="p-3.5 rounded-lg bg-[#FFFBEB] dark:bg-[#3A280A] border border-[#FDE68A] dark:border-[#784E14] text-xs text-[#B45309] dark:text-[#FCD34D] flex items-start gap-2 font-semibold leading-relaxed">
+                <Clock className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                <span>
+                  {alreadyExisted
+                    ? 'طلبك ما زال في قائمة الانتظار. يمكنك إعادة الاستعلام برقم القيد لاحقاً للتحقق من الترقية لمقعد مؤكد.'
+                    : 'تم تسجيلك في قائمة الانتظار بنجاح. عند توفر مقعد سيقوم المنظم بترقية طلبك، ويمكنك التحقق عبر تبويب «استعلام برقم القيد».'}
+                </span>
+              </div>
+            ) : (
+              <div className="p-3.5 rounded-lg bg-[#ECFDF5] dark:bg-[#0A2E26] border border-[#A7F3D0] dark:border-[#1A5247] text-xs text-[#047857] dark:text-[#6EE7B7] flex items-center gap-2 font-semibold">
+                <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>
+                  {alreadyExisted
+                    ? 'هذا التصريح مسجل مسبقاً ومعتمد للتحضير المباشر عبر QR.'
+                    : 'تم إصدار تصريح الحضور الرقمي بنجاح؛ احتفظ برمز QR لإبرازه عند الدخول.'}
+                </span>
+              </div>
+            )}
 
             <div
               ref={passCardRef}
               className="itsu-keep-light p-4 sm:p-5 rounded-xl bg-[#F8FAFC] dark:bg-[#102238] border border-[#CBD5E1] dark:border-[#244166] flex flex-col sm:flex-row items-center gap-4"
             >
-              <QrCodeSvg
-                value={buildEventPassQrPayload(issuedPass.id, issuedPass.studentId)}
-                size={112}
-              />
+              {!isIssuedWaitlisted ? (
+                <QrCodeSvg
+                  value={buildEventPassQrPayload(issuedPass.id, issuedPass.studentId)}
+                  size={112}
+                />
+              ) : (
+                <div className="w-24 h-24 rounded-xl bg-[#FFFBEB] dark:bg-[#3A280A] border border-[#FDE68A] dark:border-[#784E14] flex flex-col items-center justify-center text-[#B45309] dark:text-[#FCD34D] shrink-0">
+                  <Clock className="w-7 h-7 mb-1" aria-hidden="true" />
+                  <span className="text-[11px] font-bold">قائمة انتظار</span>
+                </div>
+              )}
               <div className="flex-1 text-center sm:text-right space-y-1.5 text-xs">
                 <div className="font-display text-base font-extrabold text-[#0F172A] dark:text-[#F1F5F9]">
                   {issuedPass.studentName}
@@ -204,34 +244,51 @@ export function EventGuestPassModal({
                     <Copy className="w-3 h-3" aria-hidden="true" />
                     <span>نسخ الرمز</span>
                   </button>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      const qrSvg = passCardRef.current?.querySelector('svg') as SVGSVGElement | null;
-                      await downloadEventPassPng({
-                        filename: `ITSU-Pass-${issuedPass.passCode}`,
-                        eventTitle: event.title,
-                        dateLabel: event.dateLabel,
-                        studentName: issuedPass.studentName,
-                        studentId: issuedPass.studentId,
-                        department: issuedPass.department,
-                        passCode: issuedPass.passCode,
-                        qrSvgElement: qrSvg,
-                      });
-                    }}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#047857] text-white text-[11px] font-semibold"
-                  >
-                    <Download className="w-3 h-3" aria-hidden="true" />
-                    <span>حفظ PNG</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => triggerIsolatedPrint(passCardRef.current, 'a5-landscape')}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#0F172A] text-white text-[11px] font-semibold"
-                  >
-                    <Printer className="w-3 h-3" aria-hidden="true" />
-                    <span>طباعة</span>
-                  </button>
+                  {canExportIcs && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const ok = downloadEventIcs(event);
+                        if (ok) toast.success('تم تجهيز ملف التقويم (.ics)', event.title);
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[#A7F3D0] dark:border-[#1A5247] bg-[#ECFDF5] dark:bg-[#0A2E26] text-[11px] font-semibold text-[#047857] dark:text-[#6EE7B7]"
+                    >
+                      <CalendarPlus className="w-3 h-3" aria-hidden="true" />
+                      <span>أضف للتقويم</span>
+                    </button>
+                  )}
+                  {!isIssuedWaitlisted && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const qrSvg = passCardRef.current?.querySelector('svg') as SVGSVGElement | null;
+                          await downloadEventPassPng({
+                            filename: `ITSU-Pass-${issuedPass.passCode}`,
+                            eventTitle: event.title,
+                            dateLabel: event.dateLabel,
+                            studentName: issuedPass.studentName,
+                            studentId: issuedPass.studentId,
+                            department: issuedPass.department,
+                            passCode: issuedPass.passCode,
+                            qrSvgElement: qrSvg,
+                          });
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#047857] text-white text-[11px] font-semibold"
+                      >
+                        <Download className="w-3 h-3" aria-hidden="true" />
+                        <span>حفظ PNG</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => triggerIsolatedPrint(passCardRef.current, 'a5-landscape')}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#0F172A] text-white text-[11px] font-semibold"
+                      >
+                        <Printer className="w-3 h-3" aria-hidden="true" />
+                        <span>طباعة</span>
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
             </div>
@@ -271,8 +328,12 @@ export function EventGuestPassModal({
                     : 'text-[#475569] dark:text-[#94A3B8]'
                 }`}
               >
-                <QrCode className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>تسجيل فوري جديد</span>
+                {isFull ? (
+                  <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+                ) : (
+                  <QrCode className="w-3.5 h-3.5" aria-hidden="true" />
+                )}
+                <span>{isFull ? 'تسجيل في الانتظار' : 'تسجيل فوري جديد'}</span>
               </button>
               <button
                 type="button"
@@ -290,6 +351,12 @@ export function EventGuestPassModal({
                 <span>استعلام برقم القيد</span>
               </button>
             </div>
+
+            {isFull && mode === 'register' && (
+              <div className="p-3 rounded-lg bg-[#FFFBEB] dark:bg-[#3A280A] border border-[#FDE68A] dark:border-[#784E14] text-xs text-[#B45309] dark:text-[#FCD34D] leading-relaxed">
+                اكتملت المقاعد المؤكدة حالياً؛ سيُضاف طلبك تلقائياً إلى <strong>قائمة الانتظار</strong>، وعند توفر مقعد سيقوم المنظم بترقيته.
+              </div>
+            )}
 
             {errorMessage && (
               <div
@@ -361,7 +428,9 @@ export function EventGuestPassModal({
                 </div>
 
                 <p className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
-                  يتيح لك هذا النموذج الحصول على تصريح حضور فوري برمز QR دون الحاجة لإنشاء حساب عضوية مسبق.
+                  {isFull
+                    ? 'يتيح لك هذا النموذج حجز دورك في قائمة الانتظار دون الحاجة لإنشاء حساب عضوية مسبق.'
+                    : 'يتيح لك هذا النموذج الحصول على تصريح حضور فوري برمز QR دون الحاجة لإنشاء حساب عضوية مسبق.'}
                 </p>
 
                 <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E2E8F0] dark:border-[#203959]">
@@ -377,7 +446,11 @@ export function EventGuestPassModal({
                     disabled={submitting}
                     className="px-4 py-2 rounded-lg itsu-btn-growth-gradient text-xs font-bold disabled:opacity-60"
                   >
-                    {submitting ? 'جارٍ الإصدار...' : 'إصدار تصريح الحضور'}
+                    {submitting
+                      ? 'جارٍ التسجيل...'
+                      : isFull
+                        ? 'الانضمام لقائمة الانتظار'
+                        : 'إصدار تصريح الحضور'}
                   </button>
                 </div>
               </form>

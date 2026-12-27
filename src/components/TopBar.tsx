@@ -2,7 +2,6 @@ import {
   Bell,
   ChevronDown,
   IdCard,
-  LayoutDashboard,
   LogIn,
   LogOut,
   Menu,
@@ -34,11 +33,11 @@ import {
   ADMIN_SUBTAB_ICONS,
   APPROVED_MEMBER_TOP_NAV_ITEMS,
   MEDIA_SUBTAB_ICONS,
-  MOBILE_SECTION_ICONS,
   PUBLIC_NAV_ITEMS,
   SECONDARY_PUBLIC_NAV_ITEMS,
   STANDALONE_STUDIO_NAV_ITEMS,
   WORKSPACE_NAV_ITEMS,
+  MOBILE_SECTION_ICONS,
 } from './topbar/topBarConfig';
 
 interface TopBarProps {
@@ -84,8 +83,6 @@ interface TopBarProps {
   onSelectStudioTool?: (studioId: Exclude<StudioId, 'media'>, tabId: string) => void;
   onOpenQuickJump?: () => void;
 }
-
-
 
 export function TopBar({
   activeSection,
@@ -134,6 +131,7 @@ export function TopBar({
   const drawerPanelRef = useRef<HTMLElement>(null);
   const moreMenuRef = useRef<HTMLDivElement>(null);
   const isPrimaryHeader = chromeStyle === 'dual_primary';
+
   const resolvedDesktopBrand =
     brandName.trim() === 'اتحاد الطلبة' || !brandName.trim()
       ? 'اتحاد طلبة تقنية المعلومات'
@@ -150,6 +148,7 @@ export function TopBar({
     visibleSections.includes(item.id)
   );
   const isSecondaryActive = secondaryNavItems.some((item) => item.id === activeSection);
+  const hasDesktopMoreMenu = secondaryNavItems.length > 0 || Boolean(userEmail);
 
   const bottomNavItems = getMobileBottomNavSections(visibleSections, isApprovedMember);
   const bottomNavIds = new Set(bottomNavItems.map((item) => item.id));
@@ -167,14 +166,17 @@ export function TopBar({
   const visibleStandaloneStudios = isApprovedMember
     ? STANDALONE_STUDIO_NAV_ITEMS.filter((item) => {
         if (item.id === 'media_studio') {
-          return visibleSections.includes('media_studio') || visibleSections.includes('media_admin') || visibleMediaStudioTabs.length > 0;
+          return (
+            visibleSections.includes('media_studio') ||
+            visibleSections.includes('media_admin') ||
+            visibleMediaStudioTabs.length > 0
+          );
         }
         return visibleSections.includes(item.id);
       })
     : [];
 
   const notificationBadgeCount = unreadNotificationsCount;
-
   const notificationButtonLabel = isApprovedMember
     ? 'التنبيهات'
     : hasInitiativeNotifications
@@ -210,15 +212,15 @@ export function TopBar({
   return (
     <>
       <header
-        className={`sticky top-0 z-40 border-b itsu-border-theme shadow-[0_2px_10px_rgba(2,132,199,0.06)] dark:shadow-[0_4px_18px_rgba(2,6,23,0.45)] print:hidden ${
+        className={`sticky top-0 z-40 border-b itsu-border-theme shadow-[0_2px_10px_rgba(2,132,199,0.05)] dark:shadow-[0_4px_18px_rgba(2,6,23,0.45)] print:hidden ${
           isPrimaryHeader
             ? 'itsu-gradient-bg border-white/15'
             : 'bg-gradient-to-l from-[#EEF7FF]/92 via-white/95 to-[#ECFDF5]/92 dark:from-[#0C1A2E]/95 dark:via-[#0A1525]/96 dark:to-[#0A2022]/95 backdrop-blur-md itsu-primary-text'
         }`}
       >
         <div className="h-[3px] w-full itsu-identity-ribbon" aria-hidden="true" />
-        <div className="max-w-[1360px] mx-auto px-3 xl:px-6 h-[56px] lg:h-[68px] flex items-center justify-between gap-2 xl:gap-4">
-          {/* Zone 1: Single-Line Institutional Brand Lockup */}
+        <div className="max-w-[1360px] mx-auto px-3.5 xl:px-6 h-[56px] lg:h-[66px] flex items-center justify-between gap-2 xl:gap-4">
+          {/* Zone 1: Clean Institutional Brand Lockup */}
           <button
             type="button"
             data-intro-target="brand"
@@ -243,19 +245,10 @@ export function TopBar({
             <span className="hidden lg:inline xl:hidden font-display text-[14px] font-extrabold tracking-tight whitespace-nowrap">
               {resolvedMobileBrand}
             </span>
-            <span
-              className={`hidden 2xl:inline-flex items-center font-mono-tabular text-[10px] font-bold tracking-[0.18em] pr-2.5 border-r ${
-                isPrimaryHeader
-                  ? 'border-white/25 text-white/80'
-                  : 'itsu-border-theme itsu-accent-text'
-              }`}
-            >
-              {brandCode}
-            </span>
           </button>
 
-          {/* Zone 2: Clean Typographic Navigation */}
-          <nav className="hidden lg:flex items-center gap-1 xl:gap-3" aria-label="التنقل الرئيسي">
+          {/* Zone 2: Clean Single-Line Desktop Navigation */}
+          <nav className="hidden lg:flex items-center gap-1 xl:gap-2.5" aria-label="التنقل الرئيسي">
             {navItems.map((item) => {
               const isActive = activeSection === item.id;
               return (
@@ -263,7 +256,7 @@ export function TopBar({
                   key={item.id}
                   type="button"
                   onClick={() => handleNav(item.id)}
-                  className={`relative h-[68px] min-w-[40px] px-1.5 inline-flex items-center justify-center text-[13px] xl:text-sm whitespace-nowrap shrink-0 transition-colors duration-150 ${
+                  className={`relative h-[66px] min-w-[40px] px-2 inline-flex items-center justify-center text-[13px] xl:text-sm whitespace-nowrap shrink-0 transition-colors duration-150 ${
                     isPrimaryHeader
                       ? isActive
                         ? 'text-white font-bold'
@@ -292,14 +285,14 @@ export function TopBar({
               );
             })}
 
-            {secondaryNavItems.length > 0 && (
+            {hasDesktopMoreMenu && (
               <div ref={moreMenuRef} className="relative">
                 <button
                   type="button"
                   aria-haspopup="menu"
                   aria-expanded={moreMenuOpen}
                   onClick={() => setMoreMenuOpen((prev) => !prev)}
-                  className={`relative h-[68px] min-w-[44px] px-2 inline-flex items-center justify-center gap-1 text-sm whitespace-nowrap shrink-0 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284C7] rounded-md ${
+                  className={`relative h-[66px] min-w-[44px] px-2 inline-flex items-center justify-center gap-1 text-sm whitespace-nowrap shrink-0 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284C7] rounded-md ${
                     isPrimaryHeader
                       ? isSecondaryActive || moreMenuOpen
                         ? 'text-white font-bold'
@@ -335,8 +328,8 @@ export function TopBar({
                 {moreMenuOpen && (
                   <div
                     role="menu"
-                    aria-label="أقسام إضافية في البوابة"
-                    className="absolute top-[calc(100%-6px)] left-0 w-72 rounded-xl border border-[#CBD5E1] dark:border-[#244166] bg-white dark:bg-[#0E1C2F] shadow-xl p-1.5 z-50"
+                    aria-label="المزيد من الأقسام وخيارات الحساب"
+                    className="absolute top-[calc(100%-6px)] left-0 w-72 rounded-xl border border-[#CBD5E1] dark:border-[#244166] bg-white dark:bg-[#0E1C2F] shadow-xl p-1.5 z-50 space-y-0.5"
                   >
                     {secondaryNavItems.map(({ id, label, description, Icon }) => {
                       const isActive = activeSection === id;
@@ -369,13 +362,41 @@ export function TopBar({
                         </button>
                       );
                     })}
+
+                    {userEmail && (
+                      <div className="pt-1.5 mt-1 border-t border-[#E2E8F0] dark:border-[#203959] space-y-1">
+                        <div className="px-3 py-1">
+                          <div className="text-[11px] font-bold text-[#0F172A] dark:text-[#F1F5F9] truncate">
+                            {userName || userEmail}
+                          </div>
+                          {userRoleLabel && (
+                            <div className="text-[10px] font-semibold text-[#0284C7] dark:text-[#38BDF8]">
+                              {userRoleLabel}
+                            </div>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          disabled={authLoading}
+                          onClick={() => {
+                            setMoreMenuOpen(false);
+                            onSignOut();
+                          }}
+                          className="w-full min-h-[40px] flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-bold text-[#B91C1C] dark:text-[#FCA5A5] hover:bg-[#FEF2F2] dark:hover:bg-[#3A1219] transition-colors disabled:opacity-60"
+                        >
+                          <LogOut className="w-4 h-4 shrink-0" aria-hidden="true" />
+                          <span>تسجيل الخروج</span>
+                        </button>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
             )}
           </nav>
 
-          {/* Zone 3: Global Smart Search + Dark Mode + Primary Actions + Notification Bell + Mobile Hamburger */}
+          {/* Zone 3: Lightweight Actions (Search + Theme + Bell + Sign-In when guest + Mobile "المزيد" Menu) */}
           <div className="flex items-center gap-1.5 shrink-0">
             {onOpenQuickJump && (
               <>
@@ -408,7 +429,7 @@ export function TopBar({
                   onClick={onOpenQuickJump}
                   aria-label="بحث شامل في البوابة"
                   title="بحث سريع (Ctrl+K)"
-                  className={`xl:hidden min-h-[40px] min-w-[40px] lg:min-h-[44px] lg:min-w-[44px] inline-flex items-center justify-center rounded-lg border transition-colors shrink-0 ${
+                  className={`xl:hidden min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-lg border transition-colors shrink-0 ${
                     isPrimaryHeader
                       ? 'border-white/25 bg-white/10 text-white hover:bg-white/20'
                       : 'itsu-btn-surface-tint text-[#0369A1] dark:text-[#38BDF8]'
@@ -419,10 +440,6 @@ export function TopBar({
               </>
             )}
 
-            <div className="hidden sm:inline-flex">
-              <PWAInstallButton />
-            </div>
-
             {onToggleColorMode && (
               <button
                 type="button"
@@ -430,7 +447,7 @@ export function TopBar({
                 aria-pressed={colorMode === 'dark'}
                 aria-label={colorMode === 'dark' ? 'التبديل إلى العرض النهاري' : 'التبديل إلى العرض الليلي'}
                 title={colorMode === 'dark' ? 'العرض النهاري' : 'العرض الليلي'}
-                className={`min-h-[40px] min-w-[40px] lg:min-h-[44px] lg:min-w-[44px] inline-flex items-center justify-center rounded-lg border transition-colors shrink-0 ${
+                className={`min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-lg border transition-colors shrink-0 ${
                   isPrimaryHeader
                     ? 'border-white/25 bg-white/10 text-white hover:bg-white/20'
                     : 'itsu-btn-surface-tint text-[#0F172A] dark:text-[#FCD34D]'
@@ -447,7 +464,7 @@ export function TopBar({
             <button
               type="button"
               onClick={onOpenNotifications}
-              className={`relative min-h-[40px] min-w-[40px] lg:min-h-[44px] lg:min-w-0 inline-flex items-center justify-center gap-1.5 px-2 lg:px-3 py-2 rounded-lg border text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+              className={`relative min-h-[40px] min-w-[40px] inline-flex items-center justify-center gap-1.5 px-2 rounded-lg border text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                 isPrimaryHeader
                   ? 'border-white/25 bg-white/10 text-white hover:bg-white/20'
                   : 'itsu-btn-soft-theme itsu-accent-text'
@@ -459,7 +476,6 @@ export function TopBar({
               }
             >
               <Bell className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span className="hidden 2xl:inline">{notificationButtonLabel}</span>
               {notificationBadgeCount > 0 && (
                 <>
                   <span
@@ -479,28 +495,12 @@ export function TopBar({
               )}
             </button>
 
-            {userEmail ? (
-              <button
-                type="button"
-                onClick={onSignOut}
-                disabled={authLoading}
-                className={`min-h-[40px] sm:min-h-[44px] inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 disabled:opacity-60 ${
-                  isPrimaryHeader
-                    ? 'bg-white/15 text-white border border-white/25 hover:bg-white/25'
-                    : 'itsu-btn-primary'
-                }`}
-                aria-label={`تسجيل الخروج من حساب ${userName || userEmail}`}
-              >
-                <LogOut className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <span className="sm:hidden">خروج</span>
-                <span className="hidden sm:inline">تسجيل الخروج</span>
-              </button>
-            ) : (
+            {!userEmail && (
               <button
                 type="button"
                 onClick={onSignIn}
                 disabled={authLoading}
-                className="min-h-[40px] sm:min-h-[44px] inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-4 py-2 rounded-lg itsu-btn-theme text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
+                className="min-h-[40px] inline-flex items-center gap-1.5 px-3 sm:px-4 rounded-lg itsu-btn-theme text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
               >
                 <LogIn className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span className="sm:hidden">{authLoading ? '...' : 'دخول'}</span>
@@ -513,12 +513,12 @@ export function TopBar({
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className={`relative lg:hidden min-h-[40px] min-w-[40px] sm:min-h-[44px] sm:min-w-[44px] inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-lg border transition-colors shrink-0 ${
+              className={`relative lg:hidden min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-lg border transition-colors shrink-0 ${
                 isPrimaryHeader
                   ? 'border-white/25 bg-white/10 text-white hover:bg-white/20'
                   : 'itsu-primary-text itsu-btn-surface-tint'
               }`}
-              aria-label={mobileOpen ? 'إغلاق القائمة' : 'فتح القائمة'}
+              aria-label={mobileOpen ? 'إغلاق قائمة المزيد' : 'المزيد وفتح القائمة'}
               aria-expanded={mobileOpen}
               aria-controls="itsu-mobile-slideover"
             >
@@ -535,7 +535,7 @@ export function TopBar({
         <ScrollProgressHairline />
       </header>
 
-      {/* Fixed Mobile Bottom Thumb Navigation Bar (Up to 5 direct student sections including Events & Initiatives) */}
+      {/* Fixed Mobile Bottom Thumb Navigation Bar (Up to 5 primary student sections) */}
       <nav
         aria-label="شريط التنقل السريع للهاتف"
         className="fixed bottom-0 left-0 right-0 z-40 lg:hidden bg-gradient-to-t from-white/96 via-[#F5FAFF]/95 to-[#EEF9F5]/95 dark:from-[#0C192C]/96 dark:via-[#0E1C2F]/96 dark:to-[#0A2024]/95 backdrop-blur-md border-t border-[#C8DFEF] dark:border-[#203959] shadow-[0_-3px_14px_rgba(2,132,199,0.08)] dark:shadow-[0_-4px_16px_rgba(2,6,23,0.45)] pb-[env(safe-area-inset-bottom)] print:hidden"
@@ -586,12 +586,12 @@ export function TopBar({
         </div>
       </nav>
 
-      {/* Right-Anchored Mobile Slide-Over Navigation Drawer (Non-duplicated secondary & council links) */}
+      {/* Right-Anchored Mobile Slide-Over "المزيد" Drawer (Secondary sections, council tools & sign-out) */}
       <div
         id="itsu-mobile-slideover"
         role={mobileOpen ? 'dialog' : undefined}
         aria-modal={mobileOpen ? 'true' : undefined}
-        aria-label="قائمة الأقسام الإضافية"
+        aria-label="قائمة المزيد"
         aria-hidden={!mobileOpen}
         inert={!mobileOpen || undefined}
         className={`fixed inset-0 z-50 lg:hidden transition-opacity duration-200 ${
@@ -628,7 +628,7 @@ export function TopBar({
               type="button"
               onClick={() => setMobileOpen(false)}
               className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg itsu-neutral-text hover:bg-[#F8FAFC] dark:hover:bg-[#13263E] hover:text-[var(--itsu-ink,#0F172A)] border itsu-border-theme transition-colors"
-              aria-label="إغلاق القائمة"
+              aria-label="إغلاق قائمة المزيد"
             >
               <X className="w-4 h-4" />
             </button>
@@ -1013,7 +1013,7 @@ export function TopBar({
             )}
           </div>
 
-          {/* Drawer Footer */}
+          {/* Drawer Footer — Sign Out lives cleanly inside "المزيد" */}
           <div className="p-4 border-t itsu-border-theme bg-[#F8FAFC] dark:bg-[#0B1726] shrink-0 space-y-2.5">
             <PWAInstallButton compact />
             {userEmail ? (
@@ -1024,7 +1024,7 @@ export function TopBar({
                   setMobileOpen(false);
                   onSignOut();
                 }}
-                className="w-full min-h-[46px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition-colors disabled:opacity-60 itsu-btn-primary"
+                className="w-full min-h-[46px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition-colors disabled:opacity-60 border border-[#FECACA] dark:border-[#7F1D1D] bg-[#FEF2F2] dark:bg-[#3A1219] text-[#B91C1C] dark:text-[#FCA5A5] hover:bg-[#FEE2E2] dark:hover:bg-[#4D1821]"
               >
                 <LogOut className="w-4 h-4" aria-hidden="true" />
                 <span>تسجيل الخروج</span>

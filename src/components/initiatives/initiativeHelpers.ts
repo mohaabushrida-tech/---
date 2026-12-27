@@ -1,4 +1,5 @@
 import type {
+  ActivitySessionAttendanceRecord,
   Initiative,
   InitiativeApplicationStatus,
   InitiativeStatus,
@@ -12,6 +13,13 @@ export interface UnifiedPassRecord {
   applicantName: string;
   status: InitiativeApplicationStatus;
   participantCardNumber: string;
+  waitlistPosition?: number;
+  promotedAt?: string;
+  attended?: boolean;
+  attendanceBySession?: Record<string, ActivitySessionAttendanceRecord>;
+  certificateCode?: string;
+  certificateIssuedAt?: string;
+  createdAt?: string;
 }
 
 export function getInitiativeStatusLabel(status: InitiativeStatus): string {
@@ -33,6 +41,22 @@ export function getInitiativeStatusStyle(status: InitiativeStatus): string {
       return 'text-[#B45309]';
     case 'ended':
       return 'text-[#475569]';
+  }
+}
+
+export function getApplicationStatusLabel(status: InitiativeApplicationStatus): string {
+  switch (status) {
+    case 'active':
+      return 'مقبول';
+    case 'waitlisted':
+      return 'قائمة الانتظار';
+    case 'rejected':
+      return 'مرفوض';
+    case 'ended':
+      return 'منتهية';
+    case 'pending':
+    default:
+      return 'قيد المراجعة';
   }
 }
 
