@@ -1,6 +1,8 @@
 import { RotateCcw } from 'lucide-react';
 import type { FormEvent } from 'react';
 import type { Committee, DepartmentName, UserProfile } from '../../types/itsu';
+import { buildMembershipTimeline } from '../../utils/membershipJourney';
+import { MembershipJourneyTimeline } from './MembershipJourneyTimeline';
 
 interface PendingRejectedMembershipPanelProps {
   userProfile: UserProfile;
@@ -51,52 +53,50 @@ export function PendingRejectedMembershipPanel({
   onOpenResubmitForm,
   onSubmitResubmit,
 }: PendingRejectedMembershipPanelProps) {
+  const timelineSteps = buildMembershipTimeline(userProfile.membershipStatus, {
+    rejectionReason: userProfile.rejectionReason,
+    hasPhoto: Boolean(userProfile.photoDataUrl),
+    cardDelivered: Boolean(userProfile.cardDelivered),
+  });
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between border-b border-[#E2E8F0] dark:border-[#203959] pb-3">
         <h2 className="font-display text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
           بيانات طلب العضوية المسجل
         </h2>
-        <span className="text-xs font-semibold text-[#0369A1] dark:text-[#38BDF8]">
+        <span
+          className={`text-xs font-semibold ${
+            userProfile.membershipStatus === 'rejected' ||
+            userProfile.membershipStatus === 'suspended'
+              ? 'text-[#B91C1C] dark:text-[#FCA5A5]'
+              : 'text-[#0369A1] dark:text-[#38BDF8]'
+          }`}
+        >
           {userProfile.membershipStatus === 'rejected'
-            ? 'طلب مرفوض'
+            ? 'يحتاج تعديل وإعادة تقديم'
             : userProfile.membershipStatus === 'suspended'
-              ? 'حساب موقوف'
+              ? 'حساب موقوف مؤقتاً'
               : 'قيد المراجعة'}
         </span>
       </div>
 
-      {userProfile.membershipStatus === 'pending' && (
-        <ol
-          aria-label="مراحل مراجعة طلب العضوية"
-          className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs"
-        >
-          <li className="p-3 rounded-lg bg-[#ECFDF5] dark:bg-[#0B2922] border border-[#A7F3D0] dark:border-[#155E4B] text-[#047857] dark:text-[#6EE7B7] space-y-0.5">
-            <div className="font-bold">1. استلام الطلب ✓</div>
-            <div>تم تسجيل استمارتك وحفظ بياناتك بنجاح.</div>
-          </li>
-          <li className="p-3 rounded-lg bg-[#F0F9FF] dark:bg-[#0C263B] border border-[#BAE6FD] dark:border-[#1E496D] text-[#0369A1] dark:text-[#7DD3FC] space-y-0.5">
-            <div className="font-bold">2. مراجعة اللجنة الآن</div>
-            <div>تدقق الأمانة ولجنة العضويات بيانات القيد.</div>
-          </li>
-          <li className="p-3 rounded-lg bg-[#F8FAFC] dark:bg-[#102238] border border-[#E2E8F0] dark:border-[#203959] text-[#475569] dark:text-[#CBD5E1] space-y-0.5">
-            <div className="font-bold text-[#0F172A] dark:text-[#F1F5F9]">3. إصدار البطاقة</div>
-            <div>تصدر بطاقتك الرقمية وتُفتح الصورة الشخصية.</div>
-          </li>
-        </ol>
-      )}
+      <MembershipJourneyTimeline
+        steps={timelineSteps}
+        ariaLabel="مراحل مراجعة واعتماد طلب العضوية"
+      />
 
       {userProfile.membershipStatus === 'rejected' && (
         <div className="p-4 rounded-lg bg-[#FEF2F2] dark:bg-[#3A161D] border border-[#FECACA] dark:border-[#7F1D1D] text-xs text-[#B91C1C] dark:text-[#FCA5A5] space-y-2.5">
-          <div className="font-bold">تم رفض طلب العضوية من قبل اللجنة المخولة</div>
+          <div className="font-bold">تم تسجيل ملاحظات من لجنة العضوية على طلبك</div>
           {userProfile.rejectionReason && (
-            <p>سبب الرفض: {userProfile.rejectionReason}</p>
+            <p className="leading-relaxed">ملاحظات المراجعة: {userProfile.rejectionReason}</p>
           )}
           {!resubmitMode && (
             <button
               type="button"
               onClick={onOpenResubmitForm}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#0F172A] dark:bg-[#0284C7] text-white text-xs font-semibold hover:bg-[#1E293B] dark:hover:bg-[#0369A1]"
+              className="min-h-[40px] inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0F172A] dark:bg-[#0284C7] text-white text-xs font-semibold hover:bg-[#1E293B] dark:hover:bg-[#0369A1]"
             >
               <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
               <span>تعديل البيانات وإعادة تقديم الطلب</span>

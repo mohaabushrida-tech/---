@@ -51,7 +51,9 @@ import { CommitteeEmblem } from '../CommitteeEmblem';
 import { SectionVisualBanner } from '../SectionVisualBanner';
 import { useToast } from '../ToastProvider';
 import { StudioCrossRequestModal } from './StudioCrossRequestModal';
+import { StudioEmptyState } from './StudioEmptyState';
 import { StudioPrintExportBar } from './StudioPrintExportBar';
+import { StudioToolbar } from './StudioToolbar';
 
 type AcademicTab = 'courses' | 'past_exams' | 'sessions' | 'review_queue';
 
@@ -349,47 +351,33 @@ export function AcademicStudioSection({
         </div>
       </SectionVisualBanner>
 
-      {/* Calm Emerald Library Navigation */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-[#A7F3D0] dark:border-[#165948]">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {visibleTabs.map(({ id, label, Icon }) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => {
-                setActiveTab(id);
-                setShowForm(false);
-              }}
-              className={`min-h-[38px] inline-flex items-center gap-1.5 px-3 rounded-lg text-xs font-bold transition-colors whitespace-nowrap ${
-                activeTab === id
-                  ? 'bg-[#047857] text-white'
-                  : 'bg-[#ECFDF5] dark:bg-[#0A2922] text-[#064E3B] dark:text-[#A7F3D0] border border-[#A7F3D0] dark:border-[#165948] hover:border-[#047857]'
-              }`}
-            >
-              <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span>{label}</span>
-            </button>
-          ))}
-        </div>
-
-        <input
-          type="search"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="ابحث بالمقرر أو القسم أو العنوان..."
-          className="min-h-[38px] w-full lg:w-64 rounded-lg border border-[#A7F3D0] dark:border-[#165948] bg-white dark:bg-[#0A2922] px-3 text-xs text-[#0F172A] dark:text-[#F1F5F9]"
-        />
-      </div>
+      {/* Unified Studio Toolbar — calm emerald academic identity */}
+      <StudioToolbar
+        studioId="academic"
+        ariaLabel="أدوات اللجنة العلمية"
+        tabs={visibleTabs.map(({ id, label, Icon }) => ({ id, label, icon: Icon }))}
+        activeTab={activeTab}
+        onSelectTab={(id) => {
+          setActiveTab(id);
+          setShowForm(false);
+        }}
+        rightSlot={
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="ابحث بالمقرر أو القسم أو العنوان..."
+            className="min-h-[40px] w-full sm:w-64 rounded-lg border border-[#A7F3D0] dark:border-[#165948] bg-white dark:bg-[#0A2922] px-3 text-xs text-[#0F172A] dark:text-[#F1F5F9]"
+          />
+        }
+      />
 
       {visibleTabs.length === 0 ? (
-        <div className="bg-white dark:bg-[#0E1C2F] border border-[#A7F3D0] dark:border-[#165948] rounded-xl p-8 text-center space-y-2">
-          <div className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-            لا توجد أدوات مفتوحة لحسابك حالياً
-          </div>
-          <p className="text-xs text-[#475569] dark:text-[#CBD5E1]">
-            يمكن لرئيس اللجنة العلمية فتح الأدوات المطلوبة لحسابك من صفحة «فريق لجنتي».
-          </p>
-        </div>
+        <StudioEmptyState
+          studioId="academic"
+          title="لا توجد أدوات مفتوحة لحسابك حالياً"
+          description="يمكن لرئيس اللجنة العلمية فتح الأدوات المطلوبة لحسابك من صفحة «فريق لجنتي»."
+        />
       ) : activeTab === 'review_queue' && isAdvanced ? (
         <section className="bg-white dark:bg-[#0E1C2F] border border-[#A7F3D0] dark:border-[#165948] rounded-xl p-5 space-y-4">
           <div className="flex items-center justify-between">

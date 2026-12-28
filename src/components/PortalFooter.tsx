@@ -40,6 +40,7 @@ const FOOTER_PORTAL_LINKS: { label: string; section: NavSection }[] = [
   { label: 'دليل الاتحاد والتحقق', section: 'guide' },
   { label: 'العضوية والبطاقة الرقمية', section: 'membership' },
   { label: 'الشكاوى والمقترحات السرية', section: 'support' },
+  { label: 'بوابة هيئة التدريس والاستفسارات', section: 'faculty' },
   { label: 'التقويم الموحّد', section: 'calendar' },
   { label: 'حصاد الفصل الدراسي', section: 'showcase' },
 ];

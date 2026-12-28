@@ -46,7 +46,9 @@ import { SectionVisualBanner } from '../SectionVisualBanner';
 import { useToast } from '../ToastProvider';
 import { StudioCrossInbox } from './StudioCrossInbox';
 import { StudioCrossRequestModal } from './StudioCrossRequestModal';
+import { StudioEmptyState } from './StudioEmptyState';
 import { StudioPrintExportBar } from './StudioPrintExportBar';
+import { StudioToolbar } from './StudioToolbar';
 
 type TechTab = 'projects' | 'labs' | 'qr_studio' | 'inbox';
 
@@ -425,45 +427,24 @@ export function TechStudioSection({
         </div>
       </SectionVisualBanner>
 
-      {/* Core Tech Tool Tabs */}
-      {visibleTabs.length > 0 && (
-        <nav
-          aria-label="أدوات اللجنة التقنية"
-          className="flex flex-wrap items-center gap-1.5 pb-3 border-b border-[#CBD5E1] dark:border-[#1E466C]"
-        >
-          {visibleTabs.map(({ id, label, Icon }) => {
-            const isActive = activeTab === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => {
-                  setActiveTab(id);
-                  setShowForm(false);
-                }}
-                className={`min-h-[40px] inline-flex items-center gap-1.5 px-3.5 rounded-lg text-xs font-bold transition-colors whitespace-nowrap ${
-                  isActive
-                    ? 'bg-[#0284C7] text-white'
-                    : 'bg-[#F0F9FF] dark:bg-[#0B2238] text-[#0F172A] dark:text-[#CBD5E1] border border-[#BAE6FD] dark:border-[#1E466C] hover:border-[#0284C7]'
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <span>{label}</span>
-              </button>
-            );
-          })}
-        </nav>
-      )}
+      {/* Unified Studio Toolbar — sky-blue technical identity */}
+      <StudioToolbar
+        studioId="technical"
+        ariaLabel="أدوات اللجنة التقنية"
+        tabs={visibleTabs.map(({ id, label, Icon }) => ({ id, label, icon: Icon }))}
+        activeTab={activeTab}
+        onSelectTab={(id) => {
+          setActiveTab(id);
+          setShowForm(false);
+        }}
+      />
 
       {visibleTabs.length === 0 ? (
-        <div className="bg-white dark:bg-[#0E1C2F] border border-[#BAE6FD] dark:border-[#1E466C] rounded-xl p-8 text-center space-y-2">
-          <div className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-            لا توجد أدوات مفتوحة لحسابك حالياً
-          </div>
-          <p className="text-xs text-[#475569] dark:text-[#CBD5E1]">
-            يمكن لرئيس اللجنة التقنية فتح الأدوات المطلوبة لحسابك من صفحة «فريق لجنتي».
-          </p>
-        </div>
+        <StudioEmptyState
+          studioId="technical"
+          title="لا توجد أدوات مفتوحة لحسابك حالياً"
+          description="يمكن لرئيس اللجنة التقنية فتح الأدوات المطلوبة لحسابك من صفحة «فريق لجنتي»."
+        />
       ) : activeTab === 'qr_studio' ? (
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-7 bg-white dark:bg-[#0E1C2F] border border-[#BAE6FD] dark:border-[#1E466C] rounded-xl p-5 sm:p-6 space-y-4">
@@ -550,9 +531,10 @@ export function TechStudioSection({
       ) : activeTab === 'inbox' ? (
         <StudioCrossInbox
           studioId="technical"
-          title="طلبات الدعم التقني وتجهيز QR الواردة"
+          title="طلبات التعاون والدعم التقني"
           canManage={isAdvanced}
           userUid={userUid}
+          onOpenNewRequest={() => setReqModalOpen(true)}
         />
       ) : (
         <div className="space-y-5">

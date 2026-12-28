@@ -50,6 +50,7 @@ export function MembershipCardPreviewColumn({
 }: MembershipCardPreviewColumnProps) {
   const digitalCardRef = useRef<HTMLDivElement | null>(null);
   const [downloadingPng, setDownloadingPng] = useState(false);
+  const [previewBack, setPreviewBack] = useState(false);
 
   const unionName = brandIdentity?.unionName || 'اتحاد طلبة كلية تقنية المعلومات';
   const unionCode = brandIdentity?.unionCode || 'ITSU';
@@ -117,6 +118,36 @@ export function MembershipCardPreviewColumn({
         <h2 className="font-display text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
           {isApprovedMember ? 'البطاقة الإلكترونية' : 'معاينة البطاقة الإلكترونية'}
         </h2>
+        <div
+          role="group"
+          aria-label="تبديل وجه البطاقة"
+          className="inline-flex items-center p-0.5 rounded-lg border border-[#CBD5E1] dark:border-[#244166] bg-[#F8FAFC] dark:bg-[#102238] text-[11px]"
+        >
+          <button
+            type="button"
+            aria-pressed={!previewBack}
+            onClick={() => setPreviewBack(false)}
+            className={`min-h-[32px] px-2.5 py-1 rounded-md font-bold transition-colors whitespace-nowrap ${
+              !previewBack
+                ? 'bg-[#0284C7] text-white'
+                : 'text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
+            }`}
+          >
+            الوجه الأمامي
+          </button>
+          <button
+            type="button"
+            aria-pressed={previewBack}
+            onClick={() => setPreviewBack(true)}
+            className={`min-h-[32px] px-2.5 py-1 rounded-md font-bold transition-colors whitespace-nowrap ${
+              previewBack
+                ? 'bg-[#0284C7] text-white'
+                : 'text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
+            }`}
+          >
+            الخلفي (QR)
+          </button>
+        </div>
       </div>
 
       {isApprovedMember && userProfile ? (
@@ -131,6 +162,8 @@ export function MembershipCardPreviewColumn({
             officialEmail={officialEmail}
             qrValue={buildCardSerialQrPayload(userProfile.cardNumber || '')}
             isActive={statusMeta.variant === 'active'}
+            flipped={previewBack}
+            onFlippedChange={setPreviewBack}
             front={
               <div ref={digitalCardRef} aria-label="البطاقة الإلكترونية للعضو">
                 <DigitalMembershipCard
@@ -169,7 +202,7 @@ export function MembershipCardPreviewColumn({
               <span>{downloadingPng ? 'جارٍ التصدير...' : 'حفظ البطاقة الإلكترونية (PNG)'}</span>
             </button>
             <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8] leading-relaxed text-center">
-              بطاقة رقمية للعرض والتحقق عبر الهاتف فقط وليست مخصصة للطباعة الورقية.
+              بطاقة رقمية للعرض والتحقق عبر الهاتف · أما البطاقة البلاستيكية الرسمية CR80 (85.6 × 54 مم) فتُطبع وتُسلّم يداً بيد.
             </p>
           </div>
 
@@ -195,6 +228,8 @@ export function MembershipCardPreviewColumn({
             unionCode={unionCode}
             officialEmail={officialEmail}
             isActive={false}
+            flipped={previewBack}
+            onFlippedChange={setPreviewBack}
             front={
               <DigitalMembershipCard
                 fullName={userProfile?.fullName || draftFullName.trim() || 'اسم الطالب الكامل'}

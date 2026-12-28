@@ -161,6 +161,28 @@ export async function fetchIncomingCommitteeRequests(
   }
 }
 
+export async function fetchOutgoingCommitteeRequests(
+  authorUid: string
+): Promise<CommitteeRequest[]> {
+  const cleanUid = authorUid.trim();
+  if (!cleanUid) return [];
+  const path = 'committee_requests';
+  try {
+    const q = query(
+      collection(db, path),
+      where('authorUid', '==', cleanUid),
+      limit(100)
+    );
+    const snap = await getDocs(q);
+    return snap.docs
+      .map((d) => mapCommitteeRequestDoc(d.id, d.data()))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+    return [];
+  }
+}
+
 export async function createCommitteeRequest(input: {
   fromCommitteeId: string;
   fromCommitteeName: string;

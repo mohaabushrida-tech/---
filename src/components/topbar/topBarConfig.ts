@@ -17,6 +17,7 @@ import {
   Crown,
   FileSpreadsheet,
   FileText,
+  GraduationCap,
   Handshake,
   Home,
   IdCard,
@@ -81,6 +82,12 @@ export const SECONDARY_PUBLIC_NAV_ITEMS: TopNavItem[] = [
     description: 'رسالة سرية أو متابعة رد برقم الإيصال',
     Icon: ShieldAlert,
   },
+  {
+    id: 'faculty',
+    label: 'بوابة هيئة التدريس والاستفسارات',
+    description: 'طلبات الأساتذة والتنسيق الأكاديمي والاستفسارات العامة',
+    Icon: GraduationCap,
+  },
 ];
 
 export const MOBILE_SECTION_ICONS: Record<NavSection, typeof Home> = {
@@ -94,6 +101,7 @@ export const MOBILE_SECTION_ICONS: Record<NavSection, typeof Home> = {
   guide: Compass,
   membership: IdCard,
   support: ShieldAlert,
+  faculty: GraduationCap,
   tasks: CheckSquare,
   committee_hub: Users,
   committees_admin: Building2,

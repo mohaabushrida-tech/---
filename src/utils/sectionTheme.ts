@@ -167,6 +167,19 @@ function buildSectionGradient(
         darkSoftBorder: '#244166',
         surfaceCardClass: 'itsu-card-sovereign',
       };
+    case 'faculty':
+      return {
+        headerVariant: 'editorial_tint',
+        bannerGradient: `linear-gradient(${modeAngle}, #0F172A 0%, #0369A1 50%, #047857 100%)`,
+        editorialGradient: `linear-gradient(${modeAngle}, #E0F2FE 0%, #F0F9FF 52%, #ECFDF5 100%)`,
+        darkEditorialGradient: `linear-gradient(${modeAngle}, #0C233C 0%, #0E1F34 52%, #092B24 100%)`,
+        badgeGradient: 'linear-gradient(135deg, #0F172A 0%, #0369A1 58%, #047857 100%)',
+        accentBar: 'linear-gradient(90deg, #0F172A 0%, #0284C7 52%, #059669 100%)',
+        softSurface: '#EEF6FC',
+        softBorder: '#BAE6FD',
+        darkSoftBorder: '#1E466C',
+        surfaceCardClass: 'itsu-card-sovereign',
+      };
     case 'tasks':
       return {
         headerVariant: 'compact_workspace',
@@ -441,6 +454,15 @@ const SECTION_COPY: Record<
     buttonMood: 'sovereign',
     buttonGradientClass: 'itsu-btn-sovereign-gradient',
     kickerTextClass: 'text-[#BAE6FD]',
+  },
+  faculty: {
+    kicker: 'التنسيق الأكاديمي والتواصل الرسمي · ITSU',
+    title: 'بوابة هيئة التدريس والاستفسارات العامة',
+    subtitle: 'مدخل رسمي مستقل لأساتذة الكلية لطلب الإعلانات الأكاديمية وتنسيق القاعات ومراجعة المصادر، بالإضافة إلى الاستفسارات العامة برقم مرجعي.',
+    moodLabel: 'طابع التنسيق الأكاديمي',
+    buttonMood: 'theme',
+    buttonGradientClass: 'itsu-btn-theme-gradient',
+    kickerTextClass: 'text-[#0369A1] dark:text-[#38BDF8]',
   },
   tasks: {
     kicker: 'التنسيق والمتابعة التنفيذية · ITSU',

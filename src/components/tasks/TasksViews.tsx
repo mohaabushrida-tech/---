@@ -67,6 +67,7 @@ export function TasksBoardView({
           targetStatus,
           userRole,
           userUid,
+          canManageTask: canManageSpecificTask(draggingTask),
         })
     );
 
@@ -98,6 +99,7 @@ export function TasksBoardView({
         targetStatus: status,
         userRole,
         userUid,
+        canManageTask: canManageSpecificTask(sourceTask),
       })
     ) {
       onStatusChange(sourceTask, status);
@@ -165,6 +167,7 @@ export function TasksBoardView({
             ) : (
               <div className="divide-y divide-[#E2E8F0] dark:divide-[#203959]">
                 {colTasks.map((task) => {
+                  const canManageThis = canManageSpecificTask(task);
                   const editable =
                     userUid !== null &&
                     canUpdateTaskStatus({
@@ -173,20 +176,23 @@ export function TasksBoardView({
                       assigneeUid: task.assigneeUid,
                       coAssigneeUids: task.coAssigneeUids,
                       currentStatus: task.status,
+                      canManageTask: canManageThis,
                     });
                   const canDrag =
                     boardColumns.length > 1 &&
                     editable &&
                     task.status !== 'completed' &&
                     task.status !== 'cancelled' &&
-                    getAllowedNextTaskStatuses(task.status, userRole).length > 1;
+                    getAllowedNextTaskStatuses(task.status, userRole, {
+                      canManageTask: canManageThis,
+                    }).length > 1;
                   return (
                     <TaskCardItem
                       key={task.id}
                       task={task}
                       userRole={userRole}
                       editable={editable}
-                      canManage={canManageSpecificTask(task)}
+                      canManage={canManageThis}
                       hasCouncilAccess={hasCouncilAccess}
                       canQuickAccept={Boolean(
                         userUid &&
@@ -312,6 +318,7 @@ export function TasksTimelineView({
               {bucket.tasks.map((task) => {
                 const overdue = isTaskOverdue(task.dueDate, task.status);
                 const dueSoon = !overdue && isTaskDueWithin48Hours(task.dueDate, task.status);
+                const canManageThis = canManageSpecificTask(task);
                 const editable =
                   userUid !== null &&
                   canUpdateTaskStatus({
@@ -320,6 +327,7 @@ export function TasksTimelineView({
                     assigneeUid: task.assigneeUid,
                     coAssigneeUids: task.coAssigneeUids,
                     currentStatus: task.status,
+                    canManageTask: canManageThis,
                   });
                 return (
                   <div
@@ -336,7 +344,7 @@ export function TasksTimelineView({
                       task={task}
                       userRole={userRole}
                       editable={editable}
-                      canManage={canManageSpecificTask(task)}
+                      canManage={canManageThis}
                       hasCouncilAccess={hasCouncilAccess}
                       canQuickAccept={Boolean(
                         userUid &&
@@ -408,6 +416,7 @@ export function TasksTableView({
         </thead>
         <tbody className="divide-y divide-[#E2E8F0] dark:divide-[#203959]">
           {filteredTasks.map((task) => {
+            const canManageThis = canManageSpecificTask(task);
             const editable =
               userUid !== null &&
               canUpdateTaskStatus({
@@ -416,13 +425,14 @@ export function TasksTableView({
                 assigneeUid: task.assigneeUid,
                 coAssigneeUids: task.coAssigneeUids,
                 currentStatus: task.status,
+                canManageTask: canManageThis,
               });
             const ms = calcTaskMilestoneProgress(task.milestones);
-            const allowedStatuses = getAllowedNextTaskStatuses(task.status, userRole);
-            const canDeleteHard =
-              canManageSpecificTask(task) && canHardDeleteTask(task.status, userRole);
-            const canArchive =
-              canManageSpecificTask(task) && canCancelTask(task.status, userRole);
+            const allowedStatuses = getAllowedNextTaskStatuses(task.status, userRole, {
+              canManageTask: canManageThis,
+            });
+            const canDeleteHard = canManageThis && canHardDeleteTask(task.status, userRole);
+            const canArchive = canManageThis && canCancelTask(task.status, userRole);
 
             return (
               <tr key={task.id} className="hover:bg-[#F8FAFC] dark:hover:bg-[#13253E]">

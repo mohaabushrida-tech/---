@@ -53,7 +53,9 @@ import { getVisibleStudioSubTools } from '../../utils/studioNav';
 import { SectionVisualBanner } from '../SectionVisualBanner';
 import { useToast } from '../ToastProvider';
 import { StudioCrossInbox } from './StudioCrossInbox';
+import { StudioEmptyState } from './StudioEmptyState';
 import { StudioPrintExportBar } from './StudioPrintExportBar';
+import { StudioToolbar } from './StudioToolbar';
 
 type PrTab = 'partners' | 'speakers' | 'agreements' | 'inbox';
 
@@ -391,55 +393,37 @@ export function PrStudioSection({
         </div>
       </div>
 
-      {/* Tabs + Export */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-1 overflow-x-auto pb-1">
-          {visibleTabs.map((item) => {
-            const Icon = item.icon;
-            const active = tab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setTab(item.id)}
-                className={`min-h-[40px] inline-flex items-center gap-1.5 px-3 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 ${
-                  active
-                    ? 'bg-[#0F766E] text-white'
-                    : 'bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] text-[#334155] dark:text-[#CBD5E1] hover:border-[#14B8A6]'
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>{item.label}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        <StudioPrintExportBar
-          onOpenOfficialTemplates={onOpenOfficialTemplates}
-          csvFilename="pr-partners"
-          csvHeaders={['الجهة', 'المسؤول', 'التواصل', 'القطاع', 'الأولوية', 'الحالة', 'المتابعة']}
-          csvRows={filteredPartners.map((p) => [
-            p.orgName,
-            p.contactName,
-            p.contactInfo,
-            getPrSectorLabel(p.sector),
-            getPrPriorityLabel(p.priority),
-            getPrPartnerStatusLabel(p.status),
-            p.nextFollowUpDate ?? '',
-          ])}
-        />
-      </div>
+      {/* Unified Studio Toolbar — deep teal diplomacy identity */}
+      <StudioToolbar
+        studioId="pr"
+        ariaLabel="أدوات لجنة العلاقات العامة"
+        tabs={visibleTabs}
+        activeTab={tab}
+        onSelectTab={setTab}
+        rightSlot={
+          <StudioPrintExportBar
+            onOpenOfficialTemplates={onOpenOfficialTemplates}
+            csvFilename="pr-partners"
+            csvHeaders={['الجهة', 'المسؤول', 'التواصل', 'القطاع', 'الأولوية', 'الحالة', 'المتابعة']}
+            csvRows={filteredPartners.map((p) => [
+              p.orgName,
+              p.contactName,
+              p.contactInfo,
+              getPrSectorLabel(p.sector),
+              getPrPriorityLabel(p.priority),
+              getPrPartnerStatusLabel(p.status),
+              p.nextFollowUpDate ?? '',
+            ])}
+          />
+        }
+      />
 
       {visibleTabs.length === 0 && (
-        <div className="bg-white dark:bg-[#0E1C2F] border border-[#99F6E4] dark:border-[#145552] rounded-xl p-8 text-center space-y-2">
-          <div className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-            لا توجد أدوات مفتوحة لحسابك حالياً
-          </div>
-          <p className="text-xs text-[#475569] dark:text-[#CBD5E1]">
-            يمكن لرئيس لجنة العلاقات العامة فتح الأدوات المطلوبة لحسابك من صفحة «فريق لجنتي».
-          </p>
-        </div>
+        <StudioEmptyState
+          studioId="pr"
+          title="لا توجد أدوات مفتوحة لحسابك حالياً"
+          description="يمكن لرئيس لجنة العلاقات العامة فتح الأدوات المطلوبة لحسابك من صفحة «فريق لجنتي»."
+        />
       )}
 
       {/* Partners Pipeline Tab */}
@@ -662,7 +646,7 @@ export function PrStudioSection({
       {tab === 'inbox' && (
         <StudioCrossInbox
           studioId="pr"
-          title="طلبات الرعاية ودعوة الضيوف الواردة من اللجان"
+          title="طلبات التعاون والرعاية والضيوف"
           canManage={isAdvanced}
           userUid={userUid ?? ''}
         />

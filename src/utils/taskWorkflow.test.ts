@@ -383,5 +383,60 @@ test('canMoveTaskToStatus enforces allowed drag-and-drop transitions and actor r
     canMoveTaskToStatus({ task: doneTask, targetStatus: 'in_progress', userRole: 'super_admin', userUid: 'admin_1' }),
     false
   );
+  // Cross-committee leader participating on another committee's task cannot approve/cancel it
+  assert.equal(
+    canMoveTaskToStatus({
+      task: reviewTask,
+      targetStatus: 'completed',
+      userRole: 'committee_head',
+      userUid: 'u1',
+      canManageTask: false,
+    }),
+    false
+  );
+  assert.equal(
+    canMoveTaskToStatus({
+      task: reviewTask,
+      targetStatus: 'in_progress',
+      userRole: 'committee_head',
+      userUid: 'u1',
+      canManageTask: false,
+    }),
+    true
+  );
 });
 
+test('caps sanitized milestones at 20 to match firestore.rules and scopes awaitingReview to own committee', () => {
+  const many = Array.from({ length: 24 }, (_, idx) => ({
+    id: `ms_${idx + 1}`,
+    title: `بند إنجاز رقم ${idx + 1}`,
+    completed: false,
+  }));
+  assert.equal(sanitizeMilestones(many).length, 20);
+
+  const crossCommitteeTask = makeTask('t_other', {
+    committeeId: 'media',
+    assigneeUid: 'member_media',
+    createdByUid: 'head_tech',
+    status: 'submitted_review',
+  });
+  const techQueue = buildActionRequiredQueue({
+    tasks: [crossCommitteeTask],
+    uid: 'head_tech',
+    role: 'committee_head',
+    committeeId: 'technical',
+  });
+  assert.equal(techQueue.awaitingReview.length, 0);
+  assert.equal(techQueue.totalCount, 0);
+
+  const execQueue = buildActionRequiredQueue({
+    tasks: [crossCommitteeTask],
+    uid: 'exec_1',
+    role: 'executive',
+    committeeId: 'technical',
+  });
+  assert.deepEqual(
+    execQueue.awaitingReview.map((t) => t.id),
+    ['t_other']
+  );
+});

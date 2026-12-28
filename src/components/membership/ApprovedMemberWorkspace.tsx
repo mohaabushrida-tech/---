@@ -12,9 +12,18 @@ import type {
 } from '../../types/itsu';
 import type { PhotoAspectAssessment } from '../../utils/committeeIdentity';
 import {
+  LOST_CARD_REASON_PRESETS,
+  PROFILE_CHANGE_REASON_PRESETS,
+  buildLostCardTimeline,
+  buildMembershipTimeline,
+  buildProfileChangeTimeline,
+  summarizeProfileChanges,
+} from '../../utils/membershipJourney';
+import {
   buildMemberAchievementSummary,
   getTaskCapabilityLabel,
 } from '../../utils/taskWorkflow';
+import { MembershipJourneyTimeline } from './MembershipJourneyTimeline';
 
 export type ApprovedMemberTab = 'profile' | 'change_request' | 'lost_card';
 
@@ -120,8 +129,55 @@ export function ApprovedMemberWorkspace({
     [userProfile.uid, tasks, events, initiatives]
   );
 
+  const memberTimeline = useMemo(
+    () =>
+      buildMembershipTimeline('active', {
+        hasPhoto: Boolean(userProfile.photoDataUrl),
+        cardDelivered: Boolean(userProfile.cardDelivered),
+      }),
+    [userProfile.photoDataUrl, userProfile.cardDelivered]
+  );
+
+  const proposedChanges = useMemo(
+    () =>
+      summarizeProfileChanges(
+        {
+          fullName: userProfile.fullName,
+          studentId: userProfile.studentId,
+          department: userProfile.department,
+          semester: userProfile.semester,
+          phone: userProfile.phone ?? '',
+        },
+        {
+          fullName: pcrFullName,
+          studentId: pcrStudentId,
+          department: pcrDepartment,
+          semester: pcrSemester,
+          phone: pcrPhone,
+        }
+      ),
+    [
+      userProfile.fullName,
+      userProfile.studentId,
+      userProfile.department,
+      userProfile.semester,
+      userProfile.phone,
+      pcrFullName,
+      pcrStudentId,
+      pcrDepartment,
+      pcrSemester,
+      pcrPhone,
+    ]
+  );
+
   return (
     <div className="space-y-6">
+      <MembershipJourneyTimeline
+        steps={memberTimeline}
+        ariaLabel="حالة جاهزية العضوية والبطاقة"
+        compact
+      />
+
       <div className="border-b border-[#E2E8F0] dark:border-[#203959] flex items-center gap-5 overflow-x-auto itsu-hide-scrollbar snap-x snap-mandatory">
         <button
           type="button"
@@ -494,10 +550,26 @@ export function ApprovedMemberWorkspace({
                 className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3.5 py-2 text-sm font-mono-tabular"
               />
             </div>
-            <div className="sm:col-span-2">
-              <label htmlFor="pcr-reason" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5">
+            <div className="sm:col-span-2 space-y-2">
+              <label htmlFor="pcr-reason" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                 سبب طلب التعديل
               </label>
+              <div className="flex flex-wrap gap-1.5">
+                {PROFILE_CHANGE_REASON_PRESETS.map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setPcrReason(preset)}
+                    className={`min-h-[34px] px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition-colors ${
+                      pcrReason.trim() === preset
+                        ? 'border-[#0284C7] bg-[#F0F9FF] dark:bg-[#0C263B] text-[#0369A1] dark:text-[#7DD3FC]'
+                        : 'border-[#E2E8F0] dark:border-[#203959] text-[#475569] dark:text-[#CBD5E1] hover:border-[#0284C7]/60'
+                    }`}
+                  >
+                    {preset}
+                  </button>
+                ))}
+              </div>
               <textarea
                 id="pcr-reason"
                 rows={2}
@@ -507,11 +579,34 @@ export function ApprovedMemberWorkspace({
                 className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3.5 py-2 text-sm"
               />
             </div>
+
+            <div className="sm:col-span-2 p-3.5 rounded-lg bg-[#F8FAFC] dark:bg-[#102238] border border-[#E2E8F0] dark:border-[#203959] text-xs space-y-1.5">
+              <div className="font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                ملخص التعديلات المقترحة ({proposedChanges.length})
+              </div>
+              {proposedChanges.length === 0 ? (
+                <p className="text-[#475569] dark:text-[#94A3B8]">
+                  لم يتغير أي حقل بعد؛ عدّل الحقل المطلوب أعلاه فقط ثم أرسل الطلب.
+                </p>
+              ) : (
+                <ul className="space-y-1">
+                  {proposedChanges.map((diff) => (
+                    <li key={diff.field} className="text-[#334155] dark:text-[#CBD5E1] flex flex-wrap items-center gap-x-1.5">
+                      <span className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">{diff.label}:</span>
+                      <span className="line-through opacity-75">{diff.before}</span>
+                      <span aria-hidden="true">←</span>
+                      <span className="font-bold text-[#047857] dark:text-[#34D399]">{diff.after}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
             <div className="sm:col-span-2 flex justify-end">
               <button
                 type="submit"
-                disabled={submitting}
-                className="px-5 py-2 rounded-lg bg-[#047857] text-white text-xs font-semibold hover:bg-[#065F46] disabled:opacity-50"
+                disabled={submitting || proposedChanges.length === 0}
+                className="min-h-[42px] px-5 py-2 rounded-lg bg-[#047857] text-white text-xs font-semibold hover:bg-[#065F46] disabled:opacity-50"
               >
                 {submitting ? 'جارٍ الإرسال...' : 'إرسال طلب التعديل للمراجعة'}
               </button>
@@ -525,9 +620,16 @@ export function ApprovedMemberWorkspace({
               </h3>
               <div className="divide-y divide-[#E2E8F0] dark:divide-[#203959] border border-[#E2E8F0] dark:border-[#203959] rounded-lg">
                 {profileChangeRequests.map((req) => (
-                  <div key={req.id} className="p-3.5 text-xs space-y-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">{req.reason}</span>
+                  <div key={req.id} className="p-3.5 text-xs space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                        {req.reason}
+                        {req.createdAt && (
+                          <span className="mr-2 font-mono-tabular text-[11px] font-normal text-[#64748B] dark:text-[#94A3B8]">
+                            · {req.createdAt.slice(0, 10)}
+                          </span>
+                        )}
+                      </span>
                       <span
                         className={`font-semibold ${
                           req.status === 'approved'
@@ -544,8 +646,15 @@ export function ApprovedMemberWorkspace({
                             : 'قيد المراجعة'}
                       </span>
                     </div>
+                    <MembershipJourneyTimeline
+                      steps={buildProfileChangeTimeline(req.status)}
+                      ariaLabel="حالة طلب تعديل البيانات"
+                      compact
+                    />
                     {req.reviewNote && (
-                      <div className="text-[#475569] dark:text-[#94A3B8]">ملاحظة المسؤول: {req.reviewNote}</div>
+                      <div className="text-[#475569] dark:text-[#CBD5E1]">
+                        ملاحظة المسؤول: {req.reviewNote}
+                      </div>
                     )}
                   </div>
                 ))}
@@ -578,10 +687,31 @@ export function ApprovedMemberWorkspace({
           )}
 
           <form onSubmit={onSubmitLostCard} className="space-y-4">
-            <div>
-              <label htmlFor="lost-reason" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5">
+            <div className="space-y-2">
+              <label htmlFor="lost-reason" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                 سبب طلب البطاقة البديلة / الجديدة
               </label>
+              <div className="flex flex-wrap gap-1.5">
+                {LOST_CARD_REASON_PRESETS.map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => {
+                      setLostReason(preset);
+                      if (preset.includes('الصورة')) {
+                        setPhotoChoice('new_photo');
+                      }
+                    }}
+                    className={`min-h-[34px] px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition-colors ${
+                      lostReason.trim() === preset
+                        ? 'border-[#0284C7] bg-[#F0F9FF] dark:bg-[#0C263B] text-[#0369A1] dark:text-[#7DD3FC]'
+                        : 'border-[#E2E8F0] dark:border-[#203959] text-[#475569] dark:text-[#CBD5E1] hover:border-[#0284C7]/60'
+                    }`}
+                  >
+                    {preset}
+                  </button>
+                ))}
+              </div>
               <textarea
                 id="lost-reason"
                 rows={2}
@@ -705,9 +835,16 @@ export function ApprovedMemberWorkspace({
               </h3>
               <div className="divide-y divide-[#E2E8F0] dark:divide-[#203959] border border-[#E2E8F0] dark:border-[#203959] rounded-lg">
                 {lostCardRequests.map((req) => (
-                  <div key={req.id} className="p-3.5 text-xs space-y-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">{req.reason}</span>
+                  <div key={req.id} className="p-3.5 text-xs space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                        {req.reason}
+                        {req.createdAt && (
+                          <span className="mr-2 font-mono-tabular text-[11px] font-normal text-[#64748B] dark:text-[#94A3B8]">
+                            · {req.createdAt.slice(0, 10)}
+                          </span>
+                        )}
+                      </span>
                       <span
                         className={`font-semibold ${
                           req.status === 'delivered'
@@ -728,10 +865,20 @@ export function ApprovedMemberWorkspace({
                               : 'قيد المراجعة'}
                       </span>
                     </div>
+                    <MembershipJourneyTimeline
+                      steps={buildLostCardTimeline(req.status)}
+                      ariaLabel="مراحل طلب البطاقة البديلة"
+                      compact
+                    />
                     <div className="font-mono-tabular text-[#475569] dark:text-[#94A3B8]">
                       الرمز السابق الملغى: {req.oldCardNumber}
-                      {req.newCardNumber ? ` → الرمز الجديد: ${req.newCardNumber}` : ''}
+                      {req.newCardNumber ? ` ← الرمز الجديد: ${req.newCardNumber}` : ''}
                     </div>
+                    {req.reviewNote && (
+                      <div className="text-[#475569] dark:text-[#CBD5E1]">
+                        ملاحظة المسؤول: {req.reviewNote}
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>

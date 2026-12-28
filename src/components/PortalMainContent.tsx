@@ -1,8 +1,13 @@
 import { Search, Users } from 'lucide-react';
-import { Suspense, type ReactNode } from 'react';
+import { Suspense, useEffect, useState, type ReactNode } from 'react';
 import { usePortalContext } from '../context/PortalContext';
 import type { NavSection, StudioId } from '../types/itsu';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
+import {
+  markMemberOnboardingDone,
+  shouldShowMemberOnboarding,
+} from '../utils/memberOnboarding';
+import { canLinkCertificateToInitiative } from '../utils/mediaCertificateWorkflow';
 import { filterPublicNewsPosts } from '../utils/newsEditorial';
 import { STUDIO_MAP } from '../utils/studioCore';
 import { CommitteeEmblem } from './CommitteeEmblem';
@@ -78,6 +83,11 @@ const AuthModal = lazyWithRetry(() =>
 const NotificationsDrawer = lazyWithRetry(() =>
   import('./NotificationsDrawer').then((m) => ({ default: m.NotificationsDrawer }))
 );
+const MemberOnboardingModal = lazyWithRetry(() =>
+  import('./membership/MemberOnboardingModal').then((m) => ({
+    default: m.MemberOnboardingModal,
+  }))
+);
 const NewsSection = lazyWithRetry(() =>
   import('./NewsSection').then((m) => ({ default: m.NewsSection }))
 );
@@ -90,6 +100,11 @@ const InitiativesSection = lazyWithRetry(() =>
 const ConfidentialSupportSection = lazyWithRetry(() =>
   import('./ConfidentialSupportSection').then((m) => ({
     default: m.ConfidentialSupportSection,
+  }))
+);
+const FacultyPortalSection = lazyWithRetry(() =>
+  import('./FacultyPortalSection').then((m) => ({
+    default: m.FacultyPortalSection,
   }))
 );
 const AcademicResourcesSection = lazyWithRetry(() =>
@@ -271,6 +286,45 @@ export function PortalMainContent() {
 
   const activeCommittees = committees.filter((c) => c.isActive !== false);
   const canOpenTeam = visibleSections.includes('committee_hub');
+
+  const [onboardingOpen, setOnboardingOpen] = useState(false);
+  const [onboardingSessionDismissed, setOnboardingSessionDismissed] = useState<string | null>(
+    null
+  );
+
+  useEffect(() => {
+    const uid = authUser?.uid ?? null;
+    if (!uid || !isApprovedAccess) {
+      setOnboardingOpen(false);
+      return;
+    }
+    if (onboardingSessionDismissed === uid) return;
+    if (
+      shouldShowMemberOnboarding({
+        isSignedIn: Boolean(authUser),
+        isApprovedMember: isApprovedAccess,
+        uid,
+      })
+    ) {
+      setOnboardingOpen(true);
+    }
+  }, [authUser, isApprovedAccess, onboardingSessionDismissed]);
+
+  const handleCloseOnboarding = (markCompleted: boolean) => {
+    const uid = authUser?.uid ?? null;
+    setOnboardingOpen(false);
+    if (uid) {
+      setOnboardingSessionDismissed(uid);
+      if (markCompleted) {
+        markMemberOnboardingDone(uid);
+      }
+    }
+  };
+
+  const handleOpenOnboardingTour = () => {
+    if (!authUser || !isApprovedAccess) return;
+    setOnboardingOpen(true);
+  };
   const metricsSnapshot = {
     periodLabel: unionSettings.activeTermLabel || '2026 / 2027',
     activeMembers: Math.max(
@@ -326,6 +380,7 @@ export function PortalMainContent() {
                 onNavigate={onNavigate}
                 onOpenTask={onOpenTask}
                 onOpenQuickJump={onOpenQuickJump}
+                onOpenOnboardingTour={isApprovedAccess ? handleOpenOnboardingTour : undefined}
                 onJoinCommittee={(committeeName) => {
                   onSelectPreselectedCommittee(committeeName);
                   onNavigate('membership');
@@ -397,6 +452,9 @@ export function PortalMainContent() {
             {activeSection === 'showcase' && visibleSections.includes('showcase') && (
               <SemesterShowcaseSection
                 activeTermLabel={unionSettings.activeTermLabel}
+                unionName={brandIdentity?.unionName}
+                institutionLabel={brandIdentity?.institutionLabel}
+                presidentName={activePresidentName}
                 events={events}
                 initiatives={initiatives}
                 newsPosts={filterPublicNewsPosts(newsPosts)}
@@ -470,6 +528,7 @@ export function PortalMainContent() {
                 onOpenActivityTask={onOpenActivityTask}
                 onOpenNewsDraft={onOpenNewsDraft}
                 onSelectMediaStudioTab={onSelectMediaStudioTab}
+                onOpenOnboardingTour={isApprovedAccess ? handleOpenOnboardingTour : undefined}
                 onRequireAuth={() => onOpenAuthModal()}
               />
             )}
@@ -556,6 +615,18 @@ export function PortalMainContent() {
               />
             )}
 
+            {activeSection === 'faculty' && visibleSections.includes('faculty') && (
+              <FacultyPortalSection
+                departments={departments}
+                userUid={authUser?.uid ?? null}
+                userName={userProfile?.fullName ?? authUser?.displayName ?? null}
+                userEmail={authUser?.email ?? null}
+                userRole={userRole}
+                userCommitteeId={userCommitteeId}
+                onNavigate={onNavigate}
+              />
+            )}
+
             {activeSection === 'tasks' && visibleSections.includes('tasks') && (
               <TasksSection
                 tasks={tasks}
@@ -616,6 +687,10 @@ export function PortalMainContent() {
                     newsPosts={newsPosts}
                     events={events}
                     initiatives={initiatives}
+                    initiativeApplications={
+                      canLinkCertificateToInitiative(userRole) ? allInitiativeApplications : []
+                    }
+                    onNavigate={onNavigate}
                     metricsSnapshot={metricsSnapshot}
                     unionName={brandIdentity?.unionName}
                   />
@@ -850,6 +925,16 @@ export function PortalMainContent() {
               onCloseNotifications();
               onOpenTask(taskId);
             }}
+          />
+        )}
+
+        {onboardingOpen && isApprovedAccess && (
+          <MemberOnboardingModal
+            open={onboardingOpen}
+            userName={userProfile?.fullName ?? authUser?.displayName ?? null}
+            visibleSections={visibleSections}
+            onClose={handleCloseOnboarding}
+            onNavigate={onNavigate}
           />
         )}
       </Suspense>

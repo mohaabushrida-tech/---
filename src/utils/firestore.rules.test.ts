@@ -579,6 +579,9 @@ test('security audit hardening: member_directory lock, task_forces approved list
   );
   const reqGetPart = reqBlock.slice(0, reqBlock.indexOf('allow list:'));
   assert.match(reqGetPart, /existing\(\)\.toCommitteeId != 'presidency'/);
+  const reqListPart = reqBlock.slice(reqBlock.indexOf('allow list:'), reqBlock.indexOf('allow create:'));
+  assert.match(reqListPart, /existing\(\)\.authorUid == request\.auth\.uid/);
+  assert.match(reqListPart, /existing\(\)\.toCommitteeId != 'presidency'/);
 
   // 4) support_trackers create binds trackerKey to parent ticket trackerKey
   const trackerBlock = rules.slice(

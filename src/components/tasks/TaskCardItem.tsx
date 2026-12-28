@@ -72,7 +72,9 @@ export function TaskCardItem({
   const overdue = isTaskOverdue(task.dueDate, task.status);
   const dueSoon = !overdue && isTaskDueWithin48Hours(task.dueDate, task.status);
   const milestoneStats = calcTaskMilestoneProgress(task.milestones);
-  const allowedStatuses = getAllowedNextTaskStatuses(task.status, userRole);
+  const allowedStatuses = getAllowedNextTaskStatuses(task.status, userRole, {
+    canManageTask: canManage,
+  });
   const canDeleteHard = canManage && canHardDeleteTask(task.status, userRole);
   const canArchive = canManage && canCancelTask(task.status, userRole);
 

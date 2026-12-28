@@ -1,4 +1,4 @@
-import { ArrowLeft, CheckCircle2, CheckSquare, Search, Users } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, CheckSquare, Compass, Search, Users } from 'lucide-react';
 import type { NavSection, StudioId, UserRole } from '../../types/itsu';
 import { canAccessStudio, STUDIO_MAP } from '../../utils/studioCore';
 import { CommitteeEmblem } from '../CommitteeEmblem';
@@ -24,6 +24,7 @@ interface MemberDailyStripProps {
   onNavigate: (section: NavSection) => void;
   onOpenTask?: (taskId: string) => void;
   onOpenQuickJump?: () => void;
+  onOpenOnboardingTour?: () => void;
 }
 
 export function MemberDailyStrip({
@@ -38,6 +39,7 @@ export function MemberDailyStrip({
   onNavigate,
   onOpenTask,
   onOpenQuickJump,
+  onOpenOnboardingTour,
 }: MemberDailyStripProps) {
   const normalized = (userCommitteeId ?? '').trim().toLowerCase() as StudioId;
   const assignedStudio =
@@ -197,6 +199,17 @@ export function MemberDailyStrip({
             >
               <Search className="w-3.5 h-3.5" aria-hidden="true" />
               <span>بحث سريع</span>
+            </button>
+          )}
+
+          {onOpenOnboardingTour && (
+            <button
+              type="button"
+              onClick={onOpenOnboardingTour}
+              className="min-h-[40px] inline-flex items-center gap-1.5 px-3 rounded-lg border border-[#BAE6FD] dark:border-[#1E466C] bg-[#F0F9FF] dark:bg-[#0C2238] text-xs font-semibold text-[#0369A1] dark:text-[#38BDF8] hover:bg-[#E0F2FE] dark:hover:bg-[#133254] whitespace-nowrap"
+            >
+              <Compass className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>جولة تعريفية</span>
             </button>
           )}
         </div>

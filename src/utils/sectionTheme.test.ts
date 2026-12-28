@@ -17,6 +17,7 @@ const ALL_SECTIONS: NavSection[] = [
   'resources',
   'calendar',
   'showcase',
+  'faculty',
   'committee_hub',
   'tasks',
   'committees_admin',

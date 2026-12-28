@@ -66,7 +66,7 @@ test('visitor and unapproved applicant visibility opens public news, events, gui
     isSignedIn: false,
     role: 'student',
   });
-  assert.deepEqual(visitorSections, ['overview', 'news', 'events', 'initiatives', 'resources', 'calendar', 'guide', 'membership', 'support']);
+  assert.deepEqual(visitorSections, ['overview', 'news', 'events', 'initiatives', 'resources', 'calendar', 'guide', 'membership', 'support', 'faculty']);
   assert.equal(visitorSections.includes('news'), true);
   assert.equal(visitorSections.includes('events'), true);
   assert.equal(visitorSections.includes('guide'), true);
@@ -80,14 +80,14 @@ test('visitor and unapproved applicant visibility opens public news, events, gui
     role: 'student',
     membershipStatus: 'pending',
   });
-  assert.deepEqual(pendingStudentSections, ['overview', 'news', 'events', 'initiatives', 'resources', 'calendar', 'guide', 'membership', 'support']);
+  assert.deepEqual(pendingStudentSections, ['overview', 'news', 'events', 'initiatives', 'resources', 'calendar', 'guide', 'membership', 'support', 'faculty']);
 
   const unsubmittedSignedInSections = getVisibleSections({
     isSignedIn: true,
     role: 'council_member',
     membershipStatus: null,
   });
-  assert.deepEqual(unsubmittedSignedInSections, ['overview', 'news', 'events', 'initiatives', 'resources', 'calendar', 'guide', 'membership', 'support']);
+  assert.deepEqual(unsubmittedSignedInSections, ['overview', 'news', 'events', 'initiatives', 'resources', 'calendar', 'guide', 'membership', 'support', 'faculty']);
 
   const superAdminSections = getVisibleSections({
     isSignedIn: true,
@@ -243,6 +243,53 @@ test('task terminal locking prevents council_member from modifying completed tas
       userUid: 'u1',
       assigneeUid: 'u1',
       currentStatus: 'completed',
+    }),
+    false
+  );
+  // Cross-committee leader who is NOT assigned cannot update another committee's task
+  assert.equal(
+    canUpdateTaskStatus({
+      role: 'committee_head',
+      userUid: 'head_media',
+      assigneeUid: 'u1',
+      currentStatus: 'in_progress',
+      userCommitteeId: 'media',
+      taskCommitteeId: 'technical',
+    }),
+    false
+  );
+  // Cross-committee leader who IS explicitly assigned can update as a participant
+  assert.equal(
+    canUpdateTaskStatus({
+      role: 'committee_head',
+      userUid: 'head_media',
+      assigneeUid: 'head_media',
+      currentStatus: 'submitted_review',
+      userCommitteeId: 'media',
+      taskCommitteeId: 'technical',
+    }),
+    true
+  );
+  // Same-committee leader can manage task even when not assigned
+  assert.equal(
+    canUpdateTaskStatus({
+      role: 'committee_deputy',
+      userUid: 'dep_tech',
+      assigneeUid: 'u1',
+      currentStatus: 'submitted_review',
+      userCommitteeId: 'technical',
+      taskCommitteeId: 'technical',
+    }),
+    true
+  );
+  // Explicit canManageTask: false prevents non-participant leader edit
+  assert.equal(
+    canUpdateTaskStatus({
+      role: 'committee_head',
+      userUid: 'head_media',
+      assigneeUid: 'u1',
+      currentStatus: 'in_progress',
+      canManageTask: false,
     }),
     false
   );

@@ -80,7 +80,7 @@ export function buildArchiveCatalog(input: {
       committeeName: ev.committeeName || 'لجنة الأنشطة',
       dateIso,
       year: extractYearFromDate(dateIso) || defaultYear,
-      semester: inferSemesterBucket(ev.createdAt),
+      semester: inferSemesterBucket(/^20\d{2}-\d{2}/.test(dateIso) ? dateIso : ev.createdAt),
       badgeLabel: ev.status === 'completed' ? 'فعالية مكتملة' : ev.category || 'فعالية',
     });
   }
@@ -97,7 +97,7 @@ export function buildArchiveCatalog(input: {
       committeeName: ini.committeeName || 'اللجنة المنظمة',
       dateIso,
       year: extractYearFromDate(dateIso) || defaultYear,
-      semester: inferSemesterBucket(ini.createdAt),
+      semester: inferSemesterBucket(/^20\d{2}-\d{2}/.test(dateIso) ? dateIso : ini.createdAt),
       badgeLabel: ini.status === 'ended' ? 'مبادرة مختتمة' : 'مبادرة طلابية',
     });
   }

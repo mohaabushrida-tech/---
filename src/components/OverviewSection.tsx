@@ -53,6 +53,7 @@ interface OverviewSectionProps {
   onNavigate: (section: NavSection) => void;
   onOpenTask?: (taskId: string) => void;
   onOpenQuickJump?: () => void;
+  onOpenOnboardingTour?: () => void;
   onJoinCommittee?: (committeeName: string) => void;
   onRequireAuth: () => void;
 }
@@ -82,6 +83,7 @@ export function OverviewSection({
   onNavigate,
   onOpenTask,
   onOpenQuickJump,
+  onOpenOnboardingTour,
   onJoinCommittee,
   onRequireAuth,
 }: OverviewSectionProps) {
@@ -225,6 +227,7 @@ export function OverviewSection({
               onNavigate={onNavigate}
               onOpenTask={onOpenTask}
               onOpenQuickJump={onOpenQuickJump}
+              onOpenOnboardingTour={onOpenOnboardingTour}
             />
           </ArchitecturalReveal>
           <ArchitecturalReveal delay={0.06}>

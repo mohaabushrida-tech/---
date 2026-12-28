@@ -114,6 +114,14 @@ const PUBLIC_ITEMS: QuickJumpItem[] = [
     group: 'public',
     section: 'support',
   },
+  {
+    id: 'nav_faculty',
+    label: 'بوابة هيئة التدريس والاستفسارات العامة',
+    description: 'إعلانات أكاديمية، تنسيق قاعات وندوات، مراجعة مصادر، واستفسارات عامة',
+    keywords: ['هيئة التدريس', 'اساتذة', 'أساتذة', 'دكتور', 'دكتورة', 'استاذ', 'أستاذ', 'استفسار', 'استفسارات', 'قاعة', 'معمل', 'تعميم', 'faculty', 'inquiry'],
+    group: 'public',
+    section: 'faculty',
+  },
 ];
 
 const WORKSPACE_ITEMS: QuickJumpItem[] = [

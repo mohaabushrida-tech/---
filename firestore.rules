@@ -1271,6 +1271,58 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
+    function canManageFacultyInquiryCategory(category) {
+      return isExecutiveOrAbove()
+        || (category in ['academic_announcement', 'resource_review'] && canManageCommitteeResource('academic'))
+        || (category == 'event_coordination' && canManageCommitteeResource('activities'));
+    }
+
+    function isValidFacultyInquiry(data) {
+      return data.keys().hasAll([
+          'id', 'track', 'category', 'subject', 'details', 'requesterName', 'trackerKey', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'track', 'category', 'subject', 'details', 'requesterName',
+          'department', 'requesterEmail', 'requesterPhone', 'preferredDate', 'locationNote',
+          'trackerKey', 'status', 'responseNote', 'handledByUid', 'submitterUid', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.track in ['faculty', 'general']
+        && data.category in ['academic_announcement', 'event_coordination', 'resource_review', 'general_inquiry']
+        && (
+          (data.track == 'faculty' && data.category in ['academic_announcement', 'event_coordination', 'resource_review'])
+          || (data.track == 'general' && data.category == 'general_inquiry')
+        )
+        && data.subject is string && data.subject.size() >= 3 && data.subject.size() <= 140
+        && data.details is string && data.details.size() >= 10 && data.details.size() <= 2000
+        && data.requesterName is string && data.requesterName.size() >= 2 && data.requesterName.size() <= 100
+        && (!('department' in data) || (data.department is string && data.department.size() <= 100))
+        && (!('requesterEmail' in data) || (data.requesterEmail is string && data.requesterEmail.size() <= 120))
+        && (!('requesterPhone' in data) || (data.requesterPhone is string && data.requesterPhone.size() <= 40))
+        && (!('preferredDate' in data) || (data.preferredDate is string && data.preferredDate.size() <= 40))
+        && (!('locationNote' in data) || (data.locationNote is string && data.locationNote.size() <= 160))
+        && isValidCompositeId(data.trackerKey) && data.trackerKey.size() <= 200
+        && data.status in ['new', 'in_review', 'answered', 'archived']
+        && (!('responseNote' in data) || (data.responseNote is string && data.responseNote.size() <= 800))
+        && (!('handledByUid' in data) || isValidId(data.handledByUid))
+        && (!('submitterUid' in data) || isValidId(data.submitterUid))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFacultyInquiryTracker(data) {
+      return data.keys().hasAll(['id', 'inquiryId', 'track', 'category', 'subject', 'status', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'inquiryId', 'track', 'category', 'subject', 'status', 'responseNote', 'updatedAt'])
+        && isValidCompositeId(data.id) && data.id.size() <= 200
+        && isValidId(data.inquiryId)
+        && data.track in ['faculty', 'general']
+        && data.category in ['academic_announcement', 'event_coordination', 'resource_review', 'general_inquiry']
+        && data.subject is string && data.subject.size() >= 3 && data.subject.size() <= 140
+        && data.status in ['new', 'in_review', 'answered', 'archived']
+        && (!('responseNote' in data) || (data.responseNote is string && data.responseNote.size() <= 800))
+        && data.updatedAt is timestamp;
+    }
+
     function isValidNewsPost(data) {
       return data.keys().hasAll([
           'id', 'title', 'summary', 'body', 'category', 'committeeName',
@@ -2658,6 +2710,7 @@ service cloud.firestore {
           || (existing().toCommitteeId != 'pr' && existing().toCommitteeId != 'presidency' && isApprovedMember())
         );
       allow list: if isExecutiveOrAbove()
+        || (existing().authorUid == request.auth.uid)
         || (existing().toCommitteeId == 'pr' && canAccessPrPartners())
         || (existing().toCommitteeId != 'pr' && existing().toCommitteeId != 'presidency' && isApprovedMember());
       allow create: if isValidId(requestId)
@@ -2750,6 +2803,66 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time;
       allow delete: if isValidId(recordId) && canAccessPrPartners();
+    }
+
+    // 35. Faculty Portal Requests & General Inquiries (PII Protected, Separate from Confidential Support)
+    match /faculty_inquiries/{inquiryId} {
+      allow get: if isValidId(inquiryId)
+        && (
+          canManageFacultyInquiryCategory(existing().category)
+          || (isVerifiedUser() && 'submitterUid' in existing() && existing().submitterUid == request.auth.uid)
+        );
+      allow list: if canManageFacultyInquiryCategory(existing().category)
+        || (isVerifiedUser() && 'submitterUid' in existing() && existing().submitterUid == request.auth.uid);
+      allow create: if isValidId(inquiryId)
+        && inquiryId.matches('^(fac|inq)_[0-9]+_[a-z0-9]+$')
+        && isValidFacultyInquiry(incoming())
+        && incoming().id == inquiryId
+        && incoming().status == 'new'
+        && !('responseNote' in incoming())
+        && !('handledByUid' in incoming())
+        && (!('submitterUid' in incoming()) || (isVerifiedUser() && incoming().submitterUid == request.auth.uid))
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(inquiryId)
+        && canManageFacultyInquiryCategory(existing().category)
+        && isValidFacultyInquiry(incoming())
+        && incoming().id == existing().id
+        && incoming().track == existing().track
+        && incoming().category == existing().category
+        && incoming().trackerKey == existing().trackerKey
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (!('handledByUid' in incoming()) || incoming().handledByUid == request.auth.uid)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'responseNote', 'handledByUid', 'updatedAt']);
+      allow delete: if isValidId(inquiryId) && isSuperAdmin();
+    }
+
+    // 36. Non-PII Faculty & General Inquiry Status Trackers (Lookup by secret composite key only)
+    match /faculty_inquiry_trackers/{trackerKey} {
+      allow get: if isValidCompositeId(trackerKey);
+      allow list: if false;
+      allow create: if isValidCompositeId(trackerKey)
+        && isValidFacultyInquiryTracker(incoming())
+        && incoming().id == trackerKey
+        && incoming().status == 'new'
+        && !('responseNote' in incoming())
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/faculty_inquiries/$(incoming().inquiryId))
+        && get(/databases/$(database)/documents/faculty_inquiries/$(incoming().inquiryId)).data.trackerKey == trackerKey
+        && get(/databases/$(database)/documents/faculty_inquiries/$(incoming().inquiryId)).data.track == incoming().track
+        && get(/databases/$(database)/documents/faculty_inquiries/$(incoming().inquiryId)).data.category == incoming().category;
+      allow update: if isValidCompositeId(trackerKey)
+        && isValidFacultyInquiryTracker(incoming())
+        && canManageFacultyInquiryCategory(existing().category)
+        && incoming().id == existing().id
+        && incoming().inquiryId == existing().inquiryId
+        && incoming().track == existing().track
+        && incoming().category == existing().category
+        && incoming().subject == existing().subject
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'responseNote', 'updatedAt']);
+      allow delete: if isValidCompositeId(trackerKey) && isSuperAdmin();
     }
   }
 }

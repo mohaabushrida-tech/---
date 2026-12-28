@@ -1,4 +1,5 @@
 import {
+  AlertTriangle,
   Award,
   Camera,
   CheckCircle2,
@@ -6,12 +7,15 @@ import {
   Download,
   Eye,
   FileImage,
+  Link2,
   Lock,
   MonitorPlay,
   Paintbrush,
   Palette,
   Printer,
   QrCode,
+  RotateCcw,
+  Save,
   ShieldCheck,
   Shirt,
   Signpost,
@@ -27,14 +31,17 @@ import {
   issueCertificateVerification,
   updateCertificateVerificationStatus,
 } from '../services/itsuService';
+import { linkCertificateToInitiativeParticipant } from '../services/initiativesService';
 import type {
   AcademicEvent,
   CertificateVerification,
   Committee,
   Initiative,
+  InitiativeApplication,
   MediaPhoto,
   MediaStudioPrefill,
   MediaStudioTab,
+  NavSection,
   NewsPost,
   PermissionKey,
   UnionSettings,
@@ -48,6 +55,15 @@ import {
 } from '../utils/cardVerification';
 import { formatFirestoreUiError } from '../utils/errorMessages';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
+import {
+  buildBatchPrintWarningMessage,
+  buildCertificatePrefillFromParticipant,
+  canLinkCertificateToInitiative,
+  clearCertificateDraft,
+  filterEligibleCertificateParticipants,
+  loadCertificateDraft,
+  saveCertificateDraft,
+} from '../utils/mediaCertificateWorkflow';
 import { certificateIssueSchema, getFirstZodErrorMessage } from '../utils/schemas';
 import {
   PRINT_FORMAT_SPECS,
@@ -129,6 +145,8 @@ interface MediaStudioSectionProps {
   newsPosts?: NewsPost[];
   events?: AcademicEvent[];
   initiatives?: Initiative[];
+  initiativeApplications?: InitiativeApplication[];
+  onNavigate?: (section: NavSection) => void;
   metricsSnapshot?: PortalMetricsSnapshot;
   unionName?: string;
 }
@@ -176,6 +194,8 @@ export function MediaStudioSection({
   newsPosts = [],
   events = [],
   initiatives = [],
+  initiativeApplications = [],
+  onNavigate,
   metricsSnapshot,
   unionName,
 }: MediaStudioSectionProps) {
@@ -193,6 +213,8 @@ export function MediaStudioSection({
   const isTempCertificateOnly = !hasPermanentStudioAccess && hasTemporaryCertificateGrant;
   const canAccessMediaStudio = visibleTabs.length > 0;
   const isPresident = userRole === 'super_admin';
+  const canLinkInitiatives =
+    canLinkCertificateToInitiative(userRole) && initiatives.length > 0;
 
   const brandIdentity = unionSettings.brandIdentity;
   const resolvedUnionName =
@@ -210,36 +232,106 @@ export function MediaStudioSection({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [studioGuideMode, setStudioGuideMode] = useState<'quick' | 'advanced'>('quick');
 
+  const defaultCommitteeName =
+    committees.find((c) => c.isActive !== false)?.name ?? 'الأمانة التنفيذية للاتحاد';
+  const defaultDateLabel = () =>
+    new Date().toLocaleDateString('ar-LY', { year: 'numeric', month: 'long' });
+  const defaultBatchText =
+    'أحمد محمد علي | رئيس فريق التنظيم\nسارة خالد المنصوري | مسؤولة التوثيق الإعلامي\nخالد سالم إبراهيم | متطوع متميز';
+
+  const initialCertDraftRef = useRef(prefill ? null : loadCertificateDraft());
+  const certDraftMountedRef = useRef(false);
+
   const certificateRef = useRef<HTMLDivElement>(null);
   const [certPaper, setCertPaper] = useState<PaperPresetState>(makeDefaultCertificatePaper);
-  const [certQrPayload, setCertQrPayload] = useState('');
-  const [certRecipient, setCertRecipient] = useState('طارق الغرياني');
+  const [certQrPayload, setCertQrPayload] = useState(
+    () => initialCertDraftRef.current?.certQrPayload ?? ''
+  );
+  const [certRecipient, setCertRecipient] = useState(
+    () => initialCertDraftRef.current?.certRecipient || 'طارق الغرياني'
+  );
   const [certRole, setCertRole] = useState(
-    'تقديراً لجهوده المتميزة في دعم الأنشطة الطلابية والتقنية'
+    () =>
+      initialCertDraftRef.current?.certRole ||
+      'تقديراً لجهوده المتميزة في دعم الأنشطة الطلابية والتقنية'
   );
-  const [certEvent, setCertEvent] = useState('ملتقى تقنية المعلومات الطلابي 2026');
-  const [certPresidentName, setCertPresidentName] = useState('');
-  const [certCommitteeHead, setCertCommitteeHead] = useState('رئيس اللجنة المختصة');
+  const [certEvent, setCertEvent] = useState(
+    () => initialCertDraftRef.current?.certEvent || 'ملتقى تقنية المعلومات الطلابي 2026'
+  );
+  const [certPresidentName, setCertPresidentName] = useState(
+    () => initialCertDraftRef.current?.certPresidentName ?? ''
+  );
+  const [certCommitteeHead, setCertCommitteeHead] = useState(
+    () => initialCertDraftRef.current?.certCommitteeHead || 'رئيس اللجنة المختصة'
+  );
   const [certCommitteeName, setCertCommitteeName] = useState(
-    () => committees.find((c) => c.isActive !== false)?.name ?? 'الأمانة التنفيذية للاتحاد'
+    () => initialCertDraftRef.current?.certCommitteeName || defaultCommitteeName
   );
-  const [certDate, setCertDate] = useState(() =>
-    new Date().toLocaleDateString('ar-LY', { year: 'numeric', month: 'long' })
+  const [certDate, setCertDate] = useState(
+    () => initialCertDraftRef.current?.certDate || defaultDateLabel()
   );
   const [issuedCertCode, setIssuedCertCode] = useState<string | null>(null);
   const [issuingCert, setIssuingCert] = useState(false);
   const [recentCertificates, setRecentCertificates] = useState<CertificateVerification[]>([]);
   const [loadingCerts, setLoadingCerts] = useState(false);
-  const [certMode, setCertMode] = useState<'single' | 'batch'>('single');
-  const [certStyle, setCertStyle] = useState<'classic' | 'modern' | 'minimal'>('classic');
+  const [certMode, setCertMode] = useState<'single' | 'batch'>(
+    () => initialCertDraftRef.current?.certMode ?? 'single'
+  );
+  const [certStyle, setCertStyle] = useState<'classic' | 'modern' | 'minimal'>(
+    () => initialCertDraftRef.current?.certStyle ?? 'classic'
+  );
   const [batchRecipientsText, setBatchRecipientsText] = useState(
-    'أحمد محمد علي | رئيس فريق التنظيم\nسارة خالد المنصوري | مسؤولة التوثيق الإعلامي\nخالد سالم إبراهيم | متطوع متميز'
+    () => initialCertDraftRef.current?.batchRecipientsText || defaultBatchText
   );
   const [certInkSaver, setCertInkSaver] = useState(false);
   const [certPreviewOpen, setCertPreviewOpen] = useState(false);
   const [certCalibrationOpen, setCertCalibrationOpen] = useState(false);
   const [certMobileView, setCertMobileView] = useState<'edit' | 'preview'>('edit');
   const [exportingCertPng, setExportingCertPng] = useState(false);
+  const [draftSavedLabel, setDraftSavedLabel] = useState<string | null>(
+    () => (initialCertDraftRef.current ? 'تم استعادة المسودة المحفوظة محلياً' : null)
+  );
+  const [selectedInitId, setSelectedInitId] = useState('');
+  const [selectedAppId, setSelectedAppId] = useState('');
+  const [locallyLinkedAppIds, setLocallyLinkedAppIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (!certDraftMountedRef.current) {
+      certDraftMountedRef.current = true;
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      const ok = saveCertificateDraft({
+        certRecipient,
+        certRole,
+        certEvent,
+        certPresidentName,
+        certCommitteeHead,
+        certCommitteeName,
+        certDate,
+        certStyle,
+        certMode,
+        batchRecipientsText,
+        certQrPayload,
+      });
+      if (ok) {
+        setDraftSavedLabel('تم حفظ المسودة محلياً');
+      }
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [
+    certRecipient,
+    certRole,
+    certEvent,
+    certPresidentName,
+    certCommitteeHead,
+    certCommitteeName,
+    certDate,
+    certStyle,
+    certMode,
+    batchRecipientsText,
+    certQrPayload,
+  ]);
 
   useEffect(() => {
     if (!prefill) return;
@@ -291,6 +383,61 @@ export function MediaStudioSection({
     );
   }
 
+  const eligibleParticipants = filterEligibleCertificateParticipants(
+    initiativeApplications,
+    selectedInitId
+  ).filter((app) => !locallyLinkedAppIds.includes(app.id));
+  const selectedParticipant = eligibleParticipants.find((app) => app.id === selectedAppId) ?? null;
+
+  const handleClearCertDraft = () => {
+    clearCertificateDraft();
+    setCertQrPayload('');
+    setCertRecipient('طارق الغرياني');
+    setCertRole('تقديراً لجهوده المتميزة في دعم الأنشطة الطلابية والتقنية');
+    setCertEvent('ملتقى تقنية المعلومات الطلابي 2026');
+    setCertPresidentName('');
+    setCertCommitteeHead('رئيس اللجنة المختصة');
+    setCertCommitteeName(defaultCommitteeName);
+    setCertDate(defaultDateLabel());
+    setCertStyle('classic');
+    setCertMode('single');
+    setBatchRecipientsText(defaultBatchText);
+    setIssuedCertCode(null);
+    setSelectedInitId('');
+    setSelectedAppId('');
+    setDraftSavedLabel(null);
+    setFeedback('تم مسح المسودة المحلية واستعادة القيم الافتراضية للقالب.');
+  };
+
+  const handleSelectInitForLink = (initId: string) => {
+    setSelectedInitId(initId);
+    setSelectedAppId('');
+    if (!initId) return;
+    const init = initiatives.find((item) => item.id === initId);
+    if (init) {
+      setCertEvent(init.title.trim());
+      const matched = committees.find((c) => c.id === init.committeeId && c.isActive !== false);
+      if (matched) setCertCommitteeName(matched.name);
+      setIssuedCertCode(null);
+      setCertQrPayload('');
+    }
+  };
+
+  const handleSelectParticipantForLink = (appId: string) => {
+    setSelectedAppId(appId);
+    if (!appId) return;
+    const init = initiatives.find((item) => item.id === selectedInitId);
+    const app = eligibleParticipants.find((item) => item.id === appId);
+    if (!init || !app) return;
+    const mapped = buildCertificatePrefillFromParticipant(init, app, committees);
+    setCertRecipient(mapped.recipientName);
+    setCertEvent(mapped.eventTitle);
+    setCertCommitteeName(mapped.committeeName);
+    setIssuedCertCode(null);
+    setCertQrPayload('');
+    setFeedback(`تم ربط النموذج مؤقتاً بالمشارك «${mapped.recipientName}» وسيُربط رسمياً عند التوثيق.`);
+  };
+
   const autoCertQrPayload = issuedCertCode
     ? buildCardVerificationQrUrl(issuedCertCode)
     : `ITSU-CERT:${certDate}:${certRecipient}`;
@@ -315,6 +462,9 @@ export function MediaStudioSection({
       return;
     }
 
+    const targetAppId = certMode === 'single' && selectedParticipant ? selectedParticipant.id : '';
+    const targetAppName = selectedParticipant?.applicantName ?? '';
+
     setIssuingCert(true);
     try {
       const issued = await issueCertificateVerification({
@@ -331,7 +481,31 @@ export function MediaStudioSection({
       setIssuedCertCode(issued.certCode);
       setCertQrPayload(buildCardVerificationQrUrl(issued.certCode));
       setRecentCertificates((prev) => [issued, ...prev.filter((c) => c.certCode !== issued.certCode)]);
-      setFeedback(`تم توثيق الشهادة برقم تحقق رسمي (${issued.certCode}) وربط رمز QR بالبوابة.`);
+
+      if (targetAppId) {
+        try {
+          await linkCertificateToInitiativeParticipant({
+            applicationId: targetAppId,
+            certificateCode: issued.certCode,
+          });
+          setLocallyLinkedAppIds((prev) =>
+            prev.includes(targetAppId) ? prev : [...prev, targetAppId]
+          );
+          setSelectedAppId('');
+          setFeedback(
+            `تم توثيق الشهادة (${issued.certCode}) وربطها مباشرة بسجل المشارك «${targetAppName}» وبطاقة التحقق QR.`
+          );
+        } catch (linkErr) {
+          setFeedback(
+            `تم توثيق الشهادة سحابياً برقم (${issued.certCode}) وربط رمز QR بالبوابة.`
+          );
+          setErrorMsg(
+            `أُصدرت الشهادة (${issued.certCode})، لكن تعذر ربطها تلقائياً بسجل المشارك في المبادرة (${formatFirestoreUiError(linkErr, 'تحقق من صلاحية إدارة هذه المبادرة')}). يمكنك ربطها يدوياً من قسم المبادرات.`
+          );
+        }
+      } else {
+        setFeedback(`تم توثيق الشهادة برقم تحقق رسمي (${issued.certCode}) وربط رمز QR بالبوابة.`);
+      }
     } catch (err) {
       setErrorMsg(formatFirestoreUiError(err, 'تعذر اعتماد وتوثيق الشهادة سحابياً.'));
     } finally {
@@ -373,14 +547,19 @@ export function MediaStudioSection({
       return;
     }
     const resolved = resolvePrintSettings(certPaper.format, certPaper.custom);
-    const countLabel =
+    const paperSummary = `${resolved.paperName} بمقاس ${resolved.dimensionsLabel} وهامش ${resolved.marginMm} مم`;
+    const confirmMessage =
       certMode === 'batch'
-        ? `${batchRecipients.length} شهادات جماعية`
-        : `شهادة «${certRecipient}»`;
+        ? buildBatchPrintWarningMessage(batchRecipients.length, paperSummary, certInkSaver)
+        : `سيتم طباعة شهادة «${certRecipient}» على ${paperSummary}${certInkSaver ? ' (بوضع توفير الحبر)' : ''}.`;
     const confirmed = await confirm({
-      title: `تأكيد طباعة الشهادة (${resolved.shortName})`,
-      message: `سيتم طباعة ${countLabel} على ${resolved.paperName} بمقاس ${resolved.dimensionsLabel} وهامش ${resolved.marginMm} مم${certInkSaver ? ' (بوضع توفير الحبر)' : ''}.`,
-      confirmLabel: `طباعة ${resolved.shortName}`,
+      title:
+        certMode === 'batch'
+          ? `تنبيه قبل طباعة الدفعة (${batchRecipients.length} شهادات)`
+          : `تأكيد طباعة الشهادة (${resolved.shortName})`,
+      message: confirmMessage,
+      confirmLabel:
+        certMode === 'batch' ? `متابعة الطباعة المحلية (${batchRecipients.length})` : `طباعة ${resolved.shortName}`,
     });
     if (!confirmed) return;
     triggerIsolatedPrint(certificateRef.current, certPaper.format, certPaper.custom, {
@@ -749,11 +928,115 @@ export function MediaStudioSection({
             </div>
           </div>
 
+          {certMode === 'batch' && (
+            <div
+              role="alert"
+              className="rounded-xl border border-[#FCD34D] dark:border-[#92400E] bg-[#FFFBEB] dark:bg-[#3B260A] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            >
+              <div className="flex items-start gap-2.5 text-xs text-[#92400E] dark:text-[#FDE68A]">
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                <div className="space-y-0.5">
+                  <div className="font-bold">
+                    تنبيه مهم: الطباعة الجماعية هنا محلية ولا توثق رموز QR سحابية لكل طالب
+                  </div>
+                  <p className="leading-relaxed opacity-95">
+                    الشهادات المطبوعة كدفعة من الاستوديو تأخذ أرقاماً تسلسلية مؤقتة للطباعة فقط، ولن تظهر في بطاقة التحقق الإلكتروني. لتوثيق شهادات الحاضرين رسمياً برقم <span className="font-mono-tabular">ITSU-CERT-...</span>، استخدم التوثيق الفردي أو اربطها من قسم المبادرات.
+                  </p>
+                </div>
+              </div>
+              {onNavigate && (
+                <button
+                  type="button"
+                  onClick={() => onNavigate('initiatives')}
+                  className="shrink-0 min-h-[38px] px-3.5 rounded-lg bg-[#B45309] hover:bg-[#92400E] text-white text-xs font-bold whitespace-nowrap transition-colors"
+                >
+                  الانتقال للمبادرات لتوثيق الحاضرين
+                </button>
+              )}
+            </div>
+          )}
+
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             <div className={`${certMobileView === 'preview' ? 'hidden lg:block' : 'block'} lg:col-span-4 bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-6 space-y-4`}>
-              <h2 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9] pb-3 border-b border-[#E2E8F0] dark:border-[#203959]">
-                {certMode === 'batch' ? 'إصدار شهادات جماعية (دفعة واحدة)' : 'بيانات الشهادة التقديرية'}
-              </h2>
+              <div className="pb-3 border-b border-[#E2E8F0] dark:border-[#203959] space-y-2">
+                <h2 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                  {certMode === 'batch' ? 'إصدار شهادات جماعية (دفعة واحدة)' : 'بيانات الشهادة التقديرية'}
+                </h2>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                  <span className="inline-flex items-center gap-1 text-[#047857] dark:text-[#34D399] font-medium">
+                    <Save className="w-3 h-3" aria-hidden="true" />
+                    <span>{draftSavedLabel || 'الحفظ التلقائي المحلي مفعّل'}</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleClearCertDraft}
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-[#CBD5E1] dark:border-[#334155] text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] font-semibold"
+                  >
+                    <RotateCcw className="w-3 h-3" aria-hidden="true" />
+                    <span>مسح المسودة</span>
+                  </button>
+                </div>
+              </div>
+
+              {certMode === 'single' && canLinkInitiatives && (
+                <div className="rounded-lg border border-[#BAE6FD] dark:border-[#1E496D] bg-[#F0F9FF] dark:bg-[#0C263B] p-3 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#0369A1] dark:text-[#7DD3FC]">
+                      <Link2 className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>ربط بمشارك في مبادرة (اختياري)</span>
+                    </span>
+                    {selectedAppId && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedAppId('')}
+                        className="text-[11px] font-semibold text-[#B91C1C] dark:text-[#FCA5A5] hover:underline"
+                      >
+                        إلغاء الربط
+                      </button>
+                    )}
+                  </div>
+                  <select
+                    aria-label="اختيار مبادرة للربط"
+                    value={selectedInitId}
+                    onChange={(e) => handleSelectInitForLink(e.target.value)}
+                    className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-2.5 py-1.5 text-xs"
+                  >
+                    <option value="">بدون ربط بمبادرة</option>
+                    {initiatives.map((init) => (
+                      <option key={init.id} value={init.id}>
+                        {init.title}
+                      </option>
+                    ))}
+                  </select>
+                  {selectedInitId && (
+                    eligibleParticipants.length > 0 ? (
+                      <select
+                        aria-label="اختيار مشارك من المبادرة"
+                        value={selectedAppId}
+                        onChange={(e) => handleSelectParticipantForLink(e.target.value)}
+                        className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] dark:text-[#F1F5F9] px-2.5 py-1.5 text-xs"
+                      >
+                        <option value="">اختر مشاركاً غير موثق الشهادة...</option>
+                        {eligibleParticipants.map((app) => (
+                          <option key={app.id} value={app.id}>
+                            {app.applicantName} · {app.studentId} · {app.attended ? 'حاضر' : 'غير مسجل حضور'}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <p className="text-[11px] text-[#475569] dark:text-[#CBD5E1]">
+                        لا يوجد مشاركون نشطون بدون شهادة في هذه المبادرة حالياً.
+                      </p>
+                    )
+                  )}
+                  {selectedParticipant &&
+                    certRecipient.trim() !== selectedParticipant.applicantName.trim() && (
+                      <p className="text-[11px] text-[#B45309] dark:text-[#FCD34D] font-medium">
+                        تنبيه: الاسم المكتوب يختلف عن اسم المشارك المختار ({selectedParticipant.applicantName}).
+                      </p>
+                    )}
+                </div>
+              )}
 
               {certMode === 'single' ? (
                 <div>
@@ -995,7 +1278,7 @@ export function MediaStudioSection({
                     className="min-h-[38px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-[#047857] bg-[#ECFDF5] dark:bg-[#0B2922] text-[#047857] dark:text-[#34D399] text-xs font-bold hover:bg-[#D1FAE5] disabled:opacity-50"
                   >
                     <FileImage className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>{exportingCertPng ? 'جارٍ التصدير...' : 'تنزيل صورة PNG'}</span>
+                    <span>{exportingCertPng ? 'جارٍ التصدير...' : 'PNG'}</span>
                   </button>
                   <button
                     type="button"
@@ -1003,7 +1286,7 @@ export function MediaStudioSection({
                     className="min-h-[38px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#102238] text-[#0F172A] dark:text-[#F1F5F9] text-xs font-bold hover:border-[#0284C7]"
                   >
                     <Download className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
-                    <span>تنزيل ملف SVG</span>
+                    <span>SVG</span>
                   </button>
                 </div>
               )}
@@ -1021,7 +1304,7 @@ export function MediaStudioSection({
                 printButtonLabel={
                   certMode === 'batch'
                     ? `طباعة الدفعة (${batchRecipients.length})`
-                    : undefined
+                    : 'طباعة / PDF'
                 }
                 onPrint={() => void handlePrintCertificate()}
               />

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { updateCommitteeMemberToolAccess } from '../../services/domain/committeesService';
 import type { Committee, MemberDirectoryEntry, StudioId } from '../../types/itsu';
 import { formatFirestoreUiError } from '../../utils/errorMessages';
+import { getStudioSubToolDescription } from '../../utils/memberOnboarding';
 import { STUDIO_SUBTOOLS } from '../../utils/studioNav';
 import { useToast } from '../ToastProvider';
 
@@ -98,18 +99,36 @@ export function MemberToolAccessCard({
           لا يوجد أعضاء مضافون لهذه اللجنة حالياً.
         </p>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs text-right border-collapse min-w-[480px]">
-            <thead>
-              <tr className="border-b border-[#E2E8F0] dark:border-[#203959] text-[#64748B] dark:text-[#94A3B8]">
-                <th className="py-2 px-2 font-semibold">العضو</th>
-                {availableTools.map((tool) => (
-                  <th key={tool.id} className="py-2 px-2 font-semibold text-center whitespace-nowrap">
-                    {tool.label}
-                  </th>
-                ))}
-              </tr>
-            </thead>
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#203959] bg-[#F8FAFC] dark:bg-[#0B1728] p-3.5 text-xs">
+            {availableTools.map((tool) => (
+              <div key={tool.id} className="space-y-0.5 min-w-0">
+                <div className="font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                  {tool.label}
+                </div>
+                <p className="text-[11px] text-[#475569] dark:text-[#94A3B8] leading-relaxed">
+                  {getStudioSubToolDescription(studioId, tool.id)}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs text-right border-collapse min-w-[480px]">
+              <thead>
+                <tr className="border-b border-[#E2E8F0] dark:border-[#203959] text-[#64748B] dark:text-[#94A3B8]">
+                  <th className="py-2 px-2 font-semibold">العضو</th>
+                  {availableTools.map((tool) => (
+                    <th
+                      key={tool.id}
+                      title={getStudioSubToolDescription(studioId, tool.id)}
+                      className="py-2 px-2 font-semibold text-center whitespace-nowrap"
+                    >
+                      {tool.label}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
             <tbody className="divide-y divide-[#F1F5F9] dark:divide-[#162B45]">
               {regularMembers.map((member) => (
                 <tr key={member.uid}>
@@ -131,6 +150,7 @@ export function MemberToolAccessCard({
               ))}
             </tbody>
           </table>
+          </div>
         </div>
       )}
     </section>

@@ -849,6 +849,48 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["committeeId", "recordType", "title", "status", "authorUid", "authorName", "createdAt", "updatedAt"]
+    },
+    "FacultyInquiry": {
+      "title": "FacultyInquiry",
+      "description": "Faculty academic requests and general public inquiries separated from confidential student support tickets.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "track": { "type": "string", "enum": ["faculty", "general"] },
+        "category": { "type": "string", "enum": ["academic_announcement", "event_coordination", "resource_review", "general_inquiry"] },
+        "subject": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "details": { "type": "string", "minLength": 10, "maxLength": 2000 },
+        "requesterName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "department": { "type": "string", "maxLength": 100 },
+        "requesterEmail": { "type": "string", "maxLength": 120 },
+        "requesterPhone": { "type": "string", "maxLength": 40 },
+        "preferredDate": { "type": "string", "maxLength": 40 },
+        "locationNote": { "type": "string", "maxLength": 160 },
+        "trackerKey": { "type": "string", "maxLength": 200 },
+        "status": { "type": "string", "enum": ["new", "in_review", "answered", "archived"] },
+        "responseNote": { "type": "string", "maxLength": 800 },
+        "handledByUid": { "type": "string", "maxLength": 128 },
+        "submitterUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "track", "category", "subject", "details", "requesterName", "trackerKey", "status", "createdAt", "updatedAt"]
+    },
+    "FacultyInquiryTracker": {
+      "title": "FacultyInquiryTracker",
+      "description": "Non-PII public lookup tracker keyed by inquiryId__receiptCode for checking faculty or general inquiry status.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 200 },
+        "inquiryId": { "type": "string", "maxLength": 128 },
+        "track": { "type": "string", "enum": ["faculty", "general"] },
+        "category": { "type": "string", "enum": ["academic_announcement", "event_coordination", "resource_review", "general_inquiry"] },
+        "subject": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "status": { "type": "string", "enum": ["new", "in_review", "answered", "archived"] },
+        "responseNote": { "type": "string", "maxLength": 800 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "inquiryId", "track", "category", "subject", "status", "updatedAt"]
     }
   },
   "firestore": {
@@ -1011,6 +1053,14 @@
     "/pr_records/{recordId}": {
       "schema": { "$ref": "#/entities/PrRecord" },
       "description": "Strictly isolated PR agreements, correspondence, speakers, commitments, and evaluations."
+    },
+    "/faculty_inquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/FacultyInquiry" },
+      "description": "Faculty requests and general inquiries separate from confidential complaints (PII restricted to authorized reviewers)."
+    },
+    "/faculty_inquiry_trackers/{trackerKey}": {
+      "schema": { "$ref": "#/entities/FacultyInquiryTracker" },
+      "description": "Non-PII status tracker for public inquiry lookup by reference ID and secret code."
     }
   }
 }

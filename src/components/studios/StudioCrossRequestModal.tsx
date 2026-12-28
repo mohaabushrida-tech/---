@@ -1,5 +1,6 @@
-import { Send, X } from 'lucide-react';
-import { useEffect, useState, type FormEvent } from 'react';
+import { ChevronDown, ChevronUp, Send, X } from 'lucide-react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useAccessibleDialog } from '../../hooks/useAccessibleDialog';
 import { createCommitteeRequest } from '../../services/domain/studiosService';
 import type {
   AcademicEvent,
@@ -8,6 +9,7 @@ import type {
   StudioId,
 } from '../../types/itsu';
 import { formatFirestoreUiError } from '../../utils/errorMessages';
+import { validateQuickCommitteeRequest } from '../../utils/studioCollaboration';
 import {
   clearStudioDraft,
   getRequestPriorityLabel,
@@ -57,6 +59,7 @@ export function StudioCrossRequestModal({
   onSubmitted,
 }: StudioCrossRequestModalProps) {
   const toast = useToast();
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   const draftKey = `cross_req_${fromCommitteeId}`;
 
   const [requestType, setRequestType] = useState<CommitteeRequestType>(defaultType);
@@ -66,8 +69,11 @@ export function StudioCrossRequestModal({
   const [dueDate, setDueDate] = useState('');
   const [linkedEventId, setLinkedEventId] = useState(defaultEventId);
   const [attachmentUrl, setAttachmentUrl] = useState('');
+  const [showExtras, setShowExtras] = useState(Boolean(defaultDetails || defaultEventId));
   const [draftRestored, setDraftRestored] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+
+  useAccessibleDialog(open, dialogRef, onClose);
 
   useEffect(() => {
     if (!open) return;
@@ -76,6 +82,7 @@ export function StudioCrossRequestModal({
       setTitle(defaultTitle);
       setDetails(defaultDetails);
       setLinkedEventId(defaultEventId);
+      setShowExtras(Boolean(defaultDetails || defaultEventId));
       setDraftRestored(false);
       return;
     }
@@ -96,6 +103,15 @@ export function StudioCrossRequestModal({
       setDueDate(saved.data.dueDate || '');
       setLinkedEventId(saved.data.linkedEventId || '');
       setAttachmentUrl(saved.data.attachmentUrl || '');
+      setShowExtras(
+        Boolean(
+          saved.data.details ||
+            saved.data.dueDate ||
+            saved.data.linkedEventId ||
+            saved.data.attachmentUrl ||
+            (saved.data.priority && saved.data.priority !== 'normal')
+        )
+      );
       setDraftRestored(true);
     } else {
       setRequestType(defaultType);
@@ -105,6 +121,7 @@ export function StudioCrossRequestModal({
       setDueDate('');
       setLinkedEventId('');
       setAttachmentUrl('');
+      setShowExtras(false);
       setDraftRestored(false);
     }
   }, [open, defaultType, defaultTitle, defaultDetails, defaultEventId, draftKey]);
@@ -130,13 +147,13 @@ export function StudioCrossRequestModal({
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (title.trim().length < 3 || details.trim().length < 3) {
-      toast.error('بيانات ناقصة', 'أدخل عنواناً وتفاصيل واضحة للطلب (3 أحرف على الأقل).');
-      return;
-    }
-    const trimmedUrl = attachmentUrl.trim();
-    if (trimmedUrl && !/^https:\/\/[^\s]+$/i.test(trimmedUrl)) {
-      toast.error('رابط غير صالح', 'يجب أن يبدأ رابط المرفق بـ https://');
+    const check = validateQuickCommitteeRequest({
+      title,
+      details,
+      attachmentUrl,
+    });
+    if (!check.valid) {
+      toast.error('تحقق من بيانات الطلب', check.error || 'أدخل المطلوب بوضوح.');
       return;
     }
     const linkedEv = events.find((ev) => ev.id === linkedEventId);
@@ -147,13 +164,13 @@ export function StudioCrossRequestModal({
         fromCommitteeName,
         toCommitteeId: targetStudioId,
         requestType,
-        title,
-        details,
+        title: check.cleanTitle,
+        details: check.cleanDetails,
         priority,
         dueDate: dueDate || undefined,
         linkedEventId: linkedEv?.id,
         linkedEventTitle: linkedEv?.title,
-        attachmentUrl: trimmedUrl || undefined,
+        attachmentUrl: check.cleanAttachmentUrl,
         authorUid: userUid,
         authorName: userName || 'عضو اللجنة',
       });
@@ -170,140 +187,179 @@ export function StudioCrossRequestModal({
 
   return (
     <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="cross-req-title"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) {
+          onClose();
+        }
+      }}
     >
-      <div className="w-full max-w-lg rounded-xl border border-[#CBD5E1] dark:border-[#244166] bg-white dark:bg-[#0E1C2F] shadow-xl overflow-hidden">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-[#E2E8F0] dark:border-[#203959]">
-          <div>
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="cross-req-title"
+        dir="rtl"
+        className={`w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border ${targetStudio.borderAccentClass} bg-white dark:bg-[#0E1C2F] shadow-xl`}
+      >
+        <div
+          className={`flex items-center justify-between px-5 py-4 border-b ${targetStudio.borderAccentClass} ${targetStudio.surfaceTintClass}`}
+        >
+          <div className="min-w-0">
             <h2
               id="cross-req-title"
               className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]"
             >
-              إرسال طلب تعاون بين اللجان
+              طلب تعاون سريع بين اللجان
             </h2>
-            <p className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
-              سيُوجَّه تلقائياً إلى: <strong className={targetStudio.textAccentClass}>{targetStudio.label}</strong>
+            <p className="text-[11px] text-[#475569] dark:text-[#94A3B8] mt-0.5">
+              يصل مباشرة إلى: <strong className={targetStudio.textAccentClass}>{targetStudio.label}</strong>
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="إغلاق النافذة"
-            className="p-2 rounded-lg text-[#475569] dark:text-[#94A3B8] hover:bg-[#F1F5F9] dark:hover:bg-[#13263E]"
+            className="min-w-[38px] min-h-[38px] inline-flex items-center justify-center rounded-lg text-[#475569] dark:text-[#94A3B8] hover:bg-white/70 dark:hover:bg-[#13263E] shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <form onSubmit={(e) => void handleSubmit(e)} className="p-5 space-y-3.5 text-xs">
+        <form onSubmit={(e) => void handleSubmit(e)} className="p-5 space-y-4 text-xs">
           {draftRestored && (
             <div className="rounded-lg bg-[#F0F9FF] dark:bg-[#0C2238] border border-[#BAE6FD] dark:border-[#1E466C] px-3 py-2 text-[11px] text-[#0369A1] dark:text-[#38BDF8]">
-              تمت استعادة مسودتك المحفوظة محلياً تلقائياً.
+              تمت استعادة مسودتك المحفوظة تلقائياً.
             </div>
           )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <label className="space-y-1">
-              <span className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">نوع الطلب</span>
-              <select
-                value={requestType}
-                onChange={(e) => setRequestType(e.target.value as CommitteeRequestType)}
-                className="w-full min-h-[42px] rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] px-3 text-[#0F172A] dark:text-[#F1F5F9]"
-              >
-                {REQUEST_TYPES.map((t) => (
-                  <option key={t} value={t}>
-                    {getRequestTypeLabel(t)}
-                  </option>
-                ))}
-              </select>
-            </label>
+          <label className="block space-y-1.5">
+            <span className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+              نوع الطلب (يحدد اللجنة تلقائياً)
+            </span>
+            <select
+              value={requestType}
+              onChange={(e) => setRequestType(e.target.value as CommitteeRequestType)}
+              className="w-full min-h-[42px] rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] px-3 text-[#0F172A] dark:text-[#F1F5F9]"
+            >
+              {REQUEST_TYPES.map((t) => (
+                <option key={t} value={t}>
+                  {getRequestTypeLabel(t)}
+                </option>
+              ))}
+            </select>
+          </label>
 
-            <label className="space-y-1">
-              <span className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">الأولوية</span>
-              <select
-                value={priority}
-                onChange={(e) => setPriority(e.target.value as CommitteeRequestPriority)}
-                className="w-full min-h-[42px] rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] px-3 text-[#0F172A] dark:text-[#F1F5F9]"
-              >
-                {(['normal', 'high', 'urgent'] as CommitteeRequestPriority[]).map((p) => (
-                  <option key={p} value={p}>
-                    {getRequestPriorityLabel(p)}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-
-          <label className="block space-y-1">
-            <span className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">عنوان الطلب *</span>
+          <label className="block space-y-1.5">
+            <span className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+              شنو المطلوب باختصار؟ *
+            </span>
             <input
               type="text"
               required
               maxLength={140}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="مثال: تصميم بوستر ورشة الذكاء الاصطناعي"
-              className="w-full min-h-[42px] rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] px-3 text-[#0F172A] dark:text-[#F1F5F9]"
+              placeholder="مثال: بوستر ورشة الذكاء الاصطناعي ليوم الخميس"
+              className="w-full min-h-[44px] rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] px-3 text-[#0F172A] dark:text-[#F1F5F9]"
             />
+            <span className="block text-[11px] text-[#64748B] dark:text-[#94A3B8]">
+              يكفي سطر واضح للإرسال السريع، أو أضف تفاصيل أكثر بالأسفل عند الحاجة.
+            </span>
           </label>
 
-          <label className="block space-y-1">
-            <span className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">تفاصيل الطلب والمتطلبات *</span>
-            <textarea
-              rows={3}
-              required
-              maxLength={1200}
-              value={details}
-              onChange={(e) => setDetails(e.target.value)}
-              placeholder="اكتب المقاسات، الموعد، أسماء المتحدثين أو البيانات المطلوبة..."
-              className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] px-3 py-2 text-[#0F172A] dark:text-[#F1F5F9]"
-            />
-          </label>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <label className="space-y-1">
-              <span className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">الموعد المطلوب</span>
-              <input
-                type="date"
-                value={dueDate}
-                onChange={(e) => setDueDate(e.target.value)}
-                className="w-full min-h-[42px] rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] px-3 text-[#0F172A] dark:text-[#F1F5F9]"
-              />
-            </label>
-
-            {events.length > 0 && (
-              <label className="space-y-1">
-                <span className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">ربط بفعالية</span>
-                <select
-                  value={linkedEventId}
-                  onChange={(e) => setLinkedEventId(e.target.value)}
-                  className="w-full min-h-[42px] rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] px-3 text-[#0F172A] dark:text-[#F1F5F9]"
-                >
-                  <option value="">بدون ربط</option>
-                  {events.map((ev) => (
-                    <option key={ev.id} value={ev.id}>
-                      {ev.title}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
+          <div className="pt-1">
+            <button
+              type="button"
+              onClick={() => setShowExtras((prev) => !prev)}
+              aria-expanded={showExtras}
+              className="min-h-[38px] inline-flex items-center gap-1.5 px-3 rounded-lg border border-[#E2E8F0] dark:border-[#203959] bg-[#F8FAFC] dark:bg-[#0B1728] text-[#334155] dark:text-[#CBD5E1] font-semibold hover:border-[#0284C7] transition-colors"
+            >
+              {showExtras ? (
+                <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
+              ) : (
+                <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+              )}
+              <span>تفاصيل إضافية (اختياري)</span>
+            </button>
           </div>
 
-          <label className="block space-y-1">
-            <span className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">رابط مرفق أو ملف مرجعي (اختياري)</span>
-            <input
-              type="url"
-              dir="ltr"
-              value={attachmentUrl}
-              onChange={(e) => setAttachmentUrl(e.target.value)}
-              placeholder="https://..."
-              className="w-full min-h-[40px] rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] px-3 text-[#0F172A] dark:text-[#F1F5F9]"
-            />
-          </label>
+          {showExtras && (
+            <div className="space-y-3.5 rounded-xl border border-[#E2E8F0] dark:border-[#203959] bg-[#F8FAFC]/80 dark:bg-[#0B1728]/70 p-4">
+              <label className="block space-y-1">
+                <span className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                  ملاحظات أو متطلبات إضافية
+                </span>
+                <textarea
+                  rows={3}
+                  maxLength={1200}
+                  value={details}
+                  onChange={(e) => setDetails(e.target.value)}
+                  placeholder="المقاسات، أسماء المتحدثين، أو أي معلومات تساعد الفريق..."
+                  className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] px-3 py-2 text-[#0F172A] dark:text-[#F1F5F9]"
+                />
+              </label>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label className="space-y-1">
+                  <span className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">الأولوية</span>
+                  <select
+                    value={priority}
+                    onChange={(e) => setPriority(e.target.value as CommitteeRequestPriority)}
+                    className="w-full min-h-[40px] rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] px-3 text-[#0F172A] dark:text-[#F1F5F9]"
+                  >
+                    {(['normal', 'high', 'urgent'] as CommitteeRequestPriority[]).map((p) => (
+                      <option key={p} value={p}>
+                        {getRequestPriorityLabel(p)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="space-y-1">
+                  <span className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">الموعد المطلوب</span>
+                  <input
+                    type="date"
+                    value={dueDate}
+                    onChange={(e) => setDueDate(e.target.value)}
+                    className="w-full min-h-[40px] rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] px-3 text-[#0F172A] dark:text-[#F1F5F9]"
+                  />
+                </label>
+              </div>
+
+              {events.length > 0 && (
+                <label className="block space-y-1">
+                  <span className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">ربط بفعالية</span>
+                  <select
+                    value={linkedEventId}
+                    onChange={(e) => setLinkedEventId(e.target.value)}
+                    className="w-full min-h-[40px] rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] px-3 text-[#0F172A] dark:text-[#F1F5F9]"
+                  >
+                    <option value="">بدون ربط</option>
+                    {events.map((ev) => (
+                      <option key={ev.id} value={ev.id}>
+                        {ev.title}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+
+              <label className="block space-y-1">
+                <span className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                  رابط مرفق أو ملف مرجعي
+                </span>
+                <input
+                  type="url"
+                  dir="ltr"
+                  value={attachmentUrl}
+                  onChange={(e) => setAttachmentUrl(e.target.value)}
+                  placeholder="https://..."
+                  className="w-full min-h-[40px] rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] px-3 text-[#0F172A] dark:text-[#F1F5F9]"
+                />
+              </label>
+            </div>
+          )}
 
           <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E2E8F0] dark:border-[#203959]">
             <button

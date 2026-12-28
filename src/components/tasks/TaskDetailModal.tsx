@@ -124,6 +124,7 @@ export function TaskDetailModal({
         assigneeUid: detailTask.assigneeUid,
         coAssigneeUids: detailTask.coAssigneeUids,
         currentStatus: detailTask.status,
+        canManageTask: canManageThisTask,
       }) &&
       detailTask.status !== 'completed' &&
       detailTask.status !== 'cancelled'
@@ -139,7 +140,9 @@ export function TaskDetailModal({
 
   const milestones = detailTask.milestones ?? [];
   const progress = calcTaskMilestoneProgress(milestones);
-  const allowedStatuses = getAllowedNextTaskStatuses(detailTask.status, userRole);
+  const allowedStatuses = getAllowedNextTaskStatuses(detailTask.status, userRole, {
+    canManageTask: canManageThisTask,
+  });
   const canReopen =
     canManageThisTask &&
     canReopenCompletedTask(userRole) &&
@@ -330,6 +333,12 @@ export function TaskDetailModal({
                     </button>
                   )}
                 </div>
+              </div>
+            )}
+
+            {detailTask.status === 'submitted_review' && !canManageThisTask && (
+              <div className="pt-2 border-t border-[#E2E8F0] dark:border-[#203959] text-xs text-[#475569] dark:text-[#CBD5E1]">
+                المهمة مُرسلة حالياً وبانتظار مراجعة واعتماد رئاسة «{detailTask.committeeName}» أو القيادة التنفيذية.
               </div>
             )}
           </div>

@@ -232,6 +232,48 @@ export interface SupportTracker {
   updatedAt: string;
 }
 
+export type FacultyInquiryTrack = 'faculty' | 'general';
+
+export type FacultyInquiryCategory =
+  | 'academic_announcement'
+  | 'event_coordination'
+  | 'resource_review'
+  | 'general_inquiry';
+
+export type FacultyInquiryStatus = 'new' | 'in_review' | 'answered' | 'archived';
+
+export interface FacultyInquiry {
+  id: string;
+  track: FacultyInquiryTrack;
+  category: FacultyInquiryCategory;
+  subject: string;
+  details: string;
+  requesterName: string;
+  department?: string;
+  requesterEmail?: string;
+  requesterPhone?: string;
+  preferredDate?: string;
+  locationNote?: string;
+  trackerKey: string;
+  status: FacultyInquiryStatus;
+  responseNote?: string;
+  handledByUid?: string;
+  submitterUid?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface FacultyInquiryTracker {
+  id: string;
+  inquiryId: string;
+  track: FacultyInquiryTrack;
+  category: FacultyInquiryCategory;
+  subject: string;
+  status: FacultyInquiryStatus;
+  responseNote?: string;
+  updatedAt: string;
+}
+
 export interface CouncilProfile {
   id: string;
   name: string;

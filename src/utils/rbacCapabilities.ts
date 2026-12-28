@@ -184,10 +184,26 @@ export function canUpdateTaskStatus(params: {
   assigneeUid: string;
   coAssigneeUids?: string[];
   currentStatus: TaskStatus;
+  canManageTask?: boolean;
+  userCommitteeId?: string | null;
+  taskCommitteeId?: string | null;
 }): boolean {
-  if (hasMinRole(params.role, 'committee_deputy')) {
+  const isLeaderRole = hasMinRole(params.role, 'committee_deputy');
+  const isScopedLeader =
+    params.role === 'committee_head' || params.role === 'committee_deputy';
+  const hasCommitteeMismatch =
+    isScopedLeader &&
+    Boolean(params.userCommitteeId?.trim()) &&
+    Boolean(params.taskCommitteeId?.trim()) &&
+    params.userCommitteeId!.trim() !== params.taskCommitteeId!.trim();
+
+  if (params.canManageTask === true) {
     return true;
   }
+  if (params.canManageTask === undefined && isLeaderRole && !hasCommitteeMismatch) {
+    return true;
+  }
+
   const isAssigneeOrCo =
     Boolean(params.userUid) &&
     (params.userUid === params.assigneeUid ||

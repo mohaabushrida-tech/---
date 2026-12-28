@@ -15,7 +15,7 @@ import {
   Network,
   Printer,
   QrCode,
-  ShieldAlert,
+  Search,
   Sparkles,
   Upload,
   X,
@@ -29,8 +29,6 @@ import {
 import { verifyCertificateCode, verifyMembershipCard } from '../services/itsuService';
 import type {
   BrandIdentityConfig,
-  CardVerification,
-  CertificateVerification,
   Committee,
   CouncilProfile,
   CouncilTask,
@@ -46,6 +44,14 @@ import {
   type GuideSectionTab,
 } from '../utils/cardVerification';
 import { formatFirestoreUiError } from '../utils/errorMessages';
+import {
+  buildUnifiedVerificationVerdict,
+  detectVerificationInputKind,
+  looksLikeVerificationCode,
+  searchUnionGuide,
+  type GuideSearchResult,
+  type UnifiedVerificationVerdict,
+} from '../utils/guideSearch';
 import { triggerIsolatedPrint } from '../utils/printSystem';
 import {
   createNativeQrDetector,
@@ -59,6 +65,7 @@ import {
 } from '../utils/rbac';
 import { CommitteeMarker } from './CommitteeMarker';
 import { QrVerificationIllustration } from './ExplanatoryVisuals';
+import { UnifiedVerificationCard } from './guide/UnifiedVerificationCard';
 import { ItsuLogo } from './ItsuBrand';
 import { SectionVisualBanner } from './SectionVisualBanner';
 
@@ -129,14 +136,15 @@ export function UnionGuideSection({
     resolveInitialGuideTab(initialTab, initialVerifyCode)
   );
 
+  // Unified instant Arabic guide search
+  const [guideSearchQuery, setGuideSearchQuery] = useState('');
+
   // Single Membership Card / Certificate QR Verification State (Strict privacy: single record only)
   const [cardInput, setCardInput] = useState(initialVerifyCode ?? '');
   const [cardLoading, setCardLoading] = useState(false);
   const [cardError, setCardError] = useState<string | null>(null);
-  const [cardResult, setCardResult] = useState<CardVerification | null | undefined>(undefined);
-  const [certResult, setCertResult] = useState<CertificateVerification | null | undefined>(
-    undefined
-  );
+  const [verdict, setVerdict] = useState<UnifiedVerificationVerdict | null>(null);
+  const [checkedAtLabel, setCheckedAtLabel] = useState('');
 
   const [scannerOpen, setScannerOpen] = useState(false);
   const [scannerInfo, setScannerInfo] = useState<string | null>(null);
@@ -182,10 +190,48 @@ export function UnionGuideSection({
     return departments.filter((dept) => dept.trim() && !officialNames.has(dept.trim()));
   }, [departments]);
 
+  const guideSearchResults = useMemo(
+    () =>
+      searchUnionGuide({
+        query: guideSearchQuery,
+        services: IT_UNION_STUDENT_SERVICES,
+        departments: IT_COLLEGE_FOUR_DEPARTMENTS,
+        faqs: IT_STUDENT_FAQ,
+        roadmapSteps: VOLUNTEER_PROGRESSION_STEPS,
+        committees: activeCommittees,
+        bylaws: UNION_BYLAWS_ITEMS,
+      }),
+    [guideSearchQuery, activeCommittees]
+  );
+
+  const searchLooksLikeCode = useMemo(
+    () => looksLikeVerificationCode(guideSearchQuery),
+    [guideSearchQuery]
+  );
+
+  const detectedInput = useMemo(
+    () => detectVerificationInputKind(cardInput),
+    [cardInput]
+  );
+
+  const handleOpenSearchResult = (res: GuideSearchResult) => {
+    stopCameraScanner();
+    setActiveTab(res.targetTab);
+    if (typeof window !== 'undefined') {
+      const nextUrl = buildPortalSectionUrl(window.location.href, 'guide', res.targetTab);
+      window.history.replaceState({ section: 'guide', guideTab: res.targetTab }, '', nextUrl);
+    }
+    setGuideSearchQuery('');
+    if (res.anchorId) {
+      window.setTimeout(() => {
+        document.getElementById(res.anchorId!)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 60);
+    }
+  };
+
   const runSingleVerifyCode = async (rawCode: string) => {
     setCardError(null);
-    setCardResult(undefined);
-    setCertResult(undefined);
+    setVerdict(null);
     const extracted = extractCardCodeFromQrPayload(rawCode);
     if (extracted.length < 4) {
       setCardError(
@@ -195,13 +241,33 @@ export function UnionGuideSection({
     }
     setCardLoading(true);
     try {
+      const stamp = new Date().toLocaleString('ar-LY', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
       if (isCertificateVerificationCode(extracted)) {
         const cert = await verifyCertificateCode(extracted);
-        setCertResult(cert);
+        setVerdict(
+          buildUnifiedVerificationVerdict({
+            docKind: 'certificate',
+            queriedCode: extracted,
+            cert,
+          })
+        );
       } else {
-        const res = await verifyMembershipCard(extracted);
-        setCardResult(res);
+        const card = await verifyMembershipCard(extracted);
+        setVerdict(
+          buildUnifiedVerificationVerdict({
+            docKind: 'card',
+            queriedCode: extracted,
+            card,
+          })
+        );
       }
+      setCheckedAtLabel(stamp);
     } catch (err) {
       setCardError(formatFirestoreUiError(err, 'تعذر التحقق من الرمز المدخل.'));
     } finally {
@@ -369,6 +435,108 @@ export function UnionGuideSection({
           );
         })}
       </div>
+
+      {/* Unified Instant Arabic Search Across Guide, Regulations, Departments, Committees & FAQ */}
+      {activeTab !== 'verifier' && (
+      <section aria-label="بحث موحّد في دليل الاتحاد واللوائح" className="space-y-3 print:hidden">
+        <div className="relative">
+          <Search
+            className="w-4 h-4 text-[#64748B] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+            aria-hidden="true"
+          />
+          <input
+            type="search"
+            value={guideSearchQuery}
+            onChange={(e) => setGuideSearchQuery(e.target.value)}
+            placeholder="ابحث في الخدمات، الأقسام، اللجان، اللوائح، الأسئلة الشائعة، أو ألصق رمز بطاقة/شهادة..."
+            aria-label="بحث فوري داخل دليل الاتحاد واللوائح والأسئلة الشائعة"
+            className="w-full min-h-[46px] rounded-xl border border-[#CBD5E1] dark:border-[#244166] bg-white dark:bg-[#0E1C2F] pr-10 pl-10 text-xs sm:text-sm text-[#0F172A] dark:text-[#F1F5F9] focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+          />
+          {guideSearchQuery && (
+            <button
+              type="button"
+              onClick={() => setGuideSearchQuery('')}
+              aria-label="مسح البحث"
+              className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-[#64748B] hover:text-[#0F172A] dark:hover:text-white absolute left-2 top-1/2 -translate-y-1/2"
+            >
+              <X className="w-4 h-4" aria-hidden="true" />
+            </button>
+          )}
+        </div>
+
+        {guideSearchQuery.trim() !== '' && (
+          <div className="rounded-xl border border-[#CBD5E1] dark:border-[#244166] bg-white dark:bg-[#0E1C2F] p-4 space-y-3 shadow-sm">
+            {searchLooksLikeCode && (
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E2E8F0] dark:border-[#203959]">
+                <div className="text-xs text-[#334155] dark:text-[#CBD5E1]">
+                  تم رصد رمز تحقق محتمل:{' '}
+                  <strong dir="ltr" className="font-mono-tabular text-[#0369A1] dark:text-[#38BDF8]">
+                    {extractCardCodeFromQrPayload(guideSearchQuery)}
+                  </strong>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const code = guideSearchQuery.trim();
+                    setGuideSearchQuery('');
+                    setActiveTab('verifier');
+                    setCardInput(code);
+                    void runSingleVerifyCode(code);
+                  }}
+                  className="min-h-[38px] inline-flex items-center gap-1.5 px-3.5 rounded-lg bg-[#047857] text-white text-xs font-bold hover:bg-[#065F46]"
+                >
+                  <QrCode className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>فحص الصلاحية مباشرة</span>
+                </button>
+              </div>
+            )}
+
+            <div className="flex items-center justify-between gap-2 text-xs text-[#475569] dark:text-[#94A3B8]">
+              <span>
+                نتائج البحث داخل الدليل واللوائح:{' '}
+                <strong className="font-mono-tabular text-[#0F172A] dark:text-[#F1F5F9]">
+                  {guideSearchResults.length}
+                </strong>
+              </span>
+            </div>
+
+            {guideSearchResults.length === 0 ? (
+              <p className="text-xs text-[#64748B] dark:text-[#94A3B8]">
+                لا توجد نتائج مطابقة داخل الدليل واللوائح. جرّب كلمة أقصر أو استخدم قسم التحقق من البطاقات والشهادات.
+              </p>
+            ) : (
+              <ul className="divide-y divide-[#E2E8F0] dark:divide-[#203959]">
+                {guideSearchResults.slice(0, 12).map((res) => (
+                  <li key={res.id} className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div className="space-y-0.5 min-w-0">
+                      <div className="flex flex-wrap items-center gap-x-2 text-[11px]">
+                        <span className="font-bold text-[#0369A1] dark:text-[#38BDF8]">
+                          {res.kindLabel}
+                        </span>
+                      </div>
+                      <div className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                        {res.title}
+                      </div>
+                      <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8] line-clamp-1">
+                        {res.snippet}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleOpenSearchResult(res)}
+                      className="min-h-[36px] shrink-0 inline-flex items-center gap-1 px-3 rounded-lg border border-[#CBD5E1] dark:border-[#334155] text-[11px] font-bold text-[#0F172A] dark:text-[#F1F5F9] hover:border-[#0284C7]"
+                    >
+                      <span>عرض في الدليل</span>
+                      <ArrowLeft className="w-3 h-3" aria-hidden="true" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </section>
+      )}
 
       {/* TAB 1: Services Dedicated to IT Students */}
       {activeTab === 'services' && (
@@ -718,10 +886,8 @@ export function UnionGuideSection({
 
       {/* TAB 4: Public Single-Card QR / Code Verifier ONLY */}
       {activeTab === 'verifier' && (
-        <div className="space-y-6">
-          <QrVerificationIllustration />
-
-          <section className="itsu-card-news border rounded-xl p-6 sm:p-8 space-y-5 max-w-3xl">
+        <div className="space-y-6 max-w-3xl mx-auto">
+          <section className="itsu-card-news border rounded-xl p-6 sm:p-8 space-y-5">
             <div className="space-y-2 border-b border-[#C8DFEF] dark:border-[#1E3A5F] pb-4">
               <div className="text-xs font-semibold text-[#0369A1] dark:text-[#38BDF8]">
                 التحقق العلني الفردي الآمن
@@ -735,9 +901,16 @@ export function UnionGuideSection({
             </div>
 
             <form onSubmit={handleVerifyCard} className="space-y-3" noValidate>
-              <label htmlFor="verify-card-code" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0]">
-                رقم البطاقة / الشهادة أو محتوى رمز QR
-              </label>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label htmlFor="verify-card-code" className="block text-xs font-semibold text-[#0F172A] dark:text-[#E2E8F0]">
+                  رقم البطاقة / الشهادة أو محتوى رمز QR
+                </label>
+                {detectedInput.hintLabel && (
+                  <span className="text-[11px] font-semibold text-[#0369A1] dark:text-[#38BDF8]">
+                    {detectedInput.hintLabel}
+                  </span>
+                )}
+              </div>
               <div className="flex flex-col sm:flex-row gap-2.5">
                 <input
                   id="verify-card-code"
@@ -817,127 +990,15 @@ export function UnionGuideSection({
               </div>
             )}
 
-            {(cardResult === null || certResult === null) && (
-              <div
-                role="status"
-                className="p-4 rounded-lg bg-[#FEF2F2] dark:bg-[#3A161D] border border-[#FECACA] dark:border-[#7F1D1D] flex items-start gap-2.5 text-xs text-[#B91C1C] dark:text-[#FCA5A5]"
-              >
-                <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-                <div>
-                  <div className="font-bold">
-                    {certResult === null
-                      ? 'لم يُعثر على شهادة موثقة مطابقة لهذا الرمز'
-                      : 'لم يُعثر على بطاقة مطابقة لهذا الرمز'}
-                  </div>
-                  <p className="mt-0.5">تأكد من كتابة الرمز كاملاً بدون فراغات إضافية.</p>
-                </div>
-              </div>
-            )}
-
-            {certResult && (
-              <div
-                role="status"
-                className={`p-4 rounded-xl border space-y-2.5 text-xs ${
-                  certResult.status === 'active'
-                    ? 'bg-[#ECFDF5] dark:bg-[#0B2922] border-[#A7F3D0] dark:border-[#155E4B] text-[#047857] dark:text-[#6EE7B7]'
-                    : 'bg-[#FEF2F2] dark:bg-[#3A161D] border-[#FECACA] dark:border-[#7F1D1D] text-[#B91C1C] dark:text-[#FCA5A5]'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2 font-bold">
-                  <span className="inline-flex items-center gap-1.5">
-                    {certResult.status === 'active' ? (
-                      <Award className="w-4 h-4" aria-hidden="true" />
-                    ) : (
-                      <ShieldAlert className="w-4 h-4" aria-hidden="true" />
-                    )}
-                    <span>
-                      {certResult.status === 'active'
-                        ? 'شهادة رسمية معتمدة وموثقة سحابياً'
-                        : 'شهادة ملغاة / غير معتمدة حالياً'}
-                    </span>
-                  </span>
-                  <span className="font-mono-tabular" dir="ltr">
-                    {certResult.certCode}
-                  </span>
-                </div>
-                <div className="pt-2 border-t border-current/15 grid grid-cols-1 sm:grid-cols-2 gap-2 text-[#0F172A] dark:text-[#F1F5F9]">
-                  <div>
-                    <span className="text-[#475569] dark:text-[#94A3B8]">اسم المستفيد: </span>
-                    <strong>{certResult.recipientName}</strong>
-                  </div>
-                  <div>
-                    <span className="text-[#475569] dark:text-[#94A3B8]">النشاط / الفعالية: </span>
-                    <strong>{certResult.eventTitle}</strong>
-                  </div>
-                  <div>
-                    <span className="text-[#475569] dark:text-[#94A3B8]">صفة المشاركة / الإنجاز: </span>
-                    <strong>{certResult.roleSummary}</strong>
-                  </div>
-                  <div>
-                    <span className="text-[#475569] dark:text-[#94A3B8]">الجهة المصدرة: </span>
-                    <strong>{certResult.committeeName}</strong>
-                  </div>
-                  <div>
-                    <span className="text-[#475569] dark:text-[#94A3B8]">تاريخ الإصدار: </span>
-                    <strong className="font-mono-tabular">{certResult.issuedDateLabel}</strong>
-                  </div>
-                  <div>
-                    <span className="text-[#475569] dark:text-[#94A3B8]">توثيق المسؤول: </span>
-                    <strong>
-                      {certResult.issuedByName} (<span className="font-mono-tabular">{certResult.issuedYear}</span>)
-                    </strong>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {cardResult && (
-              <div
-                role="status"
-                className={`p-4 rounded-xl border space-y-2.5 text-xs ${
-                  cardResult.status === 'active'
-                    ? 'bg-[#ECFDF5] dark:bg-[#0B2922] border-[#A7F3D0] dark:border-[#155E4B] text-[#047857] dark:text-[#6EE7B7]'
-                    : 'bg-[#FEF2F2] dark:bg-[#3A161D] border-[#FECACA] dark:border-[#7F1D1D] text-[#B91C1C] dark:text-[#FCA5A5]'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2 font-bold">
-                  <span className="inline-flex items-center gap-1.5">
-                    {cardResult.status === 'active' ? (
-                      <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
-                    ) : (
-                      <ShieldAlert className="w-4 h-4" aria-hidden="true" />
-                    )}
-                    <span>
-                      {cardResult.status === 'active'
-                        ? 'بطاقة عضوية سارية ومعتمدة'
-                        : cardResult.status === 'suspended'
-                          ? 'بطاقة موقوفة مؤقتاً'
-                          : 'بطاقة غير مفعّلة / ملغاة'}
-                    </span>
-                  </span>
-                  <span className="font-mono-tabular">{cardResult.cardNumber}</span>
-                </div>
-                <div className="pt-2 border-t border-current/15 grid grid-cols-1 sm:grid-cols-2 gap-2 text-[#0F172A] dark:text-[#F1F5F9]">
-                  <div>
-                    <span className="text-[#475569] dark:text-[#94A3B8]">حامل البطاقة: </span>
-                    <strong>{cardResult.holderName}</strong>
-                  </div>
-                  <div>
-                    <span className="text-[#475569] dark:text-[#94A3B8]">الصفة: </span>
-                    <strong>{cardResult.roleTitle}</strong>
-                  </div>
-                  <div>
-                    <span className="text-[#475569] dark:text-[#94A3B8]">القسم العلمي: </span>
-                    <strong>{cardResult.department}</strong>
-                  </div>
-                  <div>
-                    <span className="text-[#475569] dark:text-[#94A3B8]">العام: </span>
-                    <strong className="font-mono-tabular">{cardResult.issuedYear}</strong>
-                  </div>
-                </div>
-              </div>
+            {verdict && (
+              <UnifiedVerificationCard
+                verdict={verdict}
+                checkedAtLabel={checkedAtLabel}
+              />
             )}
           </section>
+
+          <QrVerificationIllustration />
         </div>
       )}
     </div>

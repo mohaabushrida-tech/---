@@ -44,6 +44,7 @@ import {
   resolveCommitteeToolMode,
   type QuickStartActionKind,
 } from '../utils/committeeTools';
+import { COMMITTEE_HUB_TOOL_GUIDES } from '../utils/memberOnboarding';
 import { isTaskOverdue } from '../utils/metrics';
 import {
   canBroadcastNotification,
@@ -86,6 +87,7 @@ interface CommitteeHubSectionProps {
   onOpenActivityTask?: (prefill: TaskPrefill) => void;
   onOpenNewsDraft?: (prefill: NewsDraftPrefill) => void;
   onSelectMediaStudioTab?: (tab: MediaStudioTab, prefill?: MediaStudioPrefill) => void;
+  onOpenOnboardingTour?: () => void;
   onRequireAuth: () => void;
 }
 
@@ -109,6 +111,7 @@ export function CommitteeHubSection({
   onOpenActivityTask,
   onOpenNewsDraft,
   onSelectMediaStudioTab,
+  onOpenOnboardingTour,
   onRequireAuth,
 }: CommitteeHubSectionProps) {
   const toast = useToast();
@@ -542,6 +545,16 @@ export function CommitteeHubSection({
         titleOverride={selectedCommittee ? `غرفة ${selectedCommittee.name}` : undefined}
         rightSlot={
           <div className="flex flex-wrap items-center gap-2">
+            {onOpenOnboardingTour && (
+              <button
+                type="button"
+                onClick={onOpenOnboardingTour}
+                className="min-h-[40px] inline-flex items-center gap-1.5 px-3 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#334155] dark:text-[#CBD5E1] text-xs font-semibold hover:border-[#0284C7] whitespace-nowrap"
+              >
+                <Compass className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>جولة تعريفية</span>
+              </button>
+            )}
             {!quickStartVisible && selectedCommittee && (
               <button
                 type="button"
@@ -810,6 +823,26 @@ export function CommitteeHubSection({
               </div>
             </section>
           )}
+
+          {/* Concise 1-line guide explaining each committee tool/report */}
+          <section
+            aria-label="دليل أدوات فريق اللجنة"
+            className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs"
+          >
+            {COMMITTEE_HUB_TOOL_GUIDES.map((guide) => (
+              <div
+                key={guide.id}
+                className="rounded-xl border border-[#E2E8F0] dark:border-[#203959] bg-white dark:bg-[#0E1C2F] px-4 py-3 space-y-0.5"
+              >
+                <div className="font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                  {guide.title}
+                </div>
+                <p className="text-[11px] text-[#475569] dark:text-[#94A3B8] leading-relaxed">
+                  {guide.description}
+                </p>
+              </div>
+            ))}
+          </section>
 
           {(() => {
             const studioId = selectedCommittee.id as StudioId;

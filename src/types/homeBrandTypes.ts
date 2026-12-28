@@ -20,6 +20,7 @@ export type NavSection =
   | 'resources'
   | 'calendar'
   | 'showcase'
+  | 'faculty'
   | 'dashboard';
 
 export type PublicMetricsMode = 'prep_hidden' | 'manual_override' | 'live_auto';

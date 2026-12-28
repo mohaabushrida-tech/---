@@ -2,7 +2,9 @@ import {
   AlertTriangle,
   Check,
   CheckCircle2,
+  Clock3,
   Copy,
+  Download,
   MessageSquare,
   Printer,
   Search,
@@ -42,9 +44,17 @@ import {
   type SupportCategory,
   type SupportUrgency,
 } from '../utils/supportFormatting';
+import {
+  buildSupportTimeline,
+  evaluateSupportResponseSla,
+  formatSupportReceiptText,
+  sortOfficerTickets,
+  summarizeOfficerSupportQueue,
+} from '../utils/supportJourney';
 import { checkSupportCooldown } from '../utils/supportSecurity';
 import { useConfirm } from './ConfirmDialog';
 import { SupportPrivacyIllustration } from './ExplanatoryVisuals';
+import { MembershipJourneyTimeline } from './membership/MembershipJourneyTimeline';
 import { SectionVisualBanner } from './SectionVisualBanner';
 import { useToast } from './ToastProvider';
 
@@ -100,6 +110,8 @@ export function ConfidentialSupportSection({
 
   const [channelFilter, setChannelFilter] = useState<'all' | 'male_affairs' | 'female_affairs'>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'open' | 'in_review' | 'resolved'>('all');
+  const [urgencyFilter, setUrgencyFilter] = useState<'all' | 'urgent'>('all');
+  const [officerSort, setOfficerSort] = useState<'priority' | 'newest'>('priority');
   const [officerSearch, setOfficerSearch] = useState('');
 
   // Mandatory explicit choice — neither channel is pre-selected by default
@@ -113,6 +125,7 @@ export function ConfidentialSupportSection({
   const [error, setError] = useState<string | null>(null);
   const [latestReceipt, setLatestReceipt] = useState<SavedPublicReceipt | null>(null);
   const [copiedReceiptField, setCopiedReceiptField] = useState<'all' | 'id' | 'code' | null>(null);
+  const [copiedSavedId, setCopiedSavedId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [publicReceipts, setPublicReceipts] = useState<SavedPublicReceipt[]>(() =>
     loadSavedReceipts()
@@ -153,13 +166,24 @@ export function ConfidentialSupportSection({
     );
   }, [tickets, userUid, userRole, grantedPermissions]);
 
+  const officerQueueSummary = useMemo(() => {
+    if (!canManageSupport) return null;
+    const officerTickets = permittedTickets.filter((t) =>
+      hasSupportChannelAccess(userRole, grantedPermissions, t.channelType)
+    );
+    return summarizeOfficerSupportQueue(officerTickets);
+  }, [canManageSupport, permittedTickets, userRole, grantedPermissions]);
+
   const visibleTickets = useMemo(() => {
     const query = officerSearch.trim().toLowerCase();
-    return permittedTickets.filter((t) => {
+    const filtered = permittedTickets.filter((t) => {
       if (channelFilter !== 'all' && t.channelType !== channelFilter) return false;
       if (statusFilter !== 'all' && t.status !== statusFilter) return false;
+      const parsed = parseSupportSubject(t.subject);
+      if (canManageSupport && urgencyFilter === 'urgent' && parsed.urgency !== 'مستعجل') {
+        return false;
+      }
       if (query) {
-        const parsed = parseSupportSubject(t.subject);
         const haystack = [
           parsed.cleanSubject,
           parsed.category ?? '',
@@ -173,7 +197,16 @@ export function ConfidentialSupportSection({
       }
       return true;
     });
-  }, [permittedTickets, channelFilter, statusFilter, officerSearch]);
+    return sortOfficerTickets(filtered, canManageSupport ? officerSort : 'newest');
+  }, [
+    permittedTickets,
+    channelFilter,
+    statusFilter,
+    urgencyFilter,
+    officerSort,
+    officerSearch,
+    canManageSupport,
+  ]);
 
   const persistReceipts = (next: SavedPublicReceipt[]) => {
     setPublicReceipts(next);
@@ -191,7 +224,36 @@ export function ConfidentialSupportSection({
       setTimeout(() => setCopiedReceiptField(null), 2000);
       toast.success('تم نسخ بيانات المتابعة إلى الحافظة.');
     } catch {
-      toast.error('تعذر النسخ التلقائي؛ يمكنك تحديد الرمز ونسخه يدوياً.');
+      toast.error('تعذر النسخ التلقائي؛ يمكنك تنزيل الإيصال أو تحديد الرمز ونسخه يدوياً.');
+    }
+  };
+
+  const handleCopySavedReceipt = async (rec: SavedPublicReceipt) => {
+    try {
+      await navigator.clipboard.writeText(formatSupportReceiptText(rec));
+      setCopiedSavedId(rec.id);
+      setTimeout(() => setCopiedSavedId(null), 2000);
+      toast.success('تم نسخ إيصال البلاغ المحفوظ.');
+    } catch {
+      toast.error('تعذر النسخ التلقائي؛ يمكنك استخدام «تعبئة واستعلام».');
+    }
+  };
+
+  const handleDownloadReceiptTxt = (receipt: SavedPublicReceipt) => {
+    try {
+      const text = formatSupportReceiptText(receipt);
+      const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `ITSU-Support-${receipt.id}.txt`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast.success('تم تنزيل إيصال المتابعة السري كملف نصي.');
+    } catch {
+      toast.error('تعذر تنزيل الملف؛ يمكنك نسخ الإيصال أو طباعته.');
     }
   };
 
@@ -305,13 +367,17 @@ export function ConfidentialSupportSection({
   const runTrackerLookup = async (id: string, code: string) => {
     setTrackerError(null);
     setTrackerResult(undefined);
-    if (!id.trim() || !code.trim()) {
+    const cleanId = id.trim();
+    const cleanCode = code.trim().toUpperCase();
+    if (!cleanId || !cleanCode) {
       setTrackerError('يرجى إدخال رقم المرجع ورمز المتابعة.');
       return;
     }
+    setTrackerTicketId(cleanId);
+    setTrackerCode(cleanCode);
     setTrackerBusy(true);
     try {
-      const res = await lookupSupportTracker(id, code);
+      const res = await lookupSupportTracker(cleanId, cleanCode);
       setTrackerResult(res);
     } catch (err) {
       setTrackerError(formatFirestoreUiError(err, 'تعذر التحقق من حالة الشكوى.'));
@@ -495,13 +561,13 @@ export function ConfidentialSupportSection({
                     <button
                       type="button"
                       onClick={() => void handleCopyText(latestReceipt.id, 'id')}
-                      className="text-[#0369A1] dark:text-[#38BDF8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]"
+                      className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg border border-transparent text-[#0369A1] dark:text-[#38BDF8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] hover:border-[#A7F3D0] dark:hover:border-[#155E4B] hover:bg-[#ECFDF5] dark:hover:bg-[#13382E] shrink-0"
                       aria-label="نسخ رقم المرجع"
                     >
                       {copiedReceiptField === 'id' ? (
-                        <Check className="w-3.5 h-3.5 text-[#047857] dark:text-[#34D399]" />
+                        <Check className="w-4 h-4 text-[#047857] dark:text-[#34D399]" />
                       ) : (
-                        <Copy className="w-3.5 h-3.5" />
+                        <Copy className="w-4 h-4" />
                       )}
                     </button>
                   </div>
@@ -516,13 +582,13 @@ export function ConfidentialSupportSection({
                     <button
                       type="button"
                       onClick={() => void handleCopyText(latestReceipt.receiptCode, 'code')}
-                      className="text-[#0369A1] dark:text-[#38BDF8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]"
+                      className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg border border-transparent text-[#0369A1] dark:text-[#38BDF8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] hover:border-[#A7F3D0] dark:hover:border-[#155E4B] hover:bg-[#ECFDF5] dark:hover:bg-[#13382E] shrink-0"
                       aria-label="نسخ رمز المتابعة"
                     >
                       {copiedReceiptField === 'code' ? (
-                        <Check className="w-3.5 h-3.5 text-[#047857] dark:text-[#34D399]" />
+                        <Check className="w-4 h-4 text-[#047857] dark:text-[#34D399]" />
                       ) : (
-                        <Copy className="w-3.5 h-3.5" />
+                        <Copy className="w-4 h-4" />
                       )}
                     </button>
                   </div>
@@ -550,15 +616,14 @@ export function ConfidentialSupportSection({
                 )}
               </div>
 
+              <p className="text-[11px] font-semibold text-[#B45309] dark:text-[#FBBF24]">
+                احتفظ برقم المرجع والمفتاح السري معاً؛ لا يمكن استعادتهما لاحقاً.
+              </p>
+
               <div className="flex flex-wrap items-center gap-2 pt-1 print:hidden">
                 <button
                   type="button"
-                  onClick={() =>
-                    void handleCopyText(
-                      `رقم المرجع: ${latestReceipt.id}\nرمز المتابعة: ${latestReceipt.receiptCode}\nالموضوع: ${latestReceipt.subject}`,
-                      'all'
-                    )
-                  }
+                  onClick={() => void handleCopyText(formatSupportReceiptText(latestReceipt), 'all')}
                   className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-[#0E1C2F] border border-[#A7F3D0] dark:border-[#155E4B] text-[#047857] dark:text-[#34D399] font-semibold hover:bg-[#F0FDF4] dark:hover:bg-[#13382E]"
                 >
                   {copiedReceiptField === 'all' ? (
@@ -567,6 +632,14 @@ export function ConfidentialSupportSection({
                     <Copy className="w-3.5 h-3.5" aria-hidden="true" />
                   )}
                   <span>{copiedReceiptField === 'all' ? 'تم النسخ' : 'نسخ الإيصال كاملاً'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDownloadReceiptTxt(latestReceipt)}
+                  className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-[#0E1C2F] border border-[#A7F3D0] dark:border-[#155E4B] text-[#0369A1] dark:text-[#38BDF8] font-semibold hover:bg-[#F0F9FF] dark:hover:bg-[#0C263B]"
+                >
+                  <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>تنزيل الإيصال (TXT)</span>
                 </button>
                 <button
                   type="button"
@@ -675,14 +748,14 @@ export function ConfidentialSupportSection({
             {/* Category + Urgency Selectors */}
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
               <div className="sm:col-span-7">
-                <label htmlFor="sup-category" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5">
+                <label htmlFor="sup-category" className="block text-xs leading-5 font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5">
                   2. تصنيف البلاغ
                 </label>
                 <select
                   id="sup-category"
                   value={category}
                   onChange={(e) => setCategory(e.target.value as SupportCategory)}
-                  className="w-full min-h-[42px] rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#102238] px-3 py-2 text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                  className="w-full h-[42px] rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#102238] px-3 text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
                 >
                   {SUPPORT_CATEGORIES.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -692,7 +765,7 @@ export function ConfidentialSupportSection({
                 </select>
               </div>
               <div className="sm:col-span-5">
-                <span className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5">
+                <span className="block text-xs leading-5 font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5">
                   درجة الأولوية
                 </span>
                 <div className="grid grid-cols-2 gap-1.5" role="radiogroup" aria-label="درجة الأولوية">
@@ -877,6 +950,105 @@ export function ConfidentialSupportSection({
                   />
                 </div>
               </div>
+
+              {canManageSupport && officerQueueSummary && (
+                <div className="pt-2.5 border-t border-[#C8DFEF]/80 dark:border-[#203959] flex flex-col gap-2">
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] font-semibold text-[#334155] dark:text-[#CBD5E1]">
+                    <span>
+                      مفتوحة:{' '}
+                      <span className="font-mono-tabular text-[#0F172A] dark:text-[#F1F5F9]">
+                        {officerQueueSummary.openCount}
+                      </span>
+                    </span>
+                    <span aria-hidden="true" className="text-[#94A3B8]">·</span>
+                    <span>
+                      قيد المراجعة:{' '}
+                      <span className="font-mono-tabular text-[#0369A1] dark:text-[#38BDF8]">
+                        {officerQueueSummary.inReviewCount}
+                      </span>
+                    </span>
+                    <span aria-hidden="true" className="text-[#94A3B8]">·</span>
+                    <span
+                      className={
+                        officerQueueSummary.urgentActiveCount > 0
+                          ? 'text-[#B45309] dark:text-[#FBBF24]'
+                          : undefined
+                      }
+                    >
+                      مستعجلة:{' '}
+                      <span className="font-mono-tabular">
+                        {officerQueueSummary.urgentActiveCount}
+                      </span>
+                    </span>
+                    <span aria-hidden="true" className="text-[#94A3B8]">·</span>
+                    <span
+                      className={
+                        officerQueueSummary.overdueCount > 0
+                          ? 'text-[#B91C1C] dark:text-[#FCA5A5]'
+                          : undefined
+                      }
+                    >
+                      تجاوزت المهلة:{' '}
+                      <span className="font-mono-tabular">
+                        {officerQueueSummary.overdueCount}
+                      </span>
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="inline-flex items-center gap-1" role="group" aria-label="تصفية حسب الأولوية">
+                      <button
+                        type="button"
+                        onClick={() => setUrgencyFilter('all')}
+                        className={`min-h-[30px] px-2.5 py-1 rounded-md border font-semibold transition-colors ${
+                          urgencyFilter === 'all'
+                            ? 'bg-white dark:bg-[#0C263B] text-[#0369A1] dark:text-[#38BDF8] border-[#0284C7] dark:border-[#38BDF8]'
+                            : 'itsu-btn-surface-tint'
+                        }`}
+                      >
+                        كل الأولويات
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setUrgencyFilter('urgent')}
+                        className={`min-h-[30px] px-2.5 py-1 rounded-md border font-semibold inline-flex items-center gap-1 transition-colors ${
+                          urgencyFilter === 'urgent'
+                            ? 'bg-[#FFFBEB] dark:bg-[#2E210A] text-[#B45309] dark:text-[#FBBF24] border-[#D97706] dark:border-[#F59E0B]'
+                            : 'itsu-btn-surface-tint'
+                        }`}
+                      >
+                        <AlertTriangle className="w-3 h-3" aria-hidden="true" />
+                        <span>مستعجل فقط</span>
+                      </button>
+                    </div>
+
+                    <div className="inline-flex items-center gap-1" role="group" aria-label="ترتيب البلاغات">
+                      <button
+                        type="button"
+                        onClick={() => setOfficerSort('priority')}
+                        className={`min-h-[30px] px-2.5 py-1 rounded-md border font-semibold transition-colors ${
+                          officerSort === 'priority'
+                            ? 'bg-white dark:bg-[#0C263B] text-[#0369A1] dark:text-[#38BDF8] border-[#0284C7] dark:border-[#38BDF8]'
+                            : 'itsu-btn-surface-tint'
+                        }`}
+                      >
+                        حسب الأولوية
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setOfficerSort('newest')}
+                        className={`min-h-[30px] px-2.5 py-1 rounded-md border font-semibold transition-colors ${
+                          officerSort === 'newest'
+                            ? 'bg-white dark:bg-[#0C263B] text-[#0369A1] dark:text-[#38BDF8] border-[#0284C7] dark:border-[#38BDF8]'
+                            : 'itsu-btn-surface-tint'
+                        }`}
+                      >
+                        الأحدث
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
@@ -887,25 +1059,42 @@ export function ConfidentialSupportSection({
               <div id="sup-receipt-tracker" className="p-4 rounded-xl itsu-panel-tinted border space-y-3">
                 <form onSubmit={handleLookupTracker} className="space-y-3">
                   <div className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">متابعة حالة بلاغ سابق بالإيصال</div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    <input
-                      type="text"
-                      dir="ltr"
-                      value={trackerTicketId}
-                      onChange={(e) => setTrackerTicketId(e.target.value)}
-                      placeholder="رقم المرجع (مثل sup_123)"
-                      aria-label="رقم مرجع الشكوى"
-                      className="rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-2 text-xs font-mono-tabular text-right placeholder:text-right"
-                    />
-                    <input
-                      type="text"
-                      dir="auto"
-                      value={trackerCode}
-                      onChange={(e) => setTrackerCode(e.target.value)}
-                      placeholder="رمز المتابعة (8 خانات)"
-                      aria-label="رمز متابعة الشكوى"
-                      className="rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-2 text-xs font-mono-tabular text-right placeholder:text-right"
-                    />
+                  <p id="sup-tracker-hint" className="text-[11px] text-[#475569] dark:text-[#94A3B8] leading-relaxed">
+                    أدخل رقم المرجع والمفتاح السري المكون من 8 خانات تماماً كما ظهرا في إيصال البلاغ.
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="min-w-0 space-y-1">
+                      <label htmlFor="sup-tracker-id" className="block text-[11px] font-semibold text-[#334155] dark:text-[#CBD5E1]">
+                        رقم المرجع
+                      </label>
+                      <input
+                        id="sup-tracker-id"
+                        type="text"
+                        dir="ltr"
+                        value={trackerTicketId}
+                        onChange={(e) => setTrackerTicketId(e.target.value)}
+                        placeholder="tkt_123"
+                        aria-describedby="sup-tracker-hint"
+                        className="w-full min-w-0 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-2 text-xs font-mono-tabular text-center focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                      />
+                    </div>
+                    <div className="min-w-0 space-y-1">
+                      <label htmlFor="sup-tracker-code" className="block text-[11px] font-semibold text-[#334155] dark:text-[#CBD5E1]">
+                        رمز المتابعة (8 خانات)
+                      </label>
+                      <input
+                        id="sup-tracker-code"
+                        type="text"
+                        dir="ltr"
+                        value={trackerCode}
+                        onChange={(e) => setTrackerCode(e.target.value)}
+                        placeholder="A7K9M2X4"
+                        aria-label="رمز متابعة الشكوى"
+                        aria-describedby="sup-tracker-hint"
+                        autoCapitalize="characters"
+                        className="w-full min-w-0 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-2 text-xs font-mono-tabular uppercase placeholder:normal-case tracking-wider text-center focus:border-[#0284C7] focus:outline-2 focus:outline-[#0284C7]/20"
+                      />
+                    </div>
                   </div>
                   <button
                     type="submit"
@@ -931,7 +1120,7 @@ export function ConfidentialSupportSection({
 
                 {trackerResult && (
                   <div role="status" className="p-3.5 rounded-lg bg-white dark:bg-[#0E1C2F] border border-[#CBD5E1] dark:border-[#244062] space-y-3 text-xs">
-                    <div className="flex items-center justify-between font-bold">
+                    <div className="flex flex-wrap items-center justify-between gap-2 font-bold">
                       <span className="text-[#0F172A] dark:text-[#F1F5F9]">
                         {trackerResult.channelType === 'female_affairs'
                           ? 'وحدة شؤون الطالبات'
@@ -953,6 +1142,25 @@ export function ConfidentialSupportSection({
                             : 'جديد / مفتوح'}
                       </span>
                     </div>
+
+                    <MembershipJourneyTimeline
+                      steps={buildSupportTimeline(trackerResult.status, {
+                        hasMessages: Boolean(trackerResult.messages?.length),
+                        hasResolutionNote: Boolean(trackerResult.resolutionNote),
+                      })}
+                      ariaLabel="مراحل متابعة البلاغ السري"
+                    />
+
+                    {trackerResult.updatedAt && (
+                      <div className="text-[11px] text-[#475569] dark:text-[#94A3B8] flex items-center gap-1.5">
+                        <Clock3 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        <span>آخر تحديث:</span>
+                        <span className="font-mono-tabular" dir="ltr">
+                          {trackerResult.updatedAt.slice(0, 16).replace('T', ' ')}
+                        </span>
+                      </div>
+                    )}
+
                     {trackerResult.resolutionNote && (
                       <p className="text-[#047857] dark:text-[#6EE7B7] font-medium">
                         رد الوحدة: {trackerResult.resolutionNote}
@@ -1015,19 +1223,34 @@ export function ConfidentialSupportSection({
                     const parsedRec = parseSupportSubject(rec.subject);
                     return (
                       <div key={rec.id} className="py-3 text-xs space-y-1">
-                        <div className="flex items-center justify-between gap-2 text-[#047857] dark:text-[#34D399] font-semibold">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-[#047857] dark:text-[#34D399] font-semibold">
                           <span>{parsedRec.cleanSubject}</span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setTrackerTicketId(rec.id);
-                              setTrackerCode(rec.receiptCode);
-                              void runTrackerLookup(rec.id, rec.receiptCode);
-                            }}
-                            className="text-[#0369A1] dark:text-[#38BDF8] hover:underline whitespace-nowrap"
-                          >
-                            تعبئة واستعلام
-                          </button>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => void handleCopySavedReceipt(rec)}
+                              className="min-h-[32px] inline-flex items-center gap-1 px-2 rounded-md border border-[#E2E8F0] dark:border-[#244062] text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] whitespace-nowrap"
+                              aria-label={`نسخ إيصال ${parsedRec.cleanSubject}`}
+                            >
+                              {copiedSavedId === rec.id ? (
+                                <Check className="w-3.5 h-3.5 text-[#047857] dark:text-[#34D399]" aria-hidden="true" />
+                              ) : (
+                                <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                              )}
+                              <span>{copiedSavedId === rec.id ? 'نُسخ' : 'نسخ'}</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setTrackerTicketId(rec.id);
+                                setTrackerCode(rec.receiptCode);
+                                void runTrackerLookup(rec.id, rec.receiptCode);
+                              }}
+                              className="min-h-[32px] text-[#0369A1] dark:text-[#38BDF8] hover:underline whitespace-nowrap"
+                            >
+                              تعبئة واستعلام
+                            </button>
+                          </div>
                         </div>
                         <div className="font-mono-tabular text-[#475569] dark:text-[#94A3B8]">
                           المرجع: {rec.id} · الرمز: {rec.receiptCode}
@@ -1059,6 +1282,22 @@ export function ConfidentialSupportSection({
                 );
                 const ticketActions = getSupportTicketAvailableActions(t.status);
                 const parsed = parseSupportSubject(t.subject);
+                const officerSla = isOfficerForTicket
+                  ? evaluateSupportResponseSla({
+                      status: t.status,
+                      urgency: parsed.urgency,
+                      createdAt: t.createdAt,
+                      updatedAt: t.updatedAt,
+                    })
+                  : null;
+                const slaColorClass =
+                  officerSla?.level === 'overdue'
+                    ? 'text-[#B91C1C] dark:text-[#FCA5A5]'
+                    : officerSla?.level === 'due_soon'
+                      ? 'text-[#B45309] dark:text-[#FBBF24]'
+                      : officerSla?.level === 'resolved'
+                        ? 'text-[#047857] dark:text-[#34D399]'
+                        : 'text-[#475569] dark:text-[#94A3B8]';
 
                 return (
                   <article key={t.id} className="p-6 space-y-3">
@@ -1100,6 +1339,22 @@ export function ConfidentialSupportSection({
                       {parsed.cleanSubject}
                     </h3>
                     <p className="text-xs text-[#475569] dark:text-[#CBD5E1] leading-relaxed">{t.details}</p>
+
+                    <MembershipJourneyTimeline
+                      steps={buildSupportTimeline(t.status, {
+                        hasMessages: isExpanded && ticketMessages.length > 0,
+                        hasResolutionNote: Boolean(t.resolutionNote),
+                      })}
+                      ariaLabel="حالة مراحل البلاغ"
+                      compact
+                    />
+
+                    {isOfficerForTicket && officerSla && (
+                      <div className={`text-[11px] font-semibold flex items-center gap-1.5 ${slaColorClass}`}>
+                        <Clock3 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        <span className="font-mono-tabular">{officerSla.summaryLabel}</span>
+                      </div>
+                    )}
 
                     {isOfficerForTicket && (t.reporterName || t.reporterContact) && (
                       <div className="text-[11px] text-[#475569] dark:text-[#94A3B8] flex flex-wrap gap-3 pt-1">

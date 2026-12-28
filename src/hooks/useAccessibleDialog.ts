@@ -1,4 +1,4 @@
-import { useEffect, type RefObject } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 
 const FOCUSABLE_SELECTOR = [
   'a[href]',
@@ -20,6 +20,8 @@ export function useAccessibleDialog(
   options?: { lockBodyScroll?: boolean }
 ) {
   const lockBodyScroll = options?.lockBodyScroll ?? true;
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!isOpen) return;
@@ -50,7 +52,7 @@ export function useAccessibleDialog(
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        onClose();
+        onCloseRef.current();
         return;
       }
 
@@ -93,5 +95,5 @@ export function useAccessibleDialog(
         previousFocus.focus();
       }
     };
-  }, [isOpen, containerRef, onClose, lockBodyScroll]);
+  }, [isOpen, containerRef, lockBodyScroll]);
 }

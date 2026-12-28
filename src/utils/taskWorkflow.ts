@@ -142,7 +142,7 @@ export function sanitizeMilestones(milestones: TaskMilestone[]): TaskMilestone[]
       ...(item.completedAt ? { completedAt: item.completedAt } : {}),
       ...(item.completedByUid ? { completedByUid: item.completedByUid } : {}),
     });
-    if (cleaned.length >= 25) break;
+    if (cleaned.length >= 20) break;
   }
   return cleaned;
 }
@@ -153,9 +153,13 @@ export function canReopenCompletedTask(role: UserRole): boolean {
 
 export function getAllowedNextTaskStatuses(
   currentStatus: TaskStatus,
-  userRole: UserRole
+  userRole: UserRole,
+  options?: { canManageTask?: boolean }
 ): TaskStatus[] {
-  const isLeader = hasMinRole(userRole, 'committee_deputy');
+  const isLeader =
+    options?.canManageTask !== undefined
+      ? options.canManageTask
+      : hasMinRole(userRole, 'committee_deputy');
 
   switch (currentStatus) {
     case 'pending':
@@ -309,13 +313,12 @@ export function buildActionRequiredQueue(params: {
   );
   for (const t of unaccepted) seenIds.add(t.id);
 
+  const cleanCommittee = committeeId?.trim() || '';
+  const canLeadTask = (task: CouncilTask) =>
+    isExecutive || (cleanCommittee !== '' && task.committeeId === cleanCommittee);
+
   const awaitingReview = isLeader
-    ? tasks.filter((task) => {
-        if (task.status !== 'submitted_review') return false;
-        if (isExecutive) return true;
-        if (task.createdByUid === cleanedUid) return true;
-        return Boolean(committeeId && task.committeeId === committeeId);
-      })
+    ? tasks.filter((task) => task.status === 'submitted_review' && canLeadTask(task))
     : [];
   for (const t of awaitingReview) seenIds.add(t.id);
 
@@ -324,8 +327,7 @@ export function buildActionRequiredQueue(params: {
       if (seenIds.has(task.id)) return false;
       if (!isTaskActiveStatus(task.status)) return false;
       const relevant =
-        isTaskParticipant(task, cleanedUid) ||
-        (isLeader && (isExecutive || task.createdByUid === cleanedUid || (committeeId && task.committeeId === committeeId)));
+        isTaskParticipant(task, cleanedUid) || (isLeader && canLeadTask(task));
       if (!relevant) return false;
       return task.priority === 'high' || isTaskOverdue(task.dueDate, task.status, nowMs);
     })
@@ -542,13 +544,19 @@ export function canMoveTaskToStatus(params: {
   targetStatus: TaskStatus;
   userRole: UserRole;
   userUid?: string | null;
+  canManageTask?: boolean;
 }): boolean {
-  const { task, targetStatus, userRole, userUid } = params;
+  const { task, targetStatus, userRole, userUid, canManageTask } = params;
   if (!userUid || task.status === targetStatus) return false;
   if (task.status === 'completed' || task.status === 'cancelled') return false;
-  const isLeader = hasMinRole(userRole, 'committee_deputy');
+  const isLeader =
+    canManageTask !== undefined
+      ? canManageTask
+      : hasMinRole(userRole, 'committee_deputy');
   const allowedActor = isLeader || isTaskParticipant(task, userUid);
   if (!allowedActor) return false;
-  return getAllowedNextTaskStatuses(task.status, userRole).includes(targetStatus);
+  return getAllowedNextTaskStatuses(task.status, userRole, {
+    canManageTask: isLeader,
+  }).includes(targetStatus);
 }
 

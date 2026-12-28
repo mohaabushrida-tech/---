@@ -506,14 +506,21 @@ export async function assignUserRoleAndPermissions(params: {
       resolvedHandoffToUid = otherSuperAdmin.id;
     }
 
+    const existingRoleData = currentSnap.exists()
+      ? (currentSnap.data() as RoleAssignment)
+      : null;
+
     await setDoc(doc(db, 'roles', params.targetUid), {
       uid: params.targetUid,
       role: params.role,
-      ...(currentSnap.exists() && (currentSnap.data() as RoleAssignment).displayName
-        ? { displayName: (currentSnap.data() as RoleAssignment).displayName }
+      ...(existingRoleData?.displayName
+        ? { displayName: existingRoleData.displayName }
         : params.targetName
           ? { displayName: params.targetName.trim() }
           : {}),
+      ...(existingRoleData?.lastActiveAt
+        ? { lastActiveAt: existingRoleData.lastActiveAt }
+        : {}),
       grantedPermissions: params.grantedPermissions,
       ...(params.committeeId?.trim() ? { committeeId: params.committeeId.trim() } : {}),
       assignedBy: params.assignedByUid,

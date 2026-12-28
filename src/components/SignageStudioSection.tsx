@@ -1,5 +1,10 @@
-import { Building2, Eye, Layers } from 'lucide-react';
-import { useId, useState } from 'react';
+import { Building2, Eye, Layers, RotateCcw, Save } from 'lucide-react';
+import { useEffect, useId, useRef, useState } from 'react';
+import {
+  clearSignageDraft,
+  loadSignageDraft,
+  saveSignageDraft,
+} from '../utils/mediaCertificateWorkflow';
 import type { PrintFormatId } from '../utils/printSystem';
 import { ExtraSignagePanels } from './studio/ExtraSignagePanels';
 import {
@@ -31,13 +36,55 @@ export function SignageStudioSection({
   readOnlyShowcase = false,
 }: SignageStudioSectionProps) {
   const uid = useId().replace(/:/g, '');
+  const initialDraftRef = useRef(readOnlyShowcase ? null : loadSignageDraft());
+  const hasMountedRef = useRef(false);
   const [signageFilter, setSignageFilter] = useState<SignageFilter>('all');
   const [viewMode, setViewMode] = useState<SignageViewMode>('staged');
   const [showGuides, setShowGuides] = useState(!readOnlyShowcase);
-  const [designStyle, setDesignStyle] = useState<SignageDesignStyle>('navy_formal');
-  const [sponsorLogoUrl, setSponsorLogoUrl] = useState('');
-  const [backdropPhotoUrl, setBackdropPhotoUrl] = useState('');
-  const [backdropOpacity, setBackdropOpacity] = useState(62);
+  const [designStyle, setDesignStyle] = useState<SignageDesignStyle>(
+    () => initialDraftRef.current?.designStyle ?? 'navy_formal'
+  );
+  const [sponsorLogoUrl, setSponsorLogoUrl] = useState(
+    () => initialDraftRef.current?.sponsorLogoUrl ?? ''
+  );
+  const [backdropPhotoUrl, setBackdropPhotoUrl] = useState(
+    () => initialDraftRef.current?.backdropPhotoUrl ?? ''
+  );
+  const [backdropOpacity, setBackdropOpacity] = useState(
+    () => initialDraftRef.current?.backdropOpacity ?? 62
+  );
+  const [draftSavedLabel, setDraftSavedLabel] = useState<string | null>(
+    () => (initialDraftRef.current ? 'تم استعادة الإعدادات المحفوظة محلياً' : null)
+  );
+
+  useEffect(() => {
+    if (readOnlyShowcase) return;
+    if (!hasMountedRef.current) {
+      hasMountedRef.current = true;
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      const ok = saveSignageDraft({
+        designStyle,
+        sponsorLogoUrl,
+        backdropPhotoUrl,
+        backdropOpacity,
+      });
+      if (ok) {
+        setDraftSavedLabel('تم حفظ الإعدادات محلياً');
+      }
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [readOnlyShowcase, designStyle, sponsorLogoUrl, backdropPhotoUrl, backdropOpacity]);
+
+  const handleResetSignageDraft = () => {
+    clearSignageDraft();
+    setDesignStyle('navy_formal');
+    setSponsorLogoUrl('');
+    setBackdropPhotoUrl('');
+    setBackdropOpacity(62);
+    setDraftSavedLabel(null);
+  };
 
   const isStaged = viewMode === 'staged';
   const showCropMarks = showGuides && !isStaged;
@@ -107,34 +154,59 @@ export function SignageStudioSection({
         {/* Style Presets + Optional Media Row */}
         {!readOnlyShowcase && (
           <div className="space-y-3 pt-2 border-t border-[#E2E8F0] dark:border-[#203959]">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-semibold text-[#475569] dark:text-[#94A3B8]">
-                نمط التصميم:
-              </span>
-              {SIGNAGE_STYLE_PRESETS.map((st) => {
-                const active = st.id === designStyle;
-                return (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-semibold text-[#475569] dark:text-[#94A3B8]">
+                  نمط التصميم:
+                </span>
+                {SIGNAGE_STYLE_PRESETS.map((st) => {
+                  const active = st.id === designStyle;
+                  return (
+                    <button
+                      key={st.id}
+                      type="button"
+                      onClick={() => setDesignStyle(st.id)}
+                      className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors whitespace-nowrap ${
+                        active
+                          ? 'bg-[#0F172A] dark:bg-[#0284C7] text-white border-[#0F172A] dark:border-[#0284C7]'
+                          : 'bg-[#F8FAFC] dark:bg-[#102238] text-[#0F172A] dark:text-[#E2E8F0] border-[#E2E8F0] dark:border-[#203959]'
+                      }`}
+                    >
+                      <span
+                        className="w-3.5 h-3.5 rounded-sm border border-white/40 shrink-0"
+                        style={{
+                          background: `linear-gradient(135deg, ${st.bgStart} 50%, ${st.accent} 50%)`,
+                        }}
+                        aria-hidden="true"
+                      />
+                      <span>{st.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {(draftSavedLabel ||
+                designStyle !== 'navy_formal' ||
+                sponsorLogoUrl ||
+                backdropPhotoUrl ||
+                backdropOpacity !== 62) && (
+                <div className="flex items-center gap-2 text-[11px]">
+                  {draftSavedLabel && (
+                    <span className="inline-flex items-center gap-1 text-[#047857] dark:text-[#34D399] font-medium">
+                      <Save className="w-3 h-3" aria-hidden="true" />
+                      <span>{draftSavedLabel}</span>
+                    </span>
+                  )}
                   <button
-                    key={st.id}
                     type="button"
-                    onClick={() => setDesignStyle(st.id)}
-                    className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors whitespace-nowrap ${
-                      active
-                        ? 'bg-[#0F172A] dark:bg-[#0284C7] text-white border-[#0F172A] dark:border-[#0284C7]'
-                        : 'bg-[#F8FAFC] dark:bg-[#102238] text-[#0F172A] dark:text-[#E2E8F0] border-[#E2E8F0] dark:border-[#203959]'
-                    }`}
+                    onClick={handleResetSignageDraft}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[#CBD5E1] dark:border-[#334155] text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] font-semibold"
                   >
-                    <span
-                      className="w-3.5 h-3.5 rounded-sm border border-white/40 shrink-0"
-                      style={{
-                        background: `linear-gradient(135deg, ${st.bgStart} 50%, ${st.accent} 50%)`,
-                      }}
-                      aria-hidden="true"
-                    />
-                    <span>{st.label}</span>
+                    <RotateCcw className="w-3 h-3" aria-hidden="true" />
+                    <span>إعادة ضبط الإعدادات</span>
                   </button>
-                );
-              })}
+                </div>
+              )}
             </div>
 
             <SignageOptionalMediaControls

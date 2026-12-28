@@ -873,7 +873,7 @@ export function OfficialCardsPrintTab({
                   key={opt.id}
                   type="button"
                   onClick={() => setCardSide(opt.id)}
-                  className={`py-1.5 px-2 rounded-md font-bold transition-colors ${
+                  className={`min-h-[34px] py-1.5 px-2 rounded-md font-bold transition-colors ${
                     cardSide === opt.id
                       ? 'bg-[#0284C7] text-white'
                       : 'text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
@@ -882,6 +882,18 @@ export function OfficialCardsPrintTab({
                   {opt.label}
                 </button>
               ))}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#475569] dark:text-[#94A3B8]">
+              <span>المقاس الفعلي: <span className="font-mono-tabular font-semibold text-[#0F172A] dark:text-[#F1F5F9]">85.6 × 54 مم</span> · المقياس 100%</span>
+              <button
+                type="button"
+                onClick={() => setCalibrationOpen(true)}
+                className="inline-flex items-center gap-1 font-semibold text-[#0369A1] dark:text-[#38BDF8] hover:underline"
+              >
+                <Ruler className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>فحص معايرة الطابعة</span>
+              </button>
             </div>
 
             {activeSingleMember ? (

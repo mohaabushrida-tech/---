@@ -630,6 +630,18 @@ export function TasksSection({
       onRequireAuth();
       return;
     }
+    if (!canManageSpecificTask(task)) {
+      const deniedMsg = 'اعتماد الإنجاز النهائي متاح لرئاسة اللجنة المالكة للمهمة أو القيادة التنفيذية فقط.';
+      if (detailTaskId === task.id) {
+        setDeliverableError(deniedMsg);
+      }
+      toast.error(deniedMsg);
+      return;
+    }
+    if (detailTaskId === task.id) {
+      setDeliverableError(null);
+      setDeliverableSuccess(null);
+    }
     setLifecycleBusy(true);
     try {
       await approveCompletedTask({
@@ -646,7 +658,11 @@ export function TasksSection({
       }
       toast.success('تم اعتماد إنجاز المهمة النهائي.', 'أُدرجت في سجل الإنجاز الموثق للفريق.');
     } catch (err) {
-      toast.error(formatFirestoreUiError(err, 'تعذر اعتماد المهمة.'));
+      const msg = formatFirestoreUiError(err, 'تعذر اعتماد المهمة.');
+      if (detailTaskId === task.id) {
+        setDeliverableError(msg);
+      }
+      toast.error(msg);
     } finally {
       setLifecycleBusy(false);
     }
@@ -659,7 +675,13 @@ export function TasksSection({
       await handleSubmitForReview(detailTask, deliverableUrl, deliverableNote);
       return;
     }
-    if (deliverableStatus === 'completed' && canManageSpecificTask(detailTask)) {
+    if (deliverableStatus === 'completed') {
+      if (!canManageSpecificTask(detailTask)) {
+        setDeliverableError(
+          'لا يمكنك اعتماد إنجاز هذه المهمة مباشرة؛ اختر «بانتظار الاعتماد» لإرسالها إلى قيادة اللجنة المختصة.'
+        );
+        return;
+      }
       await handleApproveTask(detailTask);
       return;
     }
@@ -840,6 +862,7 @@ export function TasksSection({
       return;
     }
     if (task.status === nextStatus) return;
+    const canManageThis = canManageSpecificTask(task);
     if (
       !canUpdateTaskStatus({
         role: userRole,
@@ -847,13 +870,24 @@ export function TasksSection({
         assigneeUid: task.assigneeUid,
         coAssigneeUids: task.coAssigneeUids,
         currentStatus: task.status,
+        canManageTask: canManageThis,
       })
     ) {
       return;
     }
-    const allowed = getAllowedNextTaskStatuses(task.status, userRole);
+    const allowed = getAllowedNextTaskStatuses(task.status, userRole, {
+      canManageTask: canManageThis,
+    });
     if (!allowed.includes(nextStatus)) {
-      toast.error('لا يمكن التراجع الحر عن المهمة المكتملة؛ افتح التفاصيل لتوثيق سبب إعادة الفتح.');
+      toast.error(
+        task.status === 'completed'
+          ? 'لا يمكن التراجع الحر عن المهمة المكتملة؛ افتح التفاصيل لتوثيق سبب إعادة الفتح.'
+          : 'هذه الحالة متاحة لقيادة اللجنة المالكة للمهمة أو القيادة التنفيذية فقط.'
+      );
+      return;
+    }
+    if (nextStatus === 'completed') {
+      await handleApproveTask(task);
       return;
     }
     try {

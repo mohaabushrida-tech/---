@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { Printer, Ruler, X } from 'lucide-react';
+import { useAccessibleDialog } from '../hooks/useAccessibleDialog';
 import { triggerIsolatedPrint } from '../utils/printSystem';
 
 interface PrinterCalibrationModalProps {
@@ -9,15 +10,9 @@ interface PrinterCalibrationModalProps {
 
 export function PrinterCalibrationModal({ isOpen, onClose }: PrinterCalibrationModalProps) {
   const calSheetRef = useRef<HTMLDivElement | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
-  }, [isOpen, onClose]);
+  useAccessibleDialog(isOpen, dialogRef, onClose);
 
   if (!isOpen) return null;
 
@@ -27,8 +22,14 @@ export function PrinterCalibrationModal({ isOpen, onClose }: PrinterCalibrationM
       role="dialog"
       aria-modal="true"
       aria-label="أداة معايرة أبعاد الطابعة"
+      onClick={onClose}
     >
-      <div className="bg-white dark:bg-[#0E1C2F] border border-[#CBD5E1] dark:border-[#203959] rounded-2xl max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-xl">
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        onClick={(e) => e.stopPropagation()}
+        className="bg-white dark:bg-[#0E1C2F] border border-[#CBD5E1] dark:border-[#203959] rounded-2xl max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-xl focus:outline-none"
+      >
         <div className="px-4 py-3 border-b border-[#E2E8F0] dark:border-[#203959] flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Ruler className="w-5 h-5 text-[#0284C7]" aria-hidden="true" />
@@ -125,22 +126,27 @@ export function PrinterCalibrationModal({ isOpen, onClose }: PrinterCalibrationM
           </div>
         </div>
 
-        <div className="px-4 py-3 border-t border-[#E2E8F0] dark:border-[#203959] flex items-center justify-end gap-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-3 py-1.5 rounded-lg border border-[#CBD5E1] dark:border-[#334155] text-xs font-semibold text-[#475569] dark:text-[#CBD5E1]"
-          >
-            إغلاق
-          </button>
-          <button
-            type="button"
-            onClick={() => triggerIsolatedPrint(calSheetRef.current, 'a4-portrait')}
-            className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[#0F172A] dark:bg-[#0284C7] text-white text-xs font-bold"
-          >
-            <Printer className="w-4 h-4" aria-hidden="true" />
-            <span>طباعة ورقة المعايرة (A4)</span>
-          </button>
+        <div className="px-4 py-3 border-t border-[#E2E8F0] dark:border-[#203959] flex flex-wrap items-center justify-between gap-2">
+          <span className="text-[11px] font-medium text-[#475569] dark:text-[#94A3B8]">
+            مرجع CR80: <span className="font-mono-tabular">85.6 × 54 مم</span> · المقياس 100% دون هوامش
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="min-h-[38px] px-3 py-1.5 rounded-lg border border-[#CBD5E1] dark:border-[#334155] text-xs font-semibold text-[#475569] dark:text-[#CBD5E1]"
+            >
+              إغلاق
+            </button>
+            <button
+              type="button"
+              onClick={() => triggerIsolatedPrint(calSheetRef.current, 'a4-portrait')}
+              className="min-h-[38px] inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[#0F172A] dark:bg-[#0284C7] text-white text-xs font-bold"
+            >
+              <Printer className="w-4 h-4" aria-hidden="true" />
+              <span>طباعة ورقة المعايرة (A4)</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>

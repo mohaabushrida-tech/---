@@ -20,6 +20,8 @@ interface Interactive3DPassProps {
   officialEmail?: string;
   qrValue?: string;
   isActive?: boolean;
+  flipped?: boolean;
+  onFlippedChange?: (flipped: boolean) => void;
 }
 
 /**
@@ -37,9 +39,20 @@ export function Interactive3DPass({
   officialEmail = 'itsu@fit.sebhau.edu.ly',
   qrValue,
   isActive = false,
+  flipped: controlledFlipped,
+  onFlippedChange,
 }: Interactive3DPassProps) {
   const { isLiteMode } = useMotionPreference();
-  const [flipped, setFlipped] = useState(false);
+  const [internalFlipped, setInternalFlipped] = useState(false);
+  const flipped = controlledFlipped ?? internalFlipped;
+  const setFlipped = (next: boolean | ((prev: boolean) => boolean)) => {
+    const resolved = typeof next === 'function' ? next(flipped) : next;
+    if (onFlippedChange) {
+      onFlippedChange(resolved);
+    } else {
+      setInternalFlipped(resolved);
+    }
+  };
   const stageRef = useRef<HTMLDivElement>(null);
 
   const mouseX = useMotionValue(0.5);
