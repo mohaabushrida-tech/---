@@ -1,6 +1,10 @@
+/**
+ * سياق الحالة العامة للمصادقة والبيانات
+ * أبرز الصادرات: PortalContextValue، PortalProvider، usePortalContext
+ */
 import type { User } from 'firebase/auth';
 import { createContext, useContext } from 'react';
-import type { AccurateDashboardCounts } from '../services/itsuService';
+import type { AccurateDashboardCounts } from '../core/services/itsuService';
 import type {
   AcademicEvent,
   ArchiveDocument,
@@ -35,10 +39,10 @@ import type {
   UserProfile,
   UserRole,
 } from '../types/itsu';
-import type { GuideSectionTab, PortalDeepLink } from '../utils/cardVerification';
-import type { MonthlyPerformanceReport } from '../utils/metrics';
-import type { DashboardSubTab } from '../utils/rbac';
-import type { ActiveTaskCapabilitiesSummary } from '../utils/taskWorkflow';
+import type { GuideSectionTab, PortalDeepLink } from '../utils/media/cardVerification';
+import type { MonthlyPerformanceReport } from '../utils/management/metrics';
+import type { DashboardSubTab } from '../utils/rbac/rbac';
+import type { ActiveTaskCapabilitiesSummary } from '../utils/committees/taskWorkflow';
 
 export interface PortalContextValue {
   activeSection: NavSection;

@@ -1,22 +1,26 @@
+/**
+ * خطاطيف الواجهة المشتركة (React Hooks)
+ * أبرز الصادرات: usePortalAuth
+ */
 import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useConfirm } from '../components/ConfirmDialog';
+import { useConfirm } from '../core/ui/ConfirmDialog';
 import { auth, db, googleProvider, handleFirestoreError, OperationType } from '../lib/firebase';
 import {
   ensureInitialSeedForAdmin,
   ensureUserRoleDoc,
   touchUserActivity,
-} from '../services/authGovernanceService';
-import { REVOKED_ACCOUNT_ERROR_CODE } from '../services/serviceHelpers';
+} from '../core/services/authGovernanceService';
+import { REVOKED_ACCOUNT_ERROR_CODE } from '../core/services/serviceHelpers';
 import type { PermissionKey, RoleAssignment, UserProfile, UserRole } from '../types/itsu';
-import { formatFirestoreUiError } from '../utils/errorMessages';
+import { formatFirestoreUiError } from '../utils/core/errorMessages';
 import {
   isBootstrappedAdminEmail,
   isPasswordProviderUser,
   needsEmailVerificationGate,
   resolveEffectiveUserRole,
-} from '../utils/rbac';
+} from '../utils/rbac/rbac';
 
 interface UsePortalAuthParams {
   onSignedOut: () => void;

@@ -1,3 +1,7 @@
+/**
+ * البيانات الثابتة المرجعية
+ * أبرز الصادرات: ItCollegeDepartmentGuide، ItUnionServiceGuide، ItStudentFaqItem، IT_COLLEGE_FOUR_DEPARTMENTS، IT_UNION_STUDENT_SERVICES
+ */
 import type { NavSection } from '../types/itsu';
 
 export interface ItCollegeDepartmentGuide {

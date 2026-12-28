@@ -1,3 +1,8 @@
+/**
+ * نقطة تشغيل التطبيق الرئيسية
+ * الوظيفة: نقطة التجميع الرئيسية لتطبيق الاتحاد وإدارة حالة المصادقة والتنقل.
+ * أبرز الصادرات: App
+ */
 import {
   Award,
   BookMarked,
@@ -15,33 +20,33 @@ import {
   useRef,
   useState,
 } from 'react';
-import { ConfirmDialogProvider } from './components/ConfirmDialog';
-import { ErrorBoundary } from './components/ErrorBoundary';
-import { MemberSidebar } from './components/MemberSidebar';
-import { PortalFooter } from './components/PortalFooter';
-import { PortalMainContent } from './components/PortalMainContent';
-import { PortalStatusBanners, type WorkspaceTabItem } from './components/PortalStatusBanners';
-import { QuickJumpModal } from './components/QuickJumpModal';
+import { ConfirmDialogProvider } from './core/ui/ConfirmDialog';
+import { ErrorBoundary } from './core/ui/ErrorBoundary';
+import { MemberSidebar } from './core/layout/MemberSidebar';
+import { PortalFooter } from './core/layout/PortalFooter';
+import { PortalMainContent } from './core/layout/PortalMainContent';
+import { PortalStatusBanners, type WorkspaceTabItem } from './core/layout/PortalStatusBanners';
+import { QuickJumpModal } from './core/layout/QuickJumpModal';
 import { PortalProvider, type PortalContextValue } from './context/PortalContext';
 import { MotionConfig } from 'motion/react';
-import { ToastProvider } from './components/ToastProvider';
-import { TopBar } from './components/TopBar';
-import { WelcomeIntroOverlay } from './components/WelcomeIntroOverlay';
+import { ToastProvider } from './core/ui/ToastProvider';
+import { TopBar } from './core/layout/TopBar';
+import { WelcomeIntroOverlay } from './public/overview/WelcomeIntroOverlay';
 import { MotionPreferenceProvider, useMotionPreference } from './hooks/useMotionPreference';
 import {
   readPrefersReducedMotion,
   readWelcomeIntroSeen,
   shouldShowWelcomeIntro,
-} from './utils/welcomeIntro';
-import type { QuickJumpItem } from './utils/commandPalette';
-import { registerGlobalErrorListeners } from './utils/clientTelemetry';
+} from './utils/portal/welcomeIntro';
+import type { QuickJumpItem } from './utils/portal/commandPalette';
+import { registerGlobalErrorListeners } from './utils/core/clientTelemetry';
 import { usePortalAuth } from './hooks/usePortalAuth';
 import { usePortalSubscriptions } from './hooks/usePortalSubscriptions';
 import {
   refreshCurrentAuthUser,
   resendUserVerificationEmail,
-} from './services/authGovernanceService';
-import { markNotificationsRead } from './services/membershipService';
+} from './core/services/authGovernanceService';
+import { markNotificationsRead } from './core/services/membershipService';
 import type {
   MediaStudioPrefill,
   MediaStudioTab,
@@ -51,23 +56,23 @@ import type {
   TaskPrefill,
   StudioId,
 } from './types/itsu';
-import { getStudioSection } from './utils/studioCore';
+import { getStudioSection } from './utils/committees/studioCore';
 import {
   buildPortalSectionUrl,
   getSectionDocumentTitle,
   parsePortalDeepLink,
   type GuideSectionTab,
   type PortalDeepLink,
-} from './utils/cardVerification';
+} from './utils/media/cardVerification';
 import {
   applyColorModeToDocument,
   persistColorMode,
   resolveInitialColorMode,
   toggleColorMode,
   type ColorMode,
-} from './utils/colorMode';
-import { resolveHomeCustomization } from './utils/homeConfig';
-import { calculateMonthlyReport } from './utils/metrics';
+} from './utils/portal/colorMode';
+import { resolveHomeCustomization } from './utils/portal/homeConfig';
+import { calculateMonthlyReport } from './utils/management/metrics';
 import {
   getReadNotificationsStorageKey,
   getUnreadNotifications,
@@ -75,11 +80,11 @@ import {
   loadLocalReadNotificationIds,
   mergeReadNotificationIds,
   saveLocalReadNotificationIds,
-} from './utils/notifications';
+} from './utils/communications/notifications';
 import {
   buildAdminInboxSummary,
   buildAdminIncomingNotificationItems,
-} from './utils/notificationEvents';
+} from './utils/communications/notificationEvents';
 import {
   canParticipateInSafetyValveVote,
   type DashboardSubTab,
@@ -91,13 +96,13 @@ import {
   hasMinRole,
   hasPermission,
   resolveDepartments,
-} from './utils/rbac';
+} from './utils/rbac/rbac';
 import {
   buildActionRequiredQueue,
   isTaskActiveStatus,
   isTaskParticipant,
   resolveActiveTaskCapabilities,
-} from './utils/taskWorkflow';
+} from './utils/committees/taskWorkflow';
 
 function ItsuPortalApp() {
   const [deepLink, setDeepLink] = useState<PortalDeepLink>(() => {

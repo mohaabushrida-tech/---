@@ -1,3 +1,7 @@
+/**
+ * تعريفات البيانات وأنواع TypeScript
+ * أبرز الصادرات: UserRole، PermissionKey، MembershipStatus، EmailNotificationDeliveryStatus، EmailNotificationRecord
+ */
 export type UserRole =
   | 'super_admin'
   | 'executive'

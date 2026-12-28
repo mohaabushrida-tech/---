@@ -1,3 +1,7 @@
+/**
+ * تعريفات البيانات وأنواع TypeScript
+ * أبرز الصادرات: NavSection، PublicMetricsMode، PublicMetricsConfig، BrandIdentityConfig، HomeSectionKey
+ */
 export type NavSection =
   | 'overview'
   | 'news'

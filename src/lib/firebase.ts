@@ -1,3 +1,7 @@
+/**
+ * مكتبة الاتصال الأساسية بالخدمات
+ * أبرز الصادرات: app، appCheckReady، db، auth، googleProvider
+ */
 import { initializeApp } from 'firebase/app';
 import type { AppCheck } from 'firebase/app-check';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
@@ -10,7 +14,7 @@ import {
   type Firestore,
 } from 'firebase/firestore';
 import defaultFirebaseConfig from '../../firebase-applet-config.json';
-import { reportClientError } from '../utils/clientTelemetry';
+import { reportClientError } from '../utils/core/clientTelemetry';
 
 const viteEnv = (import.meta as { env?: Record<string, string | undefined> }).env ?? {};
 const firebaseConfig = {

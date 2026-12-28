@@ -1,8 +1,12 @@
+/**
+ * نقطة تشغيل التطبيق الرئيسية
+ * الوظيفة: نقطة الإقلاع الأولى للتطبيق وربطه بعنصر الصفحة.
+ */
 import {createRoot} from 'react-dom/client';
 import {registerSW} from 'virtual:pwa-register';
 import App from './App.tsx';
 import './index.css';
-import {triggerBrowserModuleReload} from './utils/moduleRecovery';
+import {triggerBrowserModuleReload} from './utils/core/moduleRecovery';
 
 registerSW({immediate: true});
 

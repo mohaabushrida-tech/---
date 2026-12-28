@@ -1,3 +1,7 @@
+/**
+ * مسارات السيرفر الخلفية (/api)
+ * أبرز الصادرات: VerifiedCaller، ApiEmailResult، CreateApiAppOptions، createApiApp
+ */
 import compression from 'compression';
 import express, { type Express, type Request, type Response } from 'express';
 import nodemailer from 'nodemailer';
@@ -5,14 +9,14 @@ import {
   buildMembershipStatusEmailPayload,
   validateMembershipEmailInput,
   type MembershipEmailDecision,
-} from '../utils/emailNotifications.ts';
-import { clientErrorTelemetrySchema } from '../utils/schemas.ts';
+} from '../utils/communications/emailNotifications.ts';
+import { clientErrorTelemetrySchema } from '../utils/core/schemas.ts';
 import {
   SlidingWindowRateLimiter,
   buildContentSecurityPolicy,
   normalizeClientIp,
   sanitizeLogValue,
-} from '../utils/serverSecurity.ts';
+} from '../utils/rbac/serverSecurity.ts';
 
 export interface VerifiedCaller {
   uid: string;

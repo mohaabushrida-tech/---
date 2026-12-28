@@ -1,3 +1,7 @@
+/**
+ * تعريفات البيانات وأنواع TypeScript
+ * أبرز الصادرات: TaskCapability، TaskStatus، TaskPriority، TaskMilestone، EventCategory
+ */
 import type { DepartmentName } from './authRbacTypes';
 import type { NavSection } from './homeBrandTypes';
 

@@ -1,3 +1,7 @@
+/**
+ * خطاطيف الواجهة المشتركة (React Hooks)
+ * أبرز الصادرات: MotionPreferenceValue، MotionPreferenceProvider، useMotionPreference
+ */
 import {
   createContext,
   createElement,

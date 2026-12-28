@@ -1,11 +1,15 @@
+/**
+ * خطاطيف الواجهة المشتركة (React Hooks)
+ * أبرز الصادرات: usePortalSubscriptions
+ */
 import type { User } from 'firebase/auth';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SEED_COMMITTEES, SEED_UNION_SETTINGS } from '../data/seedData';
 import {
   fetchAllEventRsvpsForMetrics,
   fetchUserEventRsvpIds,
-} from '../services/domain/eventsService';
-import { lookupPassesByAcademicId } from '../services/initiativesService';
+} from '../core/services/domain/eventsService';
+import { lookupPassesByAcademicId } from '../core/services/initiativesService';
 import {
   fetchAccurateDashboardCounts,
   subscribeAllInitiativeApplications,
@@ -30,8 +34,8 @@ import {
   subscribeScopedInitiativeNotifications,
   subscribeUserInitiativeApplications,
   type AccurateDashboardCounts,
-} from '../services/subscriptionsService';
-import { subscribeUserSupportTickets } from '../services/supportService';
+} from '../core/services/subscriptionsService';
+import { subscribeUserSupportTickets } from '../core/services/supportService';
 import type {
   AcademicEvent,
   ArchiveDocument,
@@ -61,13 +65,13 @@ import type {
   UserProfile,
   UserRole,
 } from '../types/itsu';
-import { isAssignedActivityTeamMember } from '../utils/activityGovernance';
+import { isAssignedActivityTeamMember } from '../utils/activities/activityGovernance';
 import {
   getReadNotificationsStorageKey,
   loadLocalReadNotificationIds,
   mergeReadNotificationIds,
   pickIncomingLiveAlert,
-} from '../utils/notifications';
+} from '../utils/communications/notifications';
 import {
   canApproveMembership,
   canManageInitiatives,
@@ -78,11 +82,11 @@ import {
   hasPermission,
   isApprovedMemberAccess,
   normalizeStudentId,
-} from '../utils/rbac';
+} from '../utils/rbac/rbac';
 import {
   loadCachedUnionSettings,
   saveCachedUnionSettings,
-} from '../utils/unionSettingsCache';
+} from '../utils/portal/unionSettingsCache';
 
 const ACADEMIC_SESSION_KEY = 'itsu_academic_student_id';
 

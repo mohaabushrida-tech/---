@@ -1,6 +1,10 @@
+/**
+ * البيانات الثابتة المرجعية
+ * أبرز الصادرات: SEED_COMMITTEES، SEED_UNION_SETTINGS، LEGACY_DEMO_SEED_IDS
+ */
 import type { Committee, UnionSettings } from '../types/itsu';
-import { OFFICIAL_PORTAL_DISPLAY } from '../utils/cardVerification';
-import { DEFAULT_DEPARTMENTS } from '../utils/rbac';
+import { OFFICIAL_PORTAL_DISPLAY } from '../utils/media/cardVerification';
+import { DEFAULT_DEPARTMENTS } from '../utils/rbac/rbac';
 
 export const SEED_COMMITTEES: Committee[] = [
   {

@@ -1,3 +1,7 @@
+/**
+ * خطاطيف الواجهة المشتركة (React Hooks)
+ * أبرز الصادرات: usePWAInstall، useOnlineStatus
+ */
 import { useEffect, useState } from 'react';
 
 interface BeforeInstallPromptEvent extends Event {

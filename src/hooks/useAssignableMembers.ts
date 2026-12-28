@@ -1,5 +1,9 @@
+/**
+ * خطاطيف الواجهة المشتركة (React Hooks)
+ * أبرز الصادرات: useAssignableMembers
+ */
 import { useMemo } from 'react';
-import type { AssignableTaskMember } from '../components/tasks/TaskEditorModal';
+import type { AssignableTaskMember } from '../workspace/tasks/TaskEditorModal';
 import type {
   ActivityTeamCandidate,
   Committee,
@@ -8,7 +12,7 @@ import type {
   UserProfile,
   UserRole,
 } from '../types/itsu';
-import { getRoleLabel } from '../utils/rbac';
+import { getRoleLabel } from '../utils/rbac/rbac';
 
 interface UseAssignableMembersParams {
   committees: Committee[];

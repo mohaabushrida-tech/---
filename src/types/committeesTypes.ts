@@ -1,3 +1,7 @@
+/**
+ * تعريفات البيانات وأنواع TypeScript
+ * أبرز الصادرات: Committee، TaskForce، CommitteeResourceKind، CommitteeResourceStatus، AcademicResourceType
+ */
 export interface Committee {
   id: string;
   name: string;
