@@ -39,6 +39,7 @@ import {
   APPROVED_MEMBER_TOP_NAV_ITEMS,
   MEDIA_SUBTAB_ICONS,
   PUBLIC_NAV_ITEMS,
+  SECONDARY_NAV_GROUPS,
   SECONDARY_PUBLIC_NAV_ITEMS,
   STANDALONE_STUDIO_NAV_ITEMS,
   WORKSPACE_NAV_ITEMS,
@@ -334,48 +335,71 @@ export function TopBar({
                   <div
                     role="menu"
                     aria-label="المزيد من الأقسام وخيارات الحساب"
-                    className="absolute top-[calc(100%-6px)] left-0 w-72 rounded-xl border border-[#CBD5E1] dark:border-[#244166] bg-white dark:bg-[#0E1C2F] shadow-xl p-1.5 z-50 space-y-0.5"
+                    className="absolute top-[calc(100%-6px)] left-0 w-80 rounded-2xl border border-[#CBD5E1] dark:border-[#244166] bg-white dark:bg-[#0E1C2F] shadow-xl p-2 z-50 space-y-2 text-right"
                   >
-                    {secondaryNavItems.map(({ id, label, description, Icon }) => {
-                      const isActive = activeSection === id;
+                    {SECONDARY_NAV_GROUPS.map((group, groupIdx) => {
+                      const groupItems = secondaryNavItems.filter((item) => item.group === group.id);
+                      if (groupItems.length === 0) return null;
                       return (
-                        <button
-                          key={id}
-                          type="button"
-                          role="menuitem"
-                          onClick={() => handleNav(id)}
-                          className={`w-full flex items-start gap-2.5 px-3 py-2.5 rounded-lg text-right transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284C7] ${
-                            isActive
-                              ? 'bg-[#F0F9FF] dark:bg-[#0C263B] text-[#0369A1] dark:text-[#38BDF8]'
-                              : 'text-[#0F172A] dark:text-[#F1F5F9] hover:bg-[#F8FAFC] dark:hover:bg-[#13263E]'
-                          }`}
+                        <div
+                          key={group.id}
+                          className={
+                            groupIdx > 0
+                              ? 'pt-2 border-t border-[#E2E8F0] dark:border-[#203959] space-y-0.5'
+                              : 'space-y-0.5'
+                          }
                         >
-                          <Icon
-                            className={`w-4 h-4 mt-0.5 shrink-0 ${
-                              isActive ? 'text-[#0284C7] dark:text-[#38BDF8]' : 'text-[#64748B] dark:text-[#94A3B8]'
-                            }`}
-                            aria-hidden="true"
-                          />
-                          <div className="min-w-0">
-                            <div className="text-xs font-bold leading-snug">{label}</div>
-                            {description && (
-                              <div className="text-[11px] text-[#64748B] dark:text-[#94A3B8] leading-snug mt-0.5">
-                                {description}
-                              </div>
-                            )}
+                          <div className="px-2.5 pb-1 text-[10.5px] font-bold text-[#64748B] dark:text-[#94A3B8] text-right">
+                            {group.label}
                           </div>
-                        </button>
+                          {groupItems.map(({ id, label, description, Icon, tintClass }) => {
+                            const isActive = activeSection === id;
+                            return (
+                              <button
+                                key={id}
+                                type="button"
+                                role="menuitem"
+                                onClick={() => handleNav(id)}
+                                className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-right transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284C7] ${
+                                  isActive
+                                    ? 'bg-[#F0F9FF] dark:bg-[#0C263B] text-[#0369A1] dark:text-[#38BDF8]'
+                                    : 'text-[#0F172A] dark:text-[#F1F5F9] hover:bg-[#F8FAFC] dark:hover:bg-[#13263E]'
+                                }`}
+                              >
+                                <span
+                                  className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                                    tintClass || 'bg-[#F1F5F9] text-[#475569] dark:bg-[#1A314D] dark:text-[#CBD5E1]'
+                                  }`}
+                                  aria-hidden="true"
+                                >
+                                  <Icon className="w-4 h-4" />
+                                </span>
+                                <div className="flex-1 min-w-0 text-right">
+                                  <div className="text-xs font-bold leading-snug">{label}</div>
+                                  {description && (
+                                    <div className="text-[11px] text-[#64748B] dark:text-[#94A3B8] leading-snug mt-0.5 truncate">
+                                      {description}
+                                    </div>
+                                  )}
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
                       );
                     })}
 
                     {userEmail && (
-                      <div className="pt-1.5 mt-1 border-t border-[#E2E8F0] dark:border-[#203959] space-y-1">
-                        <div className="px-3 py-1">
-                          <div className="text-[11px] font-bold text-[#0F172A] dark:text-[#F1F5F9] truncate">
+                      <div className="pt-2 border-t border-[#E2E8F0] dark:border-[#203959] space-y-1">
+                        <div className="px-2.5 pb-0.5 text-[10.5px] font-bold text-[#64748B] dark:text-[#94A3B8] text-right">
+                          حسابي
+                        </div>
+                        <div className="px-2.5 py-1.5 rounded-xl bg-[#F8FAFC] dark:bg-[#13263E] text-right">
+                          <div className="text-[11.5px] font-bold text-[#0F172A] dark:text-[#F1F5F9] truncate">
                             {userName || userEmail}
                           </div>
                           {userRoleLabel && (
-                            <div className="text-[10px] font-semibold text-[#0284C7] dark:text-[#38BDF8]">
+                            <div className="text-[10.5px] font-semibold text-[#0284C7] dark:text-[#38BDF8]">
                               {userRoleLabel}
                             </div>
                           )}
@@ -388,10 +412,10 @@ export function TopBar({
                             setMoreMenuOpen(false);
                             onSignOut();
                           }}
-                          className="w-full min-h-[40px] flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-bold text-[#B91C1C] dark:text-[#FCA5A5] hover:bg-[#FEF2F2] dark:hover:bg-[#3A1219] transition-colors disabled:opacity-60"
+                          className="w-full min-h-[40px] flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-right text-xs font-bold text-[#B91C1C] dark:text-[#FCA5A5] hover:bg-[#FEF2F2] dark:hover:bg-[#3A1219] transition-colors disabled:opacity-60"
                         >
                           <LogOut className="w-4 h-4 shrink-0" aria-hidden="true" />
-                          <span>تسجيل الخروج</span>
+                          <span className="flex-1 text-right">تسجيل الخروج</span>
                         </button>
                       </div>
                     )}
@@ -657,20 +681,6 @@ export function TopBar({
                   </div>
                 )}
               </div>
-            )}
-
-            {onOpenQuickJump && (
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileOpen(false);
-                  onOpenQuickJump();
-                }}
-                className="w-full min-h-[44px] flex items-center gap-2.5 px-3.5 py-2 rounded-lg border itsu-border-theme bg-[#F8FAFC] dark:bg-[#13263E] text-xs font-semibold itsu-neutral-text hover:text-[var(--itsu-ink,#0F172A)] transition-colors"
-              >
-                <Search className="w-4 h-4 shrink-0 itsu-accent-text" aria-hidden="true" />
-                <span>بحث سريع والانتقال للأدوات...</span>
-              </button>
             )}
 
             {mobileMainItems.length > 0 && (
@@ -977,44 +987,6 @@ export function TopBar({
                   </div>
                 )}
               </nav>
-            )}
-
-            <button
-              type="button"
-              onClick={() => {
-                setMobileOpen(false);
-                onOpenNotifications();
-              }}
-              className="w-full min-h-[46px] flex items-center justify-between px-3.5 py-2.5 rounded-lg border itsu-border-theme bg-[#F8FAFC] dark:bg-[#13263E] itsu-card-hover text-sm font-medium itsu-primary-text transition-colors"
-            >
-              <span className="inline-flex items-center gap-2.5">
-                <Bell className="w-4 h-4 itsu-accent-text" aria-hidden="true" />
-                <span>{notificationButtonLabel}</span>
-              </span>
-              <span className="font-mono-tabular text-xs font-bold itsu-accent-text">
-                {notificationBadgeCount}
-              </span>
-            </button>
-
-            {onToggleColorMode && (
-              <button
-                type="button"
-                onClick={onToggleColorMode}
-                aria-pressed={colorMode === 'dark'}
-                className="w-full min-h-[46px] flex items-center justify-between px-3.5 py-2.5 rounded-lg border itsu-border-theme bg-[#F8FAFC] dark:bg-[#13263E] itsu-card-hover text-sm font-medium itsu-primary-text transition-colors"
-              >
-                <span className="inline-flex items-center gap-2.5">
-                  {colorMode === 'dark' ? (
-                    <Sun className="w-4 h-4 text-[#FBBF24]" aria-hidden="true" />
-                  ) : (
-                    <Moon className="w-4 h-4 itsu-accent-text" aria-hidden="true" />
-                  )}
-                  <span>{colorMode === 'dark' ? 'التبديل إلى العرض النهاري' : 'التبديل إلى العرض الليلي'}</span>
-                </span>
-                <span className="text-[11px] font-bold itsu-accent-text">
-                  {colorMode === 'dark' ? 'داكن' : 'فاتح'}
-                </span>
-              </button>
             )}
           </div>
 

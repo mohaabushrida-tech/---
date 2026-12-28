@@ -42,11 +42,20 @@ import {
 import type { MediaStudioTab, NavSection, StudioId } from '../../types/itsu';
 import type { DashboardNavGroupId, DashboardSubTab } from '../../utils/rbac/rbac';
 
+export type SecondaryNavGroupId = 'explore' | 'services';
+
+export const SECONDARY_NAV_GROUPS: { id: SecondaryNavGroupId; label: string }[] = [
+  { id: 'explore', label: 'استكشف' },
+  { id: 'services', label: 'بوابات وخدمات' },
+];
+
 export interface TopNavItem {
   id: NavSection;
   label: string;
   Icon: typeof Home;
   description?: string;
+  group?: SecondaryNavGroupId;
+  tintClass?: string;
 }
 
 export const PUBLIC_NAV_ITEMS: TopNavItem[] = [
@@ -73,24 +82,40 @@ export const SECONDARY_PUBLIC_NAV_ITEMS: TopNavItem[] = [
     label: 'التقويم الموحّد',
     description: 'مواعيد الفعاليات والمبادرات والمهام',
     Icon: Calendar,
+    group: 'explore',
+    tintClass: 'bg-[#E0F2FE] text-[#0284C7] dark:bg-[#0C2B47] dark:text-[#38BDF8]',
+  },
+  {
+    id: 'showcase',
+    label: 'حصاد الفصل الدراسي',
+    description: 'ملخص الأنشطة والإنجازات الفصلية',
+    Icon: Award,
+    group: 'explore',
+    tintClass: 'bg-[#FEF3C7] text-[#B45309] dark:bg-[#3A280A] dark:text-[#FBBF24]',
   },
   {
     id: 'guide',
     label: 'دليل الاتحاد والتحقق',
-    description: 'الهيكل واللوائح وفحص البطاقات والشهادات',
+    description: 'الهيكل وفحص البطاقات والشهادات',
     Icon: Compass,
+    group: 'explore',
+    tintClass: 'bg-[#ECFDF5] text-[#047857] dark:bg-[#0A2E25] dark:text-[#34D399]',
   },
   {
     id: 'support',
     label: 'الشكاوى والدعم السري',
-    description: 'رسالة سرية أو متابعة رد برقم الإيصال',
+    description: 'رسالة سرية أو متابعة برقم الإيصال',
     Icon: ShieldAlert,
+    group: 'services',
+    tintClass: 'bg-[#FFE4E6] text-[#BE123C] dark:bg-[#3B1220] dark:text-[#FB7185]',
   },
   {
     id: 'faculty',
-    label: 'بوابة هيئة التدريس والاستفسارات',
-    description: 'طلبات الأساتذة والتنسيق الأكاديمي والاستفسارات العامة',
+    label: 'بوابة هيئة التدريس',
+    description: 'طلبات الأساتذة والاستفسارات العامة',
     Icon: GraduationCap,
+    group: 'services',
+    tintClass: 'bg-[#F3E8FF] text-[#7E22CE] dark:bg-[#291544] dark:text-[#C4B5FD]',
   },
 ];
 
