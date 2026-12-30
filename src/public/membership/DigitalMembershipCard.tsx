@@ -235,7 +235,7 @@ export function DigitalMembershipCard({
                     onClick={() => void handleCopySerial()}
                     aria-label="نسخ رقم العضوية"
                     title="نسخ رقم العضوية"
-                    className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-white/[0.08] hover:bg-white/[0.16] text-[#BAE6FD] transition-colors"
+                    className="inline-flex items-center justify-center w-8 h-8 -my-1 rounded-md bg-white/[0.08] hover:bg-white/[0.16] text-[#BAE6FD] transition-colors"
                   >
                     {copiedSerial ? (
                       <Check className="w-3 h-3 text-[#6EE7B7]" aria-hidden="true" />

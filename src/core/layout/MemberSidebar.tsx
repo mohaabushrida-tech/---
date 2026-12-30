@@ -40,6 +40,7 @@ import { canUseAdvancedStudioTools, STUDIO_REGISTRY } from '../../utils/committe
 import { getCommitteeFriendlyLabel, getVisibleStudioSubTools } from '../../utils/committees/studioNav';
 import { CommitteeEmblem } from '../ui/CommitteeEmblem';
 import type { WorkspaceTabItem } from './PortalStatusBanners';
+import { STUDIO_SUBTOOL_ICONS } from './topBarConfig';
 
 const SIDEBAR_COLLAPSE_KEY = 'itsu_member_sidebar_collapsed';
 
@@ -390,6 +391,10 @@ export function MemberSidebar({
                           })
                         : genericSubTools.map((tool) => {
                             const isSubActive = isSelected && activeGenericTab === tool.id;
+                            const SubIcon =
+                              STUDIO_SUBTOOL_ICONS[studio.id as Exclude<StudioId, 'media'>]?.[
+                                tool.id
+                              ];
                             return (
                               <button
                                 key={tool.id}
@@ -407,12 +412,16 @@ export function MemberSidebar({
                                     : 'text-[#475569] dark:text-[#94A3B8] hover:bg-[#F1F5F9] dark:hover:bg-[#13263E] hover:text-[#0F172A] dark:hover:text-white'
                                 }`}
                               >
-                                <span
-                                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                                    isSubActive ? 'bg-white' : 'bg-[#CBD5E1] dark:bg-[#334155]'
-                                  }`}
-                                  aria-hidden="true"
-                                />
+                                {SubIcon ? (
+                                  <SubIcon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                ) : (
+                                  <span
+                                    className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                                      isSubActive ? 'bg-white' : 'bg-[#CBD5E1] dark:bg-[#334155]'
+                                    }`}
+                                    aria-hidden="true"
+                                  />
+                                )}
                                 <span className="truncate">{tool.label}</span>
                               </button>
                             );

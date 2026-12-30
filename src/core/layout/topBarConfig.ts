@@ -17,8 +17,10 @@ import {
   ClipboardList,
   Code2,
   Compass,
+  Cpu,
   CreditCard,
   Crown,
+  FileSignature,
   FileSpreadsheet,
   FileText,
   GraduationCap,
@@ -28,10 +30,13 @@ import {
   Inbox,
   LayoutDashboard,
   Library,
+  LifeBuoy,
+  Mic,
   MonitorPlay,
   Newspaper,
   Paintbrush,
   Palette,
+  QrCode,
   Shield,
   ShieldAlert,
   Shirt,
@@ -171,6 +176,37 @@ export const MEDIA_SUBTAB_ICONS: Record<MediaStudioTab, typeof Award> = {
   signage: Signpost,
   apparel: Shirt,
   identity_kit: Palette,
+};
+
+export const STUDIO_SUBTOOL_ICONS: Record<
+  Exclude<StudioId, 'media'>,
+  Record<string, typeof Award>
+> = {
+  technical: {
+    projects: Code2,
+    labs: Cpu,
+    qr_studio: QrCode,
+    inbox: LifeBuoy,
+  },
+  academic: {
+    courses: BookOpen,
+    past_exams: FileText,
+    sessions: GraduationCap,
+    review_queue: CheckCircle2,
+  },
+  activities: {
+    halls: Building2,
+    budget: Wallet,
+    shifts: CalendarClock,
+    badges: IdCard,
+  },
+  pr: {
+    partners: Handshake,
+    speakers: Mic,
+    agreements: FileSignature,
+    inbox: Inbox,
+  },
+  presidency: {},
 };
 
 export const SUPPORT_MOBILE_ITEM: { id: NavSection; label: string; Icon: typeof Home } = {

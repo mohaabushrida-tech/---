@@ -125,7 +125,7 @@ export function DocumentPreviewModal({
           </div>
           <div className="min-w-0">
             <h3 className="text-xs sm:text-sm font-bold text-white truncate">{title}</h3>
-            <p className="text-[11px] text-slate-300 tabular-nums truncate">
+            <p className="text-[11px] text-slate-200 tabular-nums truncate">
               {resolved.paperName} ·{' '}
               <span className="font-mono-tabular" dir="ltr">
                 {resolved.dimensionsLabel}
@@ -149,7 +149,7 @@ export function DocumentPreviewModal({
             <button
               type="button"
               onClick={() => handleStepZoom(-0.12)}
-              className="px-2 py-1.5 text-slate-200 hover:bg-slate-800"
+              className="min-w-[34px] min-h-[34px] inline-flex items-center justify-center px-2 py-1.5 text-slate-200 hover:bg-slate-800"
               aria-label="تصغير المعاينة"
               title="تصغير"
             >
@@ -158,7 +158,7 @@ export function DocumentPreviewModal({
             <button
               type="button"
               onClick={() => setZoomMode('fit')}
-              className={`px-2.5 py-1.5 font-semibold transition-colors ${
+              className={`min-h-[34px] px-2.5 py-1.5 font-semibold transition-colors ${
                 zoomMode === 'fit'
                   ? 'bg-[#0284C7] text-white'
                   : 'text-slate-200 hover:bg-slate-800'
@@ -170,7 +170,7 @@ export function DocumentPreviewModal({
             <button
               type="button"
               onClick={() => setZoomMode(1)}
-              className={`px-2 py-1.5 font-mono-tabular font-semibold transition-colors ${
+              className={`min-h-[34px] px-2.5 py-1.5 font-mono-tabular font-semibold transition-colors ${
                 zoomMode === 1
                   ? 'bg-[#0284C7] text-white'
                   : 'text-slate-200 hover:bg-slate-800'
@@ -182,7 +182,7 @@ export function DocumentPreviewModal({
             <button
               type="button"
               onClick={() => handleStepZoom(0.12)}
-              className="px-2 py-1.5 text-slate-200 hover:bg-slate-800"
+              className="min-w-[34px] min-h-[34px] inline-flex items-center justify-center px-2 py-1.5 text-slate-200 hover:bg-slate-800"
               aria-label="تكبير المعاينة"
               title="تكبير"
             >
@@ -275,15 +275,19 @@ export function DocumentPreviewModal({
       </div>
 
       {/* Mobile Hint Footer */}
-      <div className="shrink-0 bg-slate-900/95 border-t border-slate-800 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300">
+      <div className="shrink-0 bg-slate-900/95 border-t border-slate-800 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-200">
         <span>
-          معاينة مطابقة تماماً لأبعاد الورق المطبوعة ({resolved.dimensionsLabel}) دون قص أو التواء على شاشات الهاتف.
+          معاينة مطابقة تماماً لأبعاد الورق المطبوعة (
+          <span className="font-mono-tabular" dir="ltr">
+            {resolved.dimensionsLabel}
+          </span>
+          ) دون قص أو التواء على شاشات الهاتف.
         </span>
         {zoomMode !== 'fit' && (
           <button
             type="button"
             onClick={() => setZoomMode('fit')}
-            className="inline-flex items-center gap-1 text-[#38BDF8] font-semibold"
+            className="inline-flex items-center gap-1 min-h-[32px] px-1.5 text-[#38BDF8] font-semibold"
           >
             <RotateCcw className="w-3 h-3" aria-hidden="true" />
             <span>إعادة ملاءمة الشاشة</span>

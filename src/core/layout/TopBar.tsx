@@ -42,6 +42,7 @@ import {
   SECONDARY_NAV_GROUPS,
   SECONDARY_PUBLIC_NAV_ITEMS,
   STANDALONE_STUDIO_NAV_ITEMS,
+  STUDIO_SUBTOOL_ICONS,
   WORKSPACE_NAV_ITEMS,
   MOBILE_SECTION_ICONS,
 } from './topBarConfig';
@@ -831,6 +832,10 @@ export function TopBar({
                               })
                             : genericSubTools.map((tool) => {
                                 const isSubActive = isActive && activeGenericTab === tool.id;
+                                const SubIcon =
+                                  STUDIO_SUBTOOL_ICONS[studioId as Exclude<StudioId, 'media'>]?.[
+                                    tool.id
+                                  ];
                                 return (
                                   <button
                                     key={tool.id}
@@ -845,12 +850,16 @@ export function TopBar({
                                         : 'itsu-neutral-text hover:bg-[#F8FAFC] dark:hover:bg-[#13263E] hover:text-[var(--itsu-ink,#0F172A)]'
                                     }`}
                                   >
-                                    <span
-                                      className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                                        isSubActive ? 'bg-white' : 'bg-[#CBD5E1] dark:bg-[#334155]'
-                                      }`}
-                                      aria-hidden="true"
-                                    />
+                                    {SubIcon ? (
+                                      <SubIcon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                    ) : (
+                                      <span
+                                        className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                                          isSubActive ? 'bg-white' : 'bg-[#CBD5E1] dark:bg-[#334155]'
+                                        }`}
+                                        aria-hidden="true"
+                                      />
+                                    )}
                                     <span className="truncate">{tool.label}</span>
                                   </button>
                                 );

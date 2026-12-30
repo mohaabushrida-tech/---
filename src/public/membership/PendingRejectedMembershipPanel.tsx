@@ -182,9 +182,10 @@ export function PendingRejectedMembershipPanel({
             <input
               id="resub-phone"
               type="tel"
+              dir="ltr"
               value={resubmitPhone}
               onChange={(e) => setResubmitPhone(e.target.value)}
-              className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-sm font-mono-tabular"
+              className="w-full rounded-lg border border-[#CBD5E1] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] px-3 py-2 text-sm font-mono-tabular text-right"
             />
           </div>
           <div className="sm:col-span-2">

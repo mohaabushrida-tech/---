@@ -1006,14 +1006,14 @@ export function SocialAndSlidesStudio({
                         onChange={(e) =>
                           setCampaign((prev) => ({ ...prev, accentOverride: e.target.value }))
                         }
-                        className="w-7 h-7 rounded cursor-pointer border border-[#CBD5E1] bg-transparent"
+                        className="w-9 h-9 rounded cursor-pointer border border-[#CBD5E1] bg-transparent"
                       />
                     </label>
                     {campaign.accentOverride && (
                       <button
                         type="button"
                         onClick={() => setCampaign((prev) => ({ ...prev, accentOverride: '' }))}
-                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0369A1] dark:text-[#38BDF8]"
+                        className="inline-flex items-center gap-1 min-h-[34px] px-1.5 text-[11px] font-semibold text-[#0369A1] dark:text-[#38BDF8]"
                       >
                         <RotateCcw className="w-3 h-3" />
                         <span>إعادة الافتراضي</span>

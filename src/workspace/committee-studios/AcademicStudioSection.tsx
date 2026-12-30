@@ -550,6 +550,7 @@ export function AcademicStudioSection({
                   />
                   <input
                     type="date"
+                    dir="ltr"
                     value={eventDate}
                     onChange={(e) => setEventDate(e.target.value)}
                     className="min-h-[42px] rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] px-3 text-[#0F172A] dark:text-[#F1F5F9]"

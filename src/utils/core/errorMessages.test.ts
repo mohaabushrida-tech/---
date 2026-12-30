@@ -23,6 +23,29 @@ test('formatFirestoreUiError translates union_settings/general permission JSON c
   assert.match(formatted, /رئيس الاتحاد أو فريق الإعلام/);
 });
 
+test('formatFirestoreUiError translates tasks/* permission JSON with clear task guidance', () => {
+  const jsonErr = new Error(
+    JSON.stringify({
+      error: 'Missing or insufficient permissions.',
+      authInfo: {
+        userId: 'KnEo7fX1d0gcyp9fUS7QM5ht66x2',
+        email: 'moha.abushrida@fit.sebhau.edu.ly',
+        emailVerified: true,
+      },
+      operationType: 'update',
+      path: 'tasks/eval_demo_task_01',
+    })
+  );
+
+  const formatted = formatFirestoreUiError(jsonErr, 'تعذر تحديث حالة المهمة.');
+  assert.equal(formatted.includes('{'), false);
+  assert.equal(formatted.includes('authInfo'), false);
+  assert.match(formatted, /تعذر تحديث المهمة/);
+  assert.match(formatted, /المكلف بها/);
+  assert.match(formatted, /سبب إعادة الفتح/);
+  assert.match(formatted, /البيانات التجريبية/);
+});
+
 test('formatFirestoreUiError translates generic permission, quota, and offline JSON errors', () => {
   const perm = formatFirestoreUiError(
     new Error(JSON.stringify({ error: 'Missing or insufficient permissions.', path: 'events/1' })),
