@@ -481,7 +481,7 @@ export function CommitteeHubSection({
         committeeId: selectedCommittee.id,
         committeeName: selectedCommittee.name,
         authorUid: userUid,
-        authorName: userName || userProfile?.fullName || 'قيادة اللجنة',
+        authorName: userName || userProfile?.fullName || 'إدارة اللجنة',
         isUrgent: directiveUrgent,
       });
       toast.success('تم نشر التوجيه للجنة', `وصل التعميم إلى غرفة ${selectedCommittee.name}.`);
@@ -527,7 +527,7 @@ export function CommitteeHubSection({
             يلزم تسجيل الدخول للوصول إلى غرفة لجنتك
           </div>
           <p className="text-sm text-[#475569] dark:text-[#CBD5E1] max-w-md mx-auto">
-            تجمع غرفة اللجنة توجيهات القيادة، مهام الفريق، والفعاليات الجارية للأعضاء المعتمدين.
+            تجمع غرفة اللجنة تحديثات اللجنة، مهام الفريق، والفعاليات الجارية للأعضاء المعتمدين.
           </p>
           <button
             type="button"
@@ -613,11 +613,11 @@ export function CommitteeHubSection({
             )}
             <ContextHelpButton
               title="فريق لجنتي"
-              summary="هذا القسم مخصّص لتنظيم الفريق البشري فقط: الأعضاء، المهام، والتعاميم. أما الأدوات التخصصية لكل لجنة فتجدها داخل «الاستوديو» من الشريط الجانبي."
+              summary="هذا القسم مخصّص لتنظيم الفريق: الأعضاء، المهام، والتعاميم. أما الأدوات التخصصية لكل لجنة فتجدها داخل «أدوات لجنتي»."
               steps={[
                 'راجع قائمة أعضاء لجنتك وأدوارهم ومسؤولياتهم الحالية.',
                 'تابع المهام المفتوحة والتعاميم الموجهة للفريق.',
-                'افتح استوديو لجنتك الموحد لاستخدام الأدوات التخصصية والتقنية.',
+                'افتح «أدوات لجنتي» لاستخدام الأدوات التخصصية والطباعة والملفات.',
               ]}
             />
           </div>
@@ -675,7 +675,7 @@ export function CommitteeHubSection({
 
       {selectedCommittee && (() => {
         const matchedStudio = STUDIO_MAP[selectedCommittee.id as StudioId];
-        if (!matchedStudio) return null;
+        if (!matchedStudio || matchedStudio.id === 'presidency') return null;
         const canOpen = canAccessStudio({
           studioId: matchedStudio.id,
           role: userRole,
@@ -688,11 +688,11 @@ export function CommitteeHubSection({
             className="rounded-xl border itsu-studio-surface px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs"
           >
             <div className="space-y-0.5 min-w-0">
-              <div className="font-extrabold truncate">
-                هذه الصفحة مخصصة للفريق (الأعضاء، المهام، والتعاميم)
+              <div className="font-extrabold">
+                فريق لجنتي للأعضاء والمهام والتعاميم
               </div>
               <p className="opacity-85 text-[11px] leading-relaxed">
-                لأدوات {selectedCommittee.name} المتخصصة والطباعة والملفات، افتح الاستوديو المخصّص مباشرة.
+                لأعمال {selectedCommittee.name} التخصصية والطباعة والملفات، انتقل مباشرة إلى أدوات لجنتي.
               </p>
             </div>
             <button
@@ -700,7 +700,7 @@ export function CommitteeHubSection({
               onClick={() => onNavigate(matchedStudio.section)}
               className="min-h-[38px] inline-flex items-center gap-1.5 px-3.5 rounded-lg border itsu-studio-btn-active text-xs font-bold whitespace-nowrap shrink-0 transition-colors"
             >
-              <span>فتح {matchedStudio.label}</span>
+              <span>فتح أدوات لجنتي</span>
             </button>
           </div>
         );
@@ -708,7 +708,7 @@ export function CommitteeHubSection({
 
       {!selectedCommittee ? (
         <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl p-10 text-center text-sm text-[#475569] dark:text-[#94A3B8]">
-          لم يتم ربط حسابك بلجنة محددة بعد. يمكنك التواصل مع الأمانة العامة أو إدارة اللجان لتعيين لجنتك.
+          لم يتم ربط حسابك بلجنة محددة بعد. يمكنك التواصل مع إدارة الاتحاد أو إدارة اللجان لتعيين لجنتك.
         </div>
       ) : (
         <>
@@ -746,7 +746,7 @@ export function CommitteeHubSection({
                     {activeCommitteeTasks.length}
                   </div>
                   <div className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">
-                    {activeCommitteeTasks.length === 0 ? 'لا توجد تكليفات عالقة' : 'قيد التنفيذ أو الاعتماد'}
+                    {activeCommitteeTasks.length === 0 ? 'لا توجد مهام معلقة' : 'قيد التنفيذ أو الاعتماد'}
                   </div>
                 </div>
 

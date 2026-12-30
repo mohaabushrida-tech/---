@@ -18,7 +18,6 @@ import {
   MonitorPlay,
   Paintbrush,
   Palette,
-  Search,
   Shield,
   Users,
   Wallet,
@@ -104,7 +103,7 @@ interface MemberSidebarProps {
   onSelectDashboardTool: (tab: DashboardSubTab) => void;
   onSelectMediaStudioTool: (tab: MediaStudioTab) => void;
   onSelectStudioTool?: (studioId: Exclude<StudioId, 'media'>, tabId: string) => void;
-  onOpenQuickJump: () => void;
+  onOpenQuickJump?: () => void;
 }
 
 export function MemberSidebar({
@@ -125,11 +124,10 @@ export function MemberSidebar({
   onSelectDashboardTool,
   onSelectMediaStudioTool,
   onSelectStudioTool,
-  onOpenQuickJump,
 }: MemberSidebarProps) {
   const { isLiteMode } = useMotionPreference();
   const [collapsed, setCollapsed] = useState<boolean>(() => readInitialCollapsed());
-  const [expandedStudioId, setExpandedStudioId] = useState<StudioId | null>(null);
+  const [expandedStudioId, setExpandedStudioId] = useState<StudioId | '' | null>(null);
   const [openDashboardGroup, setOpenDashboardGroup] = useState<DashboardNavGroupId | null>(null);
 
   const toggleCollapsed = () => {
@@ -161,32 +159,16 @@ export function MemberSidebar({
         collapsed ? 'w-[72px]' : 'w-[264px]'
       }`}
     >
-      {/* Top Sidebar Bar: Quick Search + Collapse Toggle */}
-      <div className="p-3 border-b border-[#E2E8F0]/80 dark:border-[#203959]/80 flex items-center gap-2">
-        {!collapsed ? (
-          <button
-            type="button"
-            onClick={onOpenQuickJump}
-            className="flex-1 min-h-[38px] inline-flex items-center justify-between gap-2 px-3 rounded-lg border border-[#CBD5E1]/90 dark:border-[#203959] bg-[#F8FAFC]/90 dark:bg-[#102238] text-xs font-medium text-[#475569] dark:text-[#94A3B8] hover:border-[#0284C7] hover:text-[#0F172A] dark:hover:text-white transition-colors"
-          >
-            <span className="inline-flex items-center gap-2 truncate">
-              <Search className="w-3.5 h-3.5 shrink-0 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
-              <span className="truncate">بحث سريع...</span>
-            </span>
-            <kbd className="font-mono-tabular text-[10px] px-1.5 py-0.5 rounded bg-white dark:bg-[#1A314D] border border-[#E2E8F0] dark:border-[#294364] text-[#64748B] dark:text-[#94A3B8]">
-              Ctrl+K
-            </kbd>
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={onOpenQuickJump}
-            title="بحث سريع (Ctrl+K)"
-            aria-label="بحث سريع"
-            className="mx-auto min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-lg border border-[#CBD5E1]/90 dark:border-[#203959] bg-[#F8FAFC] dark:bg-[#102238] text-[#0284C7] dark:text-[#38BDF8] hover:border-[#0284C7] transition-colors"
-          >
-            <Search className="w-4 h-4" aria-hidden="true" />
-          </button>
+      {/* Top Sidebar Bar: Title + Collapse Toggle */}
+      <div
+        className={`p-3 border-b border-[#E2E8F0]/80 dark:border-[#203959]/80 flex items-center gap-2 ${
+          collapsed ? 'justify-center' : 'justify-between'
+        }`}
+      >
+        {!collapsed && (
+          <span className="px-1 text-xs font-extrabold text-[#0F172A] dark:text-[#F1F5F9] truncate">
+            مساحة الفريق
+          </span>
         )}
 
         <button
@@ -194,7 +176,7 @@ export function MemberSidebar({
           onClick={toggleCollapsed}
           title={collapsed ? 'توسيع الشريط الجانبي' : 'طي الشريط الجانبي'}
           aria-label={collapsed ? 'توسيع الشريط الجانبي' : 'طي الشريط الجانبي'}
-          className="min-h-[38px] min-w-[34px] inline-flex items-center justify-center rounded-lg text-[#475569] dark:text-[#94A3B8] hover:bg-[#EEF4FA] dark:hover:bg-[#13263E] hover:text-[#0F172A] dark:hover:text-white transition-colors shrink-0"
+          className="min-h-[36px] min-w-[34px] inline-flex items-center justify-center rounded-lg text-[#475569] dark:text-[#94A3B8] hover:bg-[#EEF4FA] dark:hover:bg-[#13263E] hover:text-[#0F172A] dark:hover:text-white transition-colors shrink-0"
         >
           {collapsed ? (
             <ChevronLeft className="w-4 h-4" aria-hidden="true" />
@@ -206,12 +188,12 @@ export function MemberSidebar({
 
       {/* Scrollable Navigation Body */}
       <div className="flex-1 overflow-y-auto px-2.5 py-3.5 space-y-5">
-        {/* Group 1: Daily Workspace */}
+        {/* Group 1: Team & Tasks */}
         {workspaceTabs.length > 0 && (
-          <nav className="space-y-1" aria-label="مساحة العمل اليومية">
+          <nav className="space-y-1" aria-label="فريقي ومهامي">
             {!collapsed && (
               <div className="px-2.5 pb-1 text-[11px] font-bold text-[#64748B] dark:text-[#94A3B8]">
-                مساحة عملي اليومية
+                فريقي ومهامي
               </div>
             )}
             {workspaceTabs.map(({ id, label, Icon, badge }) => {
@@ -310,7 +292,7 @@ export function MemberSidebar({
                 !collapsed &&
                 hasSubTools &&
                 (expandedStudioId === studio.id ||
-                  (expandedStudioId === null && (isSelected || permittedStudios.length === 1)));
+                  (expandedStudioId === null && permittedStudios.length === 1));
               const activeGenericTab =
                 studio.id === 'media'
                   ? undefined
@@ -367,9 +349,7 @@ export function MemberSidebar({
                       <button
                         type="button"
                         onClick={() =>
-                          setExpandedStudioId((prev) =>
-                            prev === studio.id || (prev === null && isExpanded) ? null : studio.id
-                          )
+                          setExpandedStudioId(isExpanded ? '' : studio.id)
                         }
                         aria-expanded={isExpanded}
                         aria-label={`إظهار أو إخفاء ${friendlyLabel}`}
@@ -449,11 +429,11 @@ export function MemberSidebar({
         {visibleDashboardGroups.length > 0 && (
           <nav
             className="space-y-1.5 pt-4 border-t border-[#E2E8F0]/80 dark:border-[#203959]/80"
-            aria-label="القيادة والإدارة"
+            aria-label="إدارة الاتحاد"
           >
             {!collapsed && (
               <div className="px-2.5 pb-1 text-[11px] font-bold text-[#64748B] dark:text-[#94A3B8]">
-                القيادة والإدارة
+                إدارة الاتحاد
               </div>
             )}
             {visibleDashboardGroups.map((group) => {

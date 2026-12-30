@@ -130,7 +130,7 @@ export function CoordinatorDeskPanel({
           <p className="text-xs text-[#475569] dark:text-[#CBD5E1] mt-0.5">
             {scopedCommitteeId
               ? 'متابعة فورية للمهام وطلبات اللجان والفعاليات الخاصة بلجنتك'
-              : 'متابعة التكليفات والفعاليات وقنوات الخدمة النشطة في المجلس'}
+              : 'متابعة المهام والفعاليات وقنوات الخدمة النشطة في المجلس'}
           </p>
         </div>
         {summary.overdueTasksCount > 0 && (

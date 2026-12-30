@@ -551,7 +551,7 @@ export function TasksSection({
           linkedInitiativeId: matchedInit?.id,
           linkedInitiativeTitle: matchedInit?.title,
           createdByUid: userUid,
-          creatorName: userName?.trim() || 'قيادة اللجنة',
+          creatorName: userName?.trim() || 'إدارة اللجنة',
         });
       }
       setShowTaskModal(false);
@@ -651,7 +651,7 @@ export function TasksSection({
       await approveCompletedTask({
         task,
         leaderUid: userUid,
-        leaderName: userName?.trim() || 'قيادة اللجنة',
+        leaderName: userName?.trim() || 'إدارة اللجنة',
         ...(detailTaskId === task.id
           ? { deliverableUrl, deliverableNote }
           : {}),
@@ -682,7 +682,7 @@ export function TasksSection({
     if (deliverableStatus === 'completed') {
       if (!canManageSpecificTask(detailTask)) {
         setDeliverableError(
-          'لا يمكنك اعتماد إنجاز هذه المهمة مباشرة؛ اختر «بانتظار الاعتماد» لإرسالها إلى قيادة اللجنة المختصة.'
+          'لا يمكنك اعتماد إنجاز هذه المهمة مباشرة؛ اختر «بانتظار الاعتماد» لإرسالها إلى إدارة اللجنة المختصة.'
         );
         return;
       }
@@ -769,7 +769,7 @@ export function TasksSection({
         taskId: detailTask.id,
         reopenReason: reason,
         reopenedByUid: userUid,
-        reopenedByName: userName?.trim() || 'قيادة اللجنة',
+        reopenedByName: userName?.trim() || 'إدارة اللجنة',
         nextStatus: 'in_progress',
         task: detailTask,
       });
@@ -886,7 +886,7 @@ export function TasksSection({
       toast.error(
         task.status === 'completed'
           ? 'لا يمكن التراجع الحر عن المهمة المكتملة؛ افتح التفاصيل لتوثيق سبب إعادة الفتح.'
-          : 'هذه الحالة متاحة لقيادة اللجنة المالكة للمهمة أو القيادة التنفيذية فقط.'
+          : 'هذه الحالة متاحة لإدارة اللجنة المالكة للمهمة أو المكتب التنفيذي فقط.'
       );
       return;
     }

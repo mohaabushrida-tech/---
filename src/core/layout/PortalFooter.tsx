@@ -27,7 +27,6 @@ const WORKSPACE_SECTIONS = new Set<NavSection>([
   'studio_academic',
   'studio_activities',
   'studio_pr',
-  'studio_presidency',
   'official_templates',
   'dashboard',
 ]);

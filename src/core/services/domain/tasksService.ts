@@ -616,7 +616,7 @@ export async function reopenCouncilTaskWithReason(params: {
         ...(params.task.coAssigneeUids ?? []),
       ]).filter((uid) => uid !== params.reopenedByUid);
 
-      const authorLabel = params.reopenedByName?.trim() || 'قيادة اللجنة';
+      const authorLabel = params.reopenedByName?.trim() || 'إدارة اللجنة';
       await Promise.all(
         participantUids.map((uid, idx) =>
           sendDirectTaskNotification({

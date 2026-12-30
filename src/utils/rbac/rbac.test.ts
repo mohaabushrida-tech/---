@@ -1131,8 +1131,28 @@ test('union_plan dashboard tab is visible strictly to super_admin (Union Preside
     ['operations', 'reports', 'leadership']
   );
   assert.deepEqual(
+    presidentGroups.find((g) => g.id === 'reports')?.items,
+    ['analytics', 'budget', 'audit']
+  );
+  assert.deepEqual(
     presidentGroups.find((g) => g.id === 'leadership')?.items,
     ['rbac', 'union_plan']
+  );
+
+  const execGroupsNoSafety = getVisibleDashboardGroups({
+    role: 'executive',
+    grantedPermissions: ['official_docs', 'templates', 'manage_committees', 'membership_approvals', 'print_official_cards'],
+    canManageCommittees: true,
+    safetyValveAllowed: false,
+    isElectorListed: false,
+  });
+  assert.deepEqual(
+    execGroupsNoSafety.find((g) => g.id === 'reports')?.items,
+    ['analytics', 'budget']
+  );
+  assert.equal(
+    execGroupsNoSafety.find((g) => g.id === 'leadership'),
+    undefined
   );
 
   const execGroups = getVisibleDashboardGroups({

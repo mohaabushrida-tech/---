@@ -1339,7 +1339,7 @@ export function EventsSection({
             committeeName={distributeTargetEvent.committeeName}
             termLabel={distributeTargetEvent.termLabel ?? activeTermLabel}
             creatorUid={userUid}
-            creatorName={userName || 'قيادة اللجنة'}
+            creatorName={userName || 'إدارة اللجنة'}
             assignableMembers={assignableTeamMembers}
             onClose={() => setDistributeTargetEvent(null)}
           />

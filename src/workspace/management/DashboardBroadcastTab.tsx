@@ -204,7 +204,7 @@ export function DashboardBroadcastTab({
 
       {!canBroadcastNotification(userRole) ? (
         <div className="p-4 rounded-lg bg-[#F8FAFC] dark:bg-[#102238] border border-[#E2E8F0] dark:border-[#203959] text-xs text-[#475569] dark:text-[#CBD5E1]">
-          صلاحية إرسال التنبيهات الفورية متاحة لرؤساء اللجان ونوابهم والأمانة العامة ورئيس الاتحاد فقط.
+          صلاحية إرسال التنبيهات الفورية متاحة لرؤساء اللجان ونوابهم والمكتب التنفيذي ورئيس الاتحاد فقط.
         </div>
       ) : (
         <form onSubmit={handleBroadcastSubmit} className="space-y-4">

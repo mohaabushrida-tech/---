@@ -28,7 +28,7 @@ export const MEMBER_ONBOARDING_STEPS: MemberOnboardingStep[] = [
     id: 'tasks',
     stepNumber: 1,
     title: 'مهامك اليومية',
-    summary: 'تابع التكليفات الموجهة إليك، واقبل المهام الجديدة، وأرسل إنجازك للاعتماد بسهولة من مكان واحد.',
+    summary: 'تابع المهام الموجهة إليك، واقبل المهام الجديدة، وأرسل إنجازك للاعتماد بسهولة من مكان واحد.',
     tip: 'تظهر المهام التي تنتظر إجراءك مباشرة في شريط ملخص اليوم عند دخولك للبوابة.',
     targetSection: 'tasks',
     actionLabel: 'فتح لوحة المهام',
@@ -37,7 +37,7 @@ export const MEMBER_ONBOARDING_STEPS: MemberOnboardingStep[] = [
     id: 'committee',
     stepNumber: 2,
     title: 'لجنتك وفريقك',
-    summary: 'ادخل غرفة لجنتك لمتابعة توجيهات القيادة، وقائمة الأعضاء، وفتح استوديو الأدوات المتخصصة المفعّلة لك.',
+    summary: 'ادخل غرفة لجنتك لمتابعة ملاحظات اللجنة، وقائمة الأعضاء، وفتح أدوات لجنتك المفعّلة لك.',
     tip: 'يمكنك أيضاً استخراج سجل التطوع والخبرة أو ورقة تسليم اللجنة للطباعة بصيغة A4 في أي وقت.',
     targetSection: 'committee_hub',
     actionLabel: 'فتح فريق لجنتي',
@@ -173,7 +173,7 @@ export function getStudioSubToolDescription(
 export const COMMITTEE_HUB_TOOL_GUIDES = [
   {
     id: 'studio',
-    title: 'استوديو اللجنة',
+    title: 'أدوات لجنتي',
     description: 'الأدوات التخصصية اليومية والطباعة والملفات الخاصة بلجنتك.',
   },
   {

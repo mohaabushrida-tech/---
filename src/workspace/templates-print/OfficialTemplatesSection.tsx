@@ -232,7 +232,7 @@ export function OfficialTemplatesSection({
     minDecisions:
       '1. اعتماد الجدول الزمني للمبادرات والدورات التدريبية بالرقم الأكاديمي.\n2. تفعيل التوثيق السريع لكل نشاط خلال 24 ساعة من تنفيذه.\n3. تخصيص قاعات المعامل بالتنسيق مع عمادة الكلية.',
     minNextActions:
-      '• نشر مواعيد الورش في بوابة الفعاليات قبل 5 أيام على الأقل.\n• رفع تقرير المتابعة الأسبوعي عبر لوحة القيادة.',
+      '• نشر مواعيد الورش في بوابة الفعاليات قبل 5 أيام على الأقل.\n• رفع تقرير المتابعة الأسبوعي عبر لوحة الإدارة.',
   };
   const initialMinDraft = loadTemplateDraft('minutes', defaultMinDraft);
   const [minRef, setMinRef] = useState(initialMinDraft.minRef);

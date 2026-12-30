@@ -23,13 +23,13 @@ export interface QuickJumpItem {
 export function getQuickJumpGroupLabel(group: QuickJumpGroup): string {
   switch (group) {
     case 'studio':
-      return 'استوديوهات اللجان';
+      return 'أدوات اللجان';
     case 'media':
-      return 'أدوات استوديو الإعلام';
+      return 'أدوات الإعلام والهوية';
     case 'workspace':
-      return 'مساحة العمل والمجلس';
+      return 'فريقي ومهامي';
     case 'admin':
-      return 'لوحة القيادة والإدارة';
+      return 'إدارة الاتحاد';
     case 'content':
       return 'الأخبار والفعاليات والمبادرات';
     default:
@@ -132,7 +132,7 @@ const WORKSPACE_ITEMS: QuickJumpItem[] = [
   {
     id: 'ws_committee_hub',
     label: 'فريق لجنتي (الأعضاء والمهام)',
-    description: 'أعضاء اللجنة، التعاميم، التكليفات، والتنسيق الداخلي',
+    description: 'أعضاء اللجنة، التعاميم، المهام، والتنسيق الداخلي',
     keywords: ['فريق', 'غرفة', 'لجنتي', 'اعضاء', 'أعضاء', 'committee'],
     group: 'workspace',
     section: 'committee_hub',

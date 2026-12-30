@@ -325,8 +325,9 @@ export function isDashboardSubTabVisible(params: {
       );
     case 'analytics':
     case 'budget':
-    case 'audit':
       return hasMinRole(params.role, 'executive');
+    case 'audit':
+      return params.role === 'super_admin';
     case 'broadcast':
       return canBroadcastNotification(params.role);
     case 'memberships':
@@ -339,7 +340,7 @@ export function isDashboardSubTabVisible(params: {
       return canPrintOfficialCards(params.role, params.grantedPermissions);
     case 'rbac':
       return (
-        hasMinRole(params.role, 'executive') ||
+        params.role === 'super_admin' ||
         params.safetyValveAllowed ||
         params.isElectorListed
       );

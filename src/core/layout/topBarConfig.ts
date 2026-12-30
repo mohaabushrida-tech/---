@@ -185,8 +185,6 @@ export const WORKSPACE_NAV_ITEMS: {
   Icon: typeof CheckSquare;
 }[] = [
   { id: 'committee_hub', label: 'فريق لجنتي', Icon: Users },
-  { id: 'resources', label: 'مكتبة المصادر', Icon: Library },
-  { id: 'initiatives', label: 'المبادرات والدورات', Icon: BookOpen },
   { id: 'tasks', label: 'مهام المجلس', Icon: CheckSquare },
   { id: 'committees_admin', label: 'إدارة اللجان', Icon: Building2 },
   { id: 'official_templates', label: 'القوالب الإدارية', Icon: FileText },

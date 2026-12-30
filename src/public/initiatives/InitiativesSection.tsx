@@ -1400,7 +1400,7 @@ export function InitiativesSection({
           committeeName={distributeTargetInitiative.committeeName}
           termLabel={distributeTargetInitiative.termLabel ?? activeTermLabel}
           creatorUid={userUid}
-          creatorName={userName || 'قيادة اللجنة'}
+          creatorName={userName || 'إدارة اللجنة'}
           assignableMembers={assignableTeamMembers}
           onClose={() => setDistributeTargetInitiative(null)}
         />

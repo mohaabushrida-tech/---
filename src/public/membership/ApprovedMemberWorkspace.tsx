@@ -419,7 +419,7 @@ export function ApprovedMemberWorkspace({
 
             {achievement.recentCompletedTasks.length === 0 ? (
               <p className="text-xs text-[#475569] dark:text-[#94A3B8] py-2">
-                ستظهر هنا المهام المعتمدة والتكليفات التشغيلية الموثقة بمجرد اعتماد إنجازها.
+                ستظهر هنا المهام المعتمدة والموثقة بمجرد اعتماد إنجازها.
               </p>
             ) : (
               <div className="divide-y divide-[#E2E8F0] dark:divide-[#203959] rounded-lg bg-[#F8FAFC]/70 dark:bg-[#0B1525]">

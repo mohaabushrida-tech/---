@@ -65,7 +65,7 @@ export function TaskActionRequiredPanel({
           >
             <div className="min-w-0">
               <div className="text-[11px] font-semibold text-[#047857] dark:text-[#34D399]">
-                تكليف جديد بانتظار الاستلام · {task.committeeName}
+                مهمة جديدة بانتظار الاستلام · {task.committeeName}
               </div>
               <div className="font-bold text-[#0F172A] dark:text-[#F1F5F9] truncate">
                 {task.title}

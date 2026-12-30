@@ -144,9 +144,9 @@ export function CommitteeWorkspacePanel({
         }
       }
 
-      onFeedback(`تم تحديث قيادة «${committee.name}» بنجاح.`);
+      onFeedback(`تم تحديث مسؤولي «${committee.name}» بنجاح.`);
     } catch (err) {
-      onFeedback(formatFirestoreUiError(err, 'تعذر حفظ قيادة اللجنة.'));
+      onFeedback(formatFirestoreUiError(err, 'تعذر حفظ مسؤولي اللجنة.'));
     } finally {
       setSavingLeadership(false);
     }
@@ -356,7 +356,7 @@ export function CommitteeWorkspacePanel({
                 onClick={() => void handleSaveLeadership()}
                 className="min-h-[44px] px-4 py-2 rounded-lg bg-[#047857] text-white text-xs font-semibold hover:bg-[#065F46] disabled:opacity-50"
               >
-                {savingLeadership ? 'جارٍ الحفظ...' : 'حفظ قيادة اللجنة'}
+                {savingLeadership ? 'جارٍ الحفظ...' : 'حفظ مسؤولي اللجنة'}
               </button>
             </div>
           )}

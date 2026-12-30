@@ -730,7 +730,7 @@ export function DashboardRbacSafetyTab({
                 ))}
               </select>
               <select
-                aria-label="تحديد اللجنة عند الترقية (لقيادات اللجان)"
+                aria-label="تحديد اللجنة عند الترقية (لرؤساء ونواب اللجان)"
                 value={promoteCommitteeId}
                 onChange={(e) => setPromoteCommitteeId(e.target.value)}
                 className="min-h-[42px] rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-3 py-2 text-xs"
@@ -778,7 +778,7 @@ export function DashboardRbacSafetyTab({
           ) : (
             <div className="space-y-2">
               <div className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-                القيادة وأصحاب الصلاحيات الخاصة ({leaderUsers.length})
+                إدارة الاتحاد وأصحاب الصلاحيات الخاصة ({leaderUsers.length})
               </div>
               <div className="bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-xl divide-y divide-[#E2E8F0] dark:divide-[#203959]">
                 {displayedLeaderUsers.map((u) => {
@@ -919,41 +919,91 @@ export function DashboardRbacSafetyTab({
                         </div>
                       )}
 
-                      <div className="pt-2 border-t border-[#E2E8F0] dark:border-[#203959]">
-                        <div className="text-[11px] font-semibold text-[#475569] dark:text-[#CBD5E1] mb-2">
+                      <div className="pt-3 border-t border-[#E2E8F0] dark:border-[#203959] space-y-3">
+                        <div className="text-[11px] font-semibold text-[#475569] dark:text-[#CBD5E1]">
                           الأذونات الخاصة الممنوحة من رئيس الاتحاد:
                         </div>
-                        <div className="flex flex-wrap gap-2.5">
-                          {PERMISSION_DEFINITIONS.map((permDef) => {
-                            const checked =
-                              currentRole === 'super_admin' || currentPerms.includes(permDef.key);
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                          {(
+                            [
+                              {
+                                id: 'committees_membership',
+                                title: 'اللجان والعضوية',
+                                keys: [
+                                  'manage_committees',
+                                  'membership_approvals',
+                                  'print_official_cards',
+                                ] as PermissionKey[],
+                              },
+                              {
+                                id: 'media_docs',
+                                title: 'الإعلام والوثائق',
+                                keys: [
+                                  'official_docs',
+                                  'print_official_docs',
+                                  'templates',
+                                  'media_gallery',
+                                ] as PermissionKey[],
+                              },
+                              {
+                                id: 'confidential_support',
+                                title: 'الدعم السري',
+                                keys: [
+                                  'confidential_support',
+                                  'confidential_support_male',
+                                  'confidential_support_female',
+                                ] as PermissionKey[],
+                              },
+                            ] as const
+                          ).map((group) => {
+                            const groupDefs = group.keys
+                              .map((key) => PERMISSION_DEFINITIONS.find((d) => d.key === key))
+                              .filter((d): d is NonNullable<typeof d> => Boolean(d));
                             return (
-                              <label
-                                key={permDef.key}
-                                className="inline-flex items-center gap-1.5 text-xs text-[#0F172A] dark:text-[#F1F5F9] cursor-pointer bg-[#F8FAFC] dark:bg-[#102238] border border-[#E2E8F0] dark:border-[#203959] rounded-lg px-2.5 py-1.5"
-                                title={permDef.description}
+                              <div
+                                key={group.id}
+                                className="rounded-lg border border-[#E2E8F0] dark:border-[#203959] bg-[#F8FAFC]/70 dark:bg-[#0B1626] p-3 space-y-2"
                               >
-                                <input
-                                  type="checkbox"
-                                  disabled={
-                                    currentRole === 'super_admin' || !presidentSelfLock.allowed
-                                  }
-                                  checked={checked}
-                                  onChange={(e) => {
-                                    const nextPerms = e.target.checked
-                                      ? Array.from(new Set([...currentPerms, permDef.key]))
-                                      : currentPerms.filter((p) => p !== permDef.key);
-                                    void handleRoleAndPermsUpdate(
-                                      u,
-                                      currentRole,
-                                      nextPerms,
-                                      roleDoc?.committeeId
+                                <div className="text-[11px] font-bold text-[#0369A1] dark:text-[#7DD3FC]">
+                                  {group.title}
+                                </div>
+                                <div className="flex flex-col gap-1.5">
+                                  {groupDefs.map((permDef) => {
+                                    const checked =
+                                      currentRole === 'super_admin' ||
+                                      currentPerms.includes(permDef.key);
+                                    return (
+                                      <label
+                                        key={permDef.key}
+                                        className="flex items-start gap-2 text-xs text-[#0F172A] dark:text-[#F1F5F9] cursor-pointer bg-white dark:bg-[#102238] border border-[#E2E8F0] dark:border-[#203959] rounded-lg px-2.5 py-2 hover:border-[#0284C7]/60 transition-colors"
+                                        title={permDef.description}
+                                      >
+                                        <input
+                                          type="checkbox"
+                                          disabled={
+                                            currentRole === 'super_admin' ||
+                                            !presidentSelfLock.allowed
+                                          }
+                                          checked={checked}
+                                          onChange={(e) => {
+                                            const nextPerms = e.target.checked
+                                              ? Array.from(new Set([...currentPerms, permDef.key]))
+                                              : currentPerms.filter((p) => p !== permDef.key);
+                                            void handleRoleAndPermsUpdate(
+                                              u,
+                                              currentRole,
+                                              nextPerms,
+                                              roleDoc?.committeeId
+                                            );
+                                          }}
+                                          className="mt-0.5 rounded border-[#CBD5E1] dark:border-[#334155] shrink-0"
+                                        />
+                                        <span className="leading-snug">{permDef.label}</span>
+                                      </label>
                                     );
-                                  }}
-                                  className="rounded border-[#CBD5E1] dark:border-[#334155]"
-                                />
-                                <span>{permDef.label}</span>
-                              </label>
+                                  })}
+                                </div>
+                              </div>
                             );
                           })}
                         </div>

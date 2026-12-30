@@ -757,11 +757,53 @@ export function MediaStudioSection({
           </div>
         </div>
 
+        {visibleTabs.length > 1 && (
+          <nav
+            aria-label="أدوات استوديو الإعلام والهوية"
+            className="pt-3 border-t border-[#E2E8F0] dark:border-[#203959] -mx-1 px-1 overflow-x-auto"
+          >
+            <div
+              role="tablist"
+              aria-label="التبديل بين أدوات الإعلام والهوية"
+              className="flex items-center gap-1.5 min-w-max"
+            >
+              {visibleTabs.map((tabId) => {
+                const TabIcon = STUDIO_TAB_ICONS[tabId];
+                const meta = MEDIA_STUDIO_TAB_META[tabId];
+                const isActive = activeTab === tabId;
+                const label =
+                  tabId === 'identity_kit' && !isPresident
+                    ? 'الهوية والبطاقات'
+                    : meta.label;
+                return (
+                  <button
+                    key={tabId}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => onSelectTab?.(tabId)}
+                    className={`min-h-[38px] inline-flex items-center gap-2 px-3 rounded-lg border text-xs font-bold whitespace-nowrap transition-colors ${
+                      isActive
+                        ? 'bg-[#6D28D9] dark:bg-[#7C3AED] border-[#6D28D9] dark:border-[#7C3AED] text-white'
+                        : 'bg-[#F8FAFC] dark:bg-[#0B1626] border-[#E2E8F0] dark:border-[#203959] text-[#334155] dark:text-[#CBD5E1] hover:border-[#6D28D9]/60 hover:text-[#6D28D9] dark:hover:text-[#DDD6FE]'
+                    }`}
+                  >
+                    <TabIcon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span>{label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </nav>
+        )}
+
         {studioGuideMode === 'quick' && (
           <div className="pt-3 border-t border-[#E2E8F0] dark:border-[#203959] grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-[11px] text-[#475569] dark:text-[#CBD5E1]">
             <div>
               <strong className="text-[#0F172A] dark:text-[#F1F5F9]">1. اختر الأداة:</strong>{' '}
-              بدّل بين المعرض، الشهادات، والهوية من القائمة الجانبية للاستوديو.
+              {visibleTabs.length > 1
+                ? 'بدّل بين الأدوات المتاحة لك مباشرة من الشريط أعلاه.'
+                : 'هذه هي الأداة المتاحة لك حالياً ضمن صلاحياتك.'}
             </div>
             <div>
               <strong className="text-[#0F172A] dark:text-[#F1F5F9]">2. أدخل البيانات:</strong>{' '}
@@ -807,17 +849,6 @@ export function MediaStudioSection({
           </button>
         </div>
       )}
-
-      {/* Active Category Banner */}
-      <div className="flex flex-wrap items-center justify-between gap-2 itsu-panel-tinted border rounded-xl px-4 py-3">
-        <div className="flex items-center gap-2.5">
-          <currentCategory.Icon className="w-4 h-4 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
-          <div>
-            <div className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">{currentCategory.label}</div>
-            <div className="text-[11px] text-[#334155] dark:text-[#CBD5E1]">{currentCategory.description}</div>
-          </div>
-        </div>
-      </div>
 
       {/* Category 1: Appreciation Certificates A4 */}
       {activeTab === 'certificates' && (

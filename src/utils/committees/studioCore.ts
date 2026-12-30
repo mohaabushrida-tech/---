@@ -118,7 +118,7 @@ export const STUDIO_REGISTRY: StudioMeta[] = [
     shortLabel: 'الرئاسة',
     label: 'المكتب التنفيذي والرئاسة',
     kicker: 'اعتماد الوثائق والمتابعة التنفيذية',
-    description: 'تُوجَّه طلبات اعتماد الوثائق والقرارات إلى صندوق القيادة داخل لوحة التحكم.',
+    description: 'تُوجَّه طلبات اعتماد الوثائق والقرارات إلى صندوق المكتب التنفيذي داخل لوحة الإدارة.',
     accentHex: '#0F172A',
     accentDarkHex: '#E2E8F0',
     surfaceTintClass: 'bg-[#F1F5F9] dark:bg-[#101C30]',
