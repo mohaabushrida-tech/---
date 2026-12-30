@@ -34,6 +34,7 @@ import {
   isTaskActiveStatus,
   isTaskParticipant,
 } from '../../utils/committees/taskWorkflow';
+import type { TaskPermissionDiagnosis } from '../../utils/committees/taskRuleDiagnostics';
 
 interface TaskDetailModalProps {
   detailTask: CouncilTask | null;
@@ -49,6 +50,10 @@ interface TaskDetailModalProps {
   deliverableNote: string;
   deliverableStatus: TaskStatus;
   deliverableError: string | null;
+  deliverableDiagnosis?: TaskPermissionDiagnosis | null;
+  canRepairTask?: boolean;
+  repairBusy?: boolean;
+  onRepairTask?: () => void;
   deliverableSuccess: string | null;
   deliverableBusy: boolean;
   milestoneBusy: boolean;
@@ -84,6 +89,10 @@ export function TaskDetailModal({
   deliverableNote,
   deliverableStatus,
   deliverableError,
+  deliverableDiagnosis = null,
+  canRepairTask = false,
+  repairBusy = false,
+  onRepairTask,
   deliverableSuccess,
   deliverableBusy,
   milestoneBusy,
@@ -539,9 +548,29 @@ export function TaskDetailModal({
           {deliverableError && (
             <div
               role="alert"
-              className="p-3 rounded-lg bg-[#FEF2F2] dark:bg-[#3A161D] border border-[#FECACA] dark:border-[#7F1D1D] text-xs text-[#B91C1C] dark:text-[#FCA5A5]"
+              className="p-3 rounded-lg bg-[#FEF2F2] dark:bg-[#3A161D] border border-[#FECACA] dark:border-[#7F1D1D] text-xs text-[#B91C1C] dark:text-[#FCA5A5] space-y-2"
             >
-              {deliverableError}
+              <p>{deliverableError}</p>
+              {deliverableDiagnosis && deliverableDiagnosis.reasons.length > 0 && (
+                <div className="pt-2 border-t border-[#FECACA] dark:border-[#7F1D1D] space-y-1.5">
+                  <p className="font-bold">نتيجة الفحص الفوري للمهمة:</p>
+                  <ul className="list-disc pr-4 space-y-1 leading-relaxed">
+                    {deliverableDiagnosis.reasons.map((reason, idx) => (
+                      <li key={idx}>{reason}</li>
+                    ))}
+                  </ul>
+                  {canRepairTask && deliverableDiagnosis.isSchemaMismatch && onRepairTask && (
+                    <button
+                      type="button"
+                      disabled={repairBusy}
+                      onClick={onRepairTask}
+                      className="mt-1.5 min-h-[36px] inline-flex items-center px-3.5 py-1.5 rounded-lg bg-[#B91C1C] text-white text-xs font-bold hover:bg-[#991B1B] disabled:opacity-50"
+                    >
+                      {repairBusy ? 'جارٍ إصلاح سجل المهمة...' : 'إصلاح وإعادة بناء سجل المهمة'}
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
           )}
           {deliverableSuccess && (

@@ -15,7 +15,7 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore';
-import { db, handleFirestoreError, OperationType } from '../../../lib/firebase';
+import { auth, db, handleFirestoreError, OperationType } from '../../../lib/firebase';
 import type {
   AcademicEvent,
   CouncilTask,
@@ -24,6 +24,11 @@ import type {
   TaskMilestone,
   TaskStatus,
 } from '../../../types/itsu';
+import {
+  buildCleanTaskReplacementPayload,
+  diagnoseTaskUpdateFailure,
+  type TaskPermissionDiagnosis,
+} from '../../../utils/committees/taskRuleDiagnostics';
 import {
   getTaskCapabilityLabel,
   isTaskActiveStatus,
@@ -852,3 +857,94 @@ export async function addTaskComment(params: {
     handleFirestoreError(error, OperationType.CREATE, `tasks/${params.taskId}/comments/${id}`);
   }
 }
+
+export async function diagnoseTaskPermissionIssue(
+  taskId: string,
+  actorUid: string
+): Promise<TaskPermissionDiagnosis> {
+  let rawTaskDoc: Record<string, unknown> | null = null;
+  let roleDoc: Record<string, unknown> | null = null;
+
+  try {
+    const taskSnap = await getDoc(doc(db, 'tasks', taskId));
+    rawTaskDoc = taskSnap.exists() ? (taskSnap.data() as Record<string, unknown>) : null;
+  } catch {
+    rawTaskDoc = null;
+  }
+
+  try {
+    const roleSnap = await getDoc(doc(db, 'roles', actorUid));
+    roleDoc = roleSnap.exists() ? (roleSnap.data() as Record<string, unknown>) : null;
+  } catch {
+    roleDoc = null;
+  }
+
+  const diagnosis = diagnoseTaskUpdateFailure({
+    taskId,
+    rawTaskDoc,
+    roleDoc,
+    actorUid,
+    actorEmail: auth.currentUser?.email ?? null,
+    actorEmailVerified: auth.currentUser?.emailVerified,
+  });
+  console.warn(
+    'Task Update Diagnosis:',
+    JSON.stringify({
+      taskId,
+      isSchemaMismatch: diagnosis.isSchemaMismatch,
+      hasHandoffLock: diagnosis.hasHandoffLock,
+      extraKeys: diagnosis.extraKeys,
+      missingKeys: diagnosis.missingKeys,
+      existingStatus: rawTaskDoc?.status ?? null,
+      existingCommitteeId: rawTaskDoc?.committeeId ?? null,
+      assigneeMatches: rawTaskDoc ? rawTaskDoc.assigneeUid === actorUid : null,
+      hasRoleDoc: roleDoc !== null,
+      roleValue: roleDoc?.role ?? null,
+      reasons: diagnosis.reasons,
+    })
+  );
+  return diagnosis;
+}
+
+export async function repairLegacyTaskDocument(
+  taskId: string,
+  actorUid: string
+): Promise<void> {
+  const ref = doc(db, 'tasks', taskId);
+  let rawTaskDoc: Record<string, unknown>;
+  try {
+    const snap = await getDoc(ref);
+    if (!snap.exists()) {
+      throw new Error('لم يتم العثور على المهمة لإصلاحها.');
+    }
+    rawTaskDoc = snap.data() as Record<string, unknown>;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, `tasks/${taskId}`);
+  }
+
+  // Validate and build the clean replacement payload strictly BEFORE deleting the legacy record.
+  const cleanPayload = buildCleanTaskReplacementPayload(rawTaskDoc, taskId, actorUid);
+
+  try {
+    await deleteDoc(ref);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `tasks/${taskId}`);
+  }
+
+  try {
+    await setDoc(ref, {
+      ...cleanPayload,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    await recordAuditLog({
+      action: 'إصلاح وإعادة بناء سجل مهمة قديم',
+      actorUid,
+      targetLabel: typeof cleanPayload.title === 'string' ? cleanPayload.title : taskId,
+      details: `tasks/${taskId}`,
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, `tasks/${taskId}`);
+  }
+}
+

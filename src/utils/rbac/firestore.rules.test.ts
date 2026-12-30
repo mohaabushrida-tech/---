@@ -540,7 +540,8 @@ test('latest hardening: handoff revokes bootstrap admin, storage requires email 
   }
   const archiveStart = rules.indexOf('match /archive_docs/{docId}');
   assert.notEqual(archiveStart, -1);
-  const archiveBlock = rules.slice(archiveStart, archiveStart + 900);
+  const archiveEnd = rules.indexOf('\n    match /', archiveStart + 10);
+  const archiveBlock = rules.slice(archiveStart, archiveEnd === -1 ? undefined : archiveEnd);
   assert.match(archiveBlock, /hasPermission\('official_docs'\)/);
   assert.match(archiveBlock, /'تقرير فعالية',\s*'كشف حضور'/);
 
@@ -548,7 +549,11 @@ test('latest hardening: handoff revokes bootstrap admin, storage requires email 
   assert.match(rules, /function canAccessCommitteeStudio\(/);
   const studioRecordsStart = rules.indexOf('match /studio_records/{recordId}');
   assert.notEqual(studioRecordsStart, -1);
-  const studioRecordsBlock = rules.slice(studioRecordsStart, studioRecordsStart + 800);
+  const studioRecordsEnd = rules.indexOf('\n    match /', studioRecordsStart + 10);
+  const studioRecordsBlock = rules.slice(
+    studioRecordsStart,
+    studioRecordsEnd === -1 ? undefined : studioRecordsEnd
+  );
   assert.match(studioRecordsBlock, /canAccessCommitteeStudio\(/);
   assert.match(rules, /function hasCommitteeToolGrant\(/);
 });

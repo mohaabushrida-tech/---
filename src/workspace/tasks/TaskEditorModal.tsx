@@ -25,6 +25,7 @@ import {
   getWorkloadLevelLabel,
   type MemberWorkloadStats,
 } from '../../utils/committees/taskWorkflow';
+import type { TaskPermissionDiagnosis } from '../../utils/committees/taskRuleDiagnostics';
 
 export interface AssignableTaskMember {
   uid: string;
@@ -45,6 +46,10 @@ interface TaskEditorModalProps {
   assignableMembers: AssignableTaskMember[];
   workloadMap?: Map<string, MemberWorkloadStats>;
   formError: string | null;
+  formDiagnosis?: TaskPermissionDiagnosis | null;
+  canRepairTask?: boolean;
+  repairBusy?: boolean;
+  onRepairTask?: () => void;
   submitting: boolean;
   title: string;
   description: string;
@@ -88,6 +93,10 @@ export function TaskEditorModal({
   assignableMembers,
   workloadMap,
   formError,
+  formDiagnosis = null,
+  canRepairTask = false,
+  repairBusy = false,
+  onRepairTask,
   submitting,
   title,
   description,
@@ -198,9 +207,29 @@ export function TaskEditorModal({
         {formError && (
           <div
             role="alert"
-            className="p-3 rounded-lg bg-[#FEF2F2] dark:bg-[#3A161D] border border-[#FECACA] dark:border-[#7F1D1D] text-xs text-[#B91C1C] dark:text-[#FCA5A5]"
+            className="p-3 rounded-lg bg-[#FEF2F2] dark:bg-[#3A161D] border border-[#FECACA] dark:border-[#7F1D1D] text-xs text-[#B91C1C] dark:text-[#FCA5A5] space-y-2"
           >
-            {formError}
+            <p>{formError}</p>
+            {formDiagnosis && formDiagnosis.reasons.length > 0 && (
+              <div className="pt-2 border-t border-[#FECACA] dark:border-[#7F1D1D] space-y-1.5">
+                <p className="font-bold">نتيجة الفحص الفوري للمهمة:</p>
+                <ul className="list-disc pr-4 space-y-1 leading-relaxed">
+                  {formDiagnosis.reasons.map((reason, idx) => (
+                    <li key={idx}>{reason}</li>
+                  ))}
+                </ul>
+                {canRepairTask && formDiagnosis.isSchemaMismatch && onRepairTask && (
+                  <button
+                    type="button"
+                    disabled={repairBusy}
+                    onClick={onRepairTask}
+                    className="mt-1.5 min-h-[36px] inline-flex items-center px-3.5 py-1.5 rounded-lg bg-[#B91C1C] text-white text-xs font-bold hover:bg-[#991B1B] disabled:opacity-50"
+                  >
+                    {repairBusy ? 'جارٍ إصلاح سجل المهمة...' : 'إصلاح وإعادة بناء سجل المهمة'}
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         )}
 

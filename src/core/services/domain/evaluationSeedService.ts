@@ -3,14 +3,20 @@
  * أبرز الصادرات: EvaluationSeedResult، EvaluationCleanupResult، EvaluationDatasetIds، EVALUATION_DATASET_IDS، seedEvaluationDatabaseRecords
  */
 import {
+  collection,
   deleteDoc,
   doc,
   getDoc,
+  getDocs,
+  limit,
+  query,
   serverTimestamp,
   setDoc,
   Timestamp,
+  writeBatch,
 } from 'firebase/firestore';
 import { db } from '../../../lib/firebase';
+import { recordAuditLog } from '../serviceHelpers';
 import type {
   AcademicEvent,
   ArchiveDocument,
@@ -890,3 +896,227 @@ export async function purgeEvaluationDatabaseRecords(): Promise<EvaluationCleanu
 
   return result;
 }
+
+export interface SiteResetOptions {
+  actorUid: string;
+  includeNonAdminAccounts?: boolean;
+  onProgress?: (label: string) => void;
+}
+
+export interface SiteResetResult {
+  deleted: number;
+  preserved: number;
+  collectionsCleared: number;
+  failed: { collection: string; id: string; message: string }[];
+}
+
+const TRIAL_RESET_CONTENT_COLLECTIONS: ReadonlyArray<{
+  name: string;
+  label: string;
+  subcollection?: string;
+}> = [
+  { name: 'tasks', label: 'المهام والتعليقات', subcollection: 'comments' },
+  { name: 'task_forces', label: 'فرق العمل' },
+  { name: 'events', label: 'الفعاليات والحجوزات', subcollection: 'rsvps' },
+  { name: 'event_passes', label: 'تصاريح الفعاليات' },
+  { name: 'initiatives', label: 'المبادرات' },
+  { name: 'initiative_applications', label: 'طلبات المبادرات' },
+  { name: 'initiative_passes', label: 'بطاقات المبادرات' },
+  { name: 'news_posts', label: 'الأخبار والبيانات' },
+  { name: 'media_gallery', label: 'المعرض الإعلامي' },
+  { name: 'committee_resources', label: 'مصادر اللجان' },
+  { name: 'committee_requests', label: 'طلبات اللجان' },
+  { name: 'studio_records', label: 'سجلات الاستوديوهات' },
+  { name: 'pr_partners', label: 'الشركاء والرعاة' },
+  { name: 'pr_records', label: 'سجلات العلاقات العامة' },
+  { name: 'council_profiles', label: 'ملفات أعضاء المجلس' },
+  { name: 'budget_entries', label: 'سجلات الميزانية' },
+  { name: 'archive_docs', label: 'الأرشيف الرسمي' },
+  { name: 'notifications', label: 'الإشعارات' },
+  { name: 'email_notifications', label: 'سجل البريد' },
+  { name: 'support_tickets', label: 'بلاغات الدعم والرسائل', subcollection: 'messages' },
+  { name: 'support_trackers', label: 'متتبعو الدعم' },
+  { name: 'faculty_inquiries', label: 'استفسارات أعضاء هيئة التدريس' },
+  { name: 'faculty_inquiry_trackers', label: 'متتبعو الاستفسارات' },
+  { name: 'profile_change_requests', label: 'طلبات تعديل البيانات' },
+  { name: 'lost_card_requests', label: 'بلاغات فقدان البطاقة' },
+  { name: 'card_verifications', label: 'تحقق البطاقات' },
+  { name: 'certificate_verifications', label: 'تحقق الشهادات' },
+];
+
+async function deleteCollectionWithGuard(params: {
+  collectionName: string;
+  subcollection?: string;
+  shouldPreserve?: (docId: string, data: Record<string, unknown>) => boolean;
+  result: SiteResetResult;
+}): Promise<number> {
+  const { collectionName, subcollection, shouldPreserve, result } = params;
+  let deletedHere = 0;
+  const maxPasses = 12;
+
+  for (let pass = 0; pass < maxPasses; pass++) {
+    let snap;
+    try {
+      snap = await getDocs(query(collection(db, collectionName), limit(150)));
+    } catch (err) {
+      result.failed.push({
+        collection: collectionName,
+        id: '*',
+        message: err instanceof Error ? err.message : String(err),
+      });
+      break;
+    }
+
+    if (snap.empty) break;
+
+    const deletableRefs: ReturnType<typeof doc>[] = [];
+    for (const d of snap.docs) {
+      const data = (d.data() ?? {}) as Record<string, unknown>;
+      if (shouldPreserve?.(d.id, data)) {
+        result.preserved += 1;
+        continue;
+      }
+
+      if (subcollection) {
+        try {
+          const subSnap = await getDocs(
+            query(collection(db, collectionName, d.id, subcollection), limit(200))
+          );
+          if (!subSnap.empty) {
+            const subBatch = writeBatch(db);
+            subSnap.docs.forEach((sd) => subBatch.delete(sd.ref));
+            await subBatch.commit();
+            deletedHere += subSnap.size;
+            result.deleted += subSnap.size;
+          }
+        } catch (subErr) {
+          result.failed.push({
+            collection: `${collectionName}/${d.id}/${subcollection}`,
+            id: '*',
+            message: subErr instanceof Error ? subErr.message : String(subErr),
+          });
+        }
+      }
+
+      deletableRefs.push(d.ref);
+    }
+
+    if (deletableRefs.length === 0) break;
+
+    try {
+      const batch = writeBatch(db);
+      deletableRefs.forEach((ref) => batch.delete(ref));
+      await batch.commit();
+      deletedHere += deletableRefs.length;
+      result.deleted += deletableRefs.length;
+    } catch {
+      // Fall back to individual deletes so one protected/problematic doc does not block the rest.
+      for (const ref of deletableRefs) {
+        try {
+          await deleteDoc(ref);
+          deletedHere += 1;
+          result.deleted += 1;
+        } catch (itemErr) {
+          result.failed.push({
+            collection: collectionName,
+            id: ref.id,
+            message: itemErr instanceof Error ? itemErr.message : String(itemErr),
+          });
+        }
+      }
+    }
+
+    // If all docs in this batch were preserved or smaller than page size, stop looping.
+    if (snap.size < 150) break;
+  }
+
+  return deletedHere;
+}
+
+export async function purgeAllSiteDataForTrial(
+  options: SiteResetOptions
+): Promise<SiteResetResult> {
+  const { actorUid, includeNonAdminAccounts = false, onProgress } = options;
+  const result: SiteResetResult = {
+    deleted: 0,
+    preserved: 0,
+    collectionsCleared: 0,
+    failed: [],
+  };
+
+  for (const col of TRIAL_RESET_CONTENT_COLLECTIONS) {
+    onProgress?.(col.label);
+    const count = await deleteCollectionWithGuard({
+      collectionName: col.name,
+      subcollection: col.subcollection,
+      result,
+    });
+    if (count > 0) {
+      result.collectionsCleared += 1;
+    }
+  }
+
+  if (includeNonAdminAccounts) {
+    onProgress?.('حسابات الأعضاء التجريبيين');
+    const protectedUids = new Set<string>([actorUid]);
+    try {
+      const rolesSnap = await getDocs(query(collection(db, 'roles'), limit(300)));
+      rolesSnap.docs.forEach((d) => {
+        const data = d.data() as { role?: string };
+        if (data.role === 'super_admin') {
+          protectedUids.add(d.id);
+        }
+      });
+    } catch {
+      // Always keep actorUid protected even if reading roles fails.
+    }
+
+    const accountCollections: ReadonlyArray<{
+      name: string;
+      preserve: (docId: string, data: Record<string, unknown>) => boolean;
+    }> = [
+      { name: 'member_directory', preserve: (id) => protectedUids.has(id) },
+      { name: 'revoked_accounts', preserve: (id) => protectedUids.has(id) },
+      {
+        name: 'student_id_lookup',
+        preserve: (_id, data) => typeof data.uid === 'string' && protectedUids.has(data.uid),
+      },
+      {
+        name: 'username_lookup',
+        preserve: (_id, data) => typeof data.uid === 'string' && protectedUids.has(data.uid),
+      },
+      {
+        name: 'roles',
+        preserve: (id, data) => protectedUids.has(id) || data.role === 'super_admin',
+      },
+      { name: 'users', preserve: (id) => protectedUids.has(id) },
+    ];
+
+    for (const acc of accountCollections) {
+      const count = await deleteCollectionWithGuard({
+        collectionName: acc.name,
+        shouldPreserve: acc.preserve,
+        result,
+      });
+      if (count > 0) {
+        result.collectionsCleared += 1;
+      }
+    }
+  }
+
+  try {
+    await recordAuditLog({
+      action: includeNonAdminAccounts
+        ? 'مسح شامل لبيانات الفترة التجريبية (مع الحسابات غير الإدارية)'
+        : 'مسح شامل لمحتوى الفترة التجريبية',
+      actorUid,
+      targetLabel: 'قاعدة البيانات',
+      details: `deleted=${result.deleted}, collections=${result.collectionsCleared}, preserved=${result.preserved}`,
+    });
+  } catch {
+    // Non-blocking audit record.
+  }
+
+  return result;
+}
+

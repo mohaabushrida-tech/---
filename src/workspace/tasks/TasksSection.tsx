@@ -20,7 +20,9 @@ import {
   cancelCouncilTask,
   createCouncilTask,
   deleteCouncilTask,
+  diagnoseTaskPermissionIssue,
   reopenCouncilTaskWithReason,
+  repairLegacyTaskDocument,
   submitCouncilTaskForReview,
   subscribeTaskComments,
   updateCouncilTask,
@@ -50,7 +52,8 @@ import type {
   UserProfile,
   UserRole,
 } from '../../types/itsu';
-import { formatFirestoreUiError } from '../../utils/core/errorMessages';
+import { formatFirestoreUiError, isPermissionDeniedError } from '../../utils/core/errorMessages';
+import type { TaskPermissionDiagnosis } from '../../utils/committees/taskRuleDiagnostics';
 import { getTaskStatusLabel, isTaskOverdue, normalizeDateInputValue } from '../../utils/management/metrics';
 import {
   canAccessTasks,
@@ -184,7 +187,12 @@ export function TasksSection({
   const [linkedEventId, setLinkedEventId] = useState('');
   const [linkedInitiativeId, setLinkedInitiativeId] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
+  const [formDiagnosis, setFormDiagnosis] = useState<TaskPermissionDiagnosis | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [actionDiagnosis, setActionDiagnosis] = useState<{
+    taskId: string;
+    diagnosis: TaskPermissionDiagnosis;
+  } | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const [detailTaskId, setDetailTaskId] = useState<string | null>(null);
@@ -196,11 +204,13 @@ export function TasksSection({
   const [deliverableNote, setDeliverableNote] = useState('');
   const [deliverableStatus, setDeliverableStatus] = useState<TaskStatus>('in_progress');
   const [deliverableError, setDeliverableError] = useState<string | null>(null);
+  const [deliverableDiagnosis, setDeliverableDiagnosis] = useState<TaskPermissionDiagnosis | null>(null);
   const [deliverableSuccess, setDeliverableSuccess] = useState<string | null>(null);
   const [deliverableBusy, setDeliverableBusy] = useState(false);
   const [milestoneBusy, setMilestoneBusy] = useState(false);
   const [reopenBusy, setReopenBusy] = useState(false);
   const [lifecycleBusy, setLifecycleBusy] = useState(false);
+  const [repairBusy, setRepairBusy] = useState(false);
 
   const detailTask = useMemo(
     () => (detailTaskId ? tasks.find((t) => t.id === detailTaskId) ?? null : null),
@@ -336,11 +346,58 @@ export function TasksSection({
     setDeliverableNote(detailTask.deliverableNote ?? '');
     setDeliverableStatus(detailTask.status);
     setDeliverableError(null);
+    setDeliverableDiagnosis(null);
     setDeliverableSuccess(null);
     setCommentError(null);
     const unsub = subscribeTaskComments(detailTask.id, setTaskComments);
     return () => unsub();
   }, [detailTask?.id]);
+
+  const canRepairTasks = userRole === 'super_admin' || userRole === 'executive';
+
+  const runDiagnosisOnPermissionError = (
+    err: unknown,
+    taskId: string,
+    setter: (diagnosis: TaskPermissionDiagnosis | null) => void
+  ) => {
+    if (!userUid || !isPermissionDeniedError(err)) {
+      setter(null);
+      return;
+    }
+    void diagnoseTaskPermissionIssue(taskId, userUid)
+      .then((result) => setter(result))
+      .catch(() => setter(null));
+  };
+
+  const handleRepairTask = async (taskId: string) => {
+    if (!userUid || !canRepairTasks) return;
+    const confirmed = await confirm({
+      title: 'إصلاح وإعادة بناء سجل المهمة',
+      message:
+        'تم رصد اختلاف في بنية بيانات هذه المهمة يمنع تحديثها. هل تريد تنظيفها وإعادة إنشائها بنفس المعرّف مع الحفاظ على العنوان والبنود والتعليقات؟',
+      confirmLabel: 'إصلاح المهمة الآن',
+    });
+    if (!confirmed) return;
+
+    setRepairBusy(true);
+    try {
+      await repairLegacyTaskDocument(taskId, userUid);
+      setFormError(null);
+      setFormDiagnosis(null);
+      setDeliverableError(null);
+      setDeliverableDiagnosis(null);
+      setActionError(null);
+      setActionDiagnosis(null);
+      toast.success(
+        'تم إصلاح سجل المهمة بنجاح.',
+        'يمكنك الآن تعديل المهمة أو تسليمها للاعتماد بشكل طبيعي.'
+      );
+    } catch (repairErr) {
+      toast.error(formatFirestoreUiError(repairErr, 'تعذر إصلاح سجل المهمة.'));
+    } finally {
+      setRepairBusy(false);
+    }
+  };
 
   const hasCouncilAccess = canAccessTasks(userRole);
   const canManageTasks = canCreateTask(userRole);
@@ -428,6 +485,7 @@ export function TasksSection({
     setLinkedEventId('');
     setLinkedInitiativeId('');
     setFormError(null);
+    setFormDiagnosis(null);
     setShowTaskModal(true);
   };
 
@@ -447,12 +505,14 @@ export function TasksSection({
     setLinkedEventId(task.linkedEventId ?? '');
     setLinkedInitiativeId(task.linkedInitiativeId ?? '');
     setFormError(null);
+    setFormDiagnosis(null);
     setShowTaskModal(true);
   };
 
   const handleSaveTask = async (e: FormEvent) => {
     e.preventDefault();
     setFormError(null);
+    setFormDiagnosis(null);
     if (!userUid) {
       onRequireAuth();
       return;
@@ -565,6 +625,9 @@ export function TasksSection({
       toast.success(editingTask ? 'تم تحديث بيانات المهمة.' : 'تم إسناد المهمة وإشعار الفريق بنجاح.');
     } catch (err) {
       setFormError(formatFirestoreUiError(err, 'تعذر حفظ بيانات المهمة.'));
+      if (editingTask) {
+        runDiagnosisOnPermissionError(err, editingTask.id, setFormDiagnosis);
+      }
     } finally {
       setSubmitting(false);
     }
@@ -588,6 +651,9 @@ export function TasksSection({
       toast.success('تم استلام المهمة', `بدأت العمل على «${task.title}».`);
     } catch (err) {
       toast.error(formatFirestoreUiError(err, 'تعذر تأكيد استلام المهمة.'));
+      runDiagnosisOnPermissionError(err, task.id, (d) =>
+        setActionDiagnosis(d ? { taskId: task.id, diagnosis: d } : null)
+      );
     } finally {
       setLifecycleBusy(false);
     }
@@ -599,6 +665,7 @@ export function TasksSection({
       return;
     }
     setDeliverableError(null);
+    setDeliverableDiagnosis(null);
     setDeliverableSuccess(null);
     const err = validateDeliverableInput({ deliverableUrl: url, deliverableNote: note });
     if (err) {
@@ -623,6 +690,7 @@ export function TasksSection({
     } catch (submitErr) {
       const msg = formatFirestoreUiError(submitErr, 'تعذر تسليم المهمة للمراجعة.');
       setDeliverableError(msg);
+      runDiagnosisOnPermissionError(submitErr, task.id, setDeliverableDiagnosis);
       toast.error(msg);
     } finally {
       setLifecycleBusy(false);
@@ -665,6 +733,7 @@ export function TasksSection({
       const msg = formatFirestoreUiError(err, 'تعذر اعتماد المهمة.');
       if (detailTaskId === task.id) {
         setDeliverableError(msg);
+        runDiagnosisOnPermissionError(err, task.id, setDeliverableDiagnosis);
       }
       toast.error(msg);
     } finally {
@@ -712,6 +781,7 @@ export function TasksSection({
       setDeliverableError(
         formatFirestoreUiError(submitErr, 'تعذر حفظ مخرجات المهمة.')
       );
+      runDiagnosisOnPermissionError(submitErr, detailTask.id, setDeliverableDiagnosis);
     } finally {
       setDeliverableBusy(false);
     }
@@ -734,7 +804,10 @@ export function TasksSection({
     try {
       await updateTaskMilestones(detailTask.id, updated);
     } catch (err) {
-      toast.error(formatFirestoreUiError(err, 'تعذر تحديث نقطة الإنجاز.'));
+      const msg = formatFirestoreUiError(err, 'تعذر تحديث نقطة الإنجاز.');
+      setDeliverableError(msg);
+      runDiagnosisOnPermissionError(err, detailTask.id, setDeliverableDiagnosis);
+      toast.error(msg);
     } finally {
       setMilestoneBusy(false);
     }
@@ -755,7 +828,10 @@ export function TasksSection({
     try {
       await updateTaskMilestones(detailTask.id, updated);
     } catch (err) {
-      toast.error(formatFirestoreUiError(err, 'تعذر إضافة نقطة الإنجاز.'));
+      const msg = formatFirestoreUiError(err, 'تعذر إضافة نقطة الإنجاز.');
+      setDeliverableError(msg);
+      runDiagnosisOnPermissionError(err, detailTask.id, setDeliverableDiagnosis);
+      toast.error(msg);
     } finally {
       setMilestoneBusy(false);
     }
@@ -776,6 +852,8 @@ export function TasksSection({
       toast.success('تمت إعادة فتح المهمة وتوثيق السبب في سجل الرقابة.');
     } catch (err) {
       const msg = formatFirestoreUiError(err, 'تعذر إعادة فتح المهمة.');
+      setDeliverableError(msg);
+      runDiagnosisOnPermissionError(err, detailTask.id, setDeliverableDiagnosis);
       toast.error(msg);
       throw new Error(msg);
     } finally {
@@ -900,6 +978,9 @@ export function TasksSection({
     } catch (err) {
       const msg = formatFirestoreUiError(err, 'تعذر تحديث حالة المهمة.');
       setActionError(msg);
+      runDiagnosisOnPermissionError(err, task.id, (d) =>
+        setActionDiagnosis(d ? { taskId: task.id, diagnosis: d } : null)
+      );
       toast.error(msg);
     }
   };
@@ -920,12 +1001,41 @@ export function TasksSection({
       {actionError && (
         <div
           role="alert"
-          className="p-3.5 rounded-lg bg-[#FEF2F2] dark:bg-[#3A161D] border border-[#FECACA] dark:border-[#7F1D1D] text-xs font-medium text-[#B91C1C] dark:text-[#FCA5A5] flex items-center justify-between"
+          className="p-3.5 rounded-lg bg-[#FEF2F2] dark:bg-[#3A161D] border border-[#FECACA] dark:border-[#7F1D1D] text-xs font-medium text-[#B91C1C] dark:text-[#FCA5A5] space-y-2"
         >
-          <span>{actionError}</span>
-          <button type="button" onClick={() => setActionError(null)} aria-label="إغلاق التنبيه">
-            <X className="w-4 h-4" />
-          </button>
+          <div className="flex items-start justify-between gap-3">
+            <span>{actionError}</span>
+            <button
+              type="button"
+              onClick={() => {
+                setActionError(null);
+                setActionDiagnosis(null);
+              }}
+              aria-label="إغلاق التنبيه"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          {actionDiagnosis && actionDiagnosis.diagnosis.reasons.length > 0 && (
+            <div className="pt-2 border-t border-[#FECACA] dark:border-[#7F1D1D] space-y-1.5 font-normal">
+              <p className="font-bold">نتيجة الفحص الفوري للمهمة:</p>
+              <ul className="list-disc pr-4 space-y-1 leading-relaxed">
+                {actionDiagnosis.diagnosis.reasons.map((reason, idx) => (
+                  <li key={idx}>{reason}</li>
+                ))}
+              </ul>
+              {canRepairTasks && actionDiagnosis.diagnosis.isSchemaMismatch && (
+                <button
+                  type="button"
+                  disabled={repairBusy}
+                  onClick={() => void handleRepairTask(actionDiagnosis.taskId)}
+                  className="mt-1.5 min-h-[36px] inline-flex items-center px-3.5 py-1.5 rounded-lg bg-[#B91C1C] text-white text-xs font-bold hover:bg-[#991B1B] disabled:opacity-50"
+                >
+                  {repairBusy ? 'جارٍ إصلاح سجل المهمة...' : 'إصلاح وإعادة بناء سجل المهمة'}
+                </button>
+              )}
+            </div>
+          )}
         </div>
       )}
 
@@ -1284,6 +1394,10 @@ export function TasksSection({
         assignableMembers={assignableMembers}
         workloadMap={workloadMap}
         formError={formError}
+        formDiagnosis={formDiagnosis}
+        canRepairTask={canRepairTasks && Boolean(editingTask)}
+        repairBusy={repairBusy}
+        onRepairTask={editingTask ? () => void handleRepairTask(editingTask.id) : undefined}
         submitting={submitting}
         title={title}
         description={description}
@@ -1338,6 +1452,10 @@ export function TasksSection({
         deliverableNote={deliverableNote}
         deliverableStatus={deliverableStatus}
         deliverableError={deliverableError}
+        deliverableDiagnosis={deliverableDiagnosis}
+        canRepairTask={canRepairTasks && Boolean(detailTask)}
+        repairBusy={repairBusy}
+        onRepairTask={detailTask ? () => void handleRepairTask(detailTask.id) : undefined}
         deliverableSuccess={deliverableSuccess}
         deliverableBusy={deliverableBusy}
         milestoneBusy={milestoneBusy}

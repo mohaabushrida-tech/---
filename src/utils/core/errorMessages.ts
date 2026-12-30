@@ -151,3 +151,25 @@ export function formatFirestoreUiError(error: unknown, fallback: string): string
 
   return trimmed;
 }
+
+export function isPermissionDeniedError(error: unknown): boolean {
+  if (typeof error === 'object' && error !== null && 'code' in error) {
+    const code = String((error as { code: unknown }).code ?? '').toLowerCase();
+    if (code.includes('permission-denied') || code.includes('permission_denied')) {
+      return true;
+    }
+  }
+  const raw =
+    error instanceof Error
+      ? error.message
+      : typeof error === 'string'
+        ? error
+        : '';
+  const normalized = raw.toLowerCase();
+  return (
+    normalized.includes('missing or insufficient permissions') ||
+    normalized.includes('permission-denied') ||
+    normalized.includes('permission_denied')
+  );
+}
+

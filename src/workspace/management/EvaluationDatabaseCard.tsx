@@ -2,10 +2,11 @@
  * مساحة فريق الاتحاد · إدارة الاتحاد وتخصيص البوابة
  * أبرز الصادرات: EvaluationDatabaseCard
  */
-import { Database, Trash2, UploadCloud } from 'lucide-react';
+import { AlertTriangle, Database, Trash2, UploadCloud } from 'lucide-react';
 import { useState } from 'react';
 import {
   EVALUATION_DATASET_IDS,
+  purgeAllSiteDataForTrial,
   purgeEvaluationDatabaseRecords,
   seedEvaluationDatabaseRecords,
 } from '../../core/services/domain/evaluationSeedService';
@@ -31,9 +32,13 @@ export function EvaluationDatabaseCard({
   onFeedback,
 }: EvaluationDatabaseCardProps) {
   const confirm = useConfirm();
-  const [busy, setBusy] = useState<'seed' | 'purge' | null>(null);
+  const [busy, setBusy] = useState<'seed' | 'purge' | 'wipe_all' | null>(null);
+  const [progressLabel, setProgressLabel] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [summaryMsg, setSummaryMsg] = useState<string | null>(null);
+  const [showWipePanel, setShowWipePanel] = useState(false);
+  const [wipeConfirmText, setWipeConfirmText] = useState('');
+  const [includeNonAdminAccounts, setIncludeNonAdminAccounts] = useState(false);
 
   const handleSeed = async () => {
     if (!actorUid) {
@@ -101,6 +106,45 @@ export function EvaluationDatabaseCard({
       setErrorMsg(err instanceof Error ? err.message : 'تعذر حذف البيانات التجريبية.');
     } finally {
       setBusy(null);
+    }
+  };
+
+  const handleWipeAllTrialData = async () => {
+    if (!actorUid) {
+      setErrorMsg('يجب تسجيل الدخول بحساب رئيس الاتحاد لمسح بيانات الموقع.');
+      return;
+    }
+    if (wipeConfirmText.trim() !== 'حذف') {
+      setErrorMsg('اكتب كلمة «حذف» في خانة التأكيد لتفعيل المسح الشامل.');
+      return;
+    }
+
+    setBusy('wipe_all');
+    setProgressLabel('جارٍ بدء المسح...');
+    setErrorMsg(null);
+    setSummaryMsg(null);
+    try {
+      const res = await purgeAllSiteDataForTrial({
+        actorUid,
+        includeNonAdminAccounts,
+        onProgress: (label) => setProgressLabel(`جارٍ مسح ${label}...`),
+      });
+      const msg = `تم مسح ${res.deleted} سجلاً من ${res.collectionsCleared} مجموعة بنجاح${res.preserved > 0 ? ` · وتم الإبقاء على ${res.preserved} سجلاً محمياً (حساب الرئيس)` : ''}${res.failed.length > 0 ? ` · وتعذر حذف ${res.failed.length}` : ''}.`;
+      setSummaryMsg(msg);
+      setWipeConfirmText('');
+      setShowWipePanel(false);
+      if (res.failed.length > 0) {
+        setErrorMsg(
+          `أول خطأ: ${res.failed[0].collection}/${res.failed[0].id} — ${res.failed[0].message}`
+        );
+      } else {
+        onFeedback(msg);
+      }
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'تعذر إتمام المسح الشامل.');
+    } finally {
+      setBusy(null);
+      setProgressLabel(null);
     }
   };
 
@@ -180,7 +224,92 @@ export function EvaluationDatabaseCard({
             {busy === 'purge' ? 'جارٍ الحذف...' : 'حذف بيانات التقييم فقط'}
           </span>
         </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setShowWipePanel((prev) => !prev);
+            setWipeConfirmText('');
+            setErrorMsg(null);
+          }}
+          disabled={busy !== null}
+          className="min-h-[42px] inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#991B1B] text-white text-xs font-bold hover:bg-[#7F1D1D] disabled:opacity-50"
+        >
+          <AlertTriangle className="w-4 h-4" aria-hidden="true" />
+          <span>
+            {busy === 'wipe_all'
+              ? progressLabel || 'جارٍ مسح الموقع...'
+              : 'مسح كل بيانات الموقع (فترة التجربة)'}
+          </span>
+        </button>
       </div>
+
+      {showWipePanel && (
+        <div
+          role="region"
+          aria-label="تأكيد المسح الشامل لبيانات الفترة التجريبية"
+          className="rounded-xl border border-[#FCA5A5] dark:border-[#991B1B] bg-[#FEF2F2] dark:bg-[#2F1419] p-4 space-y-3"
+        >
+          <div className="space-y-1">
+            <h4 className="font-display text-sm font-bold text-[#991B1B] dark:text-[#FCA5A5] flex items-center gap-1.5">
+              <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>تأكيد مسح كل محتوى الموقع في الفترة التجريبية</span>
+            </h4>
+            <p className="text-xs text-[#7F1D1D] dark:text-[#FECACA] leading-relaxed">
+              سيتم حذف جميع الأخبار، الفعاليات والحجوزات والتصاريح، المبادرات، المهام والتعليقات،
+              فرق العمل، المعرض الإعلامي، المصادر، الطلبات، الميزانية، الأرشيف، الإشعارات،
+              البلاغات، الاستفسارات، وسجلات الاستوديوهات والعلاقات العامة.
+            </p>
+            <p className="text-xs text-[#065F46] dark:text-[#6EE7B7] font-medium">
+              سيبقى محفوظاً دائماً: حساب رئيس الاتحاد وصلاحياته، الإعدادات العامة والشعار والأقسام،
+              اللجان الأساسية، وسجل الرقابة.
+            </p>
+          </div>
+
+          <label className="flex items-center gap-2 text-xs font-medium text-[#7F1D1D] dark:text-[#FECACA] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={includeNonAdminAccounts}
+              onChange={(e) => setIncludeNonAdminAccounts(e.target.checked)}
+              className="rounded border-[#FCA5A5] text-[#991B1B]"
+            />
+            <span>حذف حسابات الأعضاء التجريبيين أيضاً (مع إبقاء حساب رئيس الاتحاد فقط)</span>
+          </label>
+
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
+            <input
+              type="text"
+              value={wipeConfirmText}
+              onChange={(e) => setWipeConfirmText(e.target.value)}
+              placeholder='اكتب كلمة "حذف" للتأكيد'
+              aria-label='اكتب كلمة حذف للتأكيد'
+              className="flex-1 min-h-[40px] rounded-lg border border-[#FCA5A5] dark:border-[#991B1B] bg-white dark:bg-[#0B1120] px-3 py-2 text-xs text-[#0F172A] dark:text-[#F1F5F9]"
+            />
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void handleWipeAllTrialData()}
+                disabled={busy !== null || wipeConfirmText.trim() !== 'حذف'}
+                className="min-h-[40px] inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#B91C1C] text-white text-xs font-bold hover:bg-[#991B1B] disabled:opacity-45"
+              >
+                <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{busy === 'wipe_all' ? progressLabel || 'جارٍ المسح...' : 'تأكيد المسح النهائي'}</span>
+              </button>
+              <button
+                type="button"
+                disabled={busy !== null}
+                onClick={() => {
+                  setShowWipePanel(false);
+                  setWipeConfirmText('');
+                }}
+                className="min-h-[40px] px-3.5 py-2 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0E1C2F] text-[#334155] dark:text-[#CBD5E1] text-xs font-semibold disabled:opacity-50"
+              >
+                إلغاء
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

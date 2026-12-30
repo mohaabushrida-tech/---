@@ -27,9 +27,14 @@ export function OverviewHighlightsStrip({
           id: 'next-event',
           label: highlights.nextEvent.status === 'ongoing' ? 'فعالية جارية الآن' : 'أقرب فعالية',
           title: highlights.nextEvent.title,
-          meta: [highlights.nextEvent.dateLabel, highlights.nextEvent.location]
-            .filter(Boolean)
-            .join(' · '),
+          metaParts: [
+            highlights.nextEvent.dateLabel
+              ? { text: highlights.nextEvent.dateLabel, ltr: true }
+              : null,
+            highlights.nextEvent.location
+              ? { text: highlights.nextEvent.location, ltr: false }
+              : null,
+          ].filter((p): p is { text: string; ltr: boolean } => p !== null),
           actionLabel: 'تفاصيل الفعالية',
           target: 'events' as NavSection,
           Icon: Calendar,
@@ -41,9 +46,14 @@ export function OverviewHighlightsStrip({
           id: 'next-initiative',
           label: 'مبادرة متاحة الآن',
           title: highlights.nextInitiative.title,
-          meta: [highlights.nextInitiative.dateLabel, highlights.nextInitiative.committeeName]
-            .filter(Boolean)
-            .join(' · '),
+          metaParts: [
+            highlights.nextInitiative.dateLabel
+              ? { text: highlights.nextInitiative.dateLabel, ltr: true }
+              : null,
+            highlights.nextInitiative.committeeName
+              ? { text: highlights.nextInitiative.committeeName, ltr: false }
+              : null,
+          ].filter((p): p is { text: string; ltr: boolean } => p !== null),
           actionLabel: 'التسجيل برقم القيد',
           target: 'initiatives' as NavSection,
           Icon: BookOpen,
@@ -58,12 +68,14 @@ export function OverviewHighlightsStrip({
               ? 'أحدث بيان رسمي'
               : 'أحدث إعلان',
           title: highlights.latestStatement.title,
-          meta: [
-            highlights.latestStatement.category,
-            (highlights.latestStatement.createdAt || '').slice(0, 10),
-          ]
-            .filter(Boolean)
-            .join(' · '),
+          metaParts: [
+            highlights.latestStatement.category
+              ? { text: highlights.latestStatement.category, ltr: false }
+              : null,
+            highlights.latestStatement.createdAt
+              ? { text: (highlights.latestStatement.createdAt || '').slice(0, 10), ltr: true }
+              : null,
+          ].filter((p): p is { text: string; ltr: boolean } => p !== null),
           actionLabel: 'قراءة الخبر',
           target: 'news' as NavSection,
           Icon: Megaphone,
@@ -120,9 +132,20 @@ export function OverviewHighlightsStrip({
                 <div className="font-display text-sm sm:text-[15px] font-bold itsu-primary-text leading-snug line-clamp-2">
                   {item.title}
                 </div>
-                {item.meta && (
-                  <p className="text-xs itsu-neutral-text font-mono-tabular truncate">
-                    {item.meta}
+                {item.metaParts.length > 0 && (
+                  <p className="text-xs itsu-neutral-text truncate flex items-center gap-1.5">
+                    {item.metaParts.map((part, idx) => (
+                      <span key={`${part.text}-${idx}`} className="inline-flex items-center gap-1.5 min-w-0">
+                        {idx > 0 && <span aria-hidden="true">·</span>}
+                        {part.ltr ? (
+                          <span dir="ltr" className="font-mono-tabular shrink-0">
+                            {part.text}
+                          </span>
+                        ) : (
+                          <span className="truncate">{part.text}</span>
+                        )}
+                      </span>
+                    ))}
                   </p>
                 )}
               </div>
