@@ -157,7 +157,7 @@ export function OverviewHeroSection({
         onClick={() => onCtaAction(resolvedHome.heroSecondaryCtaTarget)}
         className={`min-h-[44px] sm:min-h-[46px] inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 sm:py-3 rounded-lg border text-sm font-semibold transition-all whitespace-nowrap ${
           isPrimaryBandHero
-            ? 'border-white/30 bg-white/15 text-white hover:bg-white/25 backdrop-blur-xs'
+            ? 'itsu-btn-hero-glass border-white/30 bg-white/15 text-white hover:bg-white/25 backdrop-blur-xs'
             : 'itsu-btn-soft-theme'
         }`}
       >
@@ -455,7 +455,7 @@ export function OverviewHeroSection({
             {useHexBackdrop && (
               <div
                 className={`pointer-events-none absolute inset-0 ${
-                  isPrimaryBandHero ? 'itsu-hex-grid opacity-25' : 'itsu-hex-grid-sky opacity-35'
+                  isPrimaryBandHero ? 'itsu-hex-grid opacity-55' : 'itsu-hex-grid-sky opacity-65'
                 }`}
                 aria-hidden="true"
               />
@@ -502,7 +502,7 @@ export function OverviewHeroSection({
         >
           {useHexBackdrop && (
             <div
-              className="pointer-events-none absolute inset-0 itsu-hex-grid opacity-30"
+              className="pointer-events-none absolute inset-0 itsu-hex-grid opacity-60"
               aria-hidden="true"
             />
           )}
@@ -574,7 +574,7 @@ export function OverviewHeroSection({
           {useHexBackdrop && (
             <div
               className={`pointer-events-none absolute top-0 left-0 w-64 h-64 ${
-                isPrimaryBandHero ? 'itsu-hex-grid opacity-30' : 'itsu-hex-grid-sky opacity-40'
+                isPrimaryBandHero ? 'itsu-hex-grid opacity-60' : 'itsu-hex-grid-sky opacity-65'
               }`}
               aria-hidden="true"
             />
@@ -615,7 +615,7 @@ export function OverviewHeroSection({
           {useHexBackdrop && (
             <div
               className={`pointer-events-none absolute top-0 left-0 w-72 h-72 ${
-                isPrimaryBandHero ? 'itsu-hex-grid opacity-30' : 'itsu-hex-grid-sky opacity-35'
+                isPrimaryBandHero ? 'itsu-hex-grid opacity-60' : 'itsu-hex-grid-sky opacity-65'
               }`}
               aria-hidden="true"
             />

@@ -360,7 +360,7 @@ export function AuthModal({
       <div
         ref={modalCardRef}
         tabIndex={-1}
-        className="itsu-sheet-enter w-full sm:max-w-lg max-h-[90dvh] flex flex-col bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-t-2xl sm:rounded-2xl overflow-hidden shadow-xl pb-[env(safe-area-inset-bottom)] sm:pb-0 focus:outline-none"
+        className="itsu-sheet-enter itsu-glass-sheet w-full sm:max-w-lg max-h-[90dvh] flex flex-col bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-t-2xl sm:rounded-2xl overflow-hidden shadow-xl pb-[env(safe-area-inset-bottom)] sm:pb-0 focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header with Tri-Brand Blended Gradient */}
@@ -606,7 +606,7 @@ export function AuthModal({
                 type="button"
                 onClick={() => void handleGoogleClick()}
                 disabled={authLoading || submitting}
-                className="w-full min-h-[46px] inline-flex items-center justify-center gap-2.5 px-4 py-2.5 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#102238] text-[#0F172A] dark:text-[#F1F5F9] text-sm font-semibold hover:bg-[#F8FAFC] dark:hover:bg-[#162D4A] disabled:opacity-60 transition-colors"
+                className="w-full min-h-[46px] inline-flex items-center justify-center gap-2.5 px-4 py-2.5 rounded-lg itsu-btn-surface-tint text-sm font-semibold disabled:opacity-60 transition-colors"
               >
                 <Lock className="w-4 h-4 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
                 <span>{authLoading ? 'جارٍ الاتصال بـ Google...' : 'الدخول بحساب Google'}</span>

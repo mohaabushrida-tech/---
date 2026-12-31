@@ -31,6 +31,7 @@ import { PortalProvider, type PortalContextValue } from './context/PortalContext
 import { MotionConfig } from 'motion/react';
 import { ToastProvider } from './core/ui/ToastProvider';
 import { TopBar } from './core/layout/TopBar';
+import { VisualStylePromptModal } from './core/layout/VisualStylePromptModal';
 import { WelcomeIntroOverlay } from './public/overview/WelcomeIntroOverlay';
 import { MotionPreferenceProvider, useMotionPreference } from './hooks/useMotionPreference';
 import {
@@ -71,6 +72,15 @@ import {
   toggleColorMode,
   type ColorMode,
 } from './utils/portal/colorMode';
+import {
+  applyVisualStyleToDocument,
+  markVisualStylePromptSeen,
+  persistVisualStyle,
+  readVisualStylePromptSeen,
+  resolveInitialVisualStyle,
+  shouldShowVisualStylePrompt,
+  type VisualStyle,
+} from './utils/portal/visualStyle';
 import { resolveHomeCustomization } from './utils/portal/homeConfig';
 import { calculateMonthlyReport } from './utils/management/metrics';
 import {
@@ -124,6 +134,10 @@ function ItsuPortalApp() {
   const [broadcastPrefillCommitteeId, setBroadcastPrefillCommitteeId] = useState<string | null>(null);
   const [focusedTaskId, setFocusedTaskId] = useState<string | null>(() => deepLink.taskId ?? null);
   const [colorMode, setColorMode] = useState<ColorMode>(() => resolveInitialColorMode());
+  const [visualStyle, setVisualStyle] = useState<VisualStyle>(() => resolveInitialVisualStyle());
+  const [visualStylePromptDismissed, setVisualStylePromptDismissed] = useState<boolean>(() =>
+    readVisualStylePromptSeen()
+  );
   const { isManualLite } = useMotionPreference();
   const [showWelcomeIntro, setShowWelcomeIntro] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
@@ -397,9 +411,49 @@ function ItsuPortalApp() {
     applyColorModeToDocument(colorMode);
   }, [colorMode]);
 
+  useEffect(() => {
+    applyVisualStyleToDocument(visualStyle);
+  }, [visualStyle]);
+
+  useEffect(() => {
+    if (
+      visualStyle !== 'honor_glass' ||
+      isManualLite ||
+      typeof window === 'undefined' ||
+      !window.matchMedia?.('(hover: hover) and (pointer: fine)').matches
+    ) {
+      return;
+    }
+    const handlePointerMove = (e: PointerEvent) => {
+      const target = e.target as HTMLElement | null;
+      const card = target?.closest('.itsu-card-hover') as HTMLElement | null;
+      if (!card) return;
+      const rect = card.getBoundingClientRect();
+      card.style.setProperty('--itsu-mx', `${e.clientX - rect.left}px`);
+      card.style.setProperty('--itsu-my', `${e.clientY - rect.top}px`);
+    };
+    document.addEventListener('pointermove', handlePointerMove, { passive: true });
+    return () => document.removeEventListener('pointermove', handlePointerMove);
+  }, [visualStyle, isManualLite]);
+
   const handleToggleColorMode = useCallback(() => {
     setColorMode((prev) => persistColorMode(toggleColorMode(prev)));
   }, []);
+
+  const handleChangeVisualStyle = useCallback((nextStyle: VisualStyle) => {
+    setVisualStyle(persistVisualStyle(nextStyle));
+  }, []);
+
+  const handleConfirmVisualStylePrompt = useCallback(() => {
+    markVisualStylePromptSeen();
+    setVisualStylePromptDismissed(true);
+  }, []);
+
+  const showVisualStylePrompt = shouldShowVisualStylePrompt({
+    hasSeenPrompt: visualStylePromptDismissed,
+    hasVerifyDeepLink: Boolean(deepLink.verifyCardCode),
+    isShowingWelcomeIntro: showWelcomeIntro,
+  });
 
   useEffect(() => {
     const onGlobalKeyDown = (e: KeyboardEvent) => {
@@ -1081,6 +1135,12 @@ function ItsuPortalApp() {
           onFinish={handleFinishWelcomeIntro}
         />
       )}
+      <VisualStylePromptModal
+        open={showVisualStylePrompt}
+        selectedStyle={visualStyle}
+        onSelectStyle={handleChangeVisualStyle}
+        onConfirm={handleConfirmVisualStylePrompt}
+      />
       <TopBar
         activeSection={activeSection}
         onNavigate={navigateToSection}
@@ -1105,6 +1165,8 @@ function ItsuPortalApp() {
         chromeStyle={resolvedHomeChrome.chromeStyle}
         colorMode={colorMode}
         onToggleColorMode={handleToggleColorMode}
+        visualStyle={visualStyle}
+        onChangeVisualStyle={handleChangeVisualStyle}
         visibleDashboardGroups={visibleDashboardGroups}
         activeDashboardSubTab={resolvedDashboardSubTab}
         onSelectDashboardTool={handleSelectDashboardTool}

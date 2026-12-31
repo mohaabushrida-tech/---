@@ -38,7 +38,7 @@ export function EmptyState({
       }`}
     >
       <div
-        className="pointer-events-none absolute top-0 left-0 w-24 h-24 itsu-dot-grid-dark opacity-50"
+        className="pointer-events-none absolute top-0 left-0 w-40 h-40 itsu-hex-grid-sky opacity-60"
         aria-hidden="true"
       />
       <div className="relative max-w-md mx-auto space-y-3">
@@ -59,7 +59,7 @@ export function EmptyState({
               <button
                 type="button"
                 onClick={onAction}
-                className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#0284C7] text-white text-[13px] font-semibold hover:bg-[#0369A1] transition-colors whitespace-nowrap"
+                className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#0284C7] text-white text-[13px] font-semibold hover:bg-[#0369A1] active:scale-[0.98] transition-[background-color,transform] whitespace-nowrap"
               >
                 {actionLabel}
               </button>
@@ -68,7 +68,7 @@ export function EmptyState({
               <button
                 type="button"
                 onClick={onSecondaryAction}
-                className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#102238] text-[#0F172A] dark:text-[#E2E8F0] text-[13px] font-semibold hover:border-[#0F172A] dark:hover:border-[#38BDF8] transition-colors whitespace-nowrap"
+                className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#102238] text-[#0F172A] dark:text-[#E2E8F0] text-[13px] font-semibold hover:border-[#0F172A] dark:hover:border-[#38BDF8] active:scale-[0.98] transition-[border-color,transform] whitespace-nowrap"
               >
                 {secondaryActionLabel}
               </button>

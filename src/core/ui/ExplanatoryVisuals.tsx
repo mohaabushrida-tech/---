@@ -142,11 +142,23 @@ export function EmptyStateIllustration({
       fill="none"
       aria-hidden="true"
     >
-      <rect x="26" y="18" width="108" height="62" rx="12" fill="#F8FAFC" stroke="#CBD5E1" strokeWidth="1.5" />
-      <rect x="40" y="30" width="80" height="8" rx="4" fill="#0F172A" />
-      <rect x="40" y="45" width="56" height="6" rx="3" fill="#94A3B8" />
-      <rect x="40" y="57" width="40" height="12" rx="6" fill="#E0F2FE" stroke="#7DD3FC" strokeWidth="1.25" />
-      <circle cx="114" cy="60" r="10" fill="#ECFDF5" stroke="#10B981" strokeWidth="1.5" />
+      <g className="text-[#CBD5E1] dark:text-[#334155]" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M80 12L111 30V66L80 84L49 66V30L80 12Z" strokeDasharray="3 3" opacity="0.7" />
+        <path d="M22 48H49" />
+        <path d="M111 48H138" />
+        <circle cx="19" cy="48" r="2.5" />
+        <circle cx="141" cy="48" r="2.5" />
+        <path d="M36 28L49 35.5" opacity="0.65" />
+        <path d="M124 68L111 60.5" opacity="0.65" />
+      </g>
+      <g className="text-[#0284C7] dark:text-[#38BDF8]" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M80 23L101.5 35.5V60.5L80 73L58.5 60.5V35.5L80 23Z" />
+        <path d="M80 35L91 41.5V54.5L80 61L69 54.5V41.5L80 35Z" opacity="0.55" />
+        <circle cx="80" cy="23" r="2" fill="currentColor" stroke="none" />
+        <circle cx="101.5" cy="60.5" r="2" fill="currentColor" stroke="none" />
+        <circle cx="58.5" cy="60.5" r="2" fill="currentColor" stroke="none" />
+      </g>
+      <circle cx="80" cy="48" r="3" className="fill-[#047857] dark:fill-[#34D399]" />
     </svg>
   );
 }

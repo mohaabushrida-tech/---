@@ -48,7 +48,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
     <script>
@@ -60,6 +60,8 @@
           } else {
             document.documentElement.dataset.colorMode = 'light';
           }
+          document.documentElement.dataset.visualStyle =
+            localStorage.getItem('itsu_visual_style') === 'honor_glass' ? 'honor_glass' : 'classic';
         } catch (e) {}
       })();
     </script>

@@ -3,6 +3,7 @@
 @import "./styles/effectsAndMotion.css";
 @import "./styles/printAndCards.css";
 @import "./styles/studioThemes.css";
+@import "./styles/honorGlass.css";
 @custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
@@ -96,6 +97,50 @@
     background-color: var(--itsu-bg, #F2F7FB);
     color: var(--itsu-ink, #0F172A);
     -webkit-tap-highlight-color: transparent;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(100, 116, 139, 0.32) transparent;
+  }
+
+  html.dark {
+    scrollbar-color: rgba(148, 163, 184, 0.26) transparent;
+  }
+
+  ::selection {
+    background-color: rgba(2, 132, 199, 0.18);
+    color: #0F172A;
+  }
+
+  html.dark ::selection {
+    background-color: rgba(56, 189, 248, 0.28);
+    color: #F8FAFC;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background-color: rgba(100, 116, 139, 0.28);
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(2, 132, 199, 0.45);
+  }
+
+  html.dark ::-webkit-scrollbar-thumb {
+    background-color: rgba(148, 163, 184, 0.24);
+  }
+
+  html.dark ::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(56, 189, 248, 0.42);
   }
 
   .itsu-theme-bg {
@@ -131,72 +176,74 @@
 
   .itsu-surface-card {
     background-color: var(--itsu-surface, #FFFFFF);
-    background-image: linear-gradient(
-      180deg,
-      #FFFFFF 0%,
-      color-mix(in srgb, var(--itsu-interactive-soft, #E0F2FE) 28%, #FFFFFF) 100%
-    );
-    border-color: color-mix(in srgb, var(--itsu-interactive-border, #BAE6FD) 58%, var(--itsu-border, #D4E3EF));
-    box-shadow: 0 2px 10px color-mix(in srgb, var(--itsu-interactive, #0284C7) 6%, rgba(15, 23, 42, 0.04));
+    background-image: linear-gradient(150deg, #FFFFFF 0%, #F5FAFF 58%, #EFFAF6 100%);
+    border-color: var(--itsu-border, #CBE0EF);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.9),
+      0 2px 6px rgba(15, 23, 42, 0.035),
+      0 8px 22px rgba(2, 132, 199, 0.045);
     color: var(--itsu-ink, #0F172A);
   }
 
   html.dark .itsu-surface-card {
     background-color: #0E1C2F;
-    background-image: linear-gradient(180deg, #102138 0%, #0D1A2C 100%);
-    border-color: #203959;
-    box-shadow: 0 4px 16px rgba(2, 6, 23, 0.35);
+    background-image: linear-gradient(150deg, #112640 0%, #0D1E34 55%, #0A2528 100%);
+    border-color: #214063;
+    box-shadow:
+      inset 0 1px 0 rgba(125, 211, 252, 0.13),
+      0 8px 24px rgba(2, 6, 23, 0.42);
     color: #F1F5F9;
   }
 
   .itsu-panel-tinted {
-    background-color: #F4FAFF;
-    background-image: linear-gradient(
-      135deg,
-      color-mix(in srgb, var(--itsu-interactive-soft, #E0F2FE) 68%, #FFFFFF) 0%,
-      #FFFFFF 52%,
-      color-mix(in srgb, #D1FAE5 58%, #FFFFFF) 100%
-    );
+    background-color: #F0F7FD;
+    background-image: linear-gradient(138deg, #EAF4FC 0%, #F5FAFF 52%, #E8FAF2 100%);
     border-color: color-mix(in srgb, var(--itsu-interactive-border, #BAE6FD) 76%, var(--itsu-border, #CBD5E1));
-    box-shadow: 0 2px 10px color-mix(in srgb, var(--itsu-interactive, #0284C7) 6%, rgba(15, 23, 42, 0.03));
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.85),
+      0 2px 8px rgba(2, 132, 199, 0.05);
     color: var(--itsu-ink, #0F172A);
   }
 
   html.dark .itsu-panel-tinted {
-    background-color: #10233B;
-    background-image: linear-gradient(135deg, #0D2742 0%, #0E1D31 54%, #0B2A26 100%);
-    border-color: #1E4468;
-    box-shadow: 0 4px 14px rgba(2, 6, 23, 0.35);
+    background-color: #0E233A;
+    background-image: linear-gradient(138deg, #0D2742 0%, #0F233A 52%, #092B29 100%);
+    border-color: #204569;
+    box-shadow:
+      inset 0 1px 0 rgba(125, 211, 252, 0.12),
+      0 6px 20px rgba(2, 6, 23, 0.38);
     color: #F1F5F9;
   }
 
   .itsu-glass-card {
-    background-color: rgba(255, 255, 255, 0.84);
+    background-color: rgba(255, 255, 255, 0.86);
     background-image: linear-gradient(
-      145deg,
+      142deg,
       rgba(255, 255, 255, 0.94) 0%,
-      color-mix(in srgb, var(--itsu-interactive-soft, #E0F2FE) 32%, rgba(255, 255, 255, 0.86)) 100%
+      rgba(239, 248, 255, 0.88) 56%,
+      rgba(234, 252, 245, 0.88) 100%
     );
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border-color: color-mix(in srgb, var(--itsu-interactive-border, #BAE6FD) 62%, var(--itsu-border, #D4E3EF));
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-color: color-mix(in srgb, var(--itsu-interactive-border, #BAE6FD) 72%, var(--itsu-border, #D4E3EF));
     box-shadow:
-      0 1px 0 rgba(255, 255, 255, 0.9) inset,
-      0 6px 20px color-mix(in srgb, var(--itsu-interactive, #0284C7) 6%, rgba(15, 23, 42, 0.04));
+      inset 0 1px 0 rgba(255, 255, 255, 0.96),
+      0 8px 24px rgba(2, 132, 199, 0.065);
     color: var(--itsu-ink, #0F172A);
   }
 
   html.dark .itsu-glass-card {
-    background-color: rgba(14, 28, 47, 0.78);
+    background-color: rgba(14, 28, 47, 0.84);
     background-image: linear-gradient(
-      145deg,
-      rgba(17, 36, 61, 0.86) 0%,
-      rgba(10, 22, 38, 0.84) 100%
+      142deg,
+      rgba(17, 39, 66, 0.88) 0%,
+      rgba(12, 27, 46, 0.84) 55%,
+      rgba(10, 40, 40, 0.84) 100%
     );
-    border-color: rgba(56, 189, 248, 0.16);
+    border-color: rgba(125, 211, 252, 0.22);
     box-shadow:
-      0 1px 0 rgba(255, 255, 255, 0.05) inset,
-      0 8px 24px rgba(2, 6, 23, 0.36);
+      inset 0 1px 0 rgba(186, 230, 253, 0.16),
+      0 10px 28px rgba(2, 6, 23, 0.44);
     color: #F1F5F9;
   }
 
@@ -223,46 +270,58 @@
 
   .itsu-card-news {
     background-color: #FFFFFF;
-    background-image: linear-gradient(180deg, #F3F9FF 0%, #FFFFFF 38%);
-    border-color: #C7E3FA;
-    box-shadow: 0 2px 12px rgba(2, 132, 199, 0.06);
+    background-image: linear-gradient(146deg, #FFFFFF 0%, #EEF7FF 62%, #E3F3FE 100%);
+    border-color: #BCDDF6;
+    box-shadow:
+      inset 0 2px 0 rgba(2, 132, 199, 0.22),
+      0 4px 14px rgba(2, 132, 199, 0.06);
   }
 
   html.dark .itsu-card-news {
-    background-color: #0E1C2F;
-    background-image: linear-gradient(180deg, #0E243D 0%, #0D1A2B 48%);
-    border-color: #1F456B;
-    box-shadow: 0 4px 16px rgba(2, 6, 23, 0.38);
+    background-color: #0E1E34;
+    background-image: linear-gradient(146deg, #102A4A 0%, #0D1E35 58%, #0B2E4B 100%);
+    border-color: #1F4D78;
+    box-shadow:
+      inset 0 1px 0 rgba(125, 211, 252, 0.22),
+      0 8px 22px rgba(2, 6, 23, 0.42);
     color: #F1F5F9;
   }
 
   .itsu-card-growth {
     background-color: #FFFFFF;
-    background-image: linear-gradient(180deg, #EFFCF6 0%, #FFFFFF 40%);
-    border-color: #B7EBD6;
-    box-shadow: 0 2px 12px rgba(4, 120, 87, 0.06);
+    background-image: linear-gradient(146deg, #FFFFFF 0%, #EDFCF5 58%, #E0F8EE 100%);
+    border-color: #AEE4CE;
+    box-shadow:
+      inset 0 2px 0 rgba(4, 120, 87, 0.22),
+      0 4px 14px rgba(4, 120, 87, 0.06);
   }
 
   html.dark .itsu-card-growth {
-    background-color: #0D1F24;
-    background-image: linear-gradient(180deg, #0B2A24 0%, #0D1B28 48%);
-    border-color: #1A5247;
-    box-shadow: 0 4px 16px rgba(2, 6, 23, 0.38);
+    background-color: #0E202B;
+    background-image: linear-gradient(146deg, #0E2735 0%, #0C232A 54%, #0A332B 100%);
+    border-color: #1B574E;
+    box-shadow:
+      inset 0 1px 0 rgba(110, 231, 183, 0.22),
+      0 8px 22px rgba(2, 6, 23, 0.42);
     color: #F1F5F9;
   }
 
   .itsu-card-sovereign {
     background-color: #FFFFFF;
-    background-image: linear-gradient(180deg, #F3F7FB 0%, #FFFFFF 42%);
-    border-color: #C7D7E8;
-    box-shadow: 0 2px 12px rgba(15, 23, 42, 0.06);
+    background-image: linear-gradient(146deg, #FFFFFF 0%, #F1F5FB 56%, #E6EFF9 100%);
+    border-color: #C4D4E6;
+    box-shadow:
+      inset 0 2px 0 rgba(15, 23, 42, 0.14),
+      0 4px 14px rgba(15, 23, 42, 0.055);
   }
 
   html.dark .itsu-card-sovereign {
     background-color: #0E1C2F;
-    background-image: linear-gradient(180deg, #11223A 0%, #0C1829 48%);
-    border-color: #244062;
-    box-shadow: 0 4px 16px rgba(2, 6, 23, 0.38);
+    background-image: linear-gradient(146deg, #142944 0%, #0E1C2F 54%, #0C2742 100%);
+    border-color: #27466B;
+    box-shadow:
+      inset 0 1px 0 rgba(186, 230, 253, 0.16),
+      0 8px 22px rgba(2, 6, 23, 0.42);
     color: #F1F5F9;
   }
 
@@ -297,12 +356,24 @@
   }
 
   .itsu-gradient-bg {
+    position: relative;
     background-color: var(--itsu-brand-navy, #0F172A);
     background-image: var(
       --itsu-hero-gradient,
       linear-gradient(135deg, #0F172A 0%, #0C3051 34%, #0369A1 72%, #047857 100%)
     );
     color: #FFFFFF;
+  }
+
+  /* Subtle 1.8% matte grain over dark hero/identity gradients to eliminate banding */
+  .itsu-gradient-bg::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: inherit;
+    opacity: 0.032;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
 
   .itsu-gradient-soft {
@@ -432,57 +503,97 @@
   }
 
   .itsu-btn-soft-theme {
-    background-image: linear-gradient(
-      125deg,
-      color-mix(in srgb, var(--itsu-interactive-soft, #E0F2FE) 90%, #FFFFFF) 0%,
-      #EFF8FF 52%,
-      #DCFCE7 100%
-    );
-    background-size: 150% 100%;
-    background-position: 0% 50%;
-    color: var(--itsu-ink, #0F172A);
-    border: 1px solid color-mix(in srgb, var(--itsu-interactive, #0284C7) 35%, #BAE6FD);
-    box-shadow: 0 1px 4px rgba(2, 132, 199, 0.08);
-    transition: background-position 200ms ease, border-color 160ms ease, box-shadow 160ms ease;
+    background-color: var(--itsu-interactive-soft, #E0F2FE);
+    background-image: linear-gradient(135deg, #E0F2FE 0%, #ECFAF6 100%);
+    color: var(--itsu-interactive-text, #0369A1);
+    border: 1px solid color-mix(in srgb, var(--itsu-interactive, #0284C7) 30%, #BAE6FD);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.8),
+      0 2px 6px rgba(2, 132, 199, 0.08);
+    transition: background-color 160ms ease, border-color 160ms ease, transform 90ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 120ms ease, filter 120ms ease;
   }
   .itsu-btn-soft-theme:hover {
-    background-position: 100% 50%;
+    background-image: linear-gradient(135deg, #CBEAFE 0%, #D9F7ED 100%);
     border-color: var(--itsu-interactive, #0284C7);
-    box-shadow: 0 2px 8px rgba(2, 132, 199, 0.14);
   }
 
   html.dark .itsu-btn-soft-theme {
-    background-image: linear-gradient(125deg, #102B46 0%, #12314E 52%, #0B332C 100%);
-    color: #E0F2FE;
-    border-color: #1E4970;
-    box-shadow: 0 2px 8px rgba(2, 6, 23, 0.35);
+    background-color: #0D2944;
+    background-image: linear-gradient(135deg, #0D2D4B 0%, #0A2E2E 100%);
+    color: #7DD3FC;
+    border-color: #1E4D73;
+    box-shadow:
+      inset 0 1px 0 rgba(125, 211, 252, 0.14),
+      0 2px 8px rgba(2, 6, 23, 0.34);
   }
   html.dark .itsu-btn-soft-theme:hover {
+    background-image: linear-gradient(135deg, #11395E 0%, #0D3D3B 100%);
     border-color: #38BDF8;
     color: #FFFFFF;
   }
 
   .itsu-btn-surface-tint {
-    background-image: linear-gradient(135deg, #F8FBFF 0%, #EEF6FD 54%, #EDFDF6 100%);
+    background-color: #F8FAFC;
+    background-image: linear-gradient(145deg, #FFFFFF 0%, #EFF6FC 100%);
     color: #1E293B;
-    border: 1px solid #C8DFEF;
-    transition: border-color 160ms ease, color 160ms ease, background-image 160ms ease;
+    border: 1px solid #C8D9E8;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.9),
+      0 1px 3px rgba(15, 23, 42, 0.04);
+    transition: border-color 160ms ease, color 160ms ease, background-color 160ms ease, transform 90ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 120ms ease;
   }
   .itsu-btn-surface-tint:hover {
-    background-image: linear-gradient(135deg, #E8F4FE 0%, #F0F9FF 50%, #DCFCE7 100%);
+    background-image: linear-gradient(145deg, #F0F8FF 0%, #E7F6F4 100%);
     border-color: var(--itsu-interactive, #0284C7);
     color: var(--itsu-ink, #0F172A);
   }
 
   html.dark .itsu-btn-surface-tint {
-    background-image: linear-gradient(135deg, #112238 0%, #142A45 54%, #0E2B2A 100%);
+    background-color: #102033;
+    background-image: linear-gradient(145deg, #142A44 0%, #0D2034 100%);
     color: #E2E8F0;
-    border-color: #234062;
+    border-color: #234163;
+    box-shadow:
+      inset 0 1px 0 rgba(125, 211, 252, 0.12),
+      0 2px 8px rgba(2, 6, 23, 0.34);
   }
   html.dark .itsu-btn-surface-tint:hover {
-    background-image: linear-gradient(135deg, #162E4C 0%, #193758 50%, #113834 100%);
+    background-image: linear-gradient(145deg, #193556 0%, #102A3E 100%);
     border-color: #38BDF8;
     color: #FFFFFF;
+  }
+
+  /* Tactile physical press detent on branded & standard interactive buttons */
+  .itsu-btn-primary,
+  .itsu-emerald-btn,
+  .itsu-btn-theme-gradient,
+  .itsu-btn-growth-gradient,
+  .itsu-btn-sovereign-gradient,
+  .itsu-btn-theme {
+    transition: background-position 240ms ease, filter 120ms ease, box-shadow 120ms ease, transform 90ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .itsu-btn-primary:active:not(:disabled),
+  .itsu-emerald-btn:active:not(:disabled),
+  .itsu-btn-theme-gradient:active:not(:disabled),
+  .itsu-btn-growth-gradient:active:not(:disabled),
+  .itsu-btn-sovereign-gradient:active:not(:disabled),
+  .itsu-btn-soft-theme:active:not(:disabled),
+  .itsu-btn-surface-tint:active:not(:disabled),
+  .itsu-btn-theme:active:not(:disabled) {
+    transform: scale(0.955) translateY(1px);
+    filter: brightness(0.94);
+    box-shadow: inset 0 2px 5px rgba(2, 6, 23, 0.24);
+  }
+
+  button:not(:disabled) {
+    transition-property: color, background-color, border-color, box-shadow, opacity, transform, scale, filter;
+    transition-duration: 130ms;
+    transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  button:active:not(:disabled) {
+    scale: 0.965;
   }
 
   .itsu-primary-soft {
@@ -669,5 +780,12 @@
 
   .tabular-nums {
     font-variant-numeric: tabular-nums;
+  }
+
+  /* Optical balancing for uppercase Latin acronyms (ITSU, QR, PDF, ID) inside Arabic copy */
+  .itsu-latin-inline {
+    letter-spacing: 0.04em;
+    font-weight: 600;
+    unicode-bidi: isolate;
   }
 }

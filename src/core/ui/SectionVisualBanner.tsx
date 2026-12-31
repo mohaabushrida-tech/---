@@ -88,7 +88,7 @@ export function SectionVisualBanner({
         style={bannerCssVars}
       >
         <div
-          className="pointer-events-none absolute top-0 left-0 w-72 h-72 itsu-hex-grid-sky opacity-45"
+          className="pointer-events-none absolute top-0 left-0 w-72 h-72 itsu-hex-grid-sky opacity-75"
           aria-hidden="true"
         />
         <div
@@ -138,7 +138,7 @@ export function SectionVisualBanner({
     >
       {/* Subtle geometric hex accent mesh */}
       <div
-        className="pointer-events-none absolute top-0 left-0 w-72 h-72 itsu-hex-grid opacity-30"
+        className="pointer-events-none absolute top-0 left-0 w-72 h-72 itsu-hex-grid opacity-60"
         aria-hidden="true"
       />
       <div

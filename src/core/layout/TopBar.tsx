@@ -7,11 +7,13 @@ import {
   Bell,
   ChevronDown,
   IdCard,
+  Layers,
   LogIn,
   LogOut,
   Menu,
   Moon,
   Search,
+  Sparkles,
   Sun,
   X,
 } from 'lucide-react';
@@ -21,6 +23,7 @@ import { useAccessibleDialog } from '../../hooks/useAccessibleDialog';
 import { useMotionPreference } from '../../hooks/useMotionPreference';
 import type { Committee, HomeChromeStyle, MediaStudioTab, NavSection, StudioId, UserRole } from '../../types/itsu';
 import type { ColorMode } from '../../utils/portal/colorMode';
+import type { VisualStyle } from '../../utils/portal/visualStyle';
 import {
   DASHBOARD_TAB_META,
   MEDIA_STUDIO_TAB_META,
@@ -71,6 +74,8 @@ interface TopBarProps {
   chromeStyle?: HomeChromeStyle;
   colorMode?: ColorMode;
   onToggleColorMode?: () => void;
+  visualStyle?: VisualStyle;
+  onChangeVisualStyle?: (style: VisualStyle) => void;
   visibleDashboardGroups?: {
     id: DashboardNavGroupId;
     label: string;
@@ -115,6 +120,8 @@ export function TopBar({
   chromeStyle = 'primary_footer',
   colorMode = 'light',
   onToggleColorMode,
+  visualStyle = 'classic',
+  onChangeVisualStyle,
   visibleDashboardGroups = [],
   activeDashboardSubTab,
   onSelectDashboardTool,
@@ -155,7 +162,8 @@ export function TopBar({
     visibleSections.includes(item.id)
   );
   const isSecondaryActive = secondaryNavItems.some((item) => item.id === activeSection);
-  const hasDesktopMoreMenu = secondaryNavItems.length > 0 || Boolean(userEmail);
+  const hasDesktopMoreMenu =
+    secondaryNavItems.length > 0 || Boolean(userEmail) || Boolean(onChangeVisualStyle);
 
   const bottomNavItems = getMobileBottomNavSections(visibleSections, isApprovedMember);
   const bottomNavIds = new Set(bottomNavItems.map((item) => item.id));
@@ -336,7 +344,7 @@ export function TopBar({
                   <div
                     role="menu"
                     aria-label="المزيد من الأقسام وخيارات الحساب"
-                    className="absolute top-[calc(100%-6px)] left-0 w-80 rounded-2xl border border-[#CBD5E1] dark:border-[#244166] bg-white dark:bg-[#0E1C2F] shadow-xl p-2 z-50 space-y-2 text-right"
+                    className="itsu-glass-sheet absolute top-[calc(100%-6px)] left-0 w-80 rounded-2xl border border-[#CBD5E1] dark:border-[#244166] bg-white dark:bg-[#0E1C2F] shadow-xl p-2 z-50 space-y-2 text-right"
                   >
                     {SECONDARY_NAV_GROUPS.map((group, groupIdx) => {
                       const groupItems = secondaryNavItems.filter((item) => item.group === group.id);
@@ -390,6 +398,41 @@ export function TopBar({
                       );
                     })}
 
+                    {onChangeVisualStyle && (
+                      <div className="pt-2 border-t border-[#E2E8F0] dark:border-[#203959] space-y-1.5">
+                        <div className="px-2.5 text-[10.5px] font-bold text-[#64748B] dark:text-[#94A3B8] text-right">
+                          أسلوب الواجهة
+                        </div>
+                        <div className="px-1.5 pb-1 grid grid-cols-2 gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => onChangeVisualStyle('classic')}
+                            aria-pressed={visualStyle === 'classic'}
+                            className={`min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-xl border text-[11.5px] font-bold transition-colors ${
+                              visualStyle === 'classic'
+                                ? 'bg-[#0284C7] border-[#0284C7] text-white'
+                                : 'border-[#CBD5E1] dark:border-[#244166] bg-[#F8FAFC] dark:bg-[#13263E] text-[#334155] dark:text-[#CBD5E1] hover:border-[#0284C7]'
+                            }`}
+                          >
+                            <Layers className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>كلاسيكي</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onChangeVisualStyle('honor_glass')}
+                            aria-pressed={visualStyle === 'honor_glass'}
+                            className={`min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-xl border text-[11.5px] font-bold transition-colors ${
+                              visualStyle === 'honor_glass'
+                                ? 'itsu-btn-theme border-transparent text-white'
+                                : 'border-[#CBD5E1] dark:border-[#244166] bg-[#F8FAFC] dark:bg-[#13263E] text-[#334155] dark:text-[#CBD5E1] hover:border-[#0284C7]'
+                            }`}
+                          >
+                            <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>زجاجي حي</span>
+                          </button>
+                        </div>
+                      </div>
+                    )}
                     {userEmail && (
                       <div className="pt-2 border-t border-[#E2E8F0] dark:border-[#203959] space-y-1">
                         <div className="px-2.5 pb-0.5 text-[10.5px] font-bold text-[#64748B] dark:text-[#94A3B8] text-right">
@@ -637,7 +680,7 @@ export function TopBar({
         <aside
           ref={drawerPanelRef}
           tabIndex={-1}
-          className={`fixed top-0 right-0 bottom-0 w-[min(320px,86vw)] bg-white dark:bg-[#0E1C2F] border-l border-[#E2E8F0] dark:border-[#203959] shadow-2xl flex flex-col transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] pb-[env(safe-area-inset-bottom)] focus:outline-none ${
+          className={`itsu-glass-sheet fixed top-0 right-0 bottom-0 w-[min(320px,86vw)] bg-white dark:bg-[#0E1C2F] border-l border-[#E2E8F0] dark:border-[#203959] shadow-2xl flex flex-col transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] pb-[env(safe-area-inset-bottom)] focus:outline-none ${
             mobileOpen ? 'translate-x-0' : 'translate-x-full'
           }`}
         >
@@ -1000,7 +1043,42 @@ export function TopBar({
           </div>
 
           {/* Drawer Footer — Sign Out lives cleanly inside "المزيد" */}
-          <div className="p-4 border-t itsu-border-theme bg-[#F8FAFC] dark:bg-[#0B1726] shrink-0 space-y-2.5">
+          <div className="p-4 border-t itsu-border-theme bg-[#F8FAFC]/85 dark:bg-[#0B1726]/70 shrink-0 space-y-2.5">
+            {onChangeVisualStyle && (
+              <div className="space-y-1.5">
+                <div className="text-[11px] font-bold text-[#64748B] dark:text-[#94A3B8]">
+                  أسلوب الواجهة
+                </div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => onChangeVisualStyle('classic')}
+                    aria-pressed={visualStyle === 'classic'}
+                    className={`min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-xl border text-xs font-bold transition-colors ${
+                      visualStyle === 'classic'
+                        ? 'bg-[#0284C7] border-[#0284C7] text-white'
+                        : 'border-[#CBD5E1] dark:border-[#244166] bg-white dark:bg-[#102238] text-[#334155] dark:text-[#CBD5E1]'
+                    }`}
+                  >
+                    <Layers className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>كلاسيكي</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onChangeVisualStyle('honor_glass')}
+                    aria-pressed={visualStyle === 'honor_glass'}
+                    className={`min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-xl border text-xs font-bold transition-colors ${
+                      visualStyle === 'honor_glass'
+                        ? 'itsu-btn-theme border-transparent text-white'
+                        : 'border-[#CBD5E1] dark:border-[#244166] bg-white dark:bg-[#102238] text-[#334155] dark:text-[#CBD5E1]'
+                    }`}
+                  >
+                    <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>زجاجي حي</span>
+                  </button>
+                </div>
+              </div>
+            )}
             <PWAInstallButton compact />
             {userEmail ? (
               <button

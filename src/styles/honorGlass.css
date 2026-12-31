@@ -1,0 +1,618 @@
+/* ==========================================================================
+   ITSU — Honor / MagicOS Inspired Tinted Blended Glass Theme
+   Scoped strictly to html[data-visual-style="honor_glass"]
+   Features:
+   - Rich color-blended dense frosted glass (readable Arabic contrast)
+   - Overhead descending specular light wash ("الإضاءة النازلة من الأعلى")
+   - Floating frosted glass capsule bottom dock on mobile
+   - Glossy jewel-capped buttons with sweeping glass sheen & spring press
+   - Pure-CSS ambient spotlight on desktop hover (zero React re-renders)
+   - Tables, forms, and printable sheets remain crisp & opaque
+   ========================================================================== */
+
+/* 1. Luminous Ambient Backdrop Behind Glass (gives tinted glass its color life) */
+html[data-visual-style="honor_glass"] .itsu-theme-bg {
+  background-color: #E7F2FC;
+  background-image:
+    radial-gradient(ellipse 62% 40% at 86% 6%, rgba(2, 132, 199, 0.24) 0%, transparent 64%),
+    radial-gradient(ellipse 56% 42% at 10% 24%, rgba(16, 185, 129, 0.2) 0%, transparent 66%),
+    radial-gradient(ellipse 68% 48% at 50% 94%, rgba(14, 165, 233, 0.16) 0%, transparent 68%),
+    linear-gradient(175deg, #EBF5FF 0%, #EEF6FC 48%, #E7F7F2 100%);
+  background-attachment: fixed;
+}
+
+html.dark[data-visual-style="honor_glass"] .itsu-theme-bg {
+  background-color: #050E1B;
+  background-image:
+    radial-gradient(ellipse 62% 42% at 84% 4%, rgba(56, 189, 248, 0.26) 0%, transparent 64%),
+    radial-gradient(ellipse 54% 44% at 8% 28%, rgba(16, 185, 129, 0.22) 0%, transparent 66%),
+    radial-gradient(ellipse 68% 48% at 52% 96%, rgba(3, 105, 161, 0.24) 0%, transparent 68%),
+    linear-gradient(175deg, #061224 0%, #050E1B 50%, #051A1E 100%);
+  background-attachment: fixed;
+}
+
+/* 2. Top Header Bar — Overhead-Lit Tinted Frosted Glass */
+html[data-visual-style="honor_glass"] header.sticky.top-0 {
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.88) 0%,
+      rgba(232, 245, 255, 0.78) 54%,
+      rgba(225, 248, 241, 0.74) 100%
+    );
+  background-color: rgba(240, 249, 255, 0.76);
+  backdrop-filter: blur(24px) saturate(175%);
+  -webkit-backdrop-filter: blur(24px) saturate(175%);
+  border-bottom-color: rgba(255, 255, 255, 0.82);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    inset 0 -1px 0 rgba(2, 132, 199, 0.14),
+    0 10px 30px rgba(2, 132, 199, 0.12);
+}
+
+html.dark[data-visual-style="honor_glass"] header.sticky.top-0 {
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(125, 211, 252, 0.14) 0%,
+      rgba(11, 29, 52, 0.78) 42%,
+      rgba(8, 30, 34, 0.78) 100%
+    );
+  background-color: rgba(9, 23, 41, 0.76);
+  backdrop-filter: blur(24px) saturate(175%);
+  -webkit-backdrop-filter: blur(24px) saturate(175%);
+  border-bottom-color: rgba(125, 211, 252, 0.24);
+  box-shadow:
+    inset 0 1px 0 rgba(224, 242, 254, 0.24),
+    inset 0 -1px 0 rgba(56, 189, 248, 0.12),
+    0 12px 34px rgba(0, 4, 14, 0.56);
+}
+
+/* Dual-primary dark header keeps its hero gradient with overhead glass sheen */
+html[data-visual-style="honor_glass"] header.sticky.top-0.itsu-gradient-bg {
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.05) 38%, transparent 72%),
+    var(--itsu-hero-gradient, linear-gradient(135deg, #0F172A 0%, #0C3051 34%, #0369A1 72%, #047857 100%));
+  border-bottom-color: rgba(186, 230, 253, 0.34);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    0 12px 32px rgba(2, 6, 23, 0.38);
+}
+
+/* Desktop nav active link becomes a soft frosted glass pill instead of flat rail */
+@media (min-width: 1024px) {
+  html[data-visual-style="honor_glass"] header nav[aria-label="التنقل الرئيسي"] > button,
+  html[data-visual-style="honor_glass"] header nav[aria-label="التنقل الرئيسي"] > div > button {
+    height: 40px;
+    border-radius: 14px;
+    padding-inline: 12px;
+    isolation: isolate;
+  }
+
+  html[data-visual-style="honor_glass"] header nav[aria-label="التنقل الرئيسي"] .itsu-accent-bar {
+    inset: 0;
+    height: 100%;
+    border-radius: 14px;
+    z-index: -1;
+    background-image: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.85) 0%,
+      rgba(186, 230, 253, 0.45) 55%,
+      rgba(167, 243, 208, 0.4) 100%
+    );
+    border: 1px solid rgba(2, 132, 199, 0.24);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.95),
+      0 4px 14px rgba(2, 132, 199, 0.14);
+  }
+
+  html.dark[data-visual-style="honor_glass"] header nav[aria-label="التنقل الرئيسي"] .itsu-accent-bar {
+    background-image: linear-gradient(
+      180deg,
+      rgba(186, 230, 253, 0.26) 0%,
+      rgba(14, 165, 233, 0.2) 55%,
+      rgba(16, 185, 129, 0.16) 100%
+    );
+    border: 1px solid rgba(125, 211, 252, 0.36);
+    box-shadow:
+      inset 0 1px 0 rgba(224, 242, 254, 0.34),
+      0 4px 16px rgba(2, 132, 199, 0.24);
+  }
+
+  html[data-visual-style="honor_glass"] header.itsu-gradient-bg nav[aria-label="التنقل الرئيسي"] .itsu-accent-bar {
+    background-image: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.32) 0%,
+      rgba(255, 255, 255, 0.14) 100%
+    );
+    border: 1px solid rgba(255, 255, 255, 0.34);
+  }
+}
+
+/* 3. Mobile Bottom Bar — Floating Honor/MagicOS Tinted Glass Capsule */
+@media (max-width: 1023px) {
+  html[data-visual-style="honor_glass"] body > #root > div.min-h-screen {
+    padding-bottom: calc(5.25rem + env(safe-area-inset-bottom));
+  }
+
+  html[data-visual-style="honor_glass"] nav[aria-label="شريط التنقل السريع للهاتف"] {
+    left: 12px;
+    right: 12px;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    padding-bottom: 0;
+    border-radius: 24px;
+    border: 1px solid rgba(255, 255, 255, 0.86);
+    background-color: rgba(240, 249, 255, 0.72);
+    background-image:
+      linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.86) 0%,
+        rgba(224, 242, 254, 0.72) 48%,
+        rgba(209, 250, 229, 0.68) 100%
+      );
+    backdrop-filter: blur(26px) saturate(190%);
+    -webkit-backdrop-filter: blur(26px) saturate(190%);
+    box-shadow:
+      inset 0 1.5px 0 rgba(255, 255, 255, 0.98),
+      inset 0 -1px 0 rgba(2, 132, 199, 0.18),
+      0 14px 36px rgba(15, 23, 42, 0.18),
+      0 4px 12px rgba(2, 132, 199, 0.14);
+    overflow: hidden;
+  }
+
+  html.dark[data-visual-style="honor_glass"] nav[aria-label="شريط التنقل السريع للهاتف"] {
+    border: 1px solid rgba(186, 230, 253, 0.28);
+    background-color: rgba(9, 24, 44, 0.74);
+    background-image:
+      linear-gradient(
+        180deg,
+        rgba(186, 230, 253, 0.22) 0%,
+        rgba(11, 29, 52, 0.78) 42%,
+        rgba(8, 34, 36, 0.82) 100%
+      );
+    box-shadow:
+      inset 0 1.5px 0 rgba(224, 242, 254, 0.34),
+      inset 0 -1px 0 rgba(16, 185, 129, 0.2),
+      0 18px 42px rgba(0, 4, 14, 0.68),
+      0 4px 14px rgba(56, 189, 248, 0.16);
+  }
+
+  html[data-visual-style="honor_glass"] nav[aria-label="شريط التنقل السريع للهاتف"] > div {
+    height: 64px;
+    padding: 6px;
+    gap: 4px;
+  }
+
+  html[data-visual-style="honor_glass"] nav[aria-label="شريط التنقل السريع للهاتف"] button {
+    border-radius: 18px;
+    isolation: isolate;
+    transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1), color 160ms ease;
+  }
+
+  html[data-visual-style="honor_glass"] nav[aria-label="شريط التنقل السريع للهاتف"] button:active {
+    transform: scale(0.92);
+  }
+
+  /* Transform top indicator rail into a full glowing tinted glass pill behind active icon */
+  html[data-visual-style="honor_glass"] nav[aria-label="شريط التنقل السريع للهاتف"] .itsu-accent-bar {
+    top: 2px;
+    bottom: 2px;
+    left: 2px;
+    right: 2px;
+    width: auto;
+    height: auto;
+    border-radius: 16px;
+    z-index: -1;
+    background-image: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.94) 0%,
+      rgba(186, 230, 253, 0.6) 58%,
+      rgba(167, 243, 208, 0.56) 100%
+    );
+    border: 1px solid rgba(2, 132, 199, 0.26);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.98),
+      0 4px 14px rgba(2, 132, 199, 0.18);
+  }
+
+  html.dark[data-visual-style="honor_glass"] nav[aria-label="شريط التنقل السريع للهاتف"] .itsu-accent-bar {
+    background-image: linear-gradient(
+      180deg,
+      rgba(186, 230, 253, 0.3) 0%,
+      rgba(14, 165, 233, 0.24) 55%,
+      rgba(16, 185, 129, 0.22) 100%
+    );
+    border: 1px solid rgba(125, 211, 252, 0.42);
+    box-shadow:
+      inset 0 1px 0 rgba(224, 242, 254, 0.4),
+      0 6px 16px rgba(2, 132, 199, 0.28);
+  }
+}
+
+/* 4. Tinted Color-Blended Glass Cards with Overhead Descending Light Wash */
+html[data-visual-style="honor_glass"] .itsu-surface-card,
+html[data-visual-style="honor_glass"] .itsu-glass-card,
+html[data-visual-style="honor_glass"] .itsu-panel-tinted {
+  background-color: rgba(247, 251, 255, 0.8);
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.84) 0%,
+      rgba(255, 255, 255, 0.24) 30%,
+      rgba(255, 255, 255, 0) 58%
+    ),
+    linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.9) 0%,
+      rgba(224, 242, 254, 0.62) 55%,
+      rgba(209, 250, 229, 0.56) 100%
+    );
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  border-color: rgba(255, 255, 255, 0.88);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.96),
+    inset 0 -1px 0 rgba(2, 132, 199, 0.12),
+    0 10px 28px rgba(15, 23, 42, 0.08),
+    0 2px 8px rgba(2, 132, 199, 0.08);
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 240ms ease, border-color 220ms ease;
+}
+
+html.dark[data-visual-style="honor_glass"] .itsu-surface-card,
+html.dark[data-visual-style="honor_glass"] .itsu-glass-card,
+html.dark[data-visual-style="honor_glass"] .itsu-panel-tinted {
+  background-color: rgba(11, 27, 48, 0.74);
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(186, 230, 253, 0.2) 0%,
+      rgba(125, 211, 252, 0.05) 30%,
+      rgba(125, 211, 252, 0) 58%
+    ),
+    linear-gradient(
+      145deg,
+      rgba(16, 42, 74, 0.82) 0%,
+      rgba(11, 27, 48, 0.76) 54%,
+      rgba(8, 42, 42, 0.78) 100%
+    );
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  border-color: rgba(186, 230, 253, 0.22);
+  box-shadow:
+    inset 0 1.5px 0 rgba(224, 242, 254, 0.28),
+    inset 0 -1px 0 rgba(16, 185, 129, 0.14),
+    0 14px 34px rgba(0, 4, 14, 0.5);
+}
+
+/* Color-specific frosted tinted cards */
+html[data-visual-style="honor_glass"] .itsu-card-news {
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.82) 0%, rgba(255, 255, 255, 0.16) 32%, transparent 60%),
+    linear-gradient(148deg, rgba(240, 249, 255, 0.92) 0%, rgba(208, 236, 254, 0.78) 100%);
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  border-color: rgba(125, 211, 252, 0.62);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.96),
+    0 10px 26px rgba(2, 132, 199, 0.12);
+}
+
+html.dark[data-visual-style="honor_glass"] .itsu-card-news {
+  background-image:
+    linear-gradient(180deg, rgba(186, 230, 253, 0.24) 0%, rgba(56, 189, 248, 0.05) 34%, transparent 62%),
+    linear-gradient(148deg, rgba(14, 48, 86, 0.84) 0%, rgba(10, 32, 58, 0.8) 100%);
+  border-color: rgba(56, 189, 248, 0.34);
+  box-shadow:
+    inset 0 1.5px 0 rgba(186, 230, 253, 0.34),
+    0 14px 34px rgba(2, 24, 52, 0.56);
+}
+
+html[data-visual-style="honor_glass"] .itsu-card-growth {
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.82) 0%, rgba(255, 255, 255, 0.16) 32%, transparent 60%),
+    linear-gradient(148deg, rgba(236, 253, 245, 0.92) 0%, rgba(196, 244, 224, 0.78) 100%);
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  border-color: rgba(110, 231, 183, 0.62);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.96),
+    0 10px 26px rgba(4, 120, 87, 0.12);
+}
+
+html.dark[data-visual-style="honor_glass"] .itsu-card-growth {
+  background-image:
+    linear-gradient(180deg, rgba(167, 243, 208, 0.22) 0%, rgba(52, 211, 153, 0.05) 34%, transparent 62%),
+    linear-gradient(148deg, rgba(12, 46, 48, 0.84) 0%, rgba(9, 36, 36, 0.8) 100%);
+  border-color: rgba(52, 211, 153, 0.34);
+  box-shadow:
+    inset 0 1.5px 0 rgba(167, 243, 208, 0.32),
+    0 14px 34px rgba(2, 28, 28, 0.56);
+}
+
+html[data-visual-style="honor_glass"] .itsu-card-sovereign {
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.82) 0%, rgba(255, 255, 255, 0.18) 32%, transparent 60%),
+    linear-gradient(148deg, rgba(244, 248, 254, 0.92) 0%, rgba(218, 230, 246, 0.8) 100%);
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  border-color: rgba(148, 163, 184, 0.48);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.96),
+    0 10px 26px rgba(15, 23, 42, 0.1);
+}
+
+html.dark[data-visual-style="honor_glass"] .itsu-card-sovereign {
+  background-image:
+    linear-gradient(180deg, rgba(224, 242, 254, 0.2) 0%, rgba(148, 163, 184, 0.05) 34%, transparent 62%),
+    linear-gradient(148deg, rgba(20, 41, 68, 0.86) 0%, rgba(12, 29, 52, 0.82) 100%);
+  border-color: rgba(148, 163, 184, 0.3);
+  box-shadow:
+    inset 0 1.5px 0 rgba(224, 242, 254, 0.28),
+    0 14px 34px rgba(0, 4, 14, 0.56);
+}
+
+/* Overhead glass dome sheen on dark Hero & identity banners */
+html[data-visual-style="honor_glass"] .itsu-gradient-bg {
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.24) 0%,
+      rgba(255, 255, 255, 0.07) 26%,
+      rgba(255, 255, 255, 0) 56%
+    ),
+    var(--itsu-hero-gradient, linear-gradient(135deg, #0F172A 0%, #0C3051 34%, #0369A1 72%, #047857 100%));
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.38),
+    inset 0 -1px 0 rgba(56, 189, 248, 0.24),
+    0 16px 38px rgba(15, 23, 42, 0.22);
+}
+
+/* Desktop hover lift + subtle rim bloom */
+@media (hover: hover) and (pointer: fine) {
+  html[data-visual-style="honor_glass"] .itsu-card-hover:hover {
+    transform: translateY(-3px);
+    box-shadow:
+      inset 0 1.5px 0 rgba(255, 255, 255, 0.98),
+      0 18px 40px rgba(2, 132, 199, 0.16),
+      0 4px 12px rgba(16, 185, 129, 0.08);
+  }
+
+  html.dark[data-visual-style="honor_glass"] .itsu-card-hover:hover {
+    box-shadow:
+      inset 0 1.5px 0 rgba(224, 242, 254, 0.42),
+      0 18px 44px rgba(0, 6, 20, 0.62),
+      0 0 0 1px rgba(56, 189, 248, 0.36);
+  }
+}
+
+/* 5. Glossy Honor-Style Jewel Glass Buttons (Header, Hero, Auth & Actions) */
+html[data-visual-style="honor_glass"] .itsu-btn-theme,
+html[data-visual-style="honor_glass"] .itsu-btn-primary,
+html[data-visual-style="honor_glass"] .itsu-emerald-btn,
+html[data-visual-style="honor_glass"] .itsu-btn-theme-gradient,
+html[data-visual-style="honor_glass"] .itsu-btn-growth-gradient,
+html[data-visual-style="honor_glass"] .itsu-btn-sovereign-gradient {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.56),
+    inset 0 -1.5px 0 rgba(2, 6, 23, 0.18),
+    0 8px 22px rgba(2, 132, 199, 0.28);
+  transition:
+    transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-position 260ms ease,
+    box-shadow 180ms ease,
+    filter 140ms ease;
+}
+
+/* Overhead glossy cap light descending onto button face */
+html[data-visual-style="honor_glass"] .itsu-btn-theme::before,
+html[data-visual-style="honor_glass"] .itsu-btn-primary::before,
+html[data-visual-style="honor_glass"] .itsu-emerald-btn::before,
+html[data-visual-style="honor_glass"] .itsu-btn-theme-gradient::before,
+html[data-visual-style="honor_glass"] .itsu-btn-growth-gradient::before,
+html[data-visual-style="honor_glass"] .itsu-btn-sovereign-gradient::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 46% 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.42) 0%,
+    rgba(255, 255, 255, 0.1) 68%,
+    rgba(255, 255, 255, 0) 100%
+  );
+}
+
+/* Diagonal glass light sheen sweeping smoothly across button on hover/focus */
+html[data-visual-style="honor_glass"] .itsu-btn-theme::after,
+html[data-visual-style="honor_glass"] .itsu-btn-primary::after,
+html[data-visual-style="honor_glass"] .itsu-emerald-btn::after,
+html[data-visual-style="honor_glass"] .itsu-btn-theme-gradient::after,
+html[data-visual-style="honor_glass"] .itsu-btn-growth-gradient::after,
+html[data-visual-style="honor_glass"] .itsu-btn-sovereign-gradient::after {
+  content: "";
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: -55%;
+  width: 42%;
+  pointer-events: none;
+  background: linear-gradient(
+    112deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.42) 50%,
+    transparent 100%
+  );
+  transform: translateX(0) skewX(-18deg);
+  transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html[data-visual-style="honor_glass"] .itsu-btn-theme:hover::after,
+html[data-visual-style="honor_glass"] .itsu-btn-primary:hover::after,
+html[data-visual-style="honor_glass"] .itsu-emerald-btn:hover::after,
+html[data-visual-style="honor_glass"] .itsu-btn-theme-gradient:hover::after,
+html[data-visual-style="honor_glass"] .itsu-btn-growth-gradient:hover::after,
+html[data-visual-style="honor_glass"] .itsu-btn-sovereign-gradient:hover::after {
+  transform: translateX(390%) skewX(-18deg);
+}
+
+html[data-visual-style="honor_glass"] .itsu-btn-theme:active:not(:disabled),
+html[data-visual-style="honor_glass"] .itsu-btn-primary:active:not(:disabled),
+html[data-visual-style="honor_glass"] .itsu-emerald-btn:active:not(:disabled),
+html[data-visual-style="honor_glass"] .itsu-btn-theme-gradient:active:not(:disabled),
+html[data-visual-style="honor_glass"] .itsu-btn-growth-gradient:active:not(:disabled),
+html[data-visual-style="honor_glass"] .itsu-btn-sovereign-gradient:active:not(:disabled) {
+  transform: scale(0.945) translateY(1.5px);
+  filter: brightness(0.95);
+  box-shadow:
+    inset 0 2px 6px rgba(2, 6, 23, 0.28),
+    0 3px 10px rgba(2, 132, 199, 0.22);
+}
+
+/* Frosted glass soft & header icon buttons */
+html[data-visual-style="honor_glass"] .itsu-btn-soft-theme,
+html[data-visual-style="honor_glass"] .itsu-btn-surface-tint {
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -1px 0 rgba(2, 132, 199, 0.1),
+    0 4px 12px rgba(15, 23, 42, 0.08);
+  transition: transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1), background-image 180ms ease, border-color 180ms ease;
+}
+
+html.dark[data-visual-style="honor_glass"] .itsu-btn-soft-theme,
+html.dark[data-visual-style="honor_glass"] .itsu-btn-surface-tint {
+  background-image: linear-gradient(
+    180deg,
+    rgba(186, 230, 253, 0.2) 0%,
+    rgba(14, 38, 66, 0.72) 55%,
+    rgba(10, 40, 42, 0.74) 100%
+  );
+  border-color: rgba(125, 211, 252, 0.28);
+  box-shadow:
+    inset 0 1.5px 0 rgba(224, 242, 254, 0.3),
+    0 6px 16px rgba(0, 4, 14, 0.42);
+}
+
+html[data-visual-style="honor_glass"] .itsu-btn-soft-theme:active:not(:disabled),
+html[data-visual-style="honor_glass"] .itsu-btn-surface-tint:active:not(:disabled),
+html[data-visual-style="honor_glass"] .itsu-btn-hero-glass:active:not(:disabled) {
+  transform: scale(0.93);
+}
+
+html[data-visual-style="honor_glass"] .itsu-btn-hero-glass {
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.34) 0%,
+    rgba(255, 255, 255, 0.14) 55%,
+    rgba(56, 189, 248, 0.16) 100%
+  );
+  border-color: rgba(255, 255, 255, 0.48);
+  backdrop-filter: blur(16px) saturate(170%);
+  -webkit-backdrop-filter: blur(16px) saturate(170%);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.62),
+    0 8px 20px rgba(2, 6, 23, 0.24);
+  transition: transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1), background-image 180ms ease;
+}
+
+/* 6. Frosted Tinted Glass Auth Modal & Dropdown Menus */
+html[data-visual-style="honor_glass"] .itsu-glass-sheet {
+  background-color: rgba(244, 250, 255, 0.84);
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.86) 0%, rgba(255, 255, 255, 0.2) 30%, transparent 60%),
+    linear-gradient(148deg, rgba(238, 247, 255, 0.92) 0%, rgba(228, 248, 241, 0.88) 100%);
+  backdrop-filter: blur(28px) saturate(185%);
+  -webkit-backdrop-filter: blur(28px) saturate(185%);
+  border-color: rgba(255, 255, 255, 0.9);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.98),
+    0 24px 60px rgba(15, 23, 42, 0.24);
+}
+
+html.dark[data-visual-style="honor_glass"] .itsu-glass-sheet {
+  background-color: rgba(9, 24, 44, 0.82);
+  background-image:
+    linear-gradient(180deg, rgba(186, 230, 253, 0.22) 0%, rgba(56, 189, 248, 0.04) 30%, transparent 60%),
+    linear-gradient(148deg, rgba(14, 36, 64, 0.88) 0%, rgba(8, 34, 36, 0.88) 100%);
+  border-color: rgba(186, 230, 253, 0.28);
+  box-shadow:
+    inset 0 1.5px 0 rgba(224, 242, 254, 0.32),
+    0 28px 70px rgba(0, 4, 14, 0.72);
+}
+
+/* 7. Desktop Ambient Cursor Spotlight on Showcase Glass Cards */
+@media (hover: hover) and (pointer: fine) {
+  html[data-visual-style="honor_glass"]:not([data-motion="lite"]) .itsu-card-hover {
+    position: relative;
+  }
+
+  html[data-visual-style="honor_glass"]:not([data-motion="lite"]) .itsu-card-hover::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 220ms ease;
+    background: radial-gradient(
+      260px circle at var(--itsu-mx, 50%) var(--itsu-my, 20%),
+      rgba(56, 189, 248, 0.18),
+      rgba(16, 185, 129, 0.08) 45%,
+      transparent 72%
+    );
+  }
+
+  html[data-visual-style="honor_glass"]:not([data-motion="lite"]) .itsu-card-hover:hover::after {
+    opacity: 1;
+  }
+}
+
+/* 8. Respect Lite Motion Mode (keep tinted color gradients, drop heavy blur) */
+html[data-visual-style="honor_glass"][data-motion="lite"] header.sticky.top-0,
+html[data-visual-style="honor_glass"][data-motion="lite"] nav[aria-label="شريط التنقل السريع للهاتف"],
+html[data-visual-style="honor_glass"][data-motion="lite"] .itsu-surface-card,
+html[data-visual-style="honor_glass"][data-motion="lite"] .itsu-glass-card,
+html[data-visual-style="honor_glass"][data-motion="lite"] .itsu-panel-tinted,
+html[data-visual-style="honor_glass"][data-motion="lite"] .itsu-card-news,
+html[data-visual-style="honor_glass"][data-motion="lite"] .itsu-card-growth,
+html[data-visual-style="honor_glass"][data-motion="lite"] .itsu-card-sovereign,
+html[data-visual-style="honor_glass"][data-motion="lite"] .itsu-glass-sheet {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* 9. Safety: Printable Sheets, Certificates & Tables stay crisp & opaque */
+@media print {
+  html[data-visual-style="honor_glass"] .itsu-theme-bg,
+  html[data-visual-style="honor_glass"] .itsu-surface-card,
+  html[data-visual-style="honor_glass"] .itsu-glass-card {
+    background: #FFFFFF !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: none !important;
+  }
+}
+
+html[data-visual-style="honor_glass"] .itsu-printable-a4,
+html[data-visual-style="honor_glass"] .itsu-printable-landscape,
+html[data-visual-style="honor_glass"] .itsu-fullpage-sheet,
+html[data-visual-style="honor_glass"] .itsu-certificate-sheet,
+html[data-visual-style="honor_glass"] .itsu-keep-light {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Honor-style subtle spring press across all interactive buttons */
+html[data-visual-style="honor_glass"] button:not(:disabled) {
+  transition-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition-duration: 180ms;
+}
+
+html[data-visual-style="honor_glass"] button:active:not(:disabled) {
+  scale: 0.955;
+}

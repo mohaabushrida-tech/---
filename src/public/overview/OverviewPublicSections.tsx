@@ -261,7 +261,7 @@ export function OverviewPublicSections({
                 >
                   <div>
                     <div className="h-24 w-full itsu-gradient-bg p-4 flex flex-col justify-between relative overflow-hidden">
-                      <div className="absolute inset-0 itsu-hex-grid opacity-20 pointer-events-none" aria-hidden="true" />
+                      <div className="absolute inset-0 itsu-hex-grid opacity-55 pointer-events-none" aria-hidden="true" />
                       <div className="relative flex items-center justify-between text-[11px] font-bold text-[#7DD3FC]">
                         <span>{ini.category}</span>
                         <span className="px-2 py-0.5 rounded bg-white/15 text-white">متاح الآن</span>
@@ -635,7 +635,7 @@ export function OverviewPublicSections({
         >
           {resolvedHome.displaySystem !== 'clean_editorial' && (
             <div
-              className="pointer-events-none absolute top-0 left-0 w-56 h-56 itsu-hex-grid opacity-30"
+              className="pointer-events-none absolute top-0 left-0 w-56 h-56 itsu-hex-grid opacity-60"
               aria-hidden="true"
             />
           )}

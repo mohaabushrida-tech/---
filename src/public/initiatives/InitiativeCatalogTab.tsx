@@ -231,7 +231,7 @@ export function InitiativeCatalogTab({
                   }`}
                 >
                   <div className="relative itsu-gradient-bg px-5 py-4 flex items-center justify-between gap-2 overflow-hidden">
-                    <div className="pointer-events-none absolute inset-0 itsu-hex-grid opacity-20" aria-hidden="true" />
+                    <div className="pointer-events-none absolute inset-0 itsu-hex-grid opacity-55" aria-hidden="true" />
                     <span className="relative text-xs font-bold text-[#7DD3FC]">{ini.category}</span>
                     <span className="relative px-2 py-0.5 rounded-md bg-white/15 border border-white/20 text-[11px] font-bold text-white">
                       {isWaitlistMode ? 'مكتملة · انتظار مفتوح' : getInitiativeStatusLabel(ini.status)}
