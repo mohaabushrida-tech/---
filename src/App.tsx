@@ -415,27 +415,6 @@ function ItsuPortalApp() {
     applyVisualStyleToDocument(visualStyle);
   }, [visualStyle]);
 
-  useEffect(() => {
-    if (
-      visualStyle !== 'honor_glass' ||
-      isManualLite ||
-      typeof window === 'undefined' ||
-      !window.matchMedia?.('(hover: hover) and (pointer: fine)').matches
-    ) {
-      return;
-    }
-    const handlePointerMove = (e: PointerEvent) => {
-      const target = e.target as HTMLElement | null;
-      const card = target?.closest('.itsu-card-hover') as HTMLElement | null;
-      if (!card) return;
-      const rect = card.getBoundingClientRect();
-      card.style.setProperty('--itsu-mx', `${e.clientX - rect.left}px`);
-      card.style.setProperty('--itsu-my', `${e.clientY - rect.top}px`);
-    };
-    document.addEventListener('pointermove', handlePointerMove, { passive: true });
-    return () => document.removeEventListener('pointermove', handlePointerMove);
-  }, [visualStyle, isManualLite]);
-
   const handleToggleColorMode = useCallback(() => {
     setColorMode((prev) => persistColorMode(toggleColorMode(prev)));
   }, []);

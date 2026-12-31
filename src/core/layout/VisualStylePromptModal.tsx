@@ -133,23 +133,24 @@ export function VisualStylePromptModal({
                   : 'border-[#E2E8F0] dark:border-[#203959] bg-[#F8FAFC] dark:bg-[#102238] hover:border-[#0284C7]/60'
               }`}
             >
-              {/* Mini preview — airy translucent frosted glass (Apple / Telegram / HyperOS) */}
+              {/* Mini preview — Telegram selective Liquid Glass (flat card + glass pill dock & button) */}
               <div
                 aria-hidden="true"
-                className="relative h-24 rounded-xl overflow-hidden border border-white/70 dark:border-white/15 bg-gradient-to-br from-[#D9EEFF] via-[#EDF5FC] to-[#D4F3E8] dark:from-[#0A2544] dark:via-[#07162B] dark:to-[#082E2D] p-2.5 flex flex-col justify-between"
+                className="relative h-24 rounded-xl overflow-hidden border border-[#DCE7F2] dark:border-[#1E3552] bg-[#F3F7FB] dark:bg-[#07111F] p-2.5 flex flex-col justify-between"
               >
-                <div className="h-3.5 rounded-md bg-white/55 dark:bg-white/10 border border-white/75 dark:border-white/15 backdrop-blur-md px-1.5 flex items-center justify-between">
-                  <span className="w-8 h-1.5 rounded-full bg-[#0284C7]/75" />
-                  <span className="w-3 h-1.5 rounded-full bg-[#10B981]/75" />
+                <div className="h-3.5 rounded-full bg-white/70 dark:bg-[#0E1C2F]/70 border border-[#0F172A]/10 dark:border-white/15 backdrop-blur-md px-2 flex items-center justify-between">
+                  <span className="w-8 h-1.5 rounded-full bg-[#0284C7]" />
+                  <span className="w-3 h-1.5 rounded-full bg-[#10B981]" />
                 </div>
-                <div className="h-8 rounded-lg bg-gradient-to-l from-[#047857]/85 via-[#0369A1]/85 to-[#0F172A]/85 border border-white/25 backdrop-blur-md shadow-[0_4px_12px_rgba(15,23,42,0.12)] flex items-center justify-end px-2.5">
-                  <span className="w-12 h-1.5 rounded-full bg-white/80" />
+                <div className="h-8 rounded-lg bg-white dark:bg-[#0D1B2E] border border-[#DCE7F2] dark:border-[#1E3552] flex items-center justify-between px-2">
+                  <span className="w-12 h-1.5 rounded-full bg-[#0F172A]/75 dark:bg-white/80" />
+                  <span className="w-7 h-3 rounded-full bg-[#0369A1] border border-white/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]" />
                 </div>
-                {/* Sleek translucent bottom glass bar */}
-                <div className="mx-1.5 h-4 rounded-md bg-white/55 dark:bg-white/10 border border-white/75 dark:border-white/15 backdrop-blur-md shadow-[0_3px_10px_rgba(15,23,42,0.08)] flex items-center justify-around px-2">
-                  <span className="w-5 h-2 rounded-sm bg-white/75 dark:bg-[#38BDF8]/30 border border-[#0284C7]/20" />
-                  <span className="w-2.5 h-1 rounded-full bg-[#475569]/40 dark:bg-white/35" />
-                  <span className="w-2.5 h-1 rounded-full bg-[#475569]/40 dark:bg-white/35" />
+                {/* Floating rounded pill glass toolbar */}
+                <div className="mx-1 h-4 rounded-full bg-white/72 dark:bg-[#0E1C2F]/72 border border-[#0F172A]/10 dark:border-white/15 backdrop-blur-md shadow-[0_3px_10px_rgba(15,23,42,0.1)] flex items-center justify-around px-2">
+                  <span className="w-5 h-2 rounded-full bg-[#0284C7]/15 border border-[#0284C7]/25" />
+                  <span className="w-2.5 h-1 rounded-full bg-[#475569]/45 dark:bg-white/40" />
+                  <span className="w-2.5 h-1 rounded-full bg-[#475569]/45 dark:bg-white/40" />
                 </div>
               </div>
 
@@ -157,10 +158,10 @@ export function VisualStylePromptModal({
                 <div className="space-y-0.5">
                   <div className="flex items-center gap-1.5 font-display text-sm font-extrabold text-[#0F172A] dark:text-[#F1F5F9]">
                     <Sparkles className="w-4 h-4 text-[#047857] dark:text-[#34D399]" aria-hidden="true" />
-                    <span>زجاجي خفيف</span>
+                    <span>زجاج سائل</span>
                   </div>
                   <p className="text-[11.5px] text-[#475569] dark:text-[#94A3B8] leading-snug">
-                    شفافية ناعمة مدموجة بالألوان بحواف رفيعة وحركة سلسة.
+                    بطاقات صافية، وزجاج انتقائي للأزرار والشريط العائم فقط.
                   </p>
                 </div>
                 <span
@@ -184,7 +185,7 @@ export function VisualStylePromptModal({
           >
             <Check className="w-4 h-4" aria-hidden="true" />
             <span>
-              {isGlass ? 'اعتماد الزجاج الخفيف والمتابعة' : 'اعتماد العرض الكلاسيكي والمتابعة'}
+              {isGlass ? 'اعتماد الزجاج السائل والمتابعة' : 'اعتماد العرض الكلاسيكي والمتابعة'}
             </span>
           </button>
         </div>
