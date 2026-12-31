@@ -428,7 +428,7 @@ export function TopBar({
                             }`}
                           >
                             <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-                            <span>زجاجي حي</span>
+                            <span>زجاجي خفيف</span>
                           </button>
                         </div>
                       </div>
@@ -1074,7 +1074,7 @@ export function TopBar({
                     }`}
                   >
                     <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>زجاجي حي</span>
+                    <span>زجاجي خفيف</span>
                   </button>
                 </div>
               </div>

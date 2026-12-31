@@ -133,23 +133,23 @@ export function VisualStylePromptModal({
                   : 'border-[#E2E8F0] dark:border-[#203959] bg-[#F8FAFC] dark:bg-[#102238] hover:border-[#0284C7]/60'
               }`}
             >
-              {/* Mini preview — Honor tinted frosted glass + floating capsule bar */}
+              {/* Mini preview — airy translucent frosted glass (Apple / Telegram / HyperOS) */}
               <div
                 aria-hidden="true"
-                className="relative h-24 rounded-xl overflow-hidden border border-white/80 dark:border-[#38BDF8]/30 bg-gradient-to-br from-[#BFE4FF] via-[#DCEFFF] to-[#BCEFD9] dark:from-[#0C2F56] dark:via-[#081F38] dark:to-[#093632] p-2.5 flex flex-col justify-between"
+                className="relative h-24 rounded-xl overflow-hidden border border-white/70 dark:border-white/15 bg-gradient-to-br from-[#D9EEFF] via-[#EDF5FC] to-[#D4F3E8] dark:from-[#0A2544] dark:via-[#07162B] dark:to-[#082E2D] p-2.5 flex flex-col justify-between"
               >
-                <div className="h-3.5 rounded-lg bg-gradient-to-b from-white/95 to-white/60 dark:from-[#BAE6FD]/35 dark:to-[#0E2B4A]/70 border border-white/90 dark:border-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.95)] px-1.5 flex items-center justify-between">
-                  <span className="w-8 h-1.5 rounded-full bg-[#0284C7]" />
-                  <span className="w-3 h-1.5 rounded-full bg-[#10B981]" />
+                <div className="h-3.5 rounded-md bg-white/55 dark:bg-white/10 border border-white/75 dark:border-white/15 backdrop-blur-md px-1.5 flex items-center justify-between">
+                  <span className="w-8 h-1.5 rounded-full bg-[#0284C7]/75" />
+                  <span className="w-3 h-1.5 rounded-full bg-[#10B981]/75" />
                 </div>
-                <div className="h-8 rounded-xl bg-gradient-to-b from-[#38BDF8]/90 via-[#0369A1]/95 to-[#047857]/95 border border-white/50 shadow-[inset_0_2px_0_rgba(255,255,255,0.65),0_4px_10px_rgba(2,132,199,0.28)] flex items-center justify-end px-2.5">
-                  <span className="w-12 h-2 rounded-full bg-white/90 shadow-xs" />
+                <div className="h-8 rounded-lg bg-gradient-to-l from-[#047857]/85 via-[#0369A1]/85 to-[#0F172A]/85 border border-white/25 backdrop-blur-md shadow-[0_4px_12px_rgba(15,23,42,0.12)] flex items-center justify-end px-2.5">
+                  <span className="w-12 h-1.5 rounded-full bg-white/80" />
                 </div>
-                {/* Floating capsule bottom dock preview */}
-                <div className="mx-3 h-4 rounded-full bg-gradient-to-b from-white/92 to-[#D6F0FF]/78 dark:from-[#BAE6FD]/30 dark:to-[#0B2D44]/85 border border-white/95 dark:border-[#7DD3FC]/35 shadow-[0_3px_8px_rgba(2,132,199,0.22)] flex items-center justify-around px-2">
-                  <span className="w-5 h-2 rounded-full bg-gradient-to-b from-white to-[#7DD3FC]/80 border border-[#0284C7]/25" />
-                  <span className="w-2.5 h-1 rounded-full bg-[#475569]/45 dark:bg-white/40" />
-                  <span className="w-2.5 h-1 rounded-full bg-[#475569]/45 dark:bg-white/40" />
+                {/* Sleek translucent bottom glass bar */}
+                <div className="mx-1.5 h-4 rounded-md bg-white/55 dark:bg-white/10 border border-white/75 dark:border-white/15 backdrop-blur-md shadow-[0_3px_10px_rgba(15,23,42,0.08)] flex items-center justify-around px-2">
+                  <span className="w-5 h-2 rounded-sm bg-white/75 dark:bg-[#38BDF8]/30 border border-[#0284C7]/20" />
+                  <span className="w-2.5 h-1 rounded-full bg-[#475569]/40 dark:bg-white/35" />
+                  <span className="w-2.5 h-1 rounded-full bg-[#475569]/40 dark:bg-white/35" />
                 </div>
               </div>
 
@@ -157,10 +157,10 @@ export function VisualStylePromptModal({
                 <div className="space-y-0.5">
                   <div className="flex items-center gap-1.5 font-display text-sm font-extrabold text-[#0F172A] dark:text-[#F1F5F9]">
                     <Sparkles className="w-4 h-4 text-[#047857] dark:text-[#34D399]" aria-hidden="true" />
-                    <span>زجاجي حي</span>
+                    <span>زجاجي خفيف</span>
                   </div>
                   <p className="text-[11.5px] text-[#475569] dark:text-[#94A3B8] leading-snug">
-                    زجاج مدموج بالألوان مع إضاءة نازلة وشريط عائم ولمس مرن.
+                    شفافية ناعمة مدموجة بالألوان بحواف رفيعة وحركة سلسة.
                   </p>
                 </div>
                 <span
@@ -184,7 +184,7 @@ export function VisualStylePromptModal({
           >
             <Check className="w-4 h-4" aria-hidden="true" />
             <span>
-              {isGlass ? 'اعتماد الزجاج الحي والمتابعة' : 'اعتماد العرض الكلاسيكي والمتابعة'}
+              {isGlass ? 'اعتماد الزجاج الخفيف والمتابعة' : 'اعتماد العرض الكلاسيكي والمتابعة'}
             </span>
           </button>
         </div>
