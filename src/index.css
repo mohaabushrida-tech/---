@@ -3,7 +3,6 @@
 @import "./styles/effectsAndMotion.css";
 @import "./styles/printAndCards.css";
 @import "./styles/studioThemes.css";
-@import "./styles/honorGlass.css";
 @custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {

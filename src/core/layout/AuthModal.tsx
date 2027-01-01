@@ -360,7 +360,7 @@ export function AuthModal({
       <div
         ref={modalCardRef}
         tabIndex={-1}
-        className="itsu-sheet-enter itsu-glass-sheet w-full sm:max-w-lg max-h-[90dvh] flex flex-col bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-t-2xl sm:rounded-2xl overflow-hidden shadow-xl pb-[env(safe-area-inset-bottom)] sm:pb-0 focus:outline-none"
+        className="itsu-sheet-enter w-full sm:max-w-lg max-h-[90dvh] flex flex-col bg-white dark:bg-[#0E1C2F] border border-[#E2E8F0] dark:border-[#203959] rounded-t-2xl sm:rounded-2xl overflow-hidden shadow-xl pb-[env(safe-area-inset-bottom)] sm:pb-0 focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header with Tri-Brand Blended Gradient */}
