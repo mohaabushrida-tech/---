@@ -31,8 +31,10 @@ import { PortalProvider, type PortalContextValue } from './context/PortalContext
 import { MotionConfig } from 'motion/react';
 import { ToastProvider } from './core/ui/ToastProvider';
 import { TopBar } from './core/layout/TopBar';
+import { UiPreviewSwitcher } from './core/layout/UiPreviewSwitcher';
 import { WelcomeIntroOverlay } from './public/overview/WelcomeIntroOverlay';
 import { MotionPreferenceProvider, useMotionPreference } from './hooks/useMotionPreference';
+import { UiPreviewProvider } from './hooks/useUiPreview';
 import {
   readPrefersReducedMotion,
   readWelcomeIntroSeen,
@@ -1072,7 +1074,7 @@ function ItsuPortalApp() {
   );
 
   return (
-    <div className="min-h-screen itsu-theme-bg flex flex-col overflow-x-clip pb-[calc(3.75rem+env(safe-area-inset-bottom))] lg:pb-0">
+    <div className="min-h-screen itsu-theme-bg flex flex-col overflow-x-clip">
       {showWelcomeIntro && (
         <WelcomeIntroOverlay
           brandName={brandIdentity?.unionName}
@@ -1211,6 +1213,8 @@ function ItsuPortalApp() {
         canViewShowcase={visibleSections.includes('showcase')}
         onNavigate={navigateToSection}
       />
+
+      <UiPreviewSwitcher />
     </div>
   );
 }
@@ -1219,13 +1223,15 @@ export default function App() {
   return (
     <ErrorBoundary>
       <MotionPreferenceProvider>
-        <MotionConfig reducedMotion="user">
-          <ConfirmDialogProvider>
-            <ToastProvider>
-              <ItsuPortalApp />
-            </ToastProvider>
-          </ConfirmDialogProvider>
-        </MotionConfig>
+        <UiPreviewProvider>
+          <MotionConfig reducedMotion="user">
+            <ConfirmDialogProvider>
+              <ToastProvider>
+                <ItsuPortalApp />
+              </ToastProvider>
+            </ConfirmDialogProvider>
+          </MotionConfig>
+        </UiPreviewProvider>
       </MotionPreferenceProvider>
     </ErrorBoundary>
   );

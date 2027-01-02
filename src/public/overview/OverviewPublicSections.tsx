@@ -35,7 +35,11 @@ import type { ResolvedHomeCustomization } from '../../utils/portal/homeConfig';
 import type { MonthlyPerformanceReport, ResolvedPublicMetricsDisplay } from '../../utils/management/metrics';
 import { CommitteeMarker } from '../../core/ui/CommitteeMarker';
 import { EmptyState } from '../../core/ui/EmptyState';
-import { AnimatedMetricValue } from '../../core/ui/MotionPrimitives';
+import {
+  AnimatedMetricValue,
+  StaggerGrid,
+  StaggerItem,
+} from '../../core/ui/MotionPrimitives';
 
 function getNewsCategoryVisual(category: NewsCategory) {
   switch (category) {
@@ -129,46 +133,47 @@ export function OverviewPublicSections({
 
     return (
       <section aria-label={heading.title} className="space-y-3">
-        <div
+        <StaggerGrid
           className={`itsu-panel-tinted border ${radiusClass} overflow-hidden grid ${gridColsClass} divide-y sm:divide-y-0 sm:divide-x sm:divide-x-reverse divide-[#C7E3FA] dark:divide-[#203959]`}
         >
           {visibleCards.map((card, index) => {
             const Icon = SERVICE_ICONS[card.id] ?? ShieldCheck;
             const stepNum = String(index + 1).padStart(2, '0');
             return (
-              <button
-                key={card.id}
-                type="button"
-                onClick={() => onCtaAction(card.target)}
-                className="p-4 sm:p-5 text-right transition-colors hover:bg-white/60 dark:hover:bg-[#132944]/70 space-y-3 group flex flex-col justify-between"
-              >
-                <div className="flex items-center justify-between w-full">
-                  <div className="inline-flex items-center gap-2">
-                    <span className="font-mono-tabular text-[11px] font-bold itsu-accent-text">
-                      {stepNum}
-                    </span>
-                    <Icon
-                      className="w-4 h-4 itsu-primary-text group-hover:text-[var(--itsu-interactive-text,#0369A1)] transition-colors"
+              <StaggerItem key={card.id} className="flex">
+                <button
+                  type="button"
+                  onClick={() => onCtaAction(card.target)}
+                  className="w-full p-4 sm:p-5 text-right transition-colors hover:bg-white/60 dark:hover:bg-[#132944]/70 space-y-3 group flex flex-col justify-between"
+                >
+                  <div className="flex items-center justify-between w-full">
+                    <div className="inline-flex items-center gap-2">
+                      <span className="font-mono-tabular text-[11px] font-bold itsu-accent-text">
+                        {stepNum}
+                      </span>
+                      <Icon
+                        className="w-4 h-4 itsu-primary-text group-hover:text-[var(--itsu-interactive-text,#0369A1)] transition-colors"
+                        aria-hidden="true"
+                      />
+                    </div>
+                    <ArrowLeft
+                      className="w-4 h-4 itsu-neutral-text group-hover:-translate-x-0.5 group-hover:text-[var(--itsu-interactive-text,#0369A1)] transition-all"
                       aria-hidden="true"
                     />
                   </div>
-                  <ArrowLeft
-                    className="w-4 h-4 itsu-neutral-text group-hover:-translate-x-0.5 group-hover:text-[var(--itsu-interactive-text,#0369A1)] transition-all"
-                    aria-hidden="true"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <div className="font-display text-sm sm:text-[15px] font-bold itsu-primary-text">
-                    {card.id === 'membership' && isApprovedMember && card.title === 'العضوية ودخول الأعضاء'
-                      ? 'بطاقتي والعضوية'
-                      : card.title}
+                  <div className="space-y-1">
+                    <div className="font-display text-sm sm:text-[15px] font-bold itsu-primary-text">
+                      {card.id === 'membership' && isApprovedMember && card.title === 'العضوية ودخول الأعضاء'
+                        ? 'بطاقتي والعضوية'
+                        : card.title}
+                    </div>
+                    <p className="text-xs itsu-neutral-text leading-relaxed">{card.description}</p>
                   </div>
-                  <p className="text-xs itsu-neutral-text leading-relaxed">{card.description}</p>
-                </div>
-              </button>
+                </button>
+              </StaggerItem>
             );
           })}
-        </div>
+        </StaggerGrid>
 
         <nav
           aria-label="بوابات سريعة للطلبة"
@@ -253,45 +258,46 @@ export function OverviewPublicSections({
           </div>
 
           {openInitiatives.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <StaggerGrid className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {openInitiatives.map((ini) => (
-                <article
-                  key={ini.id}
-                  className={`group itsu-glass-card border itsu-card-hover transition-all ${radiusClass} overflow-hidden flex flex-col justify-between hover:shadow-[0_12px_30px_rgba(2,132,199,0.1)]`}
-                >
-                  <div>
-                    <div className="h-24 w-full itsu-gradient-bg p-4 flex flex-col justify-between relative overflow-hidden">
-                      <div className="absolute inset-0 itsu-hex-grid opacity-55 pointer-events-none" aria-hidden="true" />
-                      <div className="relative flex items-center justify-between text-[11px] font-bold text-[#7DD3FC]">
-                        <span>{ini.category}</span>
-                        <span className="px-2 py-0.5 rounded bg-white/15 text-white">متاح الآن</span>
+                <StaggerItem key={ini.id} className="h-full">
+                  <article
+                    className={`h-full group itsu-glass-card border itsu-card-hover transition-all ${radiusClass} overflow-hidden flex flex-col justify-between hover:shadow-[0_12px_30px_rgba(2,132,199,0.1)]`}
+                  >
+                    <div>
+                      <div className="h-24 w-full itsu-gradient-bg p-4 flex flex-col justify-between relative overflow-hidden">
+                        <div className="absolute inset-0 itsu-hex-grid opacity-55 pointer-events-none" aria-hidden="true" />
+                        <div className="relative flex items-center justify-between text-[11px] font-bold text-[#7DD3FC]">
+                          <span>{ini.category}</span>
+                          <span className="px-2 py-0.5 rounded bg-white/15 text-white">متاح الآن</span>
+                        </div>
+                        <div className="relative text-xs font-semibold text-white/90 truncate">
+                          {ini.committeeName}
+                        </div>
                       </div>
-                      <div className="relative text-xs font-semibold text-white/90 truncate">
-                        {ini.committeeName}
+                      <div className="p-4 sm:p-5 space-y-2">
+                        <h3 className="font-display text-base font-extrabold itsu-primary-text leading-snug line-clamp-2">
+                          {ini.title}
+                        </h3>
+                        <p className="text-xs itsu-neutral-text leading-relaxed line-clamp-2">
+                          {ini.description}
+                        </p>
                       </div>
                     </div>
-                    <div className="p-4 sm:p-5 space-y-2">
-                      <h3 className="font-display text-base font-extrabold itsu-primary-text leading-snug line-clamp-2">
-                        {ini.title}
-                      </h3>
-                      <p className="text-xs itsu-neutral-text leading-relaxed line-clamp-2">
-                        {ini.description}
-                      </p>
+                    <div className="px-4 sm:px-5 pb-4 pt-2">
+                      <button
+                        type="button"
+                        onClick={() => onNavigate('initiatives')}
+                        className="w-full min-h-[42px] px-4 rounded-xl itsu-btn-growth-gradient text-xs font-bold inline-flex items-center justify-center gap-1.5"
+                      >
+                        <span>التسجيل في المبادرة</span>
+                        <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                      </button>
                     </div>
-                  </div>
-                  <div className="px-4 sm:px-5 pb-4 pt-2">
-                    <button
-                      type="button"
-                      onClick={() => onNavigate('initiatives')}
-                      className="w-full min-h-[42px] px-4 rounded-xl itsu-btn-growth-gradient text-xs font-bold inline-flex items-center justify-center gap-1.5"
-                    >
-                      <span>التسجيل في المبادرة</span>
-                      <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-                    </button>
-                  </div>
-                </article>
+                  </article>
+                </StaggerItem>
               ))}
-            </div>
+            </StaggerGrid>
           ) : (
             <div
               className={`itsu-panel-tinted border ${radiusClass} p-5 sm:p-6 grid grid-cols-1 md:grid-cols-3 gap-5 items-center`}
@@ -377,7 +383,7 @@ export function OverviewPublicSections({
                   upcomingEvents.length > 0 ? 'lg:col-span-7 space-y-3' : 'lg:col-span-12 space-y-3'
                 }
               >
-                <div
+                <StaggerGrid
                   className={`grid grid-cols-1 ${
                     upcomingEvents.length > 0 ? 'sm:grid-cols-2' : 'md:grid-cols-3'
                   } gap-4`}
@@ -387,11 +393,12 @@ export function OverviewPublicSections({
                     const CatIcon = catVis.icon;
                     const isLeadEditorial = idx === 0 && latestNews.length >= 2 && upcomingEvents.length > 0;
                     return (
-                      <article
+                      <StaggerItem
                         key={post.id}
-                        className={`itsu-glass-card border itsu-card-hover transition-all ${radiusClass} overflow-hidden flex flex-col justify-between hover:shadow-[0_12px_28px_rgba(2,132,199,0.1)] ${
-                          isLeadEditorial ? 'sm:col-span-2' : ''
-                        }`}
+                        className={isLeadEditorial ? 'sm:col-span-2 h-full' : 'h-full'}
+                      >
+                      <article
+                        className={`h-full itsu-glass-card border itsu-card-hover transition-all ${radiusClass} overflow-hidden flex flex-col justify-between hover:shadow-[0_12px_28px_rgba(2,132,199,0.1)]`}
                       >
                         <div className={isLeadEditorial && post.imageDataUrl ? 'grid grid-cols-1 sm:grid-cols-12' : ''}>
                           {post.imageDataUrl ? (
@@ -473,9 +480,10 @@ export function OverviewPublicSections({
                           </button>
                         </div>
                       </article>
+                      </StaggerItem>
                     );
                   })}
-                </div>
+                </StaggerGrid>
               </div>
             )}
 
@@ -570,37 +578,38 @@ export function OverviewPublicSections({
           </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {visibleCommittees.map((committee) => (
-            <article
-              key={committee.id}
-              className={`itsu-glass-card border ${radiusClass} p-4 sm:p-5 flex flex-col justify-between gap-3 itsu-card-hover transition-all hover:shadow-[0_10px_24px_rgba(2,132,199,0.08)]`}
-            >
-              <div className="space-y-2">
-                <CommitteeMarker
-                  committeeId={committee.id}
-                  committeeName={committee.name}
-                  compact
-                />
-                <p className="text-[13px] itsu-neutral-text leading-relaxed">
-                  {committee.description}
-                </p>
-              </div>
-              <div className="pt-3 border-t itsu-border-theme flex items-center justify-between text-xs itsu-neutral-text">
-                <span>لجنة طلابية تطوعية</span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    onJoinCommittee ? onJoinCommittee(committee.name) : onNavigate('membership')
-                  }
-                  className="min-h-[40px] px-2 -my-1.5 inline-flex items-center font-semibold itsu-accent-text hover:underline shrink-0"
-                >
-                  انضم للجنة
-                </button>
-              </div>
-            </article>
+            <StaggerItem key={committee.id} className="h-full">
+              <article
+                className={`h-full itsu-glass-card border ${radiusClass} p-4 sm:p-5 flex flex-col justify-between gap-3 itsu-card-hover transition-all hover:shadow-[0_10px_24px_rgba(2,132,199,0.08)]`}
+              >
+                <div className="space-y-2">
+                  <CommitteeMarker
+                    committeeId={committee.id}
+                    committeeName={committee.name}
+                    compact
+                  />
+                  <p className="text-[13px] itsu-neutral-text leading-relaxed">
+                    {committee.description}
+                  </p>
+                </div>
+                <div className="pt-3 border-t itsu-border-theme flex items-center justify-between text-xs itsu-neutral-text">
+                  <span>لجنة طلابية تطوعية</span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onJoinCommittee ? onJoinCommittee(committee.name) : onNavigate('membership')
+                    }
+                    className="min-h-[40px] px-2 -my-1.5 inline-flex items-center font-semibold itsu-accent-text hover:underline shrink-0"
+                  >
+                    انضم للجنة
+                  </button>
+                </div>
+              </article>
+            </StaggerItem>
           ))}
-        </div>
+        </StaggerGrid>
       </section>
     );
   }
@@ -837,13 +846,21 @@ export function OverviewPublicSections({
             compact
           />
         ) : resolvedHome.mediaLayout === 'grid' ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {featuredPhotos.map((photo) => renderPhotoCard(photo))}
-          </div>
+          <StaggerGrid className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {featuredPhotos.map((photo) => (
+              <StaggerItem key={photo.id} className="h-full">
+                {renderPhotoCard(photo)}
+              </StaggerItem>
+            ))}
+          </StaggerGrid>
         ) : resolvedHome.mediaLayout === 'compact' ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {featuredPhotos.map((photo) => renderPhotoCard(photo, 'aspect-[4/3]'))}
-          </div>
+          <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {featuredPhotos.map((photo) => (
+              <StaggerItem key={photo.id} className="h-full">
+                {renderPhotoCard(photo, 'aspect-[4/3]')}
+              </StaggerItem>
+            ))}
+          </StaggerGrid>
         ) : (
           <div className="space-y-5">
             {leadPhoto && (
@@ -914,9 +931,13 @@ export function OverviewPublicSections({
             )}
 
             {secondaryPhotos.length > 0 && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                {secondaryPhotos.map((photo) => renderPhotoCard(photo))}
-              </div>
+              <StaggerGrid className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                {secondaryPhotos.map((photo) => (
+                  <StaggerItem key={photo.id} className="h-full">
+                    {renderPhotoCard(photo)}
+                  </StaggerItem>
+                ))}
+              </StaggerGrid>
             )}
           </div>
         )}

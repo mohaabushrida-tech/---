@@ -1,0 +1,219 @@
+/* ==========================================================================
+   Temporary Local UI Preview Lab (Safe & Reversible)
+   Active ONLY when <html data-ui-preview="refined | editorial | bento">
+   Remove this file + 1 @import line in index.css once a final style is chosen.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. REFINED — Same blended Sky->Emerald identity, cleaner calm spacing
+   -------------------------------------------------------------------------- */
+html[data-ui-preview="refined"] .itsu-hero-backdrop-img {
+  opacity: 0.14 !important;
+}
+
+html[data-ui-preview="refined"] .itsu-hero-hex-overlay {
+  opacity: 0.34 !important;
+}
+
+html[data-ui-preview="refined"] .itsu-glass-card,
+html[data-ui-preview="refined"] .itsu-surface-card {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 2px 10px rgba(15, 23, 42, 0.045);
+}
+
+html.dark[data-ui-preview="refined"] .itsu-glass-card,
+html.dark[data-ui-preview="refined"] .itsu-surface-card {
+  box-shadow:
+    inset 0 1px 0 rgba(125, 211, 252, 0.1),
+    0 6px 20px rgba(2, 6, 23, 0.34);
+}
+
+/* Turn secondary complaint action inside hero into a quiet inline link on mobile */
+@media (max-width: 639px) {
+  html[data-ui-preview="refined"] .itsu-hero-support-btn {
+    border-color: transparent !important;
+    background-color: transparent !important;
+    padding-inline: 0 !important;
+    min-height: 32px !important;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    opacity: 0.92;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   2. EDITORIAL — Clean institutional academic look (flat, sharp, calm)
+   -------------------------------------------------------------------------- */
+html[data-ui-preview="editorial"] .itsu-theme-bg {
+  background-color: #F7F9FC !important;
+  background-image: none !important;
+}
+
+html.dark[data-ui-preview="editorial"] .itsu-theme-bg {
+  background-color: #09111D !important;
+  background-image: none !important;
+}
+
+html[data-ui-preview="editorial"] .itsu-surface-card,
+html[data-ui-preview="editorial"] .itsu-glass-card,
+html[data-ui-preview="editorial"] .itsu-panel-tinted,
+html[data-ui-preview="editorial"] .itsu-card-news,
+html[data-ui-preview="editorial"] .itsu-card-growth,
+html[data-ui-preview="editorial"] .itsu-card-sovereign {
+  background-color: #FFFFFF !important;
+  background-image: none !important;
+  border-color: #D8E2EC !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html.dark[data-ui-preview="editorial"] .itsu-surface-card,
+html.dark[data-ui-preview="editorial"] .itsu-glass-card,
+html.dark[data-ui-preview="editorial"] .itsu-panel-tinted,
+html.dark[data-ui-preview="editorial"] .itsu-card-news,
+html.dark[data-ui-preview="editorial"] .itsu-card-growth,
+html.dark[data-ui-preview="editorial"] .itsu-card-sovereign {
+  background-color: #0E1929 !important;
+  background-image: none !important;
+  border-color: #20324A !important;
+  box-shadow: none !important;
+}
+
+html[data-ui-preview="editorial"] .itsu-card-hover:hover {
+  border-color: #0F172A !important;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06) !important;
+}
+
+html.dark[data-ui-preview="editorial"] .itsu-card-hover:hover {
+  border-color: #38BDF8 !important;
+  box-shadow: none !important;
+}
+
+html[data-ui-preview="editorial"] .itsu-hex-grid,
+html[data-ui-preview="editorial"] .itsu-hex-grid-sky {
+  opacity: 0 !important;
+}
+
+html[data-ui-preview="editorial"] .itsu-btn-theme,
+html[data-ui-preview="editorial"] .itsu-btn-theme-gradient,
+html[data-ui-preview="editorial"] .itsu-btn-growth-gradient {
+  background-image: none !important;
+  background-color: #0F172A !important;
+  box-shadow: none !important;
+}
+
+html.dark[data-ui-preview="editorial"] .itsu-btn-theme,
+html.dark[data-ui-preview="editorial"] .itsu-btn-theme-gradient,
+html.dark[data-ui-preview="editorial"] .itsu-btn-growth-gradient {
+  background-image: none !important;
+  background-color: #0284C7 !important;
+  box-shadow: none !important;
+}
+
+html[data-ui-preview="editorial"] .itsu-btn-soft-theme,
+html[data-ui-preview="editorial"] .itsu-btn-surface-tint {
+  background-image: none !important;
+  background-color: #F8FAFC !important;
+  border-color: #CBD5E1 !important;
+  box-shadow: none !important;
+}
+
+html.dark[data-ui-preview="editorial"] .itsu-btn-soft-theme,
+html.dark[data-ui-preview="editorial"] .itsu-btn-surface-tint {
+  background-image: none !important;
+  background-color: #132236 !important;
+  border-color: #29415E !important;
+  box-shadow: none !important;
+}
+
+html[data-ui-preview="editorial"] header {
+  background-image: none !important;
+  background-color: rgba(255, 255, 255, 0.96) !important;
+  border-bottom-color: #D8E2EC !important;
+  box-shadow: none !important;
+}
+
+html.dark[data-ui-preview="editorial"] header {
+  background-image: none !important;
+  background-color: rgba(9, 17, 29, 0.96) !important;
+  border-bottom-color: #20324A !important;
+  box-shadow: none !important;
+}
+
+/* --------------------------------------------------------------------------
+   3. BENTO — Modern app-like rounded modular grid & tonal elevation
+   -------------------------------------------------------------------------- */
+html[data-ui-preview="bento"] .itsu-theme-bg {
+  background-color: #ECF3F9 !important;
+  background-image:
+    radial-gradient(ellipse 65% 40% at 92% 0%, rgba(14, 165, 233, 0.14) 0%, transparent 65%),
+    radial-gradient(ellipse 60% 45% at 8% 100%, rgba(16, 185, 129, 0.12) 0%, transparent 68%) !important;
+}
+
+html.dark[data-ui-preview="bento"] .itsu-theme-bg {
+  background-color: #060E1A !important;
+  background-image:
+    radial-gradient(ellipse 65% 40% at 92% 0%, rgba(56, 189, 248, 0.14) 0%, transparent 65%),
+    radial-gradient(ellipse 60% 45% at 8% 100%, rgba(52, 211, 153, 0.11) 0%, transparent 68%) !important;
+}
+
+html[data-ui-preview="bento"] .itsu-surface-card,
+html[data-ui-preview="bento"] .itsu-glass-card,
+html[data-ui-preview="bento"] .itsu-card-news,
+html[data-ui-preview="bento"] .itsu-card-growth,
+html[data-ui-preview="bento"] .itsu-card-sovereign {
+  background-color: #FFFFFF !important;
+  background-image: none !important;
+  border-color: rgba(148, 163, 184, 0.22) !important;
+  border-radius: 1.35rem !important;
+  box-shadow:
+    0 4px 18px rgba(15, 23, 42, 0.055),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+}
+
+html.dark[data-ui-preview="bento"] .itsu-surface-card,
+html.dark[data-ui-preview="bento"] .itsu-glass-card,
+html.dark[data-ui-preview="bento"] .itsu-card-news,
+html.dark[data-ui-preview="bento"] .itsu-card-growth,
+html.dark[data-ui-preview="bento"] .itsu-card-sovereign {
+  background-color: #0F1E33 !important;
+  background-image: none !important;
+  border-color: rgba(125, 211, 252, 0.14) !important;
+  border-radius: 1.35rem !important;
+  box-shadow: 0 8px 24px rgba(2, 6, 23, 0.4) !important;
+}
+
+html[data-ui-preview="bento"] .itsu-panel-tinted {
+  border-radius: 1.5rem !important;
+  border-color: rgba(2, 132, 199, 0.18) !important;
+  box-shadow: 0 8px 28px rgba(2, 132, 199, 0.07) !important;
+}
+
+html.dark[data-ui-preview="bento"] .itsu-panel-tinted {
+  border-radius: 1.5rem !important;
+  border-color: rgba(56, 189, 248, 0.16) !important;
+  box-shadow: 0 10px 28px rgba(2, 6, 23, 0.42) !important;
+}
+
+html[data-ui-preview="bento"] .itsu-hex-grid-sky {
+  opacity: 0.25 !important;
+}
+
+html[data-ui-preview="bento"] .itsu-card-hover {
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms ease, border-color 180ms ease !important;
+}
+
+html[data-ui-preview="bento"] .itsu-card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 30px rgba(2, 132, 199, 0.12) !important;
+}
+
+html[data-ui-preview="bento"] .itsu-btn-theme,
+html[data-ui-preview="bento"] .itsu-btn-theme-gradient,
+html[data-ui-preview="bento"] .itsu-btn-growth-gradient,
+html[data-ui-preview="bento"] .itsu-btn-soft-theme,
+html[data-ui-preview="bento"] .itsu-btn-surface-tint {
+  border-radius: 0.9rem !important;
+}

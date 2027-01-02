@@ -22,7 +22,11 @@ import {
   type ResolvedHomeCustomization,
 } from '../../utils/portal/homeConfig';
 import { ItsuMark } from '../../core/ui/ItsuBrand';
-import { Hero3DEmblemStage, LUXURY_EASE } from '../../core/ui/MotionPrimitives';
+import {
+  AnimatedMetricValue,
+  Hero3DEmblemStage,
+  LUXURY_EASE,
+} from '../../core/ui/MotionPrimitives';
 
 interface OverviewHeroSectionProps {
   resolvedHome: ResolvedHomeCustomization;
@@ -259,7 +263,7 @@ export function OverviewHeroSection({
                     isPrimaryBandHero ? 'text-inherit' : 'itsu-primary-text'
                   }`}
                 >
-                  {activeCommitteesCount}
+                  <AnimatedMetricValue value={activeCommitteesCount} />
                 </strong>{' '}
                 لجان
               </span>
@@ -268,7 +272,7 @@ export function OverviewHeroSection({
             <button
               type="button"
               onClick={onNavigateSupport}
-              className={`min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs sm:text-[13px] font-semibold transition-colors whitespace-nowrap ${
+              className={`itsu-hero-support-btn min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs sm:text-[13px] font-semibold transition-colors whitespace-nowrap ${
                 isPrimaryBandHero
                   ? 'border-white/20 bg-white/10 text-white hover:bg-white/18'
                   : 'border-[#CBD5E1] dark:border-[#244062] bg-white/75 dark:bg-[#102238] itsu-accent-text hover:border-[#0284C7]'
@@ -322,7 +326,7 @@ export function OverviewHeroSection({
   };
 
   return (
-    <div aria-busy={isSettingsLoading || undefined} className="contents">
+    <div aria-busy={isSettingsLoading || undefined} className="space-y-4 sm:space-y-5">
       {resolvedHome.spotlightBanner.enabled && resolvedHome.spotlightBanner.text && (
         <div
           className={`itsu-gradient-bg ${radiusClass} px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 border border-white/15 shadow-xs`}
@@ -502,7 +506,7 @@ export function OverviewHeroSection({
         >
           {useHexBackdrop && (
             <div
-              className="pointer-events-none absolute inset-0 itsu-hex-grid opacity-60"
+              className="itsu-hero-hex-overlay pointer-events-none absolute inset-0 itsu-hex-grid opacity-60"
               aria-hidden="true"
             />
           )}
@@ -520,7 +524,7 @@ export function OverviewHeroSection({
                   fetchPriority={idx === 0 ? 'high' : 'auto'}
                   referrerPolicy="no-referrer"
                   onError={() => markSlideFailed(slide.id)}
-                  className={`absolute inset-0 w-full h-full object-cover pointer-events-none transition-opacity duration-700 motion-reduce:transition-none ${
+                  className={`itsu-hero-backdrop-img absolute inset-0 w-full h-full object-cover pointer-events-none transition-opacity duration-700 motion-reduce:transition-none ${
                     isCurrent ? 'opacity-25' : 'opacity-0'
                   }`}
                 />

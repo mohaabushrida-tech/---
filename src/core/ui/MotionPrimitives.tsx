@@ -1,6 +1,6 @@
 /**
  * الأساس المشترك · عناصر الواجهة المشتركة
- * أبرز الصادرات: LUXURY_EASE، ScrollProgressHairline، ArchitecturalReveal، AnimatedMetricValue، Hero3DEmblemStage
+ * أبرز الصادرات: LUXURY_EASE، ScrollProgressHairline، ArchitecturalReveal، StaggerGrid، StaggerItem، AnimatedMetricValue، Hero3DEmblemStage
  */
 import {
   motion,
@@ -66,6 +66,78 @@ export function ArchitecturalReveal({
       transition={{ duration: 0.45, delay, ease: LUXURY_EASE }}
       className={className}
     >
+      {children}
+    </motion.div>
+  );
+}
+
+const STAGGER_CONTAINER_VARIANTS = {
+  hidden: {},
+  visible: {
+    transition: {
+      staggerChildren: 0.055,
+      delayChildren: 0.02,
+    },
+  },
+};
+
+const STAGGER_ITEM_VARIANTS = {
+  hidden: { opacity: 0, y: 12 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.38, ease: LUXURY_EASE },
+  },
+};
+
+/**
+ * Scroll-triggered stagger container for card grids and lists.
+ * Collapses cleanly to a static div when light motion mode is active.
+ */
+export function StaggerGrid({
+  children,
+  className = '',
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  const { isLiteMode } = useMotionPreference();
+
+  if (isLiteMode) {
+    return <div className={className}>{children}</div>;
+  }
+
+  return (
+    <motion.div
+      variants={STAGGER_CONTAINER_VARIANTS}
+      initial="hidden"
+      whileInView="visible"
+      viewport={{ once: true, amount: 0.06 }}
+      className={className}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+/**
+ * Individual staggered child inside a StaggerGrid.
+ */
+export function StaggerItem({
+  children,
+  className = '',
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  const { isLiteMode } = useMotionPreference();
+
+  if (isLiteMode) {
+    return <div className={className}>{children}</div>;
+  }
+
+  return (
+    <motion.div variants={STAGGER_ITEM_VARIANTS} className={className}>
       {children}
     </motion.div>
   );

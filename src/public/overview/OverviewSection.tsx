@@ -18,6 +18,8 @@ import type {
   UserRole,
 } from '../../types/itsu';
 import { resolveHomeCustomization } from '../../utils/portal/homeConfig';
+import { applyUiPreviewHomeOverride } from '../../utils/portal/uiPreview';
+import { useUiPreview } from '../../hooks/useUiPreview';
 import { resolvePublicMetricsDisplay, type MonthlyPerformanceReport } from '../../utils/management/metrics';
 import {
   buildOverviewHighlights,
@@ -98,14 +100,15 @@ export function OverviewSection({
     brandIdentity?.institutionLabel?.trim() || 'كلية تقنية المعلومات';
   const brandCode = brandIdentity?.unionCode?.trim() || 'ITSU';
 
-  const resolvedHome = useMemo(
-    () =>
-      resolveHomeCustomization(unionSettings, {
-        isApprovedMember,
-        isSignedIn,
-      }),
-    [unionSettings, isApprovedMember, isSignedIn]
-  );
+  const { previewStyle } = useUiPreview();
+
+  const resolvedHome = useMemo(() => {
+    const base = resolveHomeCustomization(unionSettings, {
+      isApprovedMember,
+      isSignedIn,
+    });
+    return applyUiPreviewHomeOverride(base, previewStyle);
+  }, [unionSettings, isApprovedMember, isSignedIn, previewStyle]);
 
   const radiusClass =
     resolvedHome.cardRadius === 'sharp'

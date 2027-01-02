@@ -69,7 +69,7 @@ export function PortalFooter({
 
   if (WORKSPACE_SECTIONS.has(activeSection)) {
     return (
-      <footer className="mt-8 border-t border-[#E2E8F0] dark:border-[#203959] bg-white/75 dark:bg-[#0C192C]/75 print:hidden">
+      <footer className="mt-8 border-t border-[#E2E8F0] dark:border-[#203959] bg-white/75 dark:bg-[#0C192C]/75 pb-[env(safe-area-inset-bottom)] print:hidden">
         <div className="max-w-[1280px] mx-auto px-4 sm:px-8 py-3 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#475569] dark:text-[#94A3B8]">
           <span>مساحة فريق اتحاد طلبة كلية تقنية المعلومات · جامعة سبها</span>
           <span dir="ltr" className="font-mono-tabular text-[#0369A1] dark:text-[#38BDF8]">
@@ -83,7 +83,7 @@ export function PortalFooter({
   // Inner public pages: sleek slim brand bar without redundant nav buttons
   if (activeSection !== 'overview') {
     return (
-      <footer className="mt-10 border-t border-[#0284C7]/20 dark:border-[#203959] bg-gradient-to-l from-[#EEF7FF]/90 via-white/85 to-[#ECFDF5]/90 dark:from-[#0C2138]/92 dark:via-[#0E1C2F]/92 dark:to-[#0A2925]/92 backdrop-blur-xs print:hidden">
+      <footer className="mt-10 border-t border-[#0284C7]/20 dark:border-[#203959] bg-gradient-to-l from-[#EEF7FF]/90 via-white/85 to-[#ECFDF5]/90 dark:from-[#0C2138]/92 dark:via-[#0E1C2F]/92 dark:to-[#0A2925]/92 backdrop-blur-xs pb-[env(safe-area-inset-bottom)] print:hidden">
         <div className="max-w-[1280px] mx-auto px-4 sm:px-8 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11.5px] font-medium text-[#475569] dark:text-[#94A3B8]">
           <div className="flex items-center gap-2 text-center sm:text-right">
             <ItsuMark theme="dark" size={20} />
@@ -104,7 +104,7 @@ export function PortalFooter({
   // Home page: full gradient brand footer, compact 2-column grid on mobile
   return (
     <footer
-      className={`mt-10 sm:mt-14 border-t print:hidden ${
+      className={`mt-10 sm:mt-14 border-t pb-[env(safe-area-inset-bottom)] print:hidden ${
         usePrimaryFooter
           ? 'itsu-gradient-bg border-white/15'
           : 'itsu-panel-tinted border-[#C8DFEF] itsu-neutral-text'

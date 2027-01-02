@@ -19,6 +19,7 @@ import { motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { useAccessibleDialog } from '../../hooks/useAccessibleDialog';
 import { useMotionPreference } from '../../hooks/useMotionPreference';
+import { useSmartScrollBars } from '../../hooks/useSmartScrollBars';
 import type { Committee, HomeChromeStyle, MediaStudioTab, NavSection, StudioId, UserRole } from '../../types/itsu';
 import type { ColorMode } from '../../utils/portal/colorMode';
 import {
@@ -214,12 +215,21 @@ export function TopBar({
     };
   }, [moreMenuOpen]);
 
+  const { barsHidden, revealBars } = useSmartScrollBars({
+    forceVisible: mobileOpen || moreMenuOpen,
+    resetKey: activeSection,
+  });
+
   useAccessibleDialog(mobileOpen, drawerPanelRef, () => setMobileOpen(false));
 
   return (
     <>
       <header
-        className={`sticky top-0 z-40 border-b itsu-border-theme shadow-[0_2px_10px_rgba(2,132,199,0.05)] dark:shadow-[0_4px_18px_rgba(2,6,23,0.45)] print:hidden ${
+        data-bars-hidden={barsHidden ? 'true' : 'false'}
+        onFocusCapture={revealBars}
+        className={`sticky top-0 z-40 border-b itsu-border-theme shadow-[0_2px_10px_rgba(2,132,199,0.05)] dark:shadow-[0_4px_18px_rgba(2,6,23,0.45)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform motion-reduce:transition-none print:hidden ${
+          barsHidden ? '-translate-y-full pointer-events-none' : 'translate-y-0'
+        } ${
           isPrimaryHeader
             ? 'itsu-gradient-bg border-white/15'
             : 'bg-gradient-to-l from-[#EEF7FF]/92 via-white/95 to-[#ECFDF5]/92 dark:from-[#0C1A2E]/95 dark:via-[#0A1525]/96 dark:to-[#0A2022]/95 backdrop-blur-md itsu-primary-text'
@@ -568,7 +578,11 @@ export function TopBar({
       {/* Fixed Mobile Bottom Thumb Navigation Bar (Up to 5 primary student sections) */}
       <nav
         aria-label="شريط التنقل السريع للهاتف"
-        className="fixed bottom-0 left-0 right-0 z-40 lg:hidden bg-gradient-to-t from-white/96 via-[#F5FAFF]/95 to-[#EEF9F5]/95 dark:from-[#0C192C]/96 dark:via-[#0E1C2F]/96 dark:to-[#0A2024]/95 backdrop-blur-md border-t border-[#C8DFEF] dark:border-[#203959] shadow-[0_-3px_14px_rgba(2,132,199,0.08)] dark:shadow-[0_-4px_16px_rgba(2,6,23,0.45)] pb-[env(safe-area-inset-bottom)] print:hidden"
+        data-bars-hidden={barsHidden ? 'true' : 'false'}
+        onFocusCapture={revealBars}
+        className={`fixed bottom-0 left-0 right-0 z-40 lg:hidden bg-gradient-to-t from-white/96 via-[#F5FAFF]/95 to-[#EEF9F5]/95 dark:from-[#0C192C]/96 dark:via-[#0E1C2F]/96 dark:to-[#0A2024]/95 backdrop-blur-md border-t border-[#C8DFEF] dark:border-[#203959] shadow-[0_-3px_14px_rgba(2,132,199,0.08)] dark:shadow-[0_-4px_16px_rgba(2,6,23,0.45)] pb-[env(safe-area-inset-bottom)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform motion-reduce:transition-none print:hidden ${
+          barsHidden ? 'translate-y-full pointer-events-none' : 'translate-y-0'
+        }`}
       >
         <div
           className={`grid h-[58px] max-w-lg mx-auto ${
